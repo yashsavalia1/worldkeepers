@@ -1,10 +1,12 @@
 package dev.worldkeepers.combat;
 
+import dev.worldkeepers.block.BlockSystem;
 import dev.worldkeepers.core.Fx;
 import net.fabricmc.fabric.api.event.player.AttackBlockCallback;
+import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.BlockParticleOption;
 import net.minecraft.core.particles.ParticleTypes;
-import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
@@ -52,19 +54,22 @@ final class Moves {
         }
     }
 
-    /** With a weapon in hand the game never attacks a block, so a swing or a shot has to say it. See {@link CombatSystem#ANSWERS}. */
-    static boolean answers(BlockState b) {
-        String id = BuiltInRegistries.BLOCK.getKey(b.getBlock()).toString();
-        return CombatSystem.ANSWERS.contains(id) || CombatSystem.ANSWERS.stream().anyMatch(a -> a.endsWith("*") && id.startsWith(a.substring(0, a.length() - 1)));
-    }
-
+    /** With a weapon in hand the game never attacks a block, so the swing has to do it, and say why nothing breaks. */
     private static void knock(ServerPlayer p) {
-        if (p.pick(p.blockInteractionRange(), 1, false) instanceof BlockHitResult h && h.getType() == HitResult.Type.BLOCK) knock(p, h, false);
+        Fighter f = Fighter.of(p);
+        BlockPos last = f.digs;
+        f.digs = null;
+        if (!(p.pick(p.blockInteractionRange(), 1, false) instanceof BlockHitResult h) || h.getType() != HitResult.Type.BLOCK || knock(p, h, false) || f.fighting()) return;
+        BlockPos at = h.getBlockPos();
+        BlockSystem.struck(p, at);
+        f.dug = at.equals(last) ? f.dug + 1 : 1;
+        f.digs = at;
+        if (f.dug % 4 == 0 && p.level().getBlockState(at).getDestroySpeed(p.level(), at) >= 0) p.displayClientMessage(Component.literal("Weapons do not dig. Take a tool, or an empty hand."), true);
     }
 
     /** shot: the bolt of a swing that has already knocked here, or three pages at once, count as one knock. */
     static boolean knock(ServerPlayer p, BlockHitResult h, boolean shot) {
-        if (!answers(p.level().getBlockState(h.getBlockPos()))) return false;
+        if (!BlockSystem.answers(p.level().getBlockState(h.getBlockPos()))) return false;
         Fighter f = Fighter.of(p);
         if (shot && f.knocked != null && h.getBlockPos().closerThan(f.knocked, 3) && f.now - f.knockedAt < 8) return true;
         f.knocked = h.getBlockPos();

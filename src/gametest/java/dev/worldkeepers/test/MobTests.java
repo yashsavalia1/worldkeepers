@@ -41,7 +41,7 @@ public final class MobTests implements FabricGameTest {
     }
 
     private static MobDef first(Predicate<MobDef> test) {
-        return MobDef.ALL.values().stream().filter(d -> d.boss() && test.test(d)).findFirst().orElse(null);
+        return MobDef.ALL.values().stream().filter(d -> d.boss() && test.test(d)).findFirst().orElseThrow();
     }
 
     private static void hit(WkMob m, ServerPlayer p, double real) {
@@ -90,7 +90,7 @@ public final class MobTests implements FabricGameTest {
             clear(p);
             leave(p);
             t.assertTrue(WkMob.BROKEN.isEmpty(), "exceptions, see the log: " + WkMob.BROKEN);
-            t.assertTrue(lost[0] > 0 || all.isEmpty(), "nobody ever hit the player");
+            t.assertTrue(lost[0] > 0, "nobody ever hit the player");
             t.succeed();
         });
     }
@@ -158,10 +158,6 @@ public final class MobTests implements FabricGameTest {
     @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 400, batch = "boss")
     public void bossPhasesAndReward(GameTestHelper t) {
         MobDef d = first(x -> x.phases.size() > 1 && !Content.flag(x.json, "mercy", false) && Content.str(x.json, "pair", "").isEmpty() && !x.has("reforms") && !x.has("front_armour"));
-        if (d == null) {
-            t.succeed();
-            return;
-        }
         ServerPlayer p = player(t, new BlockPos(22, 1, 2));
         WkMob m = MobSystem.spawn(t.getLevel(), d.id, t.absolutePos(new BlockPos(2, 1, 2)));
         t.runAfterDelay(12, () -> {
@@ -199,10 +195,6 @@ public final class MobTests implements FabricGameTest {
     @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 200, batch = "bar")
     public void barLeavesWithTheBoss(GameTestHelper t) {
         MobDef d = first(x -> Content.str(x.json, "pair", "").isEmpty());
-        if (d == null) {
-            t.succeed();
-            return;
-        }
         ServerPlayer p = player(t, new BlockPos(6, 1, 6));
         WkMob m = MobSystem.spawn(t.getLevel(), d.id, t.absolutePos(new BlockPos(2, 1, 2)));
         t.runAfterDelay(2, () -> MobSystem.wake(p, d.id));
@@ -221,10 +213,6 @@ public final class MobTests implements FabricGameTest {
     @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 200, batch = "mercy")
     public void mercyKneels(GameTestHelper t) {
         MobDef d = first(x -> Content.flag(x.json, "mercy", false) && Content.str(x.json, "pair", "").isEmpty());
-        if (d == null) {
-            t.succeed();
-            return;
-        }
         ServerPlayer p = player(t, new BlockPos(6, 1, 6));
         WkMob m = MobSystem.spawn(t.getLevel(), d.id, t.absolutePos(new BlockPos(2, 1, 2)));
         t.runAfterDelay(2, () -> MobSystem.wake(p, d.id));
@@ -240,18 +228,14 @@ public final class MobTests implements FabricGameTest {
 
     @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 400, batch = "pair")
     public void pairSharesOneWin(GameTestHelper t) {
-        MobDef d = first(x -> !Content.str(x.json, "pair", "").isEmpty() && x.phases.size() == 1 && !Content.flag(x.json, "mercy", false) && !Content.flag(MobDef.of(Content.str(x.json, "pair", "")).json, "mercy", false));
-        if (d == null) {
-            t.succeed();
-            return;
-        }
+        MobDef d = first(x -> !Content.str(x.json, "pair", "").isEmpty() && x.phases.size() == 1);
         ServerPlayer p = player(t, new BlockPos(6, 1, 6));
         String other = Content.str(d.json, "pair", "");
         WkMob a = MobSystem.spawn(t.getLevel(), d.id, t.absolutePos(new BlockPos(2, 1, 2)));
         t.runAfterDelay(2, () -> MobSystem.wake(p, d.id));
         t.runAfterDelay(60, () -> hit(a, p, d.health * 9));
         t.runAfterDelay(65, () -> {
-            t.assertTrue(!a.isAlive(), "the first one stands");
+            t.assertTrue(!a.isAlive() || a.state() == WkMob.State.KNEEL, "the first one stands");
             t.assertTrue(Keeper.of(p).sub("bosses").isEmpty(), "half a win counted");
         });
         for (int i = 0; i < 6; i++) t.runAfterDelay(120 + i * 50L, () -> {
@@ -268,11 +252,7 @@ public final class MobTests implements FabricGameTest {
 
     @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 100, batch = "people")
     public void peopleComeBack(GameTestHelper t) {
-        MobDef d = MobDef.ALL.values().stream().filter(x -> x.kind.equals("npc")).findFirst().orElse(null);
-        if (d == null) {
-            t.succeed();
-            return;
-        }
+        MobDef d = MobDef.ALL.values().stream().filter(x -> x.kind.equals("npc")).findFirst().orElseThrow();
         ServerPlayer p = player(t, new BlockPos(6, 1, 6));
         MobSystem.place(t.getLevel(), d.id, t.absolutePos(new BlockPos(2, 1, 2)));
         WkMob m = MobSystem.find(t.getLevel(), d.id);

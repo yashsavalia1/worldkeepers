@@ -618,7 +618,8 @@ public final class Quests {
                 t.addProperty("id", str(s, "id", ""));
                 int have = done ? g.n : s == mine ? 0 : Math.min(g.n, g.kind.equals("bring") ? StorySystem.count(p, g.id) : have(p.server, save, q, s));
                 boolean hint = BACKPACK && have < g.n && (g.kind.equals("have") || g.kind.equals("bring"));
-                t.addProperty("text", str(s, "text", "") + (hint ? " (a backpack does not count)" : ""));
+                String more = done ? "" : Hooks.STEPS.getOrDefault(id + " " + str(s, "id", ""), x -> "").apply(p);
+                t.addProperty("text", str(s, "text", "") + (hint ? " (a backpack does not count)" : "") + (more.isEmpty() ? "" : " " + more));
                 t.addProperty("need", g.n);
                 t.addProperty("have", have);
                 t.addProperty("done", done);

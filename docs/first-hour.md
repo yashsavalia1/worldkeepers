@@ -10,6 +10,7 @@ What a player who knows nothing is told, sees and does, from the first look at F
 | --- | --- | --- | --- | --- |
 | 0 | nothing yet | The difficulty paper. Then the square, the name "Firstmark", seven notes, and a goose that lands on the player and leaves an egg | 0 | A joke in the first ten seconds. Good |
 | 1 | Go into the big inn on the square and right-click Bram. Also: Marta, Tolly | Three people at once, one light, on the nearest. Bram gives food and the Good Ladle | 44 m | Clear. Outside, three scribbles draw themselves at the well: the first fight, after about two minutes |
+| 1b | Right-click Marta and choose your class. Its weapon goes straight into your hand | Since 0.2.2. The book of classes, then weapon, armour, a card that says how it is used, and the first technique | not measured | Not yet played by a person |
 | 2 | Out by the Marker Gate, to the old survey marker. Take the loose peg | The first long road. Travellers, a waystation at half way | 420 m | The valley opens. See "Where it drags", 1 |
 | 3 | Talk to the tired man in the white coat | Auditor Crane, at the same stone | 0 | First person who does not belong here |
 | 4 | Follow the road to the Turnaround. The road will object. Beat it | The road goes round in circles, then stands up: The Lost Mile, first boss | 425 m | The best idea of the hour |

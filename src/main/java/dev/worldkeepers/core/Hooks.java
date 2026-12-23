@@ -80,6 +80,8 @@ public final class Hooks {
     public static final Map<String, Effect> EFFECTS = new HashMap<>();
     public static final Map<String, Rule> RULES = new HashMap<>();
     public static final Map<String, Doer> DOERS = new HashMap<>();
+    /** Words behind an open quest step in the tracker, by "quest id step id", "" for none. Every change sends the journal again: about once a minute is fine. */
+    public static final Map<String, java.util.function.Function<ServerPlayer, String>> STEPS = new HashMap<>();
     private static final List<SignalListener> SIGNALS = new ArrayList<>();
     private static final Map<UUID, String> WHERE = new HashMap<>();
     private static final Set<String> BROKEN = new HashSet<>();

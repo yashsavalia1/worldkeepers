@@ -176,7 +176,7 @@ At zero it lies flat and waits. The player plants the survey peg at its head, an
 | 0–2 | Square | The opening waits for the difficulty paper, at most a minute. Seven hummed notes, then a goose gets off the player and leaves an egg. Nettie ties a tag to the player's boot: "new" |
 | 2–3 | Inn | **1.** Bram hands over food, torches, a bed, the first rumour and the Good Ladle, a relic hammer |
 | 3–5 | Square | First fight: three scribbles draw themselves beside the well, and one of them has drawn the player, badly. The last one runs off as a chalk line to a loose paving stone. First find: eight coins, a measuring cord, an apology about the goose |
-| 5–9 | Smithy | Marta gives basic tools. Six targets, six weapons: the first weapon of one's own, and the class |
+| 5–9 | Smithy | Marta asks for the class. Choosing it puts its first weapon in the hand at once, with a set of armour. The six targets in her yard hold the first weapon of every other class, each once |
 | 9–13 | Cartographer | **2.** Two maps of one valley. Tolly gives map, compass and a cutting, and the plumb line of the First Mark swings, which it never does |
 | 13–15 | Marker Gate | **3.** The sign says four miles. Joan says five, and counts the player out |
 | 15–24 | Old road | Waystation, first Rutback, whoever is on the road today |
@@ -219,7 +219,6 @@ Crane thanks the player for *Keep*, and looks no happier.
 | World | **Letters for Nowhere** | Wilf has eight letters for places that do not exist. Each new world turns out to hold one address |
 | World | **The Blank Acre** | Hettie's field is white. What does sowing do to a place that has stopped being one? |
 | World | **Short Nights** | Reedmint tea buys Bram one night. Nothing here can buy a second |
-| Class | **Six Targets** | One lesson per class in Marta's yard, and the door to later class quests |
 | Discovery | **Left at Ilse's Camp** | Bring Marta her mother's hammer. The camp roll has 31 names. The last is scratched out: "Marta", in the letters of a six-year-old |
 | Discovery | **Spoon Down the Well** | Nettie dropped a spoon. The water is low enough now to climb down |
 | Mastery | **The Long Round** | Touch all six landmarks between sunrise and sunset. Friends may ride it as a relay |

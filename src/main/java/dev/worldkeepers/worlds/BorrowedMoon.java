@@ -167,6 +167,10 @@ final class BorrowedMoon {
         use("tether", BorrowedMoon::tether);
         use("hatch", BorrowedMoon::hatch);
         use("boots", (p, level, pos, stack) -> {
+            if (!here(p)) {
+                p.displayClientMessage(Component.literal("They only pull on the Borrowed Moon. Here they are boots."), true);
+                return true;
+            }
             Moon m = of(p);
             m.boots = !m.boots;
             word(p, m.boots ? "CLUNK" : "CLICK", 0x93A0AE);
@@ -345,18 +349,21 @@ final class BorrowedMoon {
         }
     }
 
-    /** Above a down that points up, everything falls upward. Sneak to sink. */
+    static void soften(ServerPlayer p) {
+        of(p).soft = true;
+    }
+
+    /** Above a down that points up, everything falls upward. Sneak to sink. Whoever drifts off it falls from as high, so the landing is soft. */
     private static void lift(ServerPlayer p) {
-        if (p.isShiftKeyDown() || p.isPassenger() || p.getAbilities().flying) return;
+        if (p.isPassenger() || p.getAbilities().flying) return;
         BlockPos.MutableBlockPos pos = p.blockPosition().mutable();
         for (int i = 0; i < 170; i++) {
             BlockState s = p.level().getBlockState(pos.move(0, -1, 0));
             if (s.isAir()) continue;
-            if (id(s).equals("down_up") && i < 54) quiet(p, MobEffects.LEVITATION, 4, i < 48 ? 7 : 0);
-            else if (id(s).equals("down_far")) {
-                quiet(p, MobEffects.LEVITATION, 4, 17);
-                of(p).soft = true;
-            }
+            boolean far = id(s).equals("down_far");
+            if (!far && !(id(s).equals("down_up") && i < 54)) return;
+            soften(p);
+            if (!p.isShiftKeyDown()) quiet(p, MobEffects.LEVITATION, 4, far ? 17 : i < 48 ? 7 : 0);
             return;
         }
     }
@@ -513,7 +520,7 @@ final class BorrowedMoon {
 
     // --- the plumb ----------------------------------------------------------------------------------------------------
 
-    private static final Map<String, int[]> HOLDERS = Map.of("anchor_post", new int[]{0, 4}, "brass_weight", new int[]{3, 6}, "garden_gate", new int[]{4, 4});
+    private static final Map<String, int[]> HOLDERS = Map.of("anchor_post", new int[]{0, 12}, "brass_weight", new int[]{3, 6}, "garden_gate", new int[]{4, 4});
 
     private static int total(BlockPos pos, String id) {
         return HOLDERS.get(id)[0] + MOONS.values().stream().mapToInt(m -> m.blocks.getOrDefault(pos, 0)).sum();
@@ -569,16 +576,18 @@ final class BorrowedMoon {
         String id = id(level.getBlockState(pos));
         if (!here(p) || !HOLDERS.containsKey(id)) return false;
         boolean give = p.isShiftKeyDown();
-        if (!move(p, of(p).blocks, pos, total(pos, id), HOLDERS.get(id)[1], give)) return true;
-        if (give) Hooks.signal(p, NS + ":lent");
-        if (id.equals("garden_gate") && (of(p).carry() >= 5 || total(pos, id) <= 1)) Hooks.signal(p, NS + ":gate_lifted");
+        boolean moved = move(p, of(p).blocks, pos, total(pos, id), HOLDERS.get(id)[1], give);
+        if (moved && give) Hooks.signal(p, NS + ":lent");
+        // Also when somebody else has already made it light.
+        if (id.equals("garden_gate") && (moved || !give) && (of(p).carry() >= 5 || total(pos, id) <= 1)) Hooks.signal(p, NS + ":gate_lifted");
         return true;
     }
 
     /** One stone between the player and something. held: how many of the player's stones it has, below 0 the player has some of its own. */
     private static <K> boolean move(ServerPlayer p, Map<K, Integer> held, K key, int total, int most, boolean give) {
         int carry = of(p).carry();
-        String no = give ? carry <= 0 ? "You have nothing left to give" : total >= most ? "Full" : null : total <= 0 ? "Empty. Sneak to give" : carry >= 6 ? "You cannot carry more" : null;
+        String no = give ? carry <= 0 ? "No stones left to give. Use the plumb without sneaking to take one" : total >= most ? "It holds no more stones. Try another one" : null
+                : total <= 0 ? "No stones in it. Sneak and use the plumb to give one" : carry >= 6 ? "You cannot carry more stones" : null;
         if (no != null) {
             p.displayClientMessage(Component.literal(no), true);
             return false;
@@ -753,6 +762,10 @@ final class BorrowedMoon {
             throw new IllegalStateException(e);
         }
         Vec3 at = Vec3.atBottomCenterOf(pos).add(0, 2.2, 0);
+        if (!level.noBlockCollision(null, seat(at))) {
+            p.displayClientMessage(Component.literal("No room to sit on it here. It needs three free blocks above."), true);
+            return true;
+        }
         Entity crate = EntityType.loadEntityRecursive(tag, level, e -> {
             e.moveTo(at.x, at.y, at.z, 0, 0);
             return e;
@@ -776,6 +789,11 @@ final class BorrowedMoon {
         return true;
     }
 
+    /** The room a crate and whoever sits on it take up. */
+    private static AABB seat(Vec3 at) {
+        return new AABB(at, at).inflate(.45, 0, .45).expandTowards(0, 2.1, 0).move(0, -.9, 0);
+    }
+
     private static void rides(MinecraftServer server) {
         RIDES.entrySet().removeIf(r -> {
             ServerPlayer p = server.getPlayerList().getPlayer(r.getKey());
@@ -785,14 +803,16 @@ final class BorrowedMoon {
                 if (crate != null) crate.discard();
                 if (p != null) {
                     of(p).ring = -1;
-                    quiet(p, MobEffects.SLOW_FALLING, 160, 0);
+                    soften(p);
+                    quiet(p, MobEffects.SLOW_FALLING, here(p) ? 160 : 600, 0);
                     Keeper.of(p).sub("moon_ride").putBoolean("on", false);
                 }
                 return true;
             }
             int w = weight(p);
             Vec3 look = p.getLookAngle(), step = new Vec3(look.x * .5, w <= 1 ? .2 : w >= 5 ? -.24 : look.y * .34, look.z * .5);
-            AABB box = new AABB(crate.position(), crate.position()).inflate(.45, 0, .45).expandTowards(0, 1.6, 0).move(0, -.9, 0);
+            if (step.y > 0 && crate.getY() > crate.level().getMaxBuildHeight() - 4) step = step.multiply(1, 0, 1);
+            AABB box = seat(crate.position());
             // Along a wall or under a beam it slides on, whichever way is left.
             for (Vec3 v : List.of(step, new Vec3(step.x, step.y, 0), new Vec3(0, step.y, step.z), new Vec3(step.x, 0, step.z), new Vec3(0, step.y, 0), new Vec3(step.x, 0, 0), new Vec3(0, 0, step.z))) {
                 if (!crate.level().noBlockCollision(null, box.move(v))) continue;

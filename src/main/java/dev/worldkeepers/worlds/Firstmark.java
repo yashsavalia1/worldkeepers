@@ -104,7 +104,7 @@ final class Firstmark {
             if (id.equals("boss:firstmark:bandit_chief")) Feats.earn(p, "firstmark:big_hal");
             if (id.equals("firstmark:pony")) pony(p);
             if (id.equals("firstmark:coat")) coat(p);
-            if (id.startsWith("class:")) equip(p, Keeper.of(p));
+            if (id.startsWith("class:")) signed(p, Keeper.of(p));
             if (id.equals("firstmark:run")) FirstmarkExtra.Run.begin(p);
             if (id.equals("firstmark:plumb")) FirstmarkExtra.swing();
             if (id.equals("firstmark:militia")) Facts.set(p.server, Night.MILITIA, String.valueOf(Math.min(6, Night.militia(p.server) + 1)));
@@ -495,14 +495,14 @@ final class Firstmark {
         Fx.sound(p.level(), p.position(), Sounds.get("sfx.equip"), 1, 1);
     }
 
-    /** Once for everybody who has a class, however long ago they chose it: the wages of the old side quest. */
+    /** Once for everybody who has a class, however long ago they chose it: the wages of the old side quest. They make a beginner level 4, enough for the first technique. */
     private static void signed(ServerPlayer p, Keeper k) {
         CompoundTag paid = k.sub("paid");
         if (!TRADE.containsKey(k.tag().getString("class"))) return;
         equip(p, k);
         if (paid.getBoolean("firstmark:six_targets")) return;
         paid.putBoolean("firstmark:six_targets", true);
-        Hooks.run(p, List.of("xp:120", "give:worldkeepers:coin*6", "give:minecraft:cooked_beef*4", "say:Marta blows the ink dry. There is an advance on your wages, and something to eat."));
+        Hooks.run(p, List.of("xp:300", "give:worldkeepers:coin*6", "give:minecraft:cooked_beef*4", "say:Marta blows the ink dry. There is an advance on your wages, and something to eat."));
     }
 
     /** Whoever leaves for the first boss with no class hears once where to get one. The step stays in "What now?". */

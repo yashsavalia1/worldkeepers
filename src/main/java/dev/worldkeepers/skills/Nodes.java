@@ -8,8 +8,6 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.Items;
 import net.minecraft.world.phys.Vec3;
 
 import java.util.*;
@@ -97,10 +95,6 @@ final class Nodes {
             case "cool" -> {
                 Fight.coolAll(p, (int) (a * 20));
                 Fight.sound(level, me, SoundEvents.EXPERIENCE_ORB_PICKUP, .3f, 1.6f);
-            }
-            case "arrow" -> {
-                if (!p.hasInfiniteMaterials()) p.getInventory().placeItemBackInInventory(new ItemStack(Items.ARROW, (int) a));
-                Fight.sound(level, me, SoundEvents.ITEM_PICKUP, .5f, 1.4f);
             }
             case "ring" -> {
                 Fx.ring(level, ParticleTypes.CLOUD, me.add(0, .3, 0), a * .7, 24);

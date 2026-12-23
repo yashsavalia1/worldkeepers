@@ -36,6 +36,11 @@ FLOOR = mix(('pine_board', 7), ('spruce_planks', 1), ('sawdust', 1))
 GONE = mix(('drawn_board', 5), ('blueprint_tile', 1))
 
 
+MEANT = [('*', None, 'loose:chalk_rock', 'crumbs that float around an island'), ('*', None, 'loose:chalk_step loose:grid_glass', 'chalk lines in the air: this isle is still a drawing'), ('*', None, 'loose:leaves', 'the end of a branch'),
+         ('*', None, 'hangs:chain', 'ropes drawn aslant'), ('home', (-90, -1, -130, 90, 1, 100), 'edge', 'the rim of the island: who falls is put back (Workshop.java)'), ('home', (-20, 59, -125, 20, 62, -100), 'edge', 'the rim of the hanging island'),
+         ('home', None, 'loose:end_stone_bricks', 'the halo over the gate of False Heaven'), ('home', None, 'loose:sea_lantern', 'the last step of the stair that nobody drew'), ('step_yard', None, 'loose:white_wool', 'balloons'), ('shelf', None, 'loose:pearlescent_froglight', 'the moon on the shelf')]
+
+
 def isle(g, cx, y, cz, rx, rz, depth, top, under, rock, seed=0, amp=0, keep=0, rough=.1):
     """A floating rock. amp: hills towards the rim, keep: radius that stays flat. Returns the height map."""
     X, Z = np.meshgrid(np.arange(g.size[0]), np.arange(g.size[2]), indexing='ij')
@@ -72,6 +77,16 @@ def edges(g, x0, y0, z0, x1, y1, z1, m='drawn_board'):
         for b in (z0, z1): g.box(a, y0, b, a, y1, b, m)
 
 
+def garland(g, p, q, n, sag, every, skip=0):
+    """A rope that sags between two points, with flags and a lantern every so many under it."""
+    at = lambda t: [round(p[i] + (q[i] - p[i]) * t / n - (sag * math.sin(t / n * math.pi) if i == 1 else 0)) for i in range(3)]; axis = 'x' if abs(q[0] - p[0]) > abs(q[2] - p[2]) else 'z'
+    for t in np.linspace(0, n, n * 9 + 1): x, y, z = at(t); g.soft(x, y + 1, z, f'chain[axis={axis}]')
+    for t in range(skip, n + 1 - skip): g.set(*at(t), f'{("red", "yellow", "white", "light_blue")[t % 4]}_wool' if t % every else 'lantern[hanging=true]')
+def firm(g):
+    """Sand and gravel over nothing would fall: the stone of the same colour instead."""
+    for a, b in (('sand', 'sandstone'), ('red_sand', 'red_sandstone'), ('gravel', 'andesite')):
+        k = [i for i, n in enumerate(g.names, 1) if n.partition(':')[2] == a or n == a]
+        if k: m = np.isin(g.a, k); m[:, 1:] &= g.a[:, :-1] < 2; g.a[m] = g.id(b)
 def pine(g, x, y, z, h=9): g.tree(x, y, z, 'spruce', h)
 def drawn(g, x, y, z, h=6): g.tree(x, y, z, 'oak', h, log='paper_log', leaves='paper_leaves')
 
@@ -221,7 +236,7 @@ def workshop(g, G):
     g.replace('shingle', 'drawn_board', 90, F + 6, 30); g.replace('shingle_stairs', 'air', 90, F + 6, 30); g.replace('shingle_slab', 'air', 90, F + 6, 30)
     for x in range(91, 105):
         if x % 4: g.replace('drawn_board', 'air', x, F + 10, 33, x, F + 30, 65)
-    g.hip(86, F + 25, 47, 86, 51, 'shingle', 1, 1); g.window(102, F + 11, 49, 5, 6, 'east', 'skylight', HW, bars=HW)
+    g.hip(86, F + 24, 47, 86, 51, 'shingle', 1, 1); g.window(102, F + 11, 49, 5, 6, 'east', 'skylight', HW, bars=HW)
     for x in (72, 76, 92, 96): g.window(x, F + 2, 62, 1, 2, 'south', 'skylight', None, shutters='pine_board' if False else 'spruce')
     for x in (73, 87): g.window(x, F + 2, 36, 3, 3, 'north', 'skylight', HW)
     g.arch(84, F + 1, 62, 3, 4, HW, 'south', style='flat'); g.box(82, F, 63, 86, F, 65, 'moss_brick'); g.stairs(84, F, 66, 1, 'moss_brick', 'north', 5); g.box(81, F + 6, 63, 87, F + 6, 65, 'shingle'); [g.box(x, F + 1, 65, x, F + 5, 65, HW) for x in (81, 87)]; g.set(84, F + 5, 63, 'lantern[hanging=true]')
@@ -243,6 +258,7 @@ def workshop(g, G):
     g.box(94, F + 1, 36, 98, F + 5, 37, 'dark_oak_planks'); g.box(95, F + 1, 37, 97, F + 5, 37, 'air'); g.mark('gate:empty_throne', 96, F + 1, 37); g.set(99, F + 1, 38, 'coat_rack'); g.mark('sign:SPARE HATS', 93, F + 1, 38)
     g.stairs(100, F + 1, 59, 8, 'chalk_step', 'north', 3); g.box(99, F + 9, 50, 101, F + 9, 59, None); g.box(99, F + 8, 53, 101, F + 8, 59, 'air'); g.mark('npc:upstairs', 97, F + 1, 60)
     # the attic
+    [g.rail(90, F + 8, 36, 102, F + 8, 62, 'oak_fence', on=m) for m in ('pine', 'chalk_plaster')]
     g.box(70, F + 9, 40, 98, F + 9, 58, None); g.mark('chest:attic', 72, F + 9, 49); g.crates(76, F + 9, 42, 7, spread=2); g.bed(74, F + 9, 55, 'south', 'white', 'spruce'); g.set(80, F + 9, 49, 'paper_lamp'); g.set(92, F + 9, 45, 'drafting_table[facing=south]'); g.set(88, F + 9, 55, 'paper_lamp'); g.mark('point:attic', 86, F + 9, 49); g.set(84, F + 9, 42, 'loom'); g.window(68, F + 12, 49, 3, 4, 'west', 'skylight', HW)
     # the drafting room, half wall and half intention
     g.box(103, G - 2, 40, 117, F, 60, 'moss_brick'); g.box(102, F, 40, 117, F, 60, mix(('blueprint_tile', 5), ('pine_board', 2))); g.walls(102, F + 1, 40, 117, F + 7, 60, PL); g.box(103, F + 1, 41, 116, F + 7, 59, 'air'); g.replace('chalk_plaster', 'drawn_board', 111, F + 1, 40, 117, F + 7, 60)
@@ -252,7 +268,7 @@ def workshop(g, G):
     g.arch(117, F + 1, 50, 3, 4, None, 'east', style='flat'); g.where(118, F, 34, 134, F, 60, lambda X, Y, Z: ((X + Z) % 5 > 0) | (Z == 50), mix(('blueprint_tile', 4), ('drawn_board', 1))); g.box(118, G - 1, 34, 134, G, 60, None); edges(g, 118, F, 34, 134, F + 12, 60); edges(g, 118, F, 34, 134, F + 6, 60); g.line((118, F + 12, 34), (126, F + 19, 47), 'drawn_board'); g.line((134, F + 12, 34), (126, F + 19, 47), 'drawn_board'); g.line((118, F + 12, 60), (126, F + 19, 47), 'drawn_board'); g.line((134, F + 12, 60), (126, F + 19, 47), 'drawn_board')
     for k in range(0, 31, 6): g.ring(126, F + k, 42, 6, 'drawn_board' if k else 'blueprint_tile')
     for a in range(8): g.box(round(126 + math.cos(a * math.pi / 4) * 6), F, round(42 + math.sin(a * math.pi / 4) * 6), round(126 + math.cos(a * math.pi / 4) * 6), F + 30, round(42 + math.sin(a * math.pi / 4) * 6), 'chalk_step_wall')
-    g.arch(126, F + 1, 48, 3, 4, None, 'south', style='flat'); g.spiral(126, F, 42, 4, 30, 'chalk_step', 'drawn_board'); g.ring(126, F + 30, 42, 5.5, 'chalk_step', t=2); g.railing([(126 + round(math.cos(a / 8 * math.pi) * 6), F + 31, 42 + round(math.sin(a / 8 * math.pi) * 6)) for a in range(17)], 'chalk_step_wall'); g.mark('point:drawn_tower', 131, F + 31, 42); g.mark('chest:drawer', 122, F + 31, 41)
+    g.arch(126, F + 1, 48, 3, 4, None, 'south', style='flat'); g.spiral(126, F, 42, 4, 30, 'chalk_step', 'drawn_board'); g.rail(119, F + 1, 35, 133, F + 29, 49, 'chalk_step_wall', 'chalk_step', 'chalk_step'); g.ring(126, F + 30, 42, 5.5, 'chalk_step', t=2); g.railing([(126 + round(math.cos(a / 8 * math.pi) * 6), F + 31, 42 + round(math.sin(a / 8 * math.pi) * 6)) for a in range(17)], 'chalk_step_wall'); g.mark('point:drawn_tower', 131, F + 31, 42); g.mark('chest:drawer', 122, F + 31, 41)
 
 
 def compasses(g, G):
@@ -275,7 +291,7 @@ def cellar(g, G):
     # out through the back, to where somebody packed in a hurry
     g.box(69, C, 1, 72, C, 31, 'moss_brick'); g.box(70, C + 1, 2, 71, C + 3, 31, 'air'); g.box(60, C, 1, 80, C, 12, None); g.floor(62, C, 1, 80, 9, mix(('pine_board', 6), ('spruce_planks', 1))); g.box(62, C + 1, 1, 80, C + 4, 9, 'air')
     for x in (62, 71, 80): g.box(x, C + 1, 1, x, C + 5, 1, 'pine_heartwood'); g.box(x, C - 4, 5, x, C - 1, 5, 'chain')
-    g.box(62, C + 5, 1, 80, C + 5, 9, 'pine_board'); g.railing([(63, C + 1, 1), (70, C + 1, 1), (79, C + 1, 1)], 'oak_fence'); g.set(64, C + 1, 8, 'dusty_shelf[facing=north]'); g.set(65, C + 1, 8, 'dusty_shelf[facing=north]'); g.mark('point:underneath', 65, C + 1, 5); g.mark('chest:under', 78, C + 1, 7); g.set(71, C + 4, 4, 'lantern[hanging=true]'); g.set(66, C + 1, 7, 'dog_bowl')
+    g.box(62, C + 5, 1, 80, C + 5, 9, 'pine_board'); g.railing([(63, C + 1, 1), (70, C + 1, 1), (79, C + 1, 1)], 'oak_fence'); [g.rail(58, C, 2, 84, C, 9, 'oak_fence', on=m) for m in ('pine_board', 'spruce_planks')]; g.set(64, C + 1, 8, 'dusty_shelf[facing=north]'); g.set(65, C + 1, 8, 'dusty_shelf[facing=north]'); g.mark('point:underneath', 65, C + 1, 5); g.mark('chest:under', 78, C + 1, 7); g.set(71, C + 4, 4, 'lantern[hanging=true]'); g.set(66, C + 1, 7, 'dog_bowl')
 
 
 def yards(g, G):
@@ -377,14 +393,16 @@ def crane(g, G, done):
     for z0, z1, k in ((A, B_, 1), (B_, C_, 2), (6, MZ - 9, 1)):
         if done and done != k and not (done == 2 and k == 1 and False): continue
         c, w = (S, W) if done >= k else ('drawn_board', 'chalk_step') if k == 1 else ('chalk_step', 'chalk_step'); truss(g, MX - 3, JIB, z0, MX + 3, JIB + 6, z1, c, w)
-        if done >= k: [g.box(x, JIB, z0, x, JIB, z1, PAINT) for x in (MX - 3, MX + 3)]; [g.set(MX, JIB + 5, z, 'lantern[hanging=true]') for z in range(z0 + 6, z1, 12)]
+        if done >= k: [g.box(x, JIB, z0, x, JIB, z1, PAINT) for x in (MX - 3, MX + 3)]; [(g.box(MX - 3, JIB + 6, z, MX + 3, JIB + 6, z, S), g.set(MX, JIB + 5, z, 'lantern[hanging=true]')) for z in range(z0 + 6, z1, 12)]
     if not done:
         g.box(MX - 1, JIB, 8, MX + 1, JIB, MZ - 9, 'pine_board'); g.box(MX - 1, JIB, A, MX + 1, JIB, C_ - 1, 'pine_board'); [g.box(MX + s, JIB + 1, z, MX + s, JIB + 1, z, 'oak_fence') for s in (-2, 2) for z in [*range(8, MZ - 9), *range(A, C_)] if z % 2 == 0]; g.box(MX - 2, JIB + 1, C_, MX + 2, JIB + 3, C_, 'air'); g.mark('point:jib_end', MX, JIB + 1, C_ - 3); g.set(MX + 1, JIB + 1, C_ - 6, 'plane_rack[facing=south]'); g.mark('sign:MIND THE END', MX - 1, JIB + 1, C_ - 8)
+        g.rail(MX - 3, JIB, C_ - 3, MX + 3, JIB, C_, 'oak_fence')
         # the machine room
         g.box(MX - 9, JIB, MZ - 9, MX + 9, JIB, MZ + 9, 'pine_board'); edges(g, MX - 9, JIB, MZ - 9, MX + 9, JIB, MZ + 9, S); g.where(MX - 4, JIB, MZ - 4, MX + 4, JIB, MZ + 4, lambda X, Y, Z: np.hypot(X - MX, Z - MZ) <= 4.3, 'air'); g.spiral(MX, G + 80, MZ, 4, 12, 'pine_board', 'pine_heartwood')
         g.walls(MX - 9, JIB + 1, MZ - 9, MX + 9, JIB + 8, MZ + 9, 'patched_copper'); g.where(MX - 9, JIB + 3, MZ - 9, MX + 9, JIB + 6, MZ + 9, lambda X, Y, Z: ((X == MX - 9) | (X == MX + 9)) & ((Z - MZ) % 6 != 3) | ((Z == MZ - 9) | (Z == MZ + 9)) & ((X - MX) % 6 != 3), 'skylight'); [g.box(x, JIB + 1, z, x, JIB + 9, z, S) for x in (MX - 9, MX + 9) for z in (MZ - 9, MZ + 9)]; g.hip(MX - 9, JIB + 9, MZ - 9, MX + 9, MZ + 9, 'shingle', .6, 2, 5)
         for z in (MZ - 9, MZ + 9): g.box(MX - 1, JIB + 1, z, MX + 1, JIB + 4, z, 'air')
         g.cyl(MX - 6, JIB + 4, MZ, 2.6, 1, 'brass_trim'); [g.box(MX - 7, JIB + 2, z, MX - 5, JIB + 5, z, 'pine_heartwood') for z in (MZ - 5, MZ + 5)]; [g.ring(MX - 6, JIB + 4, z, 2.4, 'brown_wool' if z % 2 else 'white_wool', axis='z') for z in range(MZ - 4, MZ + 5)]; [g.ring(MX + 8, JIB + 5, MZ + dz, r, m, axis='x') for r, dz, m in ((3, -3, 'brass_trim'), (2, 3, PAINT))]; g.set(MX + 7, JIB + 1, MZ + 6, 'crane_bell[facing=west]'); g.mark('point:crane_top', MX + 5, JIB + 1, MZ + 6); [g.hanging_lamp(MX + a, JIB + 8, MZ + b, 1) for a, b in ((5, 5), (-5, -7), (5, -5))]; g.mark('chest:attic', MX + 6, JIB + 1, MZ - 7); g.mark('npc:halyard', MX + 5, JIB + 1, MZ + 2)
+    if not done: g.rail(MX - 8, G + 2, MZ - 8, MX + 8, JIB, MZ + 8, 'oak_fence', 'pine_board', 'pine_board')
     # the mast above it, and the stays
     if not done or done == 2:
         c, w = steel(2); [g.line((MX + a * 7, JIB + 12, MZ + b * 7), (MX, JIB + 36, MZ), c) for a in (-1, 1) for b in (-1, 1)]; [edges(g, MX - q, JIB + y, MZ - q, MX + q, JIB + y, MZ + q, w) for y, q in ((18, 5), (24, 4), (30, 2))]
@@ -399,7 +417,7 @@ def crane(g, G, done):
 # The world it is still building. One slice for every isle that is finished.
 GX, GY, GZ, GR = MX, 56 + 56, MZ + 62, 12
 SLICE = dict(wet=(mix(('moss_block', 3), ('grass_block', 3), ('blue_concrete', 2)), 'oak_leaves[persistent=true]'), cold=(mix(('basalt', 3), ('orange_terracotta', 2), ('magma_block', 1)), 'shroomlight'), road=(mix(('hay_block', 3), ('coarse_dirt', 2), ('yellow_terracotta', 1)), 'spruce_planks'), night=(mix(('light_blue_wool', 3), ('white_wool', 2), ('blue_terracotta', 1)), 'pearlescent_froglight'),
-             bone=(mix(('bone_block', 3), ('moss_block', 2), ('pink_wool', 1)), 'cherry_leaves[persistent=true]'), tide=(mix(('prismarine', 3), ('end_stone', 3), ('dark_prismarine', 1)), 'sea_lantern'), proof=(mix(('snow_block', 3), ('stone', 3), ('red_sand', 1)), 'cut_copper'))
+             bone=(mix(('bone_block', 3), ('moss_block', 2), ('pink_wool', 1)), 'cherry_leaves[persistent=true]'), tide=(mix(('prismarine', 3), ('end_stone', 3), ('dark_prismarine', 1)), 'sea_lantern'), proof=(mix(('snow_block', 3), ('stone', 3), ('red_sandstone', 1)), 'cut_copper'))
 
 
 def the_globe(g, dx=0, dy=0, dz=0, only=None):
@@ -407,7 +425,7 @@ def the_globe(g, dx=0, dy=0, dz=0, only=None):
     if only is None:
         for a in range(4): t = a * math.pi / 4; [g.set(round(x0 + math.cos(t) * math.cos(k / 40 * math.pi) * GR), round(y0 + math.sin(k / 40 * math.pi) * GR), round(z0 + math.sin(t) * math.cos(k / 40 * math.pi) * GR), 'chalk_step') for k in range(-40, 41)]
         [loop(g, x0, y0 + y, z0, math.sqrt(GR * GR - y * y), math.sqrt(GR * GR - y * y), 'drawn_board') for y in (-8, 0, 8)]; g.ring(x0, y0, z0, GR + 2, 'brass_trim'); g.line((x0, y0 - GR, z0), (x0, y0 + GR, z0), 'pine_heartwood'); g.sphere(x0, y0, z0, 2.2, 'grid_glass'); g.box(x0, y0 + GR, z0, x0, JIB - 1 - dy, z0, 'iron_block'); [g.line((x0 + a * (GR + 2), y0, z0 + b * (GR + 2)), (x0, JIB - 4 - dy, z0), 'chain') for a, b in ((1, 0), (-1, 0), (0, 1), (0, -1))]
-        g.floor(x0 - 3, y0 - 7, z0 - 3, x0 + 3, z0 + 3, 'pine_board'); g.ladder(x0, y0 - 6, z0 + 1, JIB - y0 + 6, 'south', 'rope_ladder'); g.box(x0, JIB, z0 + 1, x0, JIB + 1, z0 + 1, 'rope_ladder[facing=south]'); g.box(x0, JIB, z0, x0, JIB + 1, z0, 'pine_heartwood'); g.mark('point:globe', x0, y0 - 6, z0 + 2); g.mark('chest:globe', x0 - 2, y0 - 6, z0 - 2); return
+        g.floor(x0 - 3, y0 - 7, z0 - 3, x0 + 3, z0 + 3, 'pine_board'); g.rail(x0 - 3, y0 - 7, z0 - 3, x0 + 3, y0 - 7, z0 + 3, 'oak_fence', on='pine_board'); g.ladder(x0, y0 - 6, z0 + 1, JIB - y0 + 6, 'south', 'rope_ladder'); g.box(x0, JIB, z0 + 1, x0, JIB + 1, z0 + 1, 'rope_ladder[facing=south]'); g.box(x0, JIB, z0, x0, JIB + 1, z0, 'pine_heartwood'); g.mark('point:globe', x0, y0 - 6, z0 + 2); g.mark('chest:globe', x0 - 2, y0 - 6, z0 - 2); return
     i = list(SLICE).index(only); m, hill = SLICE[only]; g.where(*box, lambda X, Y, Z: (D(X, Y, Z) <= GR + .2 + .8 * np.clip(g.noise(X, Z + Y, 5, i), 0, 1)) & (D(X, Y, Z) > GR - 1.4) & (np.floor(ang(X, Z)) == i) & ~((abs(X - x0) < 2) & (Z >= z0) & (Z < z0 + 4) & (Y > y0)), m)
     for k in range(4): t = (i + .3 + .15 * k) / 7 * 2 * math.pi - math.pi; q = (k - 1.4) * .42; g.sphere(round(x0 + math.cos(t) * math.cos(q) * (GR + 1)), round(y0 + math.sin(q) * (GR + 1)), round(z0 + math.sin(t) * math.cos(q) * (GR + 1)), 1.2, hill)
 
@@ -453,7 +471,7 @@ def intentions(g, G):
 # front is where somebody looks who arrives: at the house and the crane.
 @build('home', (176, 196, 220), front='north', base=(88, 56, 80 + NORTH))
 def home(g):
-    G = 56; old = Grid((176, 112, 176), (88, 56, 80), 1); house_isle(old); intentions(old, G); g.paste(old, 88, 56, 80 + NORTH); X, Z = mesh(g)
+    G = 56; old = Grid((176, 112, 176), (88, 56, 80), 1); house_isle(old); intentions(old, G); old.a[81, G + 2, 143] = 0; g.paste(old, 88, 56, 80 + NORTH); X, Z = mesh(g)
     n = isle(g, 88, G, 56, 26, 34, 30, 'grass_block', 'dirt', ROCK, 6, rough=.2) if False else None
     crane(g, G, 0); the_globe(g); crumbs(g, 88, G, 124, 82, ROCK, 'grass_block', 16, 7)
     g.set(74, G + 1, 113, 'crane_bell[facing=south]'); g.mark('point:crane_foot', 74, G + 1, 115); g.path([(82, G, 104), (72, G, 108), (74, G, 116)], mix(('gravel', 3), ('moss_brick', 1)), 2) if False else None
@@ -468,7 +486,7 @@ def yard(g):
         t = a * math.pi / 8 + .2; x, z = round(42 + math.cos(t) * 31), round(42 + math.sin(t) * 31)
         if a not in (3, 11): g.box(x, G + 1, z, x, G + 7, z, 'pine_heartwood'); g.set(x, G + 8, z, 'paper_lamp'); g.line((x, G + 1, z), (round(42 + math.cos(t) * 36), G + 1, round(42 + math.sin(t) * 36)), 'pine_heartwood')
     # half a ship in the dock, which is why the dock is dry
-    for k in range(-14, 15, 4): y = lambda i: G + 1 + round((i / 9) ** 2 * 12); [g.set(42 + k, y(i), 9 + i // 2 + 0 if False else 8 + abs(i) // 3, 'pine_heartwood') for i in range(-9, 10)]
+    for k in range(-14, 15, 4): y = lambda i: G + 1 + round((i / 9) ** 2 * 12); [g.box(42 + k, y(i), 8 + abs(i) // 3, 42 + k, max(y(i), y(abs(i) + 1) - 1), 8 + abs(i) // 3, 'pine_heartwood') for i in range(-9, 10)]
     g.box(26, G + 1, 9, 58, G + 1, 9, 'pine_heartwood[axis=x]'); g.box(26, G + 13, 11, 58, G + 13, 11, 'drawn_board'); edges(g, 30, G + 1, 5, 54, G + 16, 10, 'chalk_step')
     # the crane
     g.box(12, G + 1, 40, 14, G + 24, 42, 'riveted_beam'); g.line((13, G + 24, 41), (33, G + 29, 41), 'pine_heartwood', r=.6); g.line((13, G + 32, 41), (33, G + 29, 41), 'chain'); g.box(13, G + 24, 41, 13, G + 32, 41, 'riveted_beam'); g.box(32, G + 18, 41, 32, G + 28, 41, 'chain'); g.box(30, G + 16, 40, 34, G + 17, 42, 'iron_block'); g.set(17, G + 1, 41, 'moss_brick'); g.set(17, G + 2, 41, 'gap_hook[facing=east]'); g.mark('point:crane', 19, G + 1, 41)
@@ -546,7 +564,7 @@ def alive_wet(g, G, H, c):
     # the bean
     x, z, top = c + 15, c + 9, G + 68; stem = mix(('moss_block', 3), ('green_concrete', 3), ('lime_terracotta', 2))
     for k in range(0, 135): a = k * .13; y = G + 1 + k / 2; r = 3.4 - k / 135 * 1.2; [g.sphere(round(x + math.cos(a + q) * r), round(y), round(z + math.sin(a + q) * r), 1.5, stem) for q in (0, 2.1, 4.2)]
-    g.box(x, G + 1, z, x, top, z, 'stripped_oak_log'); g.box(x, G + 1, z + 1, x, top + 1, z + 2, 'air'); g.ladder(x, G + 1, z + 1, top - G + 1, 'south', 'rope_ladder'); g.box(x - 1, G + 1, z + 3, x + 1, G + 3, z + 6, 'air')
+    g.box(x, G + 1, z, x, top, z, 'stripped_oak_log'); g.box(x, G + 1, z + 1, x, top + 1, z + 2, 'air'); g.ladder(x, G + 1, z + 1, top - G, 'south', 'rope_ladder'); g.box(x - 1, G + 1, z + 3, x + 1, G + 3, z + 6, 'air')
     for i, y in enumerate(range(G + 9, top - 5, 8)):
         a = i * 1.9 + 1.2; [g.disc(round(x + math.cos(a) * (3 + k)), y + round(math.sin(k / 9 * math.pi) * 1.6), round(z + math.sin(a) * (3 + k)), 2.6 * math.sin((k + 1.5) / 11 * math.pi), mix(('azalea_leaves[persistent=true]', 3), ('oak_leaves[persistent=true]', 3), ('moss_block', 2))) for k in range(0, 10)]
         g.floor(x - 1, y, z + 1, x + 1, z + 2, 'moss_block'); g.set(x, y, z + 1, 'rope_ladder[facing=south]'); g.box(x - 1, y + 1, z + 2, x + 1, y + 2, z + 2, 'air'); b = a + 2.6; X, Z = round(x + math.cos(b) * 5), round(z + math.sin(b) * 5); g.line((X, y + 5, Z), (X, y, Z), mix(('red_terracotta', 2), ('red_concrete', 1)), r=.9)
@@ -562,7 +580,7 @@ def stove(g, G, c, on):
     if on:
         g.box(x0, G + 3, z0, x1, T, z1, mix(('gray_concrete', 5), ('deepslate_tiles', 2), ('polished_deepslate', 1))); g.box(x0 + 4, G + 4, z0 + 3, x1 - 4, G + 15, z1, 'air'); g.box(x0 + 4, G + 3, z0 + 3, x1 - 4, G + 3, z1 - 1, mix(('magma_block', 3), ('blackstone', 4), ('orange_terracotta', 1))); g.box(x0 + 4, G + 3, z1 - 4, x1 - 4, G + 3, z1, 'polished_blackstone')
         for x in range(x0 + 6, x1 - 5, 4): g.box(x, G + 4, z0 + 3, x + 1, G + 5, z0 + 6, mix(('magma_block', 2), ('shroomlight', 2), ('coal_block', 1))); g.set(x, G + 6, z0 + 4, 'campfire[lit=true]')
-        for x in range(x0 + 5, x1 - 4, 3): g.box(x, G + 11, z0 + 4, x, G + 11, z1 - 2, 'iron_bars')
+        for x in range(x0 + 5, x1 - 4, 3): g.box(x, G + 11, z0 + 3, x, G + 11, z1 - 2, 'iron_bars')
     else:
         edges(g, x0, G + 3, z0, x1, T, z1); g.where(x0, G + 3, z0, x1, T, z1, lambda X, Y, Z: ((X == x0) | (Z == z0)) & ((X * 3 + Y * 5 + Z * 7) % 11 < 8), SK); g.where(x0, T, z0, x1, T, z1, lambda X, Y, Z: (X + Z) % 7 < 3, SK); edges(g, x0 + 4, G + 4, z1, x1 - 4, G + 15, z1, PEN); g.floor(x0 + 1, G + 3, z0 + 1, x1 - 1, z1 - 1, 'blueprint_tile')
     for x in (x0 + 1, x1 - 3):
@@ -618,7 +636,7 @@ def rolling_inn(g, G, c, on):
         if on: g.hollow(x0 + a, y, z0 + 1 + q, x0 + b, y + h - 1, z0 + 11 - q, ('chalk_plaster', 'pine_board', 'chalk_plaster')[k], floor=plank, roof=plank)
         edges(g, x0 + a, y, z0 + 1 + q, x0 + b, y + h - 1, z0 + 11 - q, dark)
         for x in range(x0 + a + 3, x0 + b - 2, 4): [g.box(x, y + 2, z, x + 1, y + 3, z, 'yellow_stained_glass' if on else 'grid_glass') for z in (z0 + 1 + q, z0 + 11 - q)]
-        if on: g.box(x0 + a + 1, y + h - 1, z0 + 3 + q, x0 + a + 1, y + h, z0 + 3 + q, 'air'); g.ladder(x0 + a + (3 if k == 0 else 1) - (2 if k == 0 else 0) + 0, y + 1, z0 + 3 + q, h, 'east', 'ladder'); g.hanging_lamp(x0 + 14, y + h - 2, z0 + 6, 1)
+        if on: g.box(x0 + a + 1, y + h - 1, z0 + 3 + q, x0 + a + 1, y + h, z0 + 3 + q, 'air'); g.ladder(x0 + a + (3 if k == 0 else 1) - (2 if k == 0 else 0) + 0, y + 1, z0 + 3 + q, h, 'east', 'ladder'); g.soft(x0 + a, y + h, z0 + 3 + q, 'spruce_planks'); g.hanging_lamp(x0 + 14, y + h - 2, z0 + 6, 1)
     g.gable(x0 + 8, G + 25, z0 + 3, x0 + 19, z0 + 9, 'red_terracotta' if on else 'drawn_board', 'x', 1, 1, wall='chalk_plaster' if on else 'paper')
     hx, hy, hz = x0 + 13, G + 25, z0 + 13; g.box(hx, hy, z0 + 9, hx, hy, hz, dark)
     for i in range(4): a = i * math.pi / 2 + .35; e = (hx + math.cos(a) * 13, hy + math.sin(a) * 13); g.line((hx, hy, hz), (*e, hz), dark, r=.5); b = a + math.pi / 2; [g.line((hx + math.cos(a) * t + math.cos(b) * .9, hy + math.sin(a) * t + math.sin(b) * .9, hz), (hx + math.cos(a) * t + math.cos(b) * 3.6, hy + math.sin(a) * t + math.sin(b) * 3.6, hz), wool if on else 'chalk_step_wall') for t in np.arange(4, 13, 1 if on else 3)]
@@ -629,8 +647,7 @@ def alive_road(g, G, H, c):
     for i, (x, z, w, d, h) in enumerate(TOWN): folded(g, G, c + x, c + z, w, d, h, ('white_terracotta', 'orange_terracotta', 'chalk_plaster', 'light_gray_terracotta', 'yellow_terracotta', 'pink_terracotta')[i % 6])
     rolling_inn(g, G, c, True); g.market_stall(c + 8, G + 1, c + 26, 'west', ('yellow', 'white')); g.market_stall(c + 9, G + 1, c + 18, 'west', ('red', 'white')); g.set(c + 5, G + 1, c + 11, 'price_board[facing=south]'); g.mark('point:road_market', c + 5, G + 1, c + 13)
     for p, q in (((c - 9, G + 11, c - 4), (c + 20, G + 11, c + 8)), ((c - 7, G + 12, c + 12), (c + 18, G + 13, c + 18))):
-        for t in range(0, 11): a = [p[i] + (q[i] - p[i]) * t / 10 for i in range(3)]; a[1] -= 3 * math.sin(t / 10 * math.pi); g.set(*a, f'{("red", "yellow", "white", "light_blue")[t % 4]}_wool' if t % 2 else 'lantern[hanging=true]')
-        g.line(p, q, 'chain') if False else None
+        garland(g, p, q, 10, 3, 2)
     strew(g, H, mix(('milk_clover', 5), ('short_grass', 6), ('oxeye_daisy', 1), ('dandelion', 1)), .4, 6); g.mark('mob:sawhorse:3', c + 10, G + 1, c + 30)
 
 
@@ -714,7 +731,7 @@ def whale(g, G, c, on):
         g.box(x0, yc - 5, zc - 4, x0 + 4, yc - 1, zc + 4, 'air'); [g.box(x0 + 3, yc - 1, zc + i, x0 + 3, yc + 2, zc + i, 'white_wall_banner[facing=west]' if False else 'calcite') for i in range(-4, 5, 2)]; bx = x0 + 16; g.box(bx - 1, yc + 7, zc - 1, bx + 1, yc + 10, zc + 1, 'air'); g.disc(bx, yc + 6, zc, 1.4, 'whale_spout'); g.box(bx - 1, yc - 5, zc - 5, bx + 1, yc - 5, zc - 5, 'pine_board')
         [g.set(x0 + i, yc + 1, zc + j, 'lantern') for i, j in ()]; [g.hanging_lamp(x0 + i, yc + 5, zc, 2) for i in (9, 23, 30, 37)]; g.ladder(bx, yc - 5, zc - 1, 11, 'south', 'rope_ladder'); g.box(bx, yc - 5, zc - 2, bx, yc + 6, zc - 2, 'pine_heartwood'); g.set(bx, yc + 6, zc - 1, 'rope_ladder[facing=south]')
         g.shelf(x0 + 24, yc - 5, zc - 6, 6, 3, 'south', 'barrel[facing=south]'); g.table(x0 + 22, yc - 5, zc + 2); g.bed(x0 + 34, yc - 5, zc + 3, 'east', 'cyan', 'spruce'); g.mark('chest:whale', x0 + 38, yc - 5, zc); g.mark('point:whale', x0 + 12, yc - 5, zc)
-        g.box(x0 - 2, G + 1, zc, x0 - 2, yc - 6, zc, 'pine_heartwood') if x0 - 2 >= 0 else None; sx = x0 + 5; g.box(sx, G + 1, zc + 10, sx, yc - 6, zc + 10, 'pine_heartwood'); g.ladder(sx, G + 1, zc + 11, yc - 5 - G, 'south', 'rope_ladder'); g.floor(x0 - 1, yc - 6, zc - 4, sx, zc + 10, 'pine_board'); g.set(sx, yc - 6, zc + 11, 'rope_ladder[facing=south]'); g.railing([(x0 - 1, yc - 5, zc - 4), (x0 - 1, yc - 5, zc + 10)], 'oak_fence'); g.box(x0, yc - 5, zc - 3, x0 + 4, yc - 2, zc + 3, 'air')
+        g.box(x0 - 2, G + 1, zc, x0 - 2, yc - 6, zc, 'pine_heartwood') if x0 - 2 >= 0 else None; sx = x0 + 5; g.box(sx, G + 1, zc + 10, sx, yc - 6, zc + 10, 'pine_heartwood'); g.ladder(sx, G + 1, zc + 11, yc - 6 - G, 'south', 'rope_ladder'); g.floor(x0 - 1, yc - 6, zc - 4, sx, zc + 10, 'pine_board'); g.set(sx, yc - 6, zc + 11, 'rope_ladder[facing=south]'); g.railing([(x0 - 1, yc - 5, zc - 4), (x0 - 1, yc - 5, zc + 10)], 'oak_fence'); g.box(x0, yc - 5, zc - 3, x0 + 4, yc - 2, zc + 3, 'air')
     for X, s in ((x0 + 14, 1), (x0 + 14, -1), (x0 + 38, 1), (x0 + 38, -1), (x0 + 56, 1)):
         t = (X - x0) / L; y = float(cy(t)); r = float(rad(t)); ex, ez = min(g.size[0] - 4, X + 3), zc + s * (r + 7); g.line((X, y + r * .4, zc + s * r * .95), (ex, G + 1, ez), 'brown_wool' if on else 'chalk_step_wall', r=0); g.box(ex, G - 1, round(ez), ex, G + 2, round(ez), 'pine_heartwood')
 def sketch_tide(g, G, H, c): whale(g, G, c, False); [loop(g, c + x, G, c + z, r, r, 'blueprint_tile') for x, z, r in ((-18, 14, 9), (18, 20, 8), (24, 4, 5))]
@@ -782,6 +799,7 @@ def make_isle(kind, alive):
     @build(f'isle_{kind}' + ('_alive' if alive else ''), size, base=base)
     def _(g):
         draw(g, alive)
+        firm(g)
         if alive: before = Grid(size, base, g.seed); draw(before, False); g.a[(before.a > 1) & (g.a == 0)] = g.id('air')
 
 
@@ -915,12 +933,12 @@ def _(g, G):
     x, z = 101, 92; g.box(x, G + 2, z, x + 5, G + 2, z + 3, 'spruce_planks'); [g.ring(x + i, G + 2, z + k, 1.4, 'dark_oak_planks', axis='z') for i in (1, 4) for k in (-1, 4)]; [g.box(x + i, G + 3 + (0 if k in (0, 3) else 2), z + k, x + i, G + (4 if k in (0, 3) else 5), z + k, 'yellow_wool' if i % 2 else 'white_wool') for i in range(6) for k in range(4)]; g.set(x, G + 3, z + 1, 'lantern'); g.mark('point:trader', 100, G + 1, 98)
     [g.box(a, G + 1, b, a, G + 7, b, 'pine_heartwood') for a, b in ((92, 91), (106, 91), (92, 106), (106, 106))]
     for (a, b), (c, d) in (((92, 91), (106, 106)), ((106, 91), (92, 106))):
-        for t in range(1, 14): g.set(round(a + (c - a) * t / 14), round(G + 7 - 2.4 * math.sin(t / 14 * math.pi)), round(b + (d - b) * t / 14), f'{("red", "yellow", "white", "light_blue")[t % 4]}_wool' if t % 3 else 'lantern[hanging=true]')
+        garland(g, (a, G + 7, b), (c, G + 7, d), 14, 2.4, 3, 1)
 @grows('step_lights', (76, 52, 82, 100, 76, 150))
 def _(g, G):
     for i, z in enumerate(range(88, 148, 12)):
         for x in (84, 92): g.box(x, G + 1, z, x, G + 8, z, 'dark_oak_wood'); g.sphere(x, G + 9, z, 1.6, 'flowering_azalea_leaves[persistent=true]')
-        for t in range(0, 7): y = G + 9 - 2 * math.sin(t / 6 * math.pi); g.set(85 + t, round(y), z, 'chain[axis=x]' if t % 3 else ('soul_lantern[hanging=true]', 'lantern[hanging=true]')[(t + i) % 2])
+        for t in range(0, 7): y = G + 9 - 2 * math.sin(t / 6 * math.pi); g.set(85 + t, round(y), z, 'chain[axis=x]'); t % 3 or g.set(85 + t, round(y) - 1, z, ('soul_lantern[hanging=true]', 'lantern[hanging=true]')[(t + i) % 2])
         [g.set(x, G + 1, z + 3, 'evening_bell') for x in (83, 93)]
 @grows('step_orchard', (136, 50, 40, 170, 84, 76))
 def _(g, G):
@@ -998,7 +1016,7 @@ def sheet(g):
             edges(g, x - 10, G, z - 10, x + 10, G, z + 10, 'chalk_step'); g.floor(x - 9, G, z - 9, x + 9, z + 9, 'grass_block'); g.box(x - 9, G - 3, z - 9, x + 9, G - 1, z + 9, 'dirt'); g.set(x, G + 1, z + 11, 'plot_post[facing=south]'); g.mark(f'point:plot_{3 + n}', x, G + 1, z); [g.set(x + i, G + 1, z + j, 'paper_lamp') for i in (-10, 10) for j in (-10, 10)]; n += 1
     # what somebody left lying on it
     g.line((6, G + 3, 104), (96, G + 3, 106), mix(('yellow_concrete', 5), ('yellow_terracotta', 1)), r=2.6); g.line((96, G + 3, 106), (102, G + 3, 106), 'pine_board', r=1.9); g.line((102, G + 3, 106), (105, G + 3, 106), 'black_concrete', r=.8); g.line((2, G + 3, 104), (6, G + 3, 104), 'pink_wool', r=2.6)
-    g.cyl(80, G + 1, 80, 8, 20, 'black_stained_glass', t=1); g.cyl(80, G + 1, 80, 7, 13, 'black_concrete'); g.ring(80, G + 21, 80, 6, 'gold_block', t=2); g.disc(80, G + 14, 80, 7, 'pine_board'); g.arch(80, G + 1, 88, 3, 4, 'gold_block', 'south', 2, 'flat'); g.box(78, G + 1, 74, 82, G + 13, 87, 'air'); g.spiral(80, G, 79, 3, 14, 'pine_board', 'pine_heartwood'); g.disc(80, G, 80, 6, 'pine_board'); g.mark('point:inkwell', 84, G + 15, 80); g.mark('chest:drawer', 76, G + 15, 80); g.line((83, G + 12, 83), (97, G + 48, 90), 'white_wool', r=1.1); [g.line((90 + k * .36, G + 28 + k * .9, 86.5 + k * .17), (90 + k * .36 - 7 + k * .2, G + 32 + k * .9, 86.5 + k * .17), 'white_wool') for k in range(0, 20)]
+    g.cyl(80, G + 1, 80, 8, 20, 'black_stained_glass', t=1); g.cyl(80, G + 1, 80, 7, 13, 'black_concrete'); g.ring(80, G + 21, 80, 6, 'gold_block', t=2); g.disc(80, G + 14, 80, 7, 'pine_board'); g.arch(80, G + 1, 88, 3, 4, 'gold_block', 'south', 2, 'flat'); g.box(78, G + 1, 74, 82, G + 13, 87, 'air'); g.spiral(80, G, 79, 3, 14, 'pine_board', 'pine_heartwood'); g.rail(73, G + 1, 73, 87, G + 14, 87, 'oak_fence', 'pine_board', 'pine_board'); g.disc(80, G, 80, 6, 'pine_board'); g.mark('point:inkwell', 84, G + 15, 80); g.mark('chest:drawer', 76, G + 15, 80); g.line((83, G + 12, 83), (97, G + 48, 90), 'white_wool', r=1.1); [g.line((90 + k * .36, G + 28 + k * .9, 86.5 + k * .17), (90 + k * .36 - 7 + k * .2, G + 32 + k * .9, 86.5 + k * .17), 'white_wool') for k in range(0, 20)]
     for k in range(0, 60): g.box(4 + k, G + 1, 6, 4 + k, G + 1, 9, 'black_concrete' if k % 5 == 0 else 'painted_steel')
     g.mark('sign:SEVEN TIMES NOTHING. HELP YOURSELF', 56, G + 1, 100); g.mark('npc:margin', 53, G + 1, 98); g.mark('point:sheet_gate', 56, G + 1, 103); [g.lamp_post(x, G + 1, 99, 4, 'riveted_beam') for x in (50, 62)]
 

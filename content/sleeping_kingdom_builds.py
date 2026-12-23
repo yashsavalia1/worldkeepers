@@ -15,6 +15,77 @@ DREAM = SimpleNamespace(dream=True, wall='butter_plaster', plain='butter_plaster
 
 
 DRESS = {}
+LAID = ('morning_', 'lull_keep', 'lull_free', 'lull_share', 'way_', 'gate_open', 'mill_flood', 'maze_wild', 'viaduct_down')  # drawn over another build, whose ceilings they do not see
+
+
+BULBS = ('nightlight', 'lantern', 'lantern[hanging=true]')
+MEANT = [('*', None, 'loose:nightlight', 'stars under the canopy and in the sky'), ('*', None, 'loose:cloudstuff', 'small clouds'), ('kings_bed_dream', None, 'loose:moonrock', 'crumbs of the moon he dreams of'), ('star_on_string', None, 'loose:moonrock', 'a star'),
+         ('kings_bed', None, 'hangs:chain', 'garlands that run diagonally, their links meet at the corners'),
+         ('kings_bed_dream', None, 'hangs:chain', 'garlands that run diagonally, their links meet at the corners'),
+         ('morning_keep', None, 'hangs:chain', 'garlands that run diagonally, their links meet at the corners'),
+         ('morning_free', None, 'hangs:chain', 'garlands that run diagonally, their links meet at the corners'),
+         ('morning_share', None, 'hangs:chain', 'garlands that run diagonally, their links meet at the corners'),
+         ('lull_keep', None, 'hangs:chain', 'garlands that run diagonally, their links meet at the corners'),
+         ('lull_free', None, 'hangs:chain', 'garlands that run diagonally, their links meet at the corners'),
+         ('lull_share', None, 'hangs:chain', 'garlands that run diagonally, their links meet at the corners')]
+
+
+def mend(g, laid, low):
+    """Last pass over every build: ropes run along their line, lamps reach their ceiling, table tops get ends to stand on, nothing lies on air. low: the ground's own height."""
+    a, (W, H, L) = g.a, g.a.shape; kinds = lambda test: np.isin(a, [i for i, n in enumerate(g.names, 1) if test(n)]); at = lambda test: [tuple(int(v) for v in c) for c in np.argwhere(kinds(test))]
+    name = lambda x, y, z: (g.get(x, y, z) or '') if 0 <= x < W and 0 <= y < H and 0 <= z < L else ''; string = lambda *c: name(*c).startswith('chain') or name(*c) in BULBS
+    firm = lambda *c: name(*c) not in ('', 'air') and not any(k in name(*c) for k in ('chain', 'light[', 'lantern', 'carpet', 'water', 'vine')); plain = ('chain', 'chain[axis=y]'); flat = ((1, 0), (-1, 0), (0, 1), (0, -1)); beside = lambda x, y, z: [d for d in flat for q in (0, 1, -1) if string(x + d[0], y + q, z + d[1])]
+    line = [c for c in at(lambda n: n in plain) if beside(*c) and not any(name(c[0], c[1] + q, c[2]).startswith('chain') or firm(c[0], c[1] + q, c[2]) for q in (1, -1))]
+    for x, y, z in line: g.set(x, y, z, f'chain[axis={"x" if beside(x, y, z)[0][0] else "z"}]')
+    for x, y, z in line:
+        for dx, dz in flat:
+            if string(x + dx, y, z + dz): continue
+            if string(x + dx, y - 1, z + dz) and not string(x, y - 1, z): g.soft(x + dx, y, z + dz, 'chain')
+            elif string(x + dx, y + 1, z + dz) and not string(x, y + 1, z): g.soft(x, y + 1, z, 'chain')
+    def post(x, y, z):
+        """A lamp with nothing above it stands on a fence, except in front of a door."""
+        down = next((k for k in range(1, 5) if firm(x, y - k, z) or y - k <= low and g.get(x, y - k, z) is None), 0); door = any('door' in name(x + i, y - down + 1, z + k) for i in range(-2, 3) for k in range(-2, 3))
+        g.set(x, y, z, 'lantern' if down and (down == 1 or not door) else 'air')
+        if not door: [g.set(x, y - k, z, 'spruce_fence') for k in range(1, down)]
+    if not laid:
+        for x, y, z in at(lambda n: n in plain or n.startswith('lantern')):
+            hung = 'hanging=true' in name(x, y, z) or name(x, y, z) in plain; up = y + 1
+            if (x, y, z) in line or not g.free(x, up if hung else y - 1, z) or name(x, y, z) in plain and beside(x, y, z) or not hung and (y - 1 <= low and g.get(x, y - 1, z) is None or not g.free(x, up, z)): continue
+            while up < min(H, y + 14) and g.free(x, up, z) and not (up <= low and g.get(x, up, z) is None): up += 1
+            if up < H and (firm(x, up, z) or up <= low): [g.set(x, k, z, 'chain') for k in range(y + 1, up)]; 'lantern' in name(x, y, z) and g.set(x, y, z, 'lantern[hanging=true]')
+            elif name(x, y, z) in plain:
+                # No ceiling at all: the chain goes, and the lamp on it stands on a post.
+                while name(x, y, z) in plain: g.set(x, y, z, 'air'); y -= 1
+                if 'lantern' in name(x, y, z): post(x, y, z)
+            elif g.get(x, y, z): post(x, y, z)
+        for x, y, z in at(lambda n: n in ('gravel', 'sand')):
+            if y and (name(x, y - 1, z) == 'air' or g.get(x, y - 1, z) is None and y - 1 > low): g.set(x, y, z, 'cobblestone')
+        for x, y, z in at(lambda n: n.startswith(('flower_pot', 'potted_', 'cake')) or n.endswith('_carpet')):
+            if y - 1 > low and g.free(x, y - 1, z): g.set(x, y, z, 'air')
+        lone = lambda x, y, z: y > low + 1 and (a[max(0, x - 1):x + 2, max(0, y - 1):y + 2, max(0, z - 1):z + 2] > 1).sum() < 3
+        for c in [c for c in at(lambda n: any(k in n for k in ('_leaves', '_hedge', '_stairs', '_slab', '_log', '_fence', '_glass', 'copper'))) if lone(*c)]:
+            if all(lone(*q) for q in np.ndindex(3, 3, 3) for q in [tuple(int(c[t] + q[t] - 1) for t in range(3))] if name(*q) not in ('', 'air')): g.set(*c, 'air')
+    from scipy import ndimage
+    tops = kinds(lambda n: n.endswith('_slab[type=top]')); under = np.zeros_like(tops); under[:, 1:] = (a[:, :-1] > 0) & ~kinds(lambda n: n in ('air', 'water') or n.startswith('light['))[:, :-1]; over = np.ones_like(tops); over[:, :-1] = ~kinds(lambda n: not n.startswith(('air', 'light[', 'potted', 'lantern', 'cake')) and 'candle' not in n and 'carpet' not in n)[:, 1:]
+    lab, n = ndimage.label(tops & under & over)
+    for k, box in enumerate(ndimage.find_objects(lab), 1):
+        c = np.argwhere(lab[box] == k) + [b.start for b in box]
+        if len(c) > 40: continue
+        ax = 0 if np.ptp(c[:, 0]) >= np.ptp(c[:, 2]) else 2; lo, hi = c[:, ax].min(), c[:, ax].max()
+        for q in c[(c[:, ax] == lo) | (c[:, ax] == hi)]: g.set(*q, g.get(*q).replace('_slab[type=top]', f'_stairs[facing={(("west", "east"), ("north", "south"))[ax // 2][int(q[ax] == hi)]},half=top]'))
+
+
+def mended(kind):
+    def made(id, *size, **k):
+        def deco(f):
+            low = (size[2] if len(size) > 2 else k.get('base')) or (0, 0, 0)
+            def whole(g): f(g); mend(g, id.startswith(LAID), low[1])
+            kind(id, *size, **k)(whole); return f
+        return deco
+    return made
+
+
+build, prefab = mended(build), mended(prefab)
 
 
 def fairy(g, a, b, sag=6, step=4, bulb='nightlight', cord='chain'):
@@ -391,7 +462,7 @@ def mill(g, p):
         g.box(61, G + 6, 31, 61, G + 11, 38, 'white_wool'); g.box(61, G + 12, 34, 61, G + 13, 36, 'pink_wool'); g.bridge((61, G, 27), (61, G + 1, 31), f'{p.wood}_planks', 3, None); g.mark('npc:cuthbert', 63, G + 1, 28); g.mark('npc:ivy', 52, G + 1, 22); g.mark('boss:commodores_pike', 22, G + 1, 46); g.mark('rematch:commodores_pike', 30, G + 1, 50); g.mark('mob:eider:4', 56, G + 1, 25); g.mark('mob:guest:3', 50, G + 1, 28)
         slipper(g, 19, 57, G + 1, 24); g.garden(52, G, 12, 70, 20, p.plants, p.turf, None); g.set(17, G + 1, 50, 'cherry_stairs[facing=south]')
     else:
-        g.mark('npc:cuthbert_bed', 46, G + 6, 17); slipper(g, 7, 34, G + 6, 24); g.mark('chest:nightstand', 34, G + 1, 24); g.set(46, G + 6, 20, 'water_cauldron[level=3]'); g.mark('mob:overtired', 60, G + 1, 24)
+        g.mark('point:gunboat', 63, G + 1, 28); g.mark('npc:cuthbert_bed', 46, G + 6, 17); slipper(g, 7, 34, G + 6, 24); g.mark('chest:nightstand', 34, G + 1, 24); g.set(46, G + 6, 20, 'water_cauldron[level=3]'); g.mark('mob:overtired', 60, G + 1, 24)
         # the low field, and the slope the beds have to go up
         g.box(14, G + 1, 4, 24, G + 2, 9, 'dirt'); g.box(13, G + 2, 3, 24, G + 2, 9, p.turf); g.box(13, G + 1, 10, 24, G + 1, 12, p.turf); g.mark('point:uphill', 18, G + 3, 6)
         for i in range(4): sleeper(g, 13 + 3 * i, G + 1, 26, 'north', 'low_bed')
@@ -1117,7 +1188,7 @@ def kings_house(g0, p):
     yard = [(-8, 24), (-14, 30), (-20, 34), (12, 40), (-24, 28), (4, 40)]
     for i, (x, z) in enumerate(yard): tea(g0, p, *G0(x, P + 1, z), 3) if p.dream else sleeper(g0, *G0(x, P + 1, z), 'north')
     hang(g0, p, -30 + M, -18 + M, P + 9, 22 + M); g0.market_stall(*G0(-12, P + 1, 38), 'north', (p.dye, 'white'), 'spruce' if not p.dream else 'cherry'); g0.crates(*G0(26, P + 1, 40), 6); g0.crates(*G0(-30, P + 1, 36), 5)
-    for m, x, y, z in ((('mob:guest:4', 6, P + 1, 30), ('mob:guest:3', -6, P + 1, 33), ('mob:eider:3', 10, P + 1, 21), ('mob:host:2', 10, F + 1, -24)) if p.dream else (('mob:eider:3', 8, P + 1, 30), ('mob:bolster_hound', -10, P + 1, 28), ('mob:house_cat', 38, P + 1, 20), ('mob:overtired:2', -10, F + 15, -6), ('point:palace_cellar', 0, 10, -14), ('point:pantry', 0, 10, -28), ('chest:pantry', 10, 10, -26), ('chest:pantry', -39, P + 1, 29), ('chest:nightstand', 38, P + 1, 28), ('point:kings_chair', 0, F + 1, -5), ('point:window_chair', 4, F + 1, -6), ('chest:nightstand', -10, F + 15, -26), ('chest:kings_chest', 9, F + 15, -25), ('mob:mare', 0, P + 1, 36))): mark(m, x, y, z)
+    for m, x, y, z in ((('mob:guest:4', 6, P + 1, 30), ('mob:guest:3', -6, P + 1, 33), ('mob:eider:3', 10, P + 1, 21), ('mob:host:2', 10, F + 1, -24)) if p.dream else (('mob:eider:3', 8, P + 1, 30), ('mob:bolster_hound', -10, P + 1, 28), ('mob:house_cat', 38, P + 1, 20), ('mob:overtired:2', -10, F + 15, -6), ('point:palace_cellar', 0, 10, -14), ('point:pantry', 0, 10, -28), ('chest:pantry', 10, 10, -26), ('chest:pantry', -39, P + 1, 29), ('chest:nightstand', 38, P + 1, 28), ('point:way_water', -71, 1, 5), ('point:way_cellar', 70, 1, -20), ('point:way_back', 13, F, -41), ('point:kings_chair', 0, F + 1, -5), ('point:window_chair', 4, F + 1, -6), ('chest:nightstand', -10, F + 15, -26), ('chest:kings_chest', 9, F + 15, -25), ('mob:mare', 0, P + 1, 36))): mark(m, x, y, z)
     mark('sign:Gone to bed. Please knock quietly, or not at all.', 0, F + 1, 9)
     if p.dream: return
     # invisible light washes curtains and windows, so that the bed reads from far away
@@ -1538,6 +1609,7 @@ def blanket_sea(g, p):
 @dress('nightgate')
 def balloon_bed(g, p):
     """Somebody tied three balloons to a bed. Awake they have come down over the ward roof."""
+    for x in range(42, 47): g.set(x, 29, 13, f'{p.wood}_fence')  # the open side of the stair in the tower
     d, x, y, z = p.dream, 57, 48, 32
     if not d: g.where(44, 17, 24, 63, 25, 42, lambda X, Y, Z: (Y - 17 < 5 * np.exp(-((X - 54) / 6.) ** 2 - ((Z - 33) / 6.) ** 2) + value_noise(X, Z, 3, 4)) & (np.hypot(X - 54, Z - 33) < 8.6), patchwork(('dusty_rose_quilt', 'sheet'), 4)); g.line((54, 22, 40), (54, 11, 45), 'chain'); return
     g.box(x - 4, y, z - 6, x + 4, y, z + 6, 'cherry_planks'); g.box(x - 4, y + 1, z - 5, x + 4, y + 2, z + 4, 'white_wool'); g.box(x - 4, y + 3, z - 1, x + 4, y + 3, z + 5, 'rose_quilt'); g.box(x - 3, y + 3, z - 5, x + 3, y + 3, z - 3, 'cloudstuff'); g.box(x - 4, y, z - 7, x + 4, y + 6, z - 7, 'stripped_cherry_log[axis=x]'); g.box(x - 4, y, z + 7, x + 4, y + 4, z + 7, 'stripped_cherry_log[axis=x]')

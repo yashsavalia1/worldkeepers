@@ -1,22 +1,32 @@
 package dev.worldkeepers.test;
 
+import dev.worldkeepers.combat.Shot;
+import dev.worldkeepers.core.Content;
 import dev.worldkeepers.core.Facts;
 import dev.worldkeepers.core.Hooks;
+import dev.worldkeepers.mob.MobSystem;
 import dev.worldkeepers.mob.WkMob;
+import dev.worldkeepers.story.Quests;
+import dev.worldkeepers.story.Talks;
 import dev.worldkeepers.ui.Feats;
 import dev.worldkeepers.worlds.SeventhExpedition;
 import dev.worldkeepers.worlds.SeventhExpeditionExtra;
+import net.fabricmc.fabric.api.event.player.AttackBlockCallback;
 import net.fabricmc.fabric.api.gametest.v1.FabricGameTest;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.Vec3;
 
+import java.util.ArrayList;
 import java.util.List;
 
 public final class SeventhExpeditionTests implements FabricGameTest {
@@ -59,6 +69,8 @@ public final class SeventhExpeditionTests implements FabricGameTest {
                 if (c[1] + c[2] >= 28) slow[0] = Math.max(slow[0], p.server.getAverageTickTimeNanos() / 1e6);
                 if (c[0] >= 1) most[0] = Math.max(most[0], c[1] + c[2]);
                 if (c[0] > most[1]) System.out.println("MARCH wave " + c[0] + " after " + n + " seconds, " + c[1] + " against " + c[2]);
+                // As if a charge had carried it off: it has to come back by itself.
+                if (c[0] == 3 && most[1] < 3) for (WkMob m : marchers(p)) if (m.contentId().endsWith("eighth_fault")) m.teleportTo(p.getX(), p.getY(), p.getZ() - 58);
                 most[1] = Math.max(most[1], c[0]);
                 // The six can do it alone. Only if they take too long does somebody help.
                 if (n >= 150) for (WkMob m : marchers(p)) if (m.contentId().matches(".*(chalk_hand|old_fault|eighth_fault)")) m.hurt(p.damageSources().playerAttack(p), 9999);
@@ -68,9 +80,11 @@ public final class SeventhExpeditionTests implements FabricGameTest {
                 System.out.println("MARCH over after " + n + " seconds, most " + most[0] + ", worst average tick " + slow[0] + " ms");
                 int left = marchers(p).size(), paid = p.getInventory().countItem(BuiltInRegistries.ITEM.get(ResourceLocation.parse(P + "truce_token")));
                 boolean all = Feats.has(p, P + "all_six");
+                List<String> foes = p.serverLevel().getEntitiesOfClass(WkMob.class, p.getBoundingBox().inflate(120), e -> e.isAlive() && !e.contentId().contains("soldier_")).stream()
+                        .map(e -> e.contentId().substring(P.length()) + " " + e.state() + " " + (int) e.getHealth() + "/" + (int) e.getMaxHealth() + " at " + e.blockPosition().subtract(p.blockPosition()).toShortString() + (e.getTags().contains("wk_march") ? "" : " drawn")).toList();
                 chunks(p, false);
                 leave(p);
-                t.assertTrue(won && all && most[1] == 3, "wave " + most[1] + ", won " + won + ", all six " + all);
+                t.assertTrue(won && all && most[1] == 3, "wave " + most[1] + ", won " + won + ", all six " + all + ", " + java.util.Arrays.toString(SeventhExpeditionExtra.count()) + ", left " + foes);
                 t.assertTrue(paid >= 18, "paid " + paid);
                 t.assertTrue(most[0] >= 30, "fighters at once: " + most[0]);
                 t.assertTrue(left == 0, "still here: " + left);
@@ -248,6 +262,98 @@ public final class SeventhExpeditionTests implements FabricGameTest {
         CombatTests.leave(p);
         seconds(p, 1);
         return minded.size();
+    }
+
+    /** Four blows, each of which arrives twice, and one real shot: that is five, and the post stays where it is. */
+    @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 200, batch = "seventh_post")
+    public void practicePost(GameTestHelper t) {
+        ServerPlayer p = player(t);
+        p.setGameMode(net.minecraft.world.level.GameType.SURVIVAL);
+        BlockPos at = t.absolutePos(new BlockPos(3, 1, 4));
+        t.getLevel().setBlockAndUpdate(at, BuiltInRegistries.BLOCK.get(ResourceLocation.parse(P + "practice_post")).defaultBlockState());
+        int[] done = {0};
+        Hooks.onSignal((who, id, n) -> { if (who == p && id.equals(P + "practiced")) done[0]++; });
+        InteractionResult[] said = {null};
+        for (int i = 0; i < 4; i++) t.runAfterDelay(1 + i * 6L, () -> {
+            for (int k = 0; k < 2; k++) said[0] = AttackBlockCallback.EVENT.invoker().interact(p, p.level(), InteractionHand.MAIN_HAND, at, Direction.NORTH);
+        });
+        t.runAfterDelay(30, () -> {
+            t.assertTrue(done[0] == 0, "four were enough");
+            Shot shot = new Shot(p, Shot.ARROW, 0xFFFFFF, .3f);
+            shot.shoot(Vec3.atCenterOf(at).subtract(shot.position()), 1);
+            t.getLevel().addFreshEntity(shot);
+        });
+        t.runAfterDelay(50, () -> {
+            boolean stands = !t.getLevel().getBlockState(at).isAir();
+            leave(p);
+            t.assertTrue(done[0] == 1 && said[0] == InteractionResult.SUCCESS && stands, "four blows and a shot: " + done[0] + ", " + said[0] + ", still there " + stands);
+            t.succeed();
+        });
+    }
+
+    /** A deck with a wall and a roof: nobody is put over the edge, into the wall or on the roof, and nobody can hurt those who only sit. */
+    @GameTest(template = EMPTY_STRUCTURE, batch = "seventh_sitters")
+    public void sittersStandOnTheFloor(GameTestHelper t) {
+        ServerPlayer p = player(t);
+        BlockPos mid = t.absolutePos(new BlockPos(4, 30, 4));
+        var l = t.getLevel();
+        for (BlockPos b : BlockPos.betweenClosed(mid.offset(-4, -1, -4), mid.offset(4, -1, 4))) l.setBlockAndUpdate(b, Blocks.STONE.defaultBlockState());
+        for (BlockPos b : BlockPos.betweenClosed(mid.offset(-4, 4, -4), mid.offset(4, 4, 4))) l.setBlockAndUpdate(b, Blocks.STONE.defaultBlockState());
+        for (BlockPos b : BlockPos.betweenClosed(mid.offset(3, 0, -4), mid.offset(3, 3, 4))) l.setBlockAndUpdate(b, Blocks.STONE.defaultBlockState());
+        List<String> bad = new ArrayList<>();
+        for (int a = 0; a < 360; a += 20) {
+            BlockPos q = SeventhExpedition.floor(l, Vec3.atBottomCenterOf(mid), Vec3.atBottomCenterOf(mid).add(Math.sin(Math.toRadians(a)) * 9, 0, Math.cos(Math.toRadians(a)) * 9));
+            if (q.getY() != mid.getY() || q.getX() >= mid.getX() + 3 || Math.abs(q.getX() - mid.getX()) > 4 || Math.abs(q.getZ() - mid.getZ()) > 4) bad.add(a + " " + q.subtract(mid).toShortString());
+        }
+        WkMob sitter = MobSystem.spawn(l, P + "sitter", mid);
+        float before = sitter.getHealth();
+        sitter.hurt(p.damageSources().playerAttack(p), 5);
+        float after = sitter.getHealth();
+        sitter.discard();
+        for (BlockPos b : BlockPos.betweenClosed(mid.offset(-4, -1, -4), mid.offset(4, 4, 4))) l.setBlockAndUpdate(b, Blocks.AIR.defaultBlockState());
+        leave(p);
+        t.assertTrue(bad.isEmpty(), "put to " + bad);
+        t.assertTrue(before == after, "a sitter was hurt: " + before + " to " + after);
+        t.succeed();
+    }
+
+    /** The light leads to a person or a spot, never to the middle of a building. */
+    @GameTest(template = EMPTY_STRUCTURE, batch = "seventh_pins")
+    public void pinsAreNoBuildings(GameTestHelper t) {
+        List<String> bad = new ArrayList<>();
+        Content.all("quests").forEach((id, q) -> {
+            if (id.startsWith(P)) for (var s : Content.objects(q, "steps")) {
+                String pin = Content.str(s, "pin", "");
+                if (Content.get("builds", pin) != null) bad.add(id + " " + Content.str(s, "id", "") + ": " + pin);
+            }
+        });
+        t.assertTrue(bad.isEmpty(), "" + bad);
+        t.succeed();
+    }
+
+    /** Whoever has been heard is not asked for again, and three are enough in any order. */
+    @GameTest(template = EMPTY_STRUCTURE, batch = "seventh_three")
+    public void threeAccounts(GameTestHelper t) {
+        ServerPlayer p = player(t);
+        String quest = P + "six_accounts";
+        Quests.start(p, P + "seven_cups");
+        for (String s : List.of("planted", "practiced")) Hooks.signal(p, P + s);
+        Hooks.signal(p, "talk:" + P + "tib");
+        for (int i = 0; i < 3; i++) Hooks.signal(p, "kill:" + P + "tryhound");
+        Quests.start(p, quest);
+        List<String> seen = new ArrayList<>(List.of(Quests.state(p, quest)));
+        for (int n : new int[]{5, 1, 3}) { Hooks.signal(p, P + "heard_" + n); seen.add(Quests.state(p, quest)); }
+        Facts.set(p.server, P + "argument", "settled");
+        Facts.set(p.server, P + "door_in_wall", "no");
+        Facts.set(p.server, P + "standing_4", "stranger");
+        String brick = "" + Talks.open(p, P + "arkell", -1);
+        Talks.close(p);
+        for (String f : new String[]{"heard_1", "heard_3", "heard_5", "heard_three", "argument", "door_in_wall"}) Facts.set(p.server, P + f, null);
+        marchers(p).forEach(Entity::discard);
+        leave(p);
+        t.assertTrue(seen.equals(List.of("step:three", "step:three", "step:three_2", "step:bout")), "steps " + seen);
+        t.assertTrue(brick.contains("What did your people find?"), "with the wall bricked up she no longer tells her account: " + brick);
+        t.succeed();
     }
 
     private static void pull(ServerPlayer p, BlockPos at) {

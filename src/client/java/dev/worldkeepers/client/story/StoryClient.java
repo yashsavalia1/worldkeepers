@@ -110,6 +110,11 @@ public final class StoryClient {
         send("stuck", new JsonObject());
     }
 
+    /** "!" something new, "?" an answer is waited for, "" neither. */
+    public static String mark(String npc) {
+        return Content.str(marks, npc, "");
+    }
+
     static void send(String kind, JsonObject data) {
         if (ClientPlayNetworking.canSend(StoryNet.In.TYPE)) ClientPlayNetworking.send(new StoryNet.In(kind, data.toString()));
     }
@@ -219,6 +224,20 @@ public final class StoryClient {
         return Math.max(62, 53 + (rows - 1) * Math.max(12 - rows, 3));
     }
 
+    /** How far a second and third row of hearts pushes the chat up. */
+    public static int hearts(Minecraft mc) {
+        return mc.player == null || mc.gameMode == null || !mc.gameMode.canHurtPlayer() || mc.player.getMaxHealth() + mc.player.getAbsorptionAmount() <= 20 ? 0 : aboveHearts(mc) - 52;
+    }
+
+    /** How far the last spoken line reached up from the lower edge, in GUI pixels, and when it was drawn. */
+    private static int said;
+    private static long saidAt = -100;
+
+    /** How much the chat has to go up, so that it does not lie on what somebody says. */
+    public static int lift(Minecraft mc) {
+        return mc.level == null || Math.abs(mc.level.getGameTime() - saidAt) > 2 ? 0 : Math.max(0, said - 34);
+    }
+
     /** What somebody says while the player keeps walking. */
     private static void line(GuiGraphics g) {
         Minecraft mc = Minecraft.getInstance();
@@ -230,10 +249,12 @@ public final class StoryClient {
         int wide = (int) (g.guiWidth() / s), high = (int) (g.guiHeight() / s), width = Math.max(40, Math.min(280, wide - 40));
         int name = l.name.isEmpty() ? 0 : 10, height = mc.font.split(Component.literal(l.text), width - 20).size() * 10 + name + 16;
         int x = (wide - width) / 2, y = high - (int) (aboveHearts(mc) / s) - height;
+        said = (int) (g.guiHeight() - y * s);
+        saidAt = mc.level.getGameTime();
         g.pose().pushPose();
         g.pose().scale(s, s, 1);
         Paper.slip(g, x, y, width, height, 1);
-        if (name > 0) g.drawString(mc.font, l.name, x + 10, y + 8, Paper.BLUE, false);
+        if (name > 0) Paper.line(g, l.name, x + 10, y + 8, width - 20, Paper.BLUE);
         Paper.text(g, l.text.substring(0, Math.min(l.text.length(), lineAge * 2)), x + 10, y + 8 + name, width - 20, Paper.INK);
         g.pose().popPose();
     }
@@ -242,7 +263,7 @@ public final class StoryClient {
         Minecraft mc = Minecraft.getInstance();
         here();
         PoseStack pose = ctx.matrixStack();
-        if (pose == null || mc.level == null || spots.isEmpty() && marks.size() == 0) return;
+        if (pose == null || mc.level == null || spots.isEmpty()) return;
         MultiBufferSource.BufferSource buffers = mc.renderBuffers().bufferSource();
         Vec3 cam = ctx.camera().getPosition();
         float partial = ctx.tickCounter().getGameTimeDeltaPartialTick(false), time = mc.level.getGameTime() % 24000 + partial;
@@ -257,18 +278,6 @@ public final class StoryClient {
             pose.mulPose(Axis.YP.rotationDegrees(time * 2.5f));
             pose.scale(1.5f, 1.5f, 1.5f);
             mc.getItemRenderer().renderStatic(s.stack, ItemDisplayContext.GROUND, LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY, pose, buffers, mc.level, 0);
-            pose.popPose();
-        }
-        if (marks.size() > 0 && !mc.options.hideGui && !(mc.screen instanceof TalkScreen)) for (Entity e : mc.level.entitiesForRendering()) {
-            if (!(e instanceof WkNpc npc) || !marks.has(String.valueOf(npc.contentId())) || e.distanceToSqr(cam) > 24 * 24) continue;
-            String mark = marks.get(npc.contentId()).getAsString();
-            Vec3 at = e.getPosition(partial).subtract(cam);
-            pose.pushPose();
-            pose.translate(at.x, at.y + e.getBbHeight() + .85 + Mth.sin(time * .12f) * .07, at.z);
-            pose.mulPose(ctx.camera().rotation());
-            pose.scale(.07f, -.07f, .07f);
-            FormattedCharSequence text = Component.literal(mark).withStyle(s -> s.withBold(true)).getVisualOrderText();
-            mc.font.drawInBatch8xOutline(text, -mc.font.width(text) / 2f, -4, mark.equals("!") ? 0xFFF2C14E : 0xFF8FC7F2, Paper.INK, pose.last().pose(), buffers, LightTexture.FULL_BRIGHT);
             pose.popPose();
         }
         buffers.endBatch();

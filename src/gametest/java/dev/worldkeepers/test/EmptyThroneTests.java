@@ -139,8 +139,8 @@ public final class EmptyThroneTests implements FabricGameTest {
         for (int x = HALL[0]; x <= HALL[1]; x++) for (int z = HALL[2]; z <= HALL[3]; z++) t.assertTrue(l.isPositionEntityTicking(new BlockPos(chair.getX() + x * 16, 0, chair.getZ() + z * 16)), "still loading");
     }
 
-    /** Both tests here use the same world: it takes a minute to grow. */
-    private static int users = 2;
+    /** These tests use the same world: it takes a minute to grow. */
+    private static int users = 3;
 
     private static void done(ServerLevel l) {
         if (--users == 0) close(l);
@@ -314,6 +314,7 @@ public final class EmptyThroneTests implements FabricGameTest {
         before.keySet().forEach(f -> Facts.set(s, "empty_throne:" + f, won.get(f)));
         hall(l, chair, true);
         ServerPlayer[] p = new ServerPlayer[3];
+        ItemStack[] hand = {ItemStack.EMPTY};
         List<java.util.function.Supplier<List<String>>> told = new ArrayList<>();
         java.util.function.LongSupplier hints = () -> told.getFirst().get().stream().filter(x -> x.contains("The Draft cannot be hurt")).count();
         String act = Facts.get(s, "worldkeepers:act");
@@ -339,7 +340,16 @@ public final class EmptyThroneTests implements FabricGameTest {
         }).thenIdle(30).thenExecute(() -> {
             hit(p[0], draft(l));
             need(t, hints.getAsLong() == 2, "told " + hints.getAsLong() + " times instead of a second time after three seconds");
+            p[0].addEffect(new net.minecraft.world.effect.MobEffectInstance(MobEffects.DAMAGE_RESISTANCE, 90, 4));
+            p[0].getFoodData().setFoodLevel(10);
+            p[0].setHealth(5);
+            hand[0] = p[0].getMainHandItem();
+            p[0].setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
             pieces(l).forEach(Entity::discard);
+        }).thenIdle(86).thenExecute(() -> {
+            float got = p[0].getHealth() - 5, want = p[0].getMaxHealth() * .2f;
+            p[0].setItemInHand(InteractionHand.MAIN_HAND, hand[0]);
+            need(t, got > want - .2f && got < want + 2, "between two pairs bare hands get " + got + " health instead of " + want);
         })
         .thenWaitUntil(() -> at(t, l, 1, "the second pair")).thenExecute(() -> {
             stand(p[0], l, den.south(60));
@@ -391,10 +401,14 @@ public final class EmptyThroneTests implements FabricGameTest {
             need(t, Facts.get(s, "empty_throne:dim").equals(Facts.UNKNOWN), "lamps in the sky are still out");
             // Eve came after the last court, and everybody who won one is gone.
             need(t, p[0].getInventory().countItem(BuiltInRegistries.ITEM.get(ResourceLocation.parse("empty_throne:knotted_cord"))) == 1, "whoever comes late has no cord");
+            // A friend with three of them has walked off and does not touch the keyboard.
+            p[1] = Dummy.join(l, "Fay");
+            stand(p[1], l, den.south(300));
+            for (String d : List.of("warmth", "weight", "rest")) Facts.set(s, "empty_throne:held_" + d, p[1].getStringUUID());
         }).thenWaitUntil(() -> {
             for (Entity e : List.copyOf(guests(l))) UseEntityCallback.EVENT.invoker().interact(p[0], l, InteractionHand.MAIN_HAND, e, null);
-            t.assertTrue(Facts.get(s, "empty_throne:draft").equals("held"), "somebody who came late cannot let go alone");
-        }).thenWaitUntil(() -> t.assertTrue(Facts.get(s, "empty_throne:draft").equals("seen"), "Tolly does not come to an end")).thenExecute(() -> {
+            t.assertTrue(Facts.get(s, "empty_throne:draft").equals("held"), "somebody who came late cannot let go, or a friend who is away keeps the knots");
+        }).thenExecute(() -> s.getPlayerList().remove(p[1])).thenWaitUntil(() -> t.assertTrue(Facts.get(s, "empty_throne:draft").equals("seen"), "Tolly does not come to an end")).thenExecute(() -> {
             need(t, draft(l) == null, "the Draft is still there after Tolly");
             stand(p[0], l, stone(s).above());   // where the museum sends a rematch
             MobSystem.wake(p[0], "empty_throne:first_draft");
@@ -635,5 +649,131 @@ public final class EmptyThroneTests implements FabricGameTest {
             s.getPlayerList().remove(p);
             t.succeed();
         });
+    }
+
+    /** Nobody who jumps no higher than a block gets stuck on the way there. */
+    private static boolean walks(ServerLevel l, BlockPos from, BlockPos to) {
+        java.util.function.Predicate<BlockPos> free = q -> l.getBlockState(q).getCollisionShape(l, q).isEmpty();
+        java.util.function.Predicate<BlockPos> floor = q -> !free.test(q.below()) && l.getBlockState(q.below()).getCollisionShape(l, q.below()).max(net.minecraft.core.Direction.Axis.Y) <= 1 && free.test(q) && free.test(q.above());
+        var todo = new java.util.ArrayDeque<>(List.of(from));
+        var seen = new java.util.HashSet<>(todo);
+        while (!todo.isEmpty()) {
+            BlockPos at = todo.poll();
+            if (at.closerThan(to, 3)) return true;
+            for (var side : net.minecraft.core.Direction.Plane.HORIZONTAL) for (int up = free.test(at.above(2)) ? 1 : 0; up >= -3; up--) {
+                BlockPos next = at.relative(side).above(up);
+                if (up < 0 && !free.test(next.above(-up)) || !floor.test(next)) continue;
+                if (from.closerThan(next, 160) && seen.add(next)) todo.add(next);
+                break;
+            }
+        }
+        return false;
+    }
+
+    private static void ground(ServerLevel l, BlockPos at, boolean on) {
+        for (int x = -5; x <= 5; x++) for (int z = -5; z <= 5; z++) l.setChunkForced((at.getX() >> 4) + x, (at.getZ() >> 4) + z, on);
+    }
+
+    private static void grown(GameTestHelper t, ServerLevel l, BlockPos at) {
+        LockSupport.parkNanos(5_000_000);
+        for (int x = -5; x <= 5; x++) for (int z = -5; z <= 5; z++) t.assertTrue(l.isPositionEntityTicking(at.offset(x * 16, 0, z * 16)), "still loading");
+    }
+
+    /** The words name the button, and the light leads to somebody to talk to and never between two sleeping rulers. */
+    @GameTest(template = EMPTY_STRUCTURE, batch = "empty_throne_words")
+    public void theLightLeadsToPeople(GameTestHelper t) {
+        MinecraftServer s = t.getLevel().getServer();
+        ServerLevel l = open(s, "empty_throne");
+        List<String> bad = new ArrayList<>();
+        for (String q : List.of("take_a_number", "first_court", "doors_shut", "last_court", "two_chairs", "the_chair")) for (var step : dev.worldkeepers.core.Content.objects(dev.worldkeepers.core.Content.get("quests", "empty_throne:" + q), "steps")) {
+            String text = dev.worldkeepers.core.Content.str(step, "text", ""), goal = step.get("goal").toString(), pin = dev.worldkeepers.core.Content.str(step, "pin", "");
+            if (text.toLowerCase().replace("right click", "").contains("click")) bad.add(q + " does not say which click: " + text);
+            BlockPos at = WorldSystem.find(s, pin);
+            if (!pin.startsWith("empty_throne:")) continue;   // the other worlds are not open here
+            if (at == null) bad.add(q + " leads nowhere: " + pin);
+            else if (goal.contains("_court") || goal.contains("talk")) for (String r : List.of("hanne", "edmund", "ruth", "walter", "abel", "dinah")) if (at.closerThan(WorldSystem.find(s, "boss:empty_throne:ruler_" + r), 20)) bad.add(q + " leads into the fight with " + r);
+        }
+        need(t, bad.isEmpty(), String.join("; ", bad));
+        t.succeed();
+    }
+
+    /** One can walk into every court and out again, one Lisle is enough, and two players share an hour and a fight. */
+    @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 100000, batch = "empty_throne_courts")
+    public void theCourtsForTwo(GameTestHelper t) {
+        MinecraftServer s = t.getLevel().getServer();
+        ServerLevel l = open(s, "empty_throne");
+        ServerPlayer[] p = new ServerPlayer[2];
+        Map<String, String> before = new HashMap<>();
+        for (String f : List.of("court_sky", "boss_ruler_hanne", "boss_ruler_edmund", "fell_sky")) before.put(f, Facts.get(s, "empty_throne:" + f));
+        before.keySet().forEach(f -> Facts.set(s, "empty_throne:" + f, null));
+        var run = new Steps(t.startSequence());
+        Map<String, BlockPos> outside = new LinkedHashMap<>();   // from the workroom to the lawn
+        outside.put("night", new BlockPos(-41, 8, -26));
+        outside.put("roads", new BlockPos(0, 0, 14));
+        outside.put("sky", new BlockPos(0, 0, 21));
+        for (var e : outside.entrySet()) {
+            BlockPos work = point(s, "work_" + e.getKey()), hall = point(s, e.getKey() + "_hall"), door = work.offset(e.getValue());
+            run = run.thenExecute(() -> ground(l, work, true)).thenWaitUntil(() -> grown(t, l, work)).thenIdle(20).thenExecute(() -> {
+                String at = "the Court of " + e.getKey();
+                need(t, walks(l, door, work), at + ": no way in to the people");
+                need(t, walks(l, work, door), at + ": no way out again");
+                need(t, walks(l, work, hall) && walks(l, hall, door), at + ": no way to the hall or out of it");
+                if (!e.getKey().equals("sky")) ground(l, work, false);
+            });
+        }
+        BlockPos table = point(s, "work_sky"), front = point(s, "front_hall");
+        String lisle = "empty_throne:lisle", steward = "empty_throne:lisle_steward";
+        run.thenExecute(() -> {
+            for (int i = 0; i < 2; i++) {
+                p[i] = Dummy.join(l, i == 0 ? "Hal" : "Ivy");
+                p[i].addEffect(new net.minecraft.world.effect.MobEffectInstance(MobEffects.DAMAGE_RESISTANCE, 99999, 4));
+                stand(p[i], l, table);
+            }
+            Hooks.signal(p[0], "empty_throne:work_sky", 1);
+            Hooks.signal(p[1], "empty_throne:work_sky", 1);
+        }).thenWaitUntil(() -> {
+            BlockPos cold = null;
+            for (int i = 0; i < 12; i++) if (block(l, point(s, "house_" + i)).matches("tiny_house_(cold|loose)")) cold = point(s, "house_" + i);
+            t.assertTrue(cold != null, "nothing goes cold");
+            net.fabricmc.fabric.api.event.player.AttackBlockCallback.EVENT.invoker().interact(p[1], l, InteractionHand.MAIN_HAND, cold, net.minecraft.core.Direction.UP);
+            need(t, block(l, cold).equals("tiny_house"), "a friend's left click does not help: " + block(l, cold));
+        }).thenExecute(() -> {
+            try {
+                Object cord = ((Map<?, ?>) field(EmptyThrone.class, "CORDS").get(null)).get(p[0].getUUID()), work = field(cord.getClass(), "work").get(cord);
+                field(work.getClass(), "tick").setInt(work, 1198);
+            } catch (ReflectiveOperationException e) {
+                throw new IllegalStateException(e);
+            }
+        }).thenIdle(10).thenExecute(() -> {
+            for (ServerPlayer q : p) need(t, dev.worldkeepers.core.Keeper.of(q).flag("empty_throne:hour_sky"), q.getScoreboardName() + " has not done the hour");
+            Hooks.signal(p[0], "empty_throne:enter_sky", 1);
+        }).thenWaitUntil(() -> {
+            WkMob hanne = MobSystem.find(l, "empty_throne:ruler_hanne");
+            t.assertTrue(hanne != null && MobSystem.find(l, "empty_throne:ruler_edmund") != null, "nobody sits in the hall");
+            hit(p[0], hanne);
+            t.assertTrue(hanne.state() == WkMob.State.KNEEL, "Hanne does not kneel but is " + hanne.state());
+        }).thenExecute(() -> Hooks.signal(p[1], "empty_throne:enter_sky", 1)).thenIdle(50).thenExecute(() -> {
+            need(t, MobSystem.find(l, "empty_throne:ruler_hanne").state() == WkMob.State.KNEEL, "a friend who comes in later wakes the one who was beaten");
+            need(t, MobSystem.find(l, "empty_throne:ruler_edmund").state() != WkMob.State.SLEEP, "the other one fell asleep");
+            ground(l, table, false);
+            ground(l, front, true);
+        }).thenWaitUntil(() -> grown(t, l, front)).thenExecute(() -> {
+            for (ServerPlayer q : p) stand(q, l, front.north(30));
+        }).thenIdle(40).thenExecute(() -> {
+            for (ServerPlayer q : p) stand(q, l, front);
+        }).thenIdle(100).thenExecute(() -> {
+            need(t, MobSystem.find(l, lisle) == null && MobSystem.find(l, steward) != null, "in the front hall: the one who fights " + MobSystem.find(l, lisle) + ", the one who talks " + MobSystem.find(l, steward));
+            Hooks.run(p[0], List.of("wake:" + lisle));
+        }).thenIdle(40).thenExecute(() -> {
+            WkMob m = MobSystem.find(l, lisle);
+            need(t, m != null && m.state() != WkMob.State.SLEEP && MobSystem.find(l, steward) == null, "asked to open the doors: the one who fights " + m + ", the one who talks " + MobSystem.find(l, steward));
+            for (ServerPlayer q : p) stand(q, l, front.north(60));   // they give up
+        }).thenIdle(300).thenExecute(() -> {
+            need(t, MobSystem.find(l, lisle) == null && MobSystem.find(l, steward) != null, "after a lost fight nobody is there to ask again");
+            ground(l, front, false);
+            before.forEach((f, v) -> Facts.set(s, "empty_throne:" + f, v.equals(Facts.UNKNOWN) ? null : v));
+            for (ServerPlayer q : p) s.getPlayerList().remove(q);
+            done(l);
+        }).thenSucceed();
     }
 }

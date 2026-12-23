@@ -2,6 +2,7 @@ package dev.worldkeepers.worlds;
 
 import com.google.gson.JsonObject;
 import dev.worldkeepers.Worldkeepers;
+import dev.worldkeepers.block.BlockSystem;
 import dev.worldkeepers.core.*;
 import dev.worldkeepers.mob.MobSystem;
 import dev.worldkeepers.mob.WkMob;
@@ -127,6 +128,8 @@ final class Workshop {
         CREATURES.put("blunt", new Gap("a whetstone", "carver", "SHARP!", s -> is(s, "whetstone")));
 
         Hooks.use("workshop:finish", Workshop::finish);
+        BlockSystem.TAKES.put("workshop:finish", (state, stack) -> GAPS.containsKey(path(state)) && GAPS.get(path(state)).fits.test(stack));
+        BlockSystem.TAKES.put("workshop:heart", (state, stack) -> path(state).equals("heart_wet") && starts(stack));
         Hooks.use("workshop:heart", Workshop::heart);
         Hooks.use("workshop:forge", Workshop::forge);
         Hooks.use("workshop:drafting", (p, level, pos, stack) -> drafting(p));
@@ -161,7 +164,10 @@ final class Workshop {
             Gap gap = CREATURES.get(path(mob));
             if (gap == null) return InteractionResult.PASS;
             ItemStack stack = p.getItemInHand(hand);
-            if (!pay(p, stack, gap)) return InteractionResult.PASS;
+            if (pay(p, stack, gap) == null) {
+                if (hand == InteractionHand.MAIN_HAND && !gap.fits.test(p.getOffhandItem())) say(p, "Missing: " + gap.what + ".");
+                return InteractionResult.PASS;
+            }
             replace((ServerLevel) world, mob, gap.done, gap.word, p);
             return InteractionResult.SUCCESS;
         });
@@ -209,9 +215,17 @@ final class Workshop {
         String id = path(state);
         Gap gap = GAPS.get(id);
         if (gap == null) return false;
-        String part = BuiltInRegistries.ITEM.getKey(stack.getItem()).getPath();
-        if (!pay(p, stack, gap)) {
-            say(p, "Missing: " + gap.what + ".");
+        if (id.equals("gap_hook") || id.equals("gap_cord") || id.equals("gap_valve")) {
+            WkMob nearly = MobSystem.find(level, "workshop:nearly");
+            if (nearly != null && waiting(nearly) && nearly.distanceToSqr(pos.getCenter()) < 4900) return say(p, "It will work once, and only once. Wait until NEARLY is up.");
+        }
+        String part = pay(p, stack, gap);
+        if (part == null) {
+            say(p, "Missing: " + gap.what + "." + switch (id) {
+                case "gap_handle", "gap_door" -> " It lies on the floor of the forge hall, near HUFF.";
+                case "gap_hook", "gap_cord", "gap_valve" -> " A Last Part will do too.";
+                default -> "";
+            });
             Fx.sound(level, pos.getCenter(), Sounds.get("sfx.deny"), .6f, 1);
             return true;
         }
@@ -236,18 +250,32 @@ final class Workshop {
         return true;
     }
 
-    /** Takes one part, or none when somebody is on a roll. */
-    private static boolean pay(ServerPlayer p, ItemStack stack, Gap gap) {
-        if (gap.fits.test(stack)) {
-            if (stack.isDamageableItem()) stack.hurtAndBreak(1, p, net.minecraft.world.entity.EquipmentSlot.MAINHAND);
-            else if (!p.isCreative()) stack.shrink(1);
+    /** Takes one part, from the hand or the bag, and none when somebody is on a roll. The path of what was taken, or null. */
+    private static String pay(ServerPlayer p, ItemStack held, Gap gap) {
+        // The real part before a Last Part, the hand before the bag.
+        ItemStack part = java.util.stream.Stream.concat(java.util.stream.Stream.of(held), p.getInventory().items.stream()).filter(s -> !s.isEmpty() && gap.fits.test(s))
+                .min(java.util.Comparator.comparing(s -> is(s, "last_part"))).orElse(ItemStack.EMPTY);
+        if (!part.isEmpty()) {
+            ResourceLocation id = BuiltInRegistries.ITEM.getKey(part.getItem());
+            if (part.isDamageableItem()) part.hurtAndBreak(1, p, net.minecraft.world.entity.EquipmentSlot.MAINHAND);
+            else if (!p.hasInfiniteMaterials()) spend(p, part);
             roll(p, 34);
-            return true;
+            return id.getPath();
         }
-        if (roll(p) < 100 || !stack.isEmpty() && !is(stack, "loupe")) return false;
+        if (roll(p) < 100 || !held.isEmpty() && !is(held, "loupe")) return null;
         Keeper.of(p).tag().putFloat("roll", 0);
         say(p, "You are on a roll. The right part was in your pocket all along.");
-        return true;
+        return "";
+    }
+
+    /** Handed over, so it does not count as lost. */
+    private static void spend(ServerPlayer p, ItemStack stack) {
+        Hooks.run(p, List.of("take:" + BuiltInRegistries.ITEM.getKey(stack.getItem()) + "*1"));
+    }
+
+    /** Not fighting anybody: nobody woke it, or it has won. */
+    private static boolean waiting(WkMob boss) {
+        return boss.getTarget() == null && boss.getHealth() >= boss.getMaxHealth();
     }
 
     private static float roll(ServerPlayer p) {
@@ -291,11 +319,11 @@ final class Workshop {
 
     /** The three machines in the Yard answer NEARLY when they work. */
     private static void machine(ServerPlayer p, ServerLevel level, BlockPos pos, String gap) {
+        WkMob nearly = MobSystem.find(level, "workshop:nearly");
+        if (nearly == null || nearly.distanceToSqr(pos.getCenter()) > 4900) return;
         Home home = Home.of(p.server);
         home.sub("machines").putString(String.valueOf(pos.asLong()), gap);
         home.setDirty();
-        WkMob nearly = MobSystem.find(level, "workshop:nearly");
-        if (nearly == null || nearly.distanceToSqr(pos.getCenter()) > 4900) return;
         Vec3 to = nearly.position().add(0, 2, 0);
         Fx.line(level, gap.equals("gap_valve") ? ParticleTypes.SPLASH : ParticleTypes.CRIT, pos.getCenter(), to, .3);
         Sched.in(8, () -> {
@@ -353,12 +381,12 @@ final class Workshop {
         String k = path(level.getBlockState(pos)).replace("heart_", ""), world = ISLES.get(k);
         if (world == null || done(p.server, k)) return false;
         if (k.equals("wet")) {
-            ResourceLocation id = BuiltInRegistries.ITEM.getKey(stack.getItem());
-            boolean plant = id.getPath().contains("cutting");
-            if (!plant && !isPlant(stack)) say(p, "NEEDS A START. A cutting would do, or anything you grew.");
-            else if (Facts.get(p.server, "workshop:isle_wet").equals("thinking")) say(p, "It is thinking about it.");
+            if (!starts(stack)) stack = p.getInventory().items.stream().filter(Workshop::isCutting).findFirst().orElse(stack);
+            boolean plant = isCutting(stack);
+            if (Facts.get(p.server, "workshop:isle_wet").equals("thinking")) say(p, "It is thinking about it. That takes a minute.");
+            else if (!starts(stack)) say(p, "NEEDS A START. LAST BUT ONE, in the garden, has a cutting. A flower or a sapling will do too.");
             else {
-                if (!p.isCreative()) stack.shrink(1);
+                if (!p.hasInfiniteMaterials()) spend(p, stack);
                 if (plant) grown(p, level, k, pos);
                 else {
                     Facts.set(p.server, "workshop:isle_wet", "thinking");
@@ -370,10 +398,9 @@ final class Workshop {
             return true;
         }
         if (Facts.get(p.server, world + ":resolution").equals(Facts.UNKNOWN)) {
-            say(p, "The part for this one is in a world you have not settled yet.");
-            return true;
+            return say(p, "The part for this one is in " + Content.str(Content.world(world), "name", "a world") + ". Settle that world first.");
         }
-        if (!BuiltInRegistries.ITEM.getKey(stack.getItem()).getNamespace().equals(world)) say(p, "You have nothing like it on you. Somebody who moved in has brought a piece.");
+        if (!BuiltInRegistries.ITEM.getKey(stack.getItem()).getNamespace().equals(world)) Sched.in(70, () -> say(p, "You had nothing like it on you. Somebody who moved in has brought a piece."));
         grown(p, level, k, pos);
         return true;
     }
@@ -418,11 +445,11 @@ final class Workshop {
         Vec3 at = pos.getCenter();
         if (path(level.getBlockState(pos)).equals("forge_cold")) {
             if (!quest(p, "one_short").contains("step:heat")) {
-                say(p, "Its heart plate is gone. Something large took it, and left footprints.");
-                return true;
+                return say(p, p.getInventory().items.stream().anyMatch(s -> is(s, "heart_plate")) ? "It wants the plate back, but NEARLY comes first. He needs a hand, at his bench by the house."
+                        : "Its heart plate is gone. Something large took it. Ask HUFF, by the chimney.");
             }
             // Whoever lost the plate gets it from NEARLY, so nobody can be stuck here.
-            for (ItemStack s : p.getInventory().items) if (is(s, "heart_plate")) s.shrink(1);
+            Hooks.run(p, List.of("take:workshop:heart_plate*1"));
             Hooks.signal(p, "workshop:forge_lit");
             celebrate(p, level, at, "WHOOMPH!");
             Fx.shake(level, at, 60, 2, 30);
@@ -469,7 +496,12 @@ final class Workshop {
             return true;
         }
         List<Wish> open = WISHES.stream().filter(w -> w.fact.isEmpty() || Facts.get(p.server, "workshop:" + w.fact).equals("done")).toList();
-        Wish w = open.get(Math.floorMod(home.tag.getInt("wishes") * 5 + 1, open.size()));
+        // One finished isle more would change the count, and with it a wish somebody is already collecting for.
+        if (!home.tag.contains("wish_now")) {
+            home.tag.putInt("wish_now", WISHES.indexOf(open.get(Math.floorMod(home.tag.getInt("wishes") * 5 + 1, open.size()))));
+            home.setDirty();
+        }
+        Wish w = WISHES.get(Math.floorMod(home.tag.getInt("wish_now"), WISHES.size()));
         Item item = BuiltInRegistries.ITEM.get(ResourceLocation.parse(w.item));
         String what = w.n + " " + item.getDescription().getString();
         if (p.getInventory().countItem(item) < w.n) {
@@ -477,6 +509,7 @@ final class Workshop {
             return true;
         }
         WorkshopExtra.take(p, item, w.n);
+        home.tag.remove("wish_now");
         home.tag.putInt("wishes", home.tag.getInt("wishes") + 1);
         home.tag.putLong("wish_next", today + WISH_DAYS);
         home.setDirty();
@@ -519,6 +552,15 @@ final class Workshop {
             Fx.sound(level, up.getCenter(), Sounds.get("sfx.collect"), .8f, 1.1f);
         }
         return true;
+    }
+
+    /** A name cut out of a book is called a cutting too, so these two go by their full names. */
+    private static boolean isCutting(ItemStack stack) {
+        return is(stack, "cutting") || BuiltInRegistries.ITEM.getKey(stack.getItem()).toString().equals("firstmark:tollys_cutting");
+    }
+
+    private static boolean starts(ItemStack stack) {
+        return isCutting(stack) || isPlant(stack);
     }
 
     private static boolean isPlant(ItemStack stack) {
@@ -944,9 +986,12 @@ final class Workshop {
             WorkshopExtra.baked(p);
             round(p);
             if (!Worldkeepers.ns(p.level()).equals(NS)) return;
+            if (Facts.questState.apply(p, "museum:mind_the_rope").contains("step:door")) Hooks.signal(p, "museum:through_door");
             trophies(p.serverLevel());
             WorkshopExtra.second(p);
             Museum.uninvited(p, "workshop:nearly", "workshop:trestle");
+            // Whoever lost the fight finds the machines as they were.
+            if (!Home.of(server).sub("machines").isEmpty() && MobSystem.find(p.serverLevel(), "workshop:nearly") instanceof WkMob nearly && waiting(nearly)) resetMachines(server);
             if (Facts.get(server, "workshop:isle_wet").equals("thinking") && p.level().getGameTime() >= Home.of(server).tag.getLong("wet_at")) {
                 BlockPos heart = WorldSystem.find(server, "workshop:heart_wet");
                 grown(p, p.serverLevel(), "wet", heart == null ? p.blockPosition() : heart);
@@ -982,11 +1027,27 @@ final class Workshop {
         long time = level.getDayTime() % 24000;
         BlockPos door = Facts.get(p.server, "workshop:resolution").equals("keep") && time > 12500 && time < 23000 ? WorldSystem.find(p.server, "workshop:later_door") : null;
         if (door != null) jot.home(door);
-        else if (p.onGround() && jot.distanceToSqr(p) > 16) jot.home(p.blockPosition());
+        else if (p.onGround() && (jot.distanceToSqr(p) > 64 || level.getNearestPlayer(jot, 1) != null)) {
+            BlockPos back = behind(p);
+            if (back != null) jot.home(back);
+        }
         if (level.random.nextInt(50) != 0 || jot.distanceToSqr(p) > 100) return;
         Vec3 at = jot.position().add(0, .1, 0);
         Fx.ring(level, n > 0 && level.random.nextBoolean() ? ParticleTypes.SPLASH : BLUE, at, .9, 18);
         Fx.sound(level, at, Sounds.get("sfx.chalk"), .6f, 1.3f);
+    }
+
+    /** Where somebody can stand at this player's back: out of the picture, and out of the way of everybody's use key. Null where there is no floor. */
+    private static BlockPos behind(ServerPlayer p) {
+        ServerLevel level = p.serverLevel();
+        for (int turn : new int[]{145, -145, 180, 110, -110}) {
+            BlockPos at = BlockPos.containing(p.position().add(Vec3.directionFromRotation(0, p.getYRot() + turn).scale(3)));
+            for (BlockPos b : List.of(at, at.above(), at.below())) {
+                if (level.getNearestPlayer(b.getX() + .5, b.getY(), b.getZ() + .5, 1.5, false) == null && level.getBlockState(b).getCollisionShape(level, b).isEmpty() && level.getBlockState(b.above()).getCollisionShape(level, b.above()).isEmpty()
+                        && !level.getBlockState(b.below()).getCollisionShape(level, b.below()).isEmpty()) return b;
+            }
+        }
+        return null;
     }
 
     // --- small things ------------------------------------------------------------------------------------------------

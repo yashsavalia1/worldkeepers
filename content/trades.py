@@ -307,7 +307,7 @@ block('long_pot', 'The Long Pot', 'metal', ['#8a4a2e'], shape='prop', hard=1, li
     B((-4, 0, 4), (2, 3, 2), '#5a3a28', 'metal'), B((18, 0, 4), (2, 3, 2), '#5a3a28', 'metal'), B((-4, 0, 10), (2, 3, 2), '#5a3a28', 'metal'), B((18, 0, 10), (2, 3, 2), '#5a3a28', 'metal'), B((1, 12.6, 5), (3, 1.4, 3), '#7ab04a', 'plain'), B((8, 12.6, 8), (4, 1.4, 3), '#c4573a', 'plain'), B((14, 12.4, 5), (3, 1.6, 4), '#f3dfae', 'plain'), B((10, 12, 5), (1.4, 10, 1.4), '#d8a45a', 'wood')])
 item('label', "Nettie's Label", 'label', ['#f3e6c4', '#c9a06a', '#a8483a'], 'Hold it, and in the other hand what it is for. Whatever wears one comes back when it is lost, once. Then the label is tired.', kind='tool', use='label', stack=16)
 item('twig', 'The Nosy Twig', 'twig', ['#9a6b3f', '#7fae4e', '#d8483c'], 'Show it one of something in your other hand. It wants to see the rest.', kind='tool', use='twig', stack=1)
-recipe('label', 4, 'paper*2', 'string', 'red_dye')
+recipe('label', 4, 'minecraft:paper*2', 'string', 'red_dye')
 recipe('twig', 1, 'stick*3', 'string', 'sweet_berries')
 recipe('folding_forge', 1, 'anvil', 'campfire', 'leather*2')
 recipe('long_pot', 1, 'cauldron', 'bowl*3', 'copper_ingot*2')
@@ -359,7 +359,7 @@ teacher('bram', 'Bram Odel', 'cook', [
      ['Now take a dish to somebody. A friend, a dog, or whoever is shouting at you.', 'Nobody fights with a full mouth. I have kept an inn for twenty years, I should know.']),
     (['Feed three. I do not mind whom.', 'One of them will surprise you.'], [],
      ['There is always room for a second plate. It only has to be a different one.', 'The first goes on working while you eat it. Look at me. I am the proof.']),
-    (['Cook from three different places.', 'It is only a table when not everybody at it is from here.'], [],
+    (['Cook from three different worlds.', 'It is only a table when not everybody at it is from here.'], [],
      ["This was my mother's pot. It is a long pot, for a long table.", 'Put in three dishes. Everybody gets something else out, and nobody goes without. She never told me how it does that.'])],
     ['I have laid your place. Then I sat down next to it.', 'I do not do that often. Eat.'])
 teacher('nettie', 'Nettie Odel', 'finder', [
@@ -371,7 +371,7 @@ teacher('nettie', 'Nettie Odel', 'finder', [
      ['I found a twig that points. It isn\'t magic, it is just nosy.', 'Show it one of something and it wants to see the rest.']),
     (['Let the twig look for three things. Different ones, or it gets bored.'], [],
      ['Do you know what grown ups never do? Knock on the bottom.', 'Every chest has a second bottom. Mine has a label on it. It says "not the bottom".']),
-    (['I want something found from three different places.', 'You don\'t have to bring it. Just tell me where. I will write the labels.'], [],
+    (['I want something found from three different worlds.', 'You don\'t have to bring it. Just tell me where. I will write the labels.'], [],
      ['Some things are so lost that they don\'t knock any more. They thump.', 'There is one big one in every world. I am not allowed to go. Take somebody who is good at hitting.'])],
     ['I made you a label. It says "finder".', 'I spelled it right. I asked Miss Aldous wich way round the i goes.'])
 
@@ -385,18 +385,18 @@ def step(trade, name, deed, need, text, gift=''):
 step('smith', 'Nothing Is Scrap', 'Make one thing at a forge.', 1, 'Crouch and click a forge, an anvil, a smithing table or a grindstone with a weapon or a piece of armour in your hand. Take it apart and get metal back. The last thing you took apart can be put together again.')
 step('smith', 'Same Iron, Other Handle', 'Take two things apart.', 2, 'Turn a weapon into another one of the same family. It keeps its rank, its habits and its name. A habit that does not fit sleeps until it does.')
 step('smith', 'The Folding Forge', 'Three pieces of work at a forge.', 3, 'A forge that folds. Put it down wherever you are and work.', 'folding_forge')
-step('smith', 'Whose Habit Is It', 'Work the metal of two worlds.', 2, 'Lift a habit out of one find and put it into another. What is left of the first one is metal.')
+step('smith', 'Whose Habit Is It', 'Work on things from two different worlds, at a forge.', 2, 'Lift a habit out of one find and put it into another. What is left of the first one is metal.')
 step('smith', 'Two on One Handle', 'Beat something that has a name.', 1, 'Put a second weapon on the other end of the handle. Crouch and press the key for swapping hands, and the handle turns over.')
 step('cook', 'One Too Many', 'Make two dishes.', 2, 'Whenever you cook, there is one more than there should be.')
 step('cook', 'Eaten Standing', 'Cook something that swam.', 1, 'You eat a dish in two bites, and hardly slow down for it.')
 step('cook', 'Feed Them', 'Make four different dishes.', 4, 'Click somebody with a dish. A friend eats it at once, an animal of yours heals and gets strong, and an enemy sits down to eat.')
-step('cook', 'Second Helping', 'Feed three.', 3, 'Two of the long dishes work at the same time.')
-step('cook', 'The Long Pot', 'Cook from three different places.', 3, 'Put three different dishes in. Six bowls come out, and everybody who takes one gets something else, for four minutes.', 'long_pot')
-step('finder', 'It Knocks', 'Open two chests.', 2, 'Crouch and keep still, out in the open. If something is lost nearby, it knocks. The faster, the closer. Then dig.')
+step('cook', 'Second Helping', 'Feed three different friends, tame animals or enemies.', 3, 'Two of the long dishes work at the same time.')
+step('cook', 'The Long Pot', 'Cook dishes from three different worlds.', 3, 'Put three different dishes in. Six bowls come out, and everybody who takes one gets something else, for four minutes.', 'long_pot')
+step('finder', 'It Knocks', 'Open two chests that others left behind. Your own do not count.', 2, 'Crouch and keep still, out in the open. If something is lost nearby, it knocks. The faster, the closer. Then dig.')
 step('finder', 'Labels', 'Dig up two things that knock.', 2, 'Hold a label, and in the other hand what it is for. Whatever wears one comes back once when it is lost, to you or to the fire.', 'label*4')
 step('finder', 'The Nosy Twig', 'Catch three sorts of fish.', 3, 'Hold the twig, and one of something in the other hand. It points to the rest.', 'twig')
-step('finder', 'False Bottom', 'Let the twig look for three different things.', 3, 'Every chest you open first has a second bottom, with something in it.')
-step('finder', 'It Thumps', 'Find something in three different places.', 3, "Some lost things are too big to knock. In every world there is one that thumps. Do not go alone, or do, and hit hard.")
+step('finder', 'False Bottom', 'Let the twig look for three different things.', 3, 'The first time you open a chest that others left behind, it has a second bottom, with something in it.')
+step('finder', 'It Thumps', 'Dig up lost things, or find false bottoms, in three different worlds.', 3, "Some lost things are too big to knock. In every world there is one that thumps. Do not go alone, or do, and hit hard.")
 for d, w in zip(FISH_DISHES, [n for n in WATERS for _ in (0, 1)]): wk.cur.data['gear'].append(dict(kind='dish', id=f'trades:{d}', ns=w))
 for ns, *what in (
         ('firstmark', 'firstmark:firstmark_steel', 'minecraft:iron_ingot', 'firstmark:tallow', 'minecraft:emerald'), ('museum', 'museum:afterbrass', 'museum:clock_spring', 'museum:red_cord', 'museum:ticket_stub'), ('workshop', 'workshop:tacksteel', 'workshop:glue', 'workshop:waywool', 'workshop:moth_silk'),

@@ -8,7 +8,7 @@ import net.minecraft.network.chat.Component;
 
 /** Large windows with a small GUI scale get twice the size, so that text stays readable. width and height are the small ones. */
 abstract class ZoomScreen extends Screen {
-    private float zoom = 1;
+    protected float zoom = 1;
 
     ZoomScreen(Component title) {
         super(title);

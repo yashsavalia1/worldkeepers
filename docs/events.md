@@ -5,6 +5,7 @@ Four kinds of visit to a save: a raid on Firstmark, the Nearly Fair, hunts, and 
 ## The rules, kept in one place (`EventsSystem`)
 
 - One at a time. `events:now` says which: none, raid_soon, raid, fair, hunt, weather.
+- Nothing comes, no hunt starts and the hour does not even run before the first boss is beaten (`museum:gate=open`, `early`). Whoever died in the last five minutes is left alone too (`fell`).
 - Nothing comes while everybody online is in their first hour of play, while somebody is in a talk, near a fighting boss, in the Empty Throne or the Night Shift, or during the Blank Night (`busy`).
 - The clock only runs while somebody is online. Everything lives in the save as `worldkeepers_events`.
 - Every visit can be sent away without loss: by Effie Loud, the slip, or Mam Tarbuck. The switch is J, wheel, Visitors (`worldkeepers:events` = off).

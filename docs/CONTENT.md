@@ -9,7 +9,7 @@ from wk import *
 W = world('buried_sun', 'The Buried Sun', act=1, ...)
 ```
 
-**Ids.** A bare id means: this file, else `worldkeepers`, else vanilla. Other worlds: `'buried_sun:embersteel'`. A world never names another world. Only `links`, `firstmark`, `museum`, `workshop` and `empty_throne` may.
+**Ids.** A bare id means: this file, else `worldkeepers`, else vanilla. Where an item is meant (recipes, loot, drops, shops, goals, gifts), a bare name that we and Minecraft both have, like `paper`, is an error: write `'minecraft:paper'` or `'worldkeepers:paper'`. Blocks in buildings, zones and traits and the `look` of an attack keep ours. Other worlds: `'buried_sun:embersteel'`. A world never names another world. Only `links`, `firstmark`, `museum`, `workshop` and `empty_throne` may.
 **Text** is plain English inside the file. **Colours** are `'#rrggbb'`. **Everything not listed here is an error,** so typos fail the check.
 
 ## World and terrain

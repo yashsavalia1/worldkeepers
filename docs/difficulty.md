@@ -2,6 +2,8 @@
 
 A scripted person really plays every boss and miniboss: real steps, a sword and armour of the act, seven worn things nobody polished, three meals. They understand a warning after 0.45 s, step out of 65% of what they understood and land 65% of their blows. No learning, no techniques, no friends, no Root Ring, and no panic either: a human looks away and gets lost, this one never does.
 
+**All rows under "Played" were measured with that gear, and nobody owns it when they meet the first boss of an act.** What one owns then is under "With the gear one really has".
+
 Aim, average player: Fair 65 to 75% at bosses and 80 to 90% at minibosses, Cruel 30 to 45%. A boss takes 2:30 to 4:00, a miniboss 1:00 to 1:45. No blow on Fair takes more than 45% of full health, and every blow is announced.
 
 Three places hold the numbers. `core/Balance.java`: health and damage of bosses and minibosses by act, because a player deals more than plain blows, and more so in every act. `mob/Tuning.java`: damage, health and calm (longer pauses and warnings) of single ones. `mob/Difficulty.java`: Gentle, Fair, Cruel, Merciless. On Cruel a boss keeps 78% and a miniboss 90% of that damage: health, shorter pauses and double attacks alone already cost a quarter more over a long fight. The night shift, hunts, raids and the First Draft bring their own strength and do not take the factors by act.
@@ -10,7 +12,47 @@ Play one: `WK_HUMAN=1 WK_BOSS=museum,workshop:nearly WK_PLAY=AVERAGE:FAIR:3 pyth
 
 What decides a fight is all damage taken until the end, in bars of full health: about 2.6 is the edge at bosses, 2.35 at minibosses (three meals and a full stomach). Below it nearly everybody wins, above it nearly nobody. So tune by that sum (bars lost a minute times length), it says after two fights what the win rate says after ten. Aim 2.3 and 1.8 on Fair.
 
-## Played
+## With the gear one really has
+
+The first boss of an act is met with less than the act's gear, because its metal and boss material come from there. Counted along the main quests, not guessed. Measured on 23 December 2026, 10 fights each, average player on Fair: with the last act's weapon and armour the first bosses of Acts I to III, Lisle and the First Draft were all lost, 0 of 10, while the same fights with the act's gear stood at 6 to 10 of 10 (only the Dummy at 0).
+
+Two things put that right, and neither makes a fight shorter (only the Sunkeeper got a little less health in his own line):
+
+- **The weapon.** The last main quest before the first boss hands out what one weapon of the act costs (2 boss material, 1 puzzle material, 8 metal) and says that the forge in the Workshop makes it. `ForgeTests.aWeaponBeforeTheFirstBoss` counts it in all eight worlds.
+- **The armour.** Nobody can forge a set before the second boss. Until somebody present has beaten two bosses of the act (or a later one), every boss and miniboss of acts I to IV hits as for the armour of the act before: damage times threat(act - 1) / threat(act). Health stays. Fixed when the fight begins, the best record of those present counts. `WkMob.measure`, `ForgeTests.bossesWaitForTheArmourOfTheirAct`. The Prologue is left out, the Lost Mile is tuned to the newcomer's kit.
+
+Played with the act's weapon, the last act's armour and 3 (Act I) or 5 worn things. Old: last act's weapon and armour, before the rule. Act's gear: weapon, armour and seven worn things. A number is wins of fights, length is the middle one of a whole fight.
+
+| Act | Who | Old | Act's gear | Now | Length | Damage in `Tuning.java` |
+| ---: | --- | ---: | ---: | ---: | ---: | --- |
+| 1 | buried_sun:molten_behemoth | 0 of 10 | 10 of 10 | 9 of 15 | 2:56 | 0.64 to 0.66 |
+| 1 | last_migration:number_six | 0 of 10 | 6 of 10 | 9 of 15 | 2:45 | 0.92 to 0.95 |
+| 1 | sleeping_kingdom:knocker_up | 0 of 10 | 6 of 10 | 6 of 10 | 4:07 | 1.04 to 0.88 |
+| 2 | bone_orchard:sexton | 0 of 10 | 10 of 10 | 10 of 10 | 3:29 | 1.11 to 1.20 |
+| 2 | borrowed_moon:borrower | 0 of 10 | 9 of 10 | 8 of 10 | 3:41 | 1.26 to 1.06 |
+| 2 | seventh_expedition:dummy | 0 of 10 | 0 of 10 | 10 of 15 | 4:45 | 0.78 to 0.49 |
+| 3 | false_heaven:bellkeeper | 0 of 10 | 10 of 10 | 14 of 15 | 2:48 | 0.80 to 0.95 |
+| 4 | empty_throne:ruler_hanne and partner | | | 7 of 10 | 2:47 | as before |
+| 4 | empty_throne:ruler_ruth and partner | | | 9 of 10 | 2:48 | as before |
+| 4 | empty_throne:ruler_abel and partner | | | 7 of 10 | 3:34 | 0.31 to 0.27, Dinah 0.52 to 0.46 |
+| 4 | empty_throne:lisle (miniboss) | 0 of 10 | 10 of 10 | 10 of 10 | 1:21 | as before |
+| 4 | empty_throne:first_draft, normally met with the act's armour | 0 of 10 | 6 of 10 | 4 of 10 | 4:36 | as before |
+| 1 | buried_sun:sunkeeper, second boss | | | 11 of 15 | 2:20 | 1.19 to 1.13, health 1.30 to 1.15 |
+| 2 | bone_orchard:bellwether, second boss | | | 16 of 20 | | 1.15 to 1.03 |
+| 2 | bone_orchard:anniversary, third boss, with the act's armour | | | 26 of 40 | | 1.24 to 1.12 |
+| 0 | workshop:nearly, with the newcomer's kit | | | 15 of 15 | 5:42 | 3.18 to 2.55 |
+| 1 | last_migration:follower, second boss | | | 10 of 15 | 2:54 | 1.09 to 1.04 |
+| 1 | sleeping_kingdom:long_queue, second boss | | | 10 of 15 | 3:41 | 0.88 to 0.66 |
+| 1 | sleeping_kingdom:osbert, third boss, with the act's armour | | | 9 of 15 | 3:39 | 0.74 to 0.67 |
+| 2 | seventh_expedition:argument, second boss | | | 9 of 15 | 3:29 | 0.90 to 0.73 |
+
+Ten or fifteen fights leave a wide spread, about 25 points either way. The edge is steep: Lisle with 5% more damage fell from 10 of 10 to 6 of 10. Sexton, Bellkeeper, Lisle and Nearly stand above the aim, Behemoth, Number Six, Knocker-Up, Osbert and the Argument a little below it. Unchanged and played with the act's armour and 5 worn things: Hale 7 of 10, Ilse 9 of 10. Not measured with this gear yet: Cruel, most minibosses and the other later bosses.
+
+Vanilla iron armour lets less through than our Basic and Enhanced sets: against the Attendant 0.44 bars a minute instead of 0.74 with the Basic set, everything else the same.
+
+Try it: `WK_KIT=act WK_GEAR=<weapon tier>:<armour tier, iron, diamond or none>:<worn things>` in front of the line above, `WK_KIT=newcomer` for the kit of the first hour, `WK_WON=<n>` for another record, `WK_TUNE="<boss> <damage> <health> <calm>"` for other values without a build.
+
+## Played, with the gear of the act
 
 178 fights on exactly these numbers. Length is the middle one, for a lost fight the time it would have taken. With one or two fights a single row says little; the averages count.
 

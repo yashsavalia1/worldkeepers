@@ -11,7 +11,9 @@ import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.Interaction;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.world.level.block.state.BlockState;
 
 import java.util.ArrayList;
@@ -151,9 +153,46 @@ public final class FairTests implements FabricGameTest {
         // Mam Tarbuck is asked to move on.
         Talks.open(p, "events:tarbuck", -1);
         Talks.answer(p, 2);
+        t.assertTrue(EventsSystem.what(s).equals("fair"), "one click sends the fair away for everybody");
+        Talks.answer(p, 0);
         t.runAfterDelay(5, () -> {
             gone(t, s);
             bye(t, p);
+        });
+    }
+
+    /** What one does without knowing better: closes a game at once, clicks the ducks, turns the organ with a sword, sends the fair away over a friend's game. */
+    @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 400, batch = "fair_novice")
+    public void aNoviceLosesNothing(GameTestHelper t) {
+        ServerPlayer p = visitor(t), o = t.makeMockServerPlayerInLevel();
+        MinecraftServer s = p.server;
+        o.moveTo(p.getX() + 1, p.getY(), p.getZ());
+        for (ServerPlayer x : List.of(p, o)) {
+            x.setGameMode(net.minecraft.world.level.GameType.SURVIVAL);
+            x.getInventory().clearContent();
+            x.getInventory().add(new ItemStack(Probes.item("worldkeepers:coin"), 4));
+        }
+        t.assertTrue(EventsSystem.force(s, "fair"), "the fair does not come");
+        t.assertTrue(Fair.go(p, FairGames.HATS) && count(p, "worldkeepers:coin") == 2, "no game");
+        Fair.result(p, FairGames.HATS, Keeper.of(p).sub("fair").getLong("seed"), new int[0]);
+        t.assertTrue(count(p, "worldkeepers:coin") == 4, "closing it at once costs a go");
+        t.assertTrue(Fair.go(o, FairGames.BELL), "no game for the friend");
+        Hooks.signal(p, "events:fair_no");
+        t.assertTrue(EventsSystem.what(s).equals("fair"), "sent away over a friend's game");
+        long seed = Keeper.of(o).sub("fair").getLong("seed");
+        t.assertTrue(Fair.result(o, FairGames.BELL, seed, win(FairGames.BELL, seed)) && count(o, "events:fair_ticket") == Fair.TICKETS, "the friend is not paid");
+        ItemStack sword = new ItemStack(net.minecraft.world.item.Items.IRON_SWORD);
+        Hooks.USES.get("events:music_box").use(p, p.serverLevel(), p.blockPosition(), sword);
+        t.assertTrue(!p.getCooldowns().isOnCooldown(sword.getItem()), "the organ blocks the sword");
+        t.runAfterDelay(30, () -> {
+            int stalls = t.getLevel().getEntitiesOfClass(Interaction.class, new AABB(t.absolutePos(new BlockPos(3, 1, 2))).inflate(24)).size();
+            t.assertTrue(stalls == 6 * 3 + 3 + 1 + 3, "things to click at the stalls: " + stalls);
+            Hooks.signal(p, "events:fair_no");
+            t.runAfterDelay(5, () -> {
+                gone(t, s);
+                CombatTests.leave(o);
+                bye(t, p);
+            });
         });
     }
 

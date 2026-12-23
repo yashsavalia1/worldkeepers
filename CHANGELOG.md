@@ -2,6 +2,26 @@
 
 Everything so far is an early version. 0.2.0 was first published as 2.0.0.
 
+## 0.2.3
+
+**Your worlds get all of this, you need no new one.** Houses, streets and lamps are mended when you come near them. What you built, broke or left in a grave stays as it is.
+
+- **Every goal has a sign you cannot miss:** a yellow mark with name and distance in the world and on the minimap, and an arrow at the edge of the screen when it is behind you.
+- **The first city has light.** Lamps hang over the square, lanterns stand in the streets, and the tower has a stone foot with real arches. Wide steps lead down to the market, tables have legs, terraces have railings.
+- **Light everywhere.** All 877 buildings of all worlds were measured, the dark places went down by nine tenths. Roads have lamps.
+- **The road to the first boss can be walked** by day and by night with what you own then. It has lamps, you meet one kind of creature at a time, and your class weapon beats an ordinary one in two to four hits.
+- **Your first technique is there as soon as you have a class,** and a technique key says why nothing happens.
+- People no longer climb onto anvils and tables.
+- **The first big boss of every later world can be won.** The story gives you the material for a new weapon just before it, and these bosses hit less hard until you had the chance to make armour. Only the Sunkeeper has less health than before.
+- **Hitting something you should use says so,** with your own key. Hands full or empty, crouching or not, people, doors and machines answer.
+- Texts and menus are readable at every size of the interface, nothing is cut off.
+- Most deep edges have railings now, most holes a way out, and far fewer lamps and tables hang in the air. About 450 small spots are left, they come next.
+- Quests that could stop for good go on: the bell of the False Heaven, the four mirrors, the miller, Ivy's boat. Every ending keeps all rematches.
+- With friends, a door waits for the one who is still choosing, posts hold enough stones, and a beaten ruler stays beaten.
+- No event starts before the first world is over, nor within five minutes of a death. After waking, a line says where you fell.
+- Archer, assassin and summoner: traps open on the ground, special shots fly straight, trading places says when there is no room.
+- Waiting in the Bone Orchard takes ten minutes at most, and the journal says how long it still is.
+
 ## 0.2.2
 
 - **Choosing a class gives you its weapon at once,** in your hand, with a set of armour from Marta. A card says how it is used, and then the next step of the story shows with its light. If you already have a class but no weapon, you get it when you join.

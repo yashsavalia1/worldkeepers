@@ -114,27 +114,44 @@ final class Build {
         try (InputStream raw = Content.build(id)) {
             if (raw == null) throw new IOException("no file");
             DataInputStream in = new DataInputStream(new GZIPInputStream(raw, 1 << 16));
-            JsonObject head = JsonParser.parseString(new String(in.readNBytes(in.readInt()), StandardCharsets.UTF_8)).getAsJsonObject();
-            List<String> names = Content.strings(head, "palette");
-            int n = sx * sy * sz;
-            byte[] slim = names.size() < 256 ? new byte[n] : null, part = new byte[1 << 16];
-            char[] wide = slim == null ? new char[n] : null;
-            for (int i = 0; i < n; ) {
-                int got = in.readNBytes(part, 0, Math.min(part.length, (n - i) * 2)) / 2;
-                if (got == 0) throw new IOException("too short");
-                for (int k = 0; k < got; k++, i++) {
-                    int v = part[2 * k] & 255 | (part[2 * k + 1] & 255) << 8;
-                    if (slim == null) wide[i] = (char) v;
-                    else slim[i] = (byte) v;
-                }
-            }
-            c = new Cells(wide, slim, palette(names));
+            c = read(in, head(in));
         } catch (IOException e) {
             Worldkeepers.LOG.error("Building {} cannot be read", id, e);
             c = new Cells(null, new byte[sx * sy * sz], new BlockState[4][0]);
         }
         cells = new SoftReference<>(c);
         return c;
+    }
+
+    private static JsonObject head(DataInputStream in) throws IOException {
+        return JsonParser.parseString(new String(in.readNBytes(in.readInt()), StandardCharsets.UTF_8)).getAsJsonObject();
+    }
+
+    /** A building from a file that is not in the content. */
+    static Build of(String id, InputStream raw) throws IOException {
+        DataInputStream in = new DataInputStream(new GZIPInputStream(raw, 1 << 16));
+        JsonObject head = head(in);
+        Build b = new Build(id, head);
+        b.fixed = b.read(in, head);
+        ALL.put(id, b);
+        return b;
+    }
+
+    private Cells read(DataInputStream in, JsonObject head) throws IOException {
+        List<String> names = Content.strings(head, "palette");
+        int n = sx * sy * sz;
+        byte[] slim = names.size() < 256 ? new byte[n] : null, part = new byte[1 << 16];
+        char[] wide = slim == null ? new char[n] : null;
+        for (int i = 0; i < n; ) {
+            int got = in.readNBytes(part, 0, Math.min(part.length, (n - i) * 2)) / 2;
+            if (got == 0) throw new IOException("too short");
+            for (int k = 0; k < got; k++, i++) {
+                int v = part[2 * k] & 255 | (part[2 * k + 1] & 255) << 8;
+                if (slim == null) wide[i] = (char) v;
+                else slim[i] = (byte) v;
+            }
+        }
+        return new Cells(wide, slim, palette(names));
     }
 
     BlockState[] palette() {
@@ -228,6 +245,15 @@ final class Build {
             }
         }
         return new WorldSystem.Shape(out.toFloatArray(), rgb.toIntArray());
+    }
+
+    /** What the plan puts into a cell counted from the base cell, or null. */
+    BlockState at(BlockPos rel, Rotation r) {
+        int x = rel.getX() + bx, y = rel.getY() + by, z = rel.getZ() + bz;
+        if (x < 0 || y < 0 || z < 0 || x >= sx || y >= sy || z >= sz) return null;
+        Cells c = cells();
+        int v = c.at((y * sz + z) * sx + x);
+        return v > 0 && v <= c.palette[r.ordinal()].length ? c.palette[r.ordinal()][v - 1] : null;
     }
 
     static BlockPos turn(int x, int y, int z, Rotation r) {

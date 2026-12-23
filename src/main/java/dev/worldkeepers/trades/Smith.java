@@ -41,10 +41,19 @@ public final class Smith {
     private Smith() {}
 
     static void init() {
-        UseBlockCallback.EVENT.register((player, level, hand, hit) -> {
-            if (hand != InteractionHand.MAIN_HAND || !player.isShiftKeyDown() || player.isSpectator() || !works(player.getMainHandItem()) || !bench(level.getBlockState(hit.getBlockPos()))) return InteractionResult.PASS;
+        UseBlockCallback.EVENT.register(TradesSystem.FIRST, (player, level, hand, hit) -> {
+            if (hand != InteractionHand.MAIN_HAND || !player.isShiftKeyDown() || player.isSpectator() || !bench(level.getBlockState(hit.getBlockPos()))) return InteractionResult.PASS;
+            ItemStack s = player.getMainHandItem();
+            CompoundTag mine = player instanceof ServerPlayer p ? TradesSystem.mine(p) : Keeper.local.getCompound("trades");
+            boolean knows = mine.getInt("smith") >= 1;
+            // After taking something apart the hand is empty, and it can still be put together again.
+            if (!works(s) && !(knows && s.isEmpty() && !mine.getCompound("last").isEmpty())) {
+                if (!knows || !(s.getItem() instanceof Weapon) && !s.isDamageableItem()) return InteractionResult.PASS;
+                if (player instanceof ServerPlayer p) TradesSystem.tell(p, s.getItem() instanceof Weapon ? "A relic is one of a kind. It stays what it is." : "This is not forge work. Only weapons and armour from a forge come apart.");
+                return InteractionResult.SUCCESS;
+            }
             if (player instanceof ServerPlayer p) {
-                if (TradesSystem.knows(p, "smith", 1)) Fx.send(p, new TradesNet.Open());
+                if (knows) Fx.send(p, new TradesNet.Open());
                 else TradesSystem.tell(p, "It could be taken apart, if one knew how. Marta Hask in Firstmark does.");
             }
             return InteractionResult.SUCCESS;
@@ -234,7 +243,7 @@ public final class Smith {
         for (ItemStack g : w.gain) TradesSystem.give(p, g.copy());
         if (part[0].equals("apart")) TradesSystem.deed(p, "smith", 1, "");
         if (!part[0].equals("again")) TradesSystem.deed(p, "smith", 2, "");
-        if (part[0].matches("turn|habit|two")) TradesSystem.deed(p, "smith", 3, family(held).id);
+        if (part[0].matches("turn|habit|two")) TradesSystem.deed(p, "smith", 3, metal(family(held)));
         Keeper.of(p).sync();
         p.inventoryMenu.broadcastChanges();
         TradesSystem.sound(p, "sfx.forge_hammer", 1, 1);
@@ -269,7 +278,7 @@ public final class Smith {
     /** Anything of ours that came off a forge. */
     static void made(ServerPlayer p, String id) {
         var item = BuiltInRegistries.ITEM.get(ResourceLocation.parse(id));
-        if (item instanceof Weapon || item instanceof Armour.Piece) TradesSystem.deed(p, "smith", 3, family(new ItemStack(item)).id);
+        if (item instanceof Weapon || item instanceof Armour.Piece) TradesSystem.deed(p, "smith", 3, metal(family(new ItemStack(item))));
     }
 
     static void beat(ServerPlayer p, String mob) {

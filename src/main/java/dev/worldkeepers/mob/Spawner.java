@@ -64,6 +64,8 @@ public final class Spawner {
         boolean peaceful = level.getDifficulty() == Difficulty.PEACEFUL, foesFull = foes >= most || all.stream().anyMatch(m -> m.getTarget() == p), friendsFull = friends >= FRIENDS;
         if (foesFull && friendsFull) return;
         RandomSource random = level.random;
+        boolean fresh = newcomers(level);
+        MobDef one = !fresh ? null : all.stream().filter(m -> m instanceof WkMob).map(m -> ((WkMob) m).def()).findFirst().orElse(null);
         for (int tries = 0; tries < 4; tries++) {
             double a = random.nextDouble() * Math.PI * 2, r = 24 + random.nextDouble() * 22;
             BlockPos at = BlockPos.containing(p.getX() + Math.cos(a) * r, p.getY(), p.getZ() + Math.sin(a) * r);
@@ -72,7 +74,12 @@ public final class Spawner {
             if (e == null) continue;
             // On Peaceful a few still walk around, for what they carry and for the quests. They do not start anything.
             int n = peaceful && e.mob.mood.equals("hostile") ? 1 : e.low + random.nextInt(Math.max(1, e.high - e.low + 1)), made = 0;
-            if (e.mob.mood.equals("hostile")) n = Math.min(n, most - foes);
+            if (e.mob.mood.equals("hostile")) {
+                n = Math.min(n, most - foes);
+                // Until the first boss one kind at a time, and a kind nobody here has beaten yet comes alone.
+                if (fresh && (one != null && one != e.mob || !known(p, e.mob) && foes > 0)) continue;
+                if (fresh && !known(p, e.mob)) n = 1;
+            }
             for (int i = 0; i < n * 3 && made < n; i++) {
                 BlockPos spot = fit(level, e.mob, made == 0 && i < 2 ? at : at.offset(random.nextInt(9) - 4, 0, random.nextInt(9) - 4));
                 if (spot == null || safe(level, spot) || level.hasNearbyAlivePlayer(spot.getX(), spot.getY(), spot.getZ(), 18)) continue;
@@ -87,8 +94,13 @@ public final class Spawner {
         }
     }
 
+    private static boolean known(ServerPlayer p, MobDef d) {
+        return p.getStats().getValue(net.minecraft.stats.Stats.ENTITY_KILLED, net.minecraft.core.registries.BuiltInRegistries.ENTITY_TYPE.get(net.minecraft.resources.ResourceLocation.parse(d.id))) > 0;
+    }
+
     /** One in twenty has a name. One in seventy has a sack. */
     static void chance(WkMob m) {
+        if (m.level() instanceof ServerLevel l && newcomers(l)) return;
         if (!m.def().kind.equals("mob") || !m.def().mood.equals("hostile") || m.minion || m.elite != null) return;
         if (m.den.isEmpty() && m.getRandom().nextInt(70) == 0 && m.def().speed >= .8 && m.def().move.matches("walk|hop|climb|roll")) {
             m.elite = Elite.only(m, Elite.Affix.LOADED);
@@ -99,7 +111,7 @@ public final class Spawner {
     private static @Nullable Entry pick(ServerLevel level, String ns, BlockPos at, boolean noFoes, boolean noFriends) {
         RandomSource random = level.random;
         // Sketches the Worldsmith never finished turn up everywhere, now and then.
-        if (!noFoes && random.nextInt(ns.equals("firstmark") ? 140 : 45) == 0) {
+        if (!noFoes && !newcomers(level) && random.nextInt(ns.equals("firstmark") ? 140 : 45) == 0) {
             List<MobDef> drafts = MobDef.ALL.values().stream().filter(d -> d.ns.equals(Worldkeepers.ID) && d.kind.equals("mob") && d.mood.equals("hostile")).toList();
             if (!drafts.isEmpty()) return new Entry(drafts.get(random.nextInt(drafts.size())), 1, 1, 1);
         }

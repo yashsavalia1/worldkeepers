@@ -136,7 +136,7 @@ public final class SkillClient {
         };
         Tree.Node first = c.nodes().get(Keeper.local.getCompound("bar").getString("0"));
         String key = keyName(SLOTS[0]), plan = keyName(PLAN);
-        return use + (first != null ? "\n" + key + ": " + first.name() + ".\n" + plan + ": all techniques." : "\n" + plan + ": spend your first point. The first technique costs 4 in all, then " + key + " uses it.");
+        return use + (first != null ? "\n" + key + ": " + first.name() + ".\n" + plan + ": all techniques." : "\n" + plan + ": take Basic Training and your first technique. Then " + key + " uses it.");
     }
 
     private static void tick(Minecraft mc) {

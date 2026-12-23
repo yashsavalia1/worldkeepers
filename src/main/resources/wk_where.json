@@ -1,427 +1,427 @@
 {
- "bone_orchard:bedtime soup": {
-  "at": "bone_orchard:dock",
-  "how": "Dock Harrow sells it"
- },
- "bone_orchard:bones vote": {
-  "at": "bone_orchard:teasel"
- },
- "bone_orchard:ninety book": {
-  "at": "bone_orchard:marl",
-  "how": "It lies in Overwinter, in the ribs of Marl"
- },
- "bone_orchard:ninety card": {
-  "at": "bone_orchard:long_room",
-  "how": "It lies in The Long Room"
- },
- "bone_orchard:ninety last": {
-  "at": "bone_orchard:long_room",
-  "how": "It lies in The Long Room"
- },
- "bone_orchard:own_bone hunt": {
-  "at": "bone_orchard:furrow",
-  "how": "Root Boar, The Standing Rows"
- },
- "bone_orchard:still_walking plaster": {
-  "at": "bone_orchard:heap_pit",
-  "how": "In chests, The Heap Pit"
- },
- "bone_orchard:tuesday ribbon": {
-  "at": "bone_orchard:mem_market",
-  "how": "It lies in Winnow's Market Day"
- },
- "borrowed_moon:hens_first hen": {
-  "at": "borrowed_moon:farm",
-  "how": "It lies in The Farm, District Two"
- },
- "borrowed_moon:largest stair": {
-  "at": "borrowed_moon:unclaimed",
-  "how": "It lies in The Unclaimed, District Three"
- },
- "borrowed_moon:level_cup heather": {
-  "at": "borrowed_moon:unclaimed",
-  "how": "From Heather"
- },
- "borrowed_moon:level_cup milk": {
-  "at": "borrowed_moon:nan",
-  "how": "Nan Two sells it"
- },
- "borrowed_moon:next_slip read": {
-  "at": "borrowed_moon:district_one",
-  "how": "It lies in District One"
- },
- "borrowed_moon:other_half lamps": {
-  "at": "borrowed_moon:corr",
-  "how": "Corr Four sells it"
- },
- "borrowed_moon:this_line paper": {
-  "how": "From Cornerman, The Heath"
- },
- "borrowed_moon:two_more corr": {
-  "at": "borrowed_moon:corr",
-  "how": "Corr Four has it"
- },
- "borrowed_moon:two_more filter": {
-  "at": "borrowed_moon:lamps",
-  "how": "It lies in The Lamps, District Four"
- },
- "borrowed_moon:two_more ster": {
-  "at": "borrowed_moon:ster",
-  "how": "Ster Five has it"
- },
- "borrowed_moon:weighing vote": {
-  "at": "borrowed_moon:registrar"
- },
- "borrowed_moon:whose_gate slip": {
-  "at": "borrowed_moon:joss",
-  "how": "Joss Two has it"
- },
- "buried_sun:cold_line valve": {
-  "how": "You can craft it"
- },
- "buried_sun:supper caps": {
-  "at": "buried_sun:stoke",
-  "how": "In chests, Stoke"
- },
- "buried_sun:supper wort": {
-  "at": "buried_sun:sunkeepers_temple",
-  "how": "In chests, The Sunkeeper's Temple"
- },
- "buried_sun:the_lamp decide": {
-  "at": "buried_sun:oda"
- },
- "buried_sun:two_leads charts": {
-  "at": "buried_sun:forbidden_archives",
-  "how": "It lies in The Forbidden Archives"
- },
- "empty_throne:sign_daring keep": {
-  "at": "empty_throne:bess",
-  "how": "Bess Wick sells it"
- },
- "empty_throne:sign_making keep": {
-  "at": "firstmark:tolly",
-  "how": "Tolly Rule sells it"
- },
- "empty_throne:sign_memory keep": {
-  "at": "empty_throne:gatehouse",
-  "how": "From Visitor's chair"
- },
- "empty_throne:sign_renewal keep": {
-  "at": "false_heaven:patience",
-  "how": "Patience Orme sells it"
- },
- "empty_throne:take_a_number teapot": {
-  "at": "empty_throne:gatehouse"
- },
- "false_heaven:carps_coin throw": {
-  "at": "false_heaven:everwell"
- },
- "false_heaven:four_thousand_socks give_clement": {
-  "at": "false_heaven:hopestill",
-  "how": "Hopestill Wray has it"
- },
- "false_heaven:four_thousand_socks give_comfort": {
-  "at": "false_heaven:hopestill",
-  "how": "Hopestill Wray has it"
- },
- "false_heaven:four_thousand_socks give_increase": {
-  "at": "false_heaven:hopestill",
-  "how": "Hopestill Wray has it"
- },
- "false_heaven:four_thousand_socks give_wait": {
-  "at": "false_heaven:hopestill",
-  "how": "Hopestill Wray has it"
- },
- "false_heaven:keep_knitting wool": {
-  "at": "false_heaven:remember",
-  "how": "Remember Tuck sells it"
- },
- "false_heaven:table_on_the_stone metal": {
-  "at": "links:goods__false_heaven",
-  "how": "Goods sells it"
- },
- "false_heaven:ten batter": {
-  "how": "You can craft it"
- },
- "false_heaven:ten bring": {
-  "at": "false_heaven:remember",
-  "how": "Remember Tuck has it"
- },
- "false_heaven:the_curtain curtain": {
-  "at": "false_heaven:everwell"
- },
- "false_heaven:the_curtain drawer": {
-  "at": "false_heaven:house_of_audit"
- },
- "false_heaven:two_columns ledger": {
-  "at": "false_heaven:quiet_quarter"
- },
- "false_heaven:what_the_order_left_out map": {
-  "how": "You can craft it"
- },
- "false_heaven:what_the_order_left_out quarters": {
-  "at": "false_heaven:house_of_audit",
-  "how": "It lies in The House of Audit"
- },
- "false_heaven:whose_account hang": {
-  "at": "false_heaven:everwell"
- },
- "firstmark:blank_acre sow": {
-  "at": "firstmark:nethercote"
- },
- "firstmark:left_at_camp bring": {
-  "at": "firstmark:ilses_camp",
-  "how": "It lies in Ilse's Camp"
- },
- "firstmark:left_at_camp roll": {
-  "at": "firstmark:ilses_camp"
- },
- "firstmark:night_pot loaf": {
-  "at": "firstmark:bram",
-  "how": "Bram Odel sells it"
- },
- "firstmark:second_map marker": {
-  "at": "firstmark:survey_marker",
-  "how": "It lies in Survey Marker"
- },
- "firstmark:second_map peg": {
-  "at": "firstmark:turnaround"
- },
- "firstmark:second_map vote": {
-  "at": "firstmark:joan"
- },
- "firstmark:short_nights bram": {
-  "at": "firstmark:hermit",
-  "how": "Brother Alder sells it"
- },
- "firstmark:short_nights mint": {
-  "at": "firstmark:hamlet_elder",
-  "how": "Nan Thatcher sells it"
- },
- "firstmark:short_nights tea": {
-  "at": "firstmark:hermit",
-  "how": "Brother Alder sells it"
- },
- "firstmark:spoon spoon": {
-  "at": "firstmark:city",
-  "how": "It lies in Firstmark"
- },
- "last_migration:holes cuttings": {
-  "at": "last_migration:toll_house",
-  "how": "It lies in The Toll House"
- },
- "last_migration:home vote": {
-  "at": "last_migration:gerda"
- },
- "last_migration:letters give": {
-  "at": "last_migration:pim",
-  "how": "Pim of Cutter's Row has it"
- },
- "last_migration:one_sentence dob": {
-  "at": "last_migration:the_turn",
-  "how": "It lies in The Turn"
- },
- "last_migration:one_sentence spoon": {
-  "at": "last_migration:the_turn",
-  "how": "It lies in The Turn"
- },
- "last_migration:still_floor wool": {
-  "at": "last_migration:ottoline",
-  "how": "Ottoline of Far Paddock sells it"
- },
- "last_migration:straps brass": {
-  "at": "last_migration:perrin",
-  "how": "Old Perrin of the Low Wall sells it"
- },
- "links:dawnecho make": {
-  "how": "Made at the forge"
- },
- "links:eleven_forty heel": {
-  "at": "bone_orchard:split",
-  "how": "It lies in The Split"
- },
- "links:evening_bed cloth": {
-  "at": "links:goods__sleeping_kingdom",
-  "how": "Goods sells it"
- },
- "links:evening_inn cloth": {
-  "at": "links:goods__sleeping_kingdom",
-  "how": "Goods sells it"
- },
- "links:heat_line decide": {
-  "at": "links:olive"
- },
- "links:mittens right": {
-  "at": "seventh_expedition:ilse_hask",
-  "how": "Captain Ilse Hask has it"
- },
- "links:third_door three": {
-  "at": "firstmark:late_coach",
-  "how": "From The Late Coach"
- },
- "links:torn_page stub": {
-  "at": "seventh_expedition:the_gap",
-  "how": "In chests, The Gap"
- },
- "links:warm_cradle flame": {
-  "at": "links:goods__buried_sun",
-  "how": "Goods sells it"
- },
- "museum:against_yourself first": {
-  "how": "You, Ten Seconds Ago, here and there"
- },
- "museum:against_yourself second": {
-  "how": "You, Thirty Seconds Ago, here and there"
- },
- "museum:nobody_made open": {
-  "at": "museum:rotunda"
- },
- "museum:nobody_opened dig": {
-  "at": "museum:inside_school"
- },
- "museum:nobody_opened vote": {
-  "at": "museum:curator"
- },
- "museum:visitors_none entry_1": {
-  "at": "museum:avenue",
-  "how": "It lies in The Avenue of Plinths"
- },
- "museum:visitors_none entry_2": {
-  "at": "museum:closed_wing",
-  "how": "It lies in The Closed Wing"
- },
- "museum:visitors_none entry_3": {
-  "at": "museum:gallery_88",
-  "how": "It lies in The Shuttered Gallery"
- },
- "museum:visitors_none entry_4": {
-  "at": "museum:lighthouse",
-  "how": "It lies in The Drowned Lighthouse"
- },
- "museum:visitors_none entry_5": {
-  "at": "museum:stores",
-  "how": "It lies in The Stores"
- },
- "museum:visitors_none entry_6": {
-  "at": "museum:unfinished_door",
-  "how": "It lies in The Unfinished Door"
- },
- "museum:whose_coat find": {
-  "at": "museum:rotunda",
-  "how": "It lies in The Rotunda"
- },
- "seventh_expedition:a_citation cite": {
-  "how": "You can craft it"
- },
- "seventh_expedition:a_citation write": {
-  "how": "You can craft it"
- },
- "seventh_expedition:a_pear bring": {
-  "at": "seventh_expedition:second_opinion",
-  "how": "It lies in The Second Opinion"
- },
- "seventh_expedition:a_pear pick": {
-  "at": "seventh_expedition:second_opinion",
-  "how": "It lies in The Second Opinion"
- },
- "seventh_expedition:acting_officer mess": {
-  "at": "seventh_expedition:fort_reply",
-  "how": "It lies in Fort Reply"
- },
- "seventh_expedition:acting_officer sign": {
-  "at": "seventh_expedition:fort_reply",
-  "how": "It lies in Fort Reply"
- },
- "seventh_expedition:nothing_yet find": {
-  "at": "seventh_expedition:coupling",
-  "how": "It lies in The Coupling"
- },
- "seventh_expedition:page_torn_out stub": {
-  "at": "seventh_expedition:the_gap",
-  "how": "In chests, The Gap"
- },
- "seventh_expedition:seven_cups pack": {
-  "at": "seventh_expedition:fort_reply",
-  "how": "Tryhound, Ladder Heath"
- },
- "seventh_expedition:seven_wheels choice": {
-  "at": "seventh_expedition:tib"
- },
- "seventh_expedition:seven_wheels log": {
-  "at": "seventh_expedition:coupling",
-  "how": "It lies in The Coupling"
- },
- "seventh_expedition:seven_wheels seventh": {
-  "how": "You can craft it"
- },
- "seventh_expedition:three_times again": {
-  "how": "You can cook or smelt it"
- },
- "seventh_expedition:three_times crack": {
-  "at": "seventh_expedition:bess",
-  "how": "Bess Arkell sells it"
- },
- "seventh_expedition:three_times third": {
-  "at": "links:dunn",
-  "how": "Corporal Dunn sells it"
- },
- "seventh_expedition:tibs_hat s1": {
-  "at": "seventh_expedition:wat",
-  "how": "Wat Agnes's-boy has it"
- },
- "seventh_expedition:tibs_hat s2": {
-  "at": "seventh_expedition:pym",
-  "how": "Mr Pym has it"
- },
- "seventh_expedition:tibs_hat s3": {
-  "at": "seventh_expedition:pike",
-  "how": "Drummer Pike has it"
- },
- "seventh_expedition:tibs_hat s4": {
-  "at": "seventh_expedition:bess",
-  "how": "Bess Arkell has it"
- },
- "seventh_expedition:tibs_hat s5": {
-  "at": "seventh_expedition:olga",
-  "how": "Olga from Canteen has it"
- },
- "seventh_expedition:tibs_hat s6": {
-  "at": "seventh_expedition:sandy",
-  "how": "Sanders, called Sandy has it"
- },
- "sleeping_kingdom:dark_blue_cloth weave": {
-  "how": "You can craft it"
- },
- "sleeping_kingdom:housekeeping_book book": {
-  "at": "sleeping_kingdom:kings_house"
- },
- "sleeping_kingdom:housekeeping_book decide": {
-  "at": "sleeping_kingdom:mabel"
- },
- "workshop:one_short vote": {
-  "at": "workshop:drawer_114"
- },
- "workshop:place_at_table cook": {
-  "at": "workshop:yard",
-  "how": "In chests, Nearly's Yard"
- },
- "workshop:two_cups bring": {
-  "at": "workshop:shelf",
-  "how": "It lies in The Model Shelf"
- },
- "workshop:two_cups cup": {
-  "at": "workshop:scaffold",
-  "how": "It lies in The Underside"
- },
- "workshop:two_cups key": {
-  "at": "workshop:do_not_wind",
-  "how": "From DO NOT WIND"
- },
- "workshop:two_cups tray": {
-  "at": "workshop:shelf",
-  "how": "It lies in The Model Shelf"
- },
- "workshop:underneath look": {
-  "at": "workshop:home"
- }
+"bone_orchard:bedtime soup": {
+"at": "bone_orchard:dock",
+"how": "Dock Harrow sells it"
+},
+"bone_orchard:bones vote": {
+"at": "bone_orchard:teasel"
+},
+"bone_orchard:ninety book": {
+"at": "bone_orchard:marl",
+"how": "It lies in Overwinter, in the ribs of Marl"
+},
+"bone_orchard:ninety card": {
+"at": "bone_orchard:long_room",
+"how": "It lies in The Long Room"
+},
+"bone_orchard:ninety last": {
+"at": "bone_orchard:long_room",
+"how": "It lies in The Long Room"
+},
+"bone_orchard:own_bone hunt": {
+"at": "bone_orchard:furrow",
+"how": "Root Boar, The Standing Rows"
+},
+"bone_orchard:still_walking plaster": {
+"at": "bone_orchard:heap_pit",
+"how": "In chests, The Heap Pit"
+},
+"bone_orchard:tuesday ribbon": {
+"at": "bone_orchard:mem_market",
+"how": "It lies in Winnow's Market Day"
+},
+"borrowed_moon:hens_first hen": {
+"at": "borrowed_moon:farm",
+"how": "It lies in The Farm, District Two"
+},
+"borrowed_moon:largest stair": {
+"at": "borrowed_moon:unclaimed",
+"how": "It lies in The Unclaimed, District Three"
+},
+"borrowed_moon:level_cup heather": {
+"at": "borrowed_moon:unclaimed",
+"how": "From Heather"
+},
+"borrowed_moon:level_cup milk": {
+"at": "borrowed_moon:nan",
+"how": "Nan Two sells it"
+},
+"borrowed_moon:next_slip read": {
+"at": "borrowed_moon:district_one",
+"how": "It lies in District One"
+},
+"borrowed_moon:other_half lamps": {
+"at": "borrowed_moon:corr",
+"how": "Corr Four sells it"
+},
+"borrowed_moon:this_line paper": {
+"how": "From Cornerman, The Heath"
+},
+"borrowed_moon:two_more corr": {
+"at": "borrowed_moon:corr",
+"how": "Corr Four has it"
+},
+"borrowed_moon:two_more filter": {
+"at": "borrowed_moon:lamps",
+"how": "It lies in The Lamps, District Four"
+},
+"borrowed_moon:two_more ster": {
+"at": "borrowed_moon:ster",
+"how": "Ster Five has it"
+},
+"borrowed_moon:weighing vote": {
+"at": "borrowed_moon:registrar"
+},
+"borrowed_moon:whose_gate slip": {
+"at": "borrowed_moon:joss",
+"how": "Joss Two has it"
+},
+"buried_sun:cold_line valve": {
+"how": "You can craft it"
+},
+"buried_sun:supper caps": {
+"at": "buried_sun:stoke",
+"how": "In chests, Stoke"
+},
+"buried_sun:supper wort": {
+"at": "buried_sun:sunkeepers_temple",
+"how": "In chests, The Sunkeeper's Temple"
+},
+"buried_sun:the_lamp decide": {
+"at": "buried_sun:oda"
+},
+"buried_sun:two_leads charts": {
+"at": "buried_sun:forbidden_archives",
+"how": "It lies in The Forbidden Archives"
+},
+"empty_throne:sign_daring keep": {
+"at": "empty_throne:bess",
+"how": "Bess Wick sells it"
+},
+"empty_throne:sign_making keep": {
+"at": "firstmark:tolly",
+"how": "Tolly Rule sells it"
+},
+"empty_throne:sign_memory keep": {
+"at": "empty_throne:gatehouse",
+"how": "From Visitor's chair"
+},
+"empty_throne:sign_renewal keep": {
+"at": "false_heaven:patience",
+"how": "Patience Orme sells it"
+},
+"empty_throne:take_a_number teapot": {
+"at": "empty_throne:gatehouse"
+},
+"false_heaven:carps_coin throw": {
+"at": "false_heaven:everwell"
+},
+"false_heaven:four_thousand_socks give_clement": {
+"at": "false_heaven:hopestill",
+"how": "Hopestill Wray has it"
+},
+"false_heaven:four_thousand_socks give_comfort": {
+"at": "false_heaven:hopestill",
+"how": "Hopestill Wray has it"
+},
+"false_heaven:four_thousand_socks give_increase": {
+"at": "false_heaven:hopestill",
+"how": "Hopestill Wray has it"
+},
+"false_heaven:four_thousand_socks give_wait": {
+"at": "false_heaven:hopestill",
+"how": "Hopestill Wray has it"
+},
+"false_heaven:keep_knitting wool": {
+"at": "false_heaven:remember",
+"how": "Remember Tuck sells it"
+},
+"false_heaven:table_on_the_stone metal": {
+"at": "links:goods__false_heaven",
+"how": "Goods sells it"
+},
+"false_heaven:ten batter": {
+"how": "You can craft it"
+},
+"false_heaven:ten bring": {
+"at": "false_heaven:remember",
+"how": "Remember Tuck has it"
+},
+"false_heaven:the_curtain curtain": {
+"at": "false_heaven:everwell"
+},
+"false_heaven:the_curtain drawer": {
+"at": "false_heaven:house_of_audit"
+},
+"false_heaven:two_columns ledger": {
+"at": "false_heaven:quiet_quarter"
+},
+"false_heaven:what_the_order_left_out map": {
+"how": "You can craft it"
+},
+"false_heaven:what_the_order_left_out quarters": {
+"at": "false_heaven:house_of_audit",
+"how": "It lies in The House of Audit"
+},
+"false_heaven:whose_account hang": {
+"at": "false_heaven:everwell"
+},
+"firstmark:blank_acre sow": {
+"at": "firstmark:nethercote"
+},
+"firstmark:left_at_camp bring": {
+"at": "firstmark:ilses_camp",
+"how": "It lies in Ilse's Camp"
+},
+"firstmark:left_at_camp roll": {
+"at": "firstmark:ilses_camp"
+},
+"firstmark:night_pot loaf": {
+"at": "firstmark:bram",
+"how": "Bram Odel sells it"
+},
+"firstmark:second_map marker": {
+"at": "firstmark:survey_marker",
+"how": "It lies in Survey Marker"
+},
+"firstmark:second_map peg": {
+"at": "firstmark:turnaround"
+},
+"firstmark:second_map vote": {
+"at": "firstmark:joan"
+},
+"firstmark:short_nights bram": {
+"at": "firstmark:hermit",
+"how": "Brother Alder sells it"
+},
+"firstmark:short_nights mint": {
+"at": "firstmark:hamlet_elder",
+"how": "Nan Thatcher sells it"
+},
+"firstmark:short_nights tea": {
+"at": "firstmark:hermit",
+"how": "Brother Alder sells it"
+},
+"firstmark:spoon spoon": {
+"at": "firstmark:city",
+"how": "It lies in Firstmark"
+},
+"last_migration:holes cuttings": {
+"at": "last_migration:toll_house",
+"how": "It lies in The Toll House"
+},
+"last_migration:home vote": {
+"at": "last_migration:gerda"
+},
+"last_migration:letters give": {
+"at": "last_migration:pim",
+"how": "Pim of Cutter's Row has it"
+},
+"last_migration:one_sentence dob": {
+"at": "last_migration:the_turn",
+"how": "It lies in The Turn"
+},
+"last_migration:one_sentence spoon": {
+"at": "last_migration:the_turn",
+"how": "It lies in The Turn"
+},
+"last_migration:still_floor wool": {
+"at": "last_migration:ottoline",
+"how": "Ottoline of Far Paddock sells it"
+},
+"last_migration:straps brass": {
+"at": "last_migration:perrin",
+"how": "Old Perrin of the Low Wall sells it"
+},
+"links:dawnecho make": {
+"how": "Made at the forge"
+},
+"links:eleven_forty heel": {
+"at": "bone_orchard:split",
+"how": "It lies in The Split"
+},
+"links:evening_bed cloth": {
+"at": "links:goods__sleeping_kingdom",
+"how": "Goods sells it"
+},
+"links:evening_inn cloth": {
+"at": "links:goods__sleeping_kingdom",
+"how": "Goods sells it"
+},
+"links:heat_line decide": {
+"at": "links:olive"
+},
+"links:mittens right": {
+"at": "seventh_expedition:ilse_hask",
+"how": "Captain Ilse Hask has it"
+},
+"links:third_door three": {
+"at": "firstmark:late_coach",
+"how": "From The Late Coach"
+},
+"links:torn_page stub": {
+"at": "seventh_expedition:the_gap",
+"how": "In chests, The Gap"
+},
+"links:warm_cradle flame": {
+"at": "links:goods__buried_sun",
+"how": "Goods sells it"
+},
+"museum:against_yourself first": {
+"how": "You, Ten Seconds Ago, here and there"
+},
+"museum:against_yourself second": {
+"how": "You, Thirty Seconds Ago, here and there"
+},
+"museum:nobody_made open": {
+"at": "museum:rotunda"
+},
+"museum:nobody_opened dig": {
+"at": "museum:inside_school"
+},
+"museum:nobody_opened vote": {
+"at": "museum:curator"
+},
+"museum:visitors_none entry_1": {
+"at": "museum:avenue",
+"how": "It lies in The Avenue of Plinths"
+},
+"museum:visitors_none entry_2": {
+"at": "museum:closed_wing",
+"how": "It lies in The Closed Wing"
+},
+"museum:visitors_none entry_3": {
+"at": "museum:gallery_88",
+"how": "It lies in The Shuttered Gallery"
+},
+"museum:visitors_none entry_4": {
+"at": "museum:lighthouse",
+"how": "It lies in The Drowned Lighthouse"
+},
+"museum:visitors_none entry_5": {
+"at": "museum:stores",
+"how": "It lies in The Stores"
+},
+"museum:visitors_none entry_6": {
+"at": "museum:unfinished_door",
+"how": "It lies in The Unfinished Door"
+},
+"museum:whose_coat find": {
+"at": "museum:rotunda",
+"how": "It lies in The Rotunda"
+},
+"seventh_expedition:a_citation cite": {
+"how": "You can craft it"
+},
+"seventh_expedition:a_citation write": {
+"how": "You can craft it"
+},
+"seventh_expedition:a_pear bring": {
+"at": "seventh_expedition:second_opinion",
+"how": "It lies in The Second Opinion"
+},
+"seventh_expedition:a_pear pick": {
+"at": "seventh_expedition:second_opinion",
+"how": "It lies in The Second Opinion"
+},
+"seventh_expedition:acting_officer mess": {
+"at": "seventh_expedition:fort_reply",
+"how": "It lies in Fort Reply"
+},
+"seventh_expedition:acting_officer sign": {
+"at": "seventh_expedition:fort_reply",
+"how": "It lies in Fort Reply"
+},
+"seventh_expedition:nothing_yet find": {
+"at": "seventh_expedition:coupling",
+"how": "It lies in The Coupling"
+},
+"seventh_expedition:page_torn_out stub": {
+"at": "seventh_expedition:the_gap",
+"how": "In chests, The Gap"
+},
+"seventh_expedition:seven_cups pack": {
+"at": "seventh_expedition:fort_reply",
+"how": "Tryhound, Ladder Heath"
+},
+"seventh_expedition:seven_wheels choice": {
+"at": "seventh_expedition:tib"
+},
+"seventh_expedition:seven_wheels log": {
+"at": "seventh_expedition:coupling",
+"how": "It lies in The Coupling"
+},
+"seventh_expedition:seven_wheels seventh": {
+"how": "You can craft it"
+},
+"seventh_expedition:three_times again": {
+"how": "You can cook or smelt it"
+},
+"seventh_expedition:three_times crack": {
+"at": "seventh_expedition:bess",
+"how": "Bess Arkell sells it"
+},
+"seventh_expedition:three_times third": {
+"at": "links:dunn",
+"how": "Corporal Dunn sells it"
+},
+"seventh_expedition:tibs_hat s1": {
+"at": "seventh_expedition:wat",
+"how": "Wat Agnes's-boy has it"
+},
+"seventh_expedition:tibs_hat s2": {
+"at": "seventh_expedition:pym",
+"how": "Mr Pym has it"
+},
+"seventh_expedition:tibs_hat s3": {
+"at": "seventh_expedition:pike",
+"how": "Drummer Pike has it"
+},
+"seventh_expedition:tibs_hat s4": {
+"at": "seventh_expedition:bess",
+"how": "Bess Arkell has it"
+},
+"seventh_expedition:tibs_hat s5": {
+"at": "seventh_expedition:olga",
+"how": "Olga from Canteen has it"
+},
+"seventh_expedition:tibs_hat s6": {
+"at": "seventh_expedition:sandy",
+"how": "Sanders, called Sandy has it"
+},
+"sleeping_kingdom:dark_blue_cloth weave": {
+"how": "You can craft it"
+},
+"sleeping_kingdom:housekeeping_book book": {
+"at": "sleeping_kingdom:kings_house"
+},
+"sleeping_kingdom:housekeeping_book decide": {
+"at": "sleeping_kingdom:mabel"
+},
+"workshop:one_short vote": {
+"at": "workshop:drawer_114"
+},
+"workshop:place_at_table cook": {
+"at": "workshop:yard",
+"how": "In chests, Nearly's Yard"
+},
+"workshop:two_cups bring": {
+"at": "workshop:shelf",
+"how": "It lies in The Model Shelf"
+},
+"workshop:two_cups cup": {
+"at": "workshop:scaffold",
+"how": "It lies in The Underside"
+},
+"workshop:two_cups key": {
+"at": "workshop:do_not_wind",
+"how": "From DO NOT WIND"
+},
+"workshop:two_cups tray": {
+"at": "workshop:shelf",
+"how": "It lies in The Model Shelf"
+},
+"workshop:underneath look": {
+"at": "workshop:home"
+}
 }

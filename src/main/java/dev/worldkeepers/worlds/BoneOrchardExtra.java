@@ -1,5 +1,10 @@
 package dev.worldkeepers.worlds;
 
+import net.minecraft.world.InteractionResult;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.fabricmc.fabric.api.event.player.AttackBlockCallback;
+import dev.worldkeepers.combat.CombatSystem;
 import dev.worldkeepers.Worldkeepers;
 import dev.worldkeepers.core.*;
 import dev.worldkeepers.mob.MobSystem;
@@ -57,6 +62,15 @@ final class BoneOrchardExtra {
         });
         Hooks.use(id("eye_wick"), BoneOrchardExtra::wick);
         Hooks.use(id("cheek"), BoneOrchardExtra::cheek);
+        // Bells and beds are hit with whatever is in the hand. A bed people have built themselves can only be dug up.
+        Map<String, String> hits = Map.of("lead_bell_block", "lead_bell", "walk_bell", "walk_bell", "skittle_bell", "skittle_bell", "eye_wick", "eye_wick", "bone_bed", "bed");
+        for (String b : hits.keySet()) CombatSystem.ANSWERS.add(id(b));
+        AttackBlockCallback.EVENT.register((player, level, hand, pos, side) -> {
+            ResourceLocation b = BuiltInRegistries.BLOCK.getKey(level.getBlockState(pos).getBlock());
+            String use = b.getNamespace().equals("bone_orchard") ? hits.get(b.getPath()) : null;
+            if (player instanceof ServerPlayer p && use != null && (!use.equals("bed") || BoneOrchard.giants(p.serverLevel(), pos))) Hooks.USES.get(id(use)).use(p, p.serverLevel(), pos, p.getMainHandItem());
+            return InteractionResult.PASS;
+        });
         ServerTickEvents.END_SERVER_TICK.register(server -> {
             if (walk != null && walk.tick()) walk = null;
             if (bowl != null && bowl.tick()) bowl = null;

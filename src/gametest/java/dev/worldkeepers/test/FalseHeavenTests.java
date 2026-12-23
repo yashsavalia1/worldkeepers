@@ -1,24 +1,48 @@
 package dev.worldkeepers.test;
 
+import com.google.gson.JsonObject;
+import com.google.gson.JsonParser;
+import dev.worldkeepers.combat.CombatSystem;
 import dev.worldkeepers.core.*;
+import dev.worldkeepers.mob.Dummy;
+import dev.worldkeepers.mob.MobSystem;
 import dev.worldkeepers.mob.WkMob;
 import dev.worldkeepers.ui.Feats;
+import dev.worldkeepers.world.WorldSystem;
 import dev.worldkeepers.worlds.FalseHeavenExtra;
 import net.fabricmc.fabric.api.gametest.v1.FabricGameTest;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.tags.BlockTags;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.projectile.Arrow;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.level.EmptyBlockGetter;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.DoorBlock;
+import net.minecraft.world.level.block.FenceGateBlock;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
+
+import java.io.DataInputStream;
+import java.io.IOException;
+import java.nio.ByteBuffer;
+import java.nio.ByteOrder;
+import java.nio.charset.StandardCharsets;
+import java.util.ArrayDeque;
+import java.util.ArrayList;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Set;
+import java.util.zip.GZIPInputStream;
 
 /** The city that cannot end: arrows wait, the ball game can be won, and the bell is hung without losing anything. */
 public final class FalseHeavenTests implements FabricGameTest {
@@ -41,6 +65,179 @@ public final class FalseHeavenTests implements FabricGameTest {
         p.teleportTo(level, b.getX() + .5, b.getY(), b.getZ() + .5, 0, 0);
         p.getInventory().clearContent();
         return p;
+    }
+
+    /** A building as it was drawn. */
+    private record Drawn(JsonObject head, List<BlockState> palette, ByteBuffer cells, int x, int y, int z) {
+        static Drawn of(String id) {
+            try (var in = new DataInputStream(new GZIPInputStream(Drawn.class.getResourceAsStream("/wk/builds/false_heaven/" + id + ".wkb")))) {
+                JsonObject head = JsonParser.parseString(new String(in.readNBytes(in.readInt()), StandardCharsets.UTF_8)).getAsJsonObject();
+                var size = head.getAsJsonArray("size");
+                List<BlockState> palette = head.getAsJsonArray("palette").asList().stream().map(s -> WorldSystem.state(s.getAsString())).toList();
+                return new Drawn(head, palette, ByteBuffer.wrap(in.readAllBytes()).order(ByteOrder.LITTLE_ENDIAN), size.get(0).getAsInt(), size.get(1).getAsInt(), size.get(2).getAsInt());
+            } catch (IOException e) {
+                throw new IllegalStateException(id, e);
+            }
+        }
+
+        BlockState at(int i, int j, int k) {
+            BlockState s = drawn(i, j, k);
+            return s == null ? Blocks.AIR.defaultBlockState() : s;
+        }
+
+        /** Null where nothing was drawn, so that what lay there before stays. */
+        BlockState drawn(int i, int j, int k) {
+            int n = i < 0 || j < 0 || k < 0 || i >= x || j >= y || k >= z ? 0 : cells.getChar(2 * ((j * z + k) * x + i));
+            return n == 0 ? null : palette.get(n - 1);
+        }
+
+        int base(int axis) {
+            return head.getAsJsonArray("base").get(axis).getAsInt();
+        }
+
+        /** Marks of one kind, as they were drawn. */
+        List<BlockPos> marks(String kind) {
+            return head.getAsJsonArray("marks").asList().stream().map(m -> m.getAsJsonObject()).filter(m -> m.get("k").getAsString().startsWith(kind)).map(m -> m.getAsJsonArray("p")).map(p -> new BlockPos(p.get(0).getAsInt(), p.get(1).getAsInt(), p.get(2).getAsInt())).toList();
+        }
+    }
+
+    /** A building with what an ending laid over it, and somebody who walks, jumps one block and climbs ladders. */
+    private record Walk(Drawn town, Drawn over) {
+        BlockState at(BlockPos p) {
+            BlockState s = over == null ? null : over.drawn(p.getX() - town.base(0) + over.base(0), p.getY() - town.base(1) + over.base(1), p.getZ() - town.base(2) + over.base(2));
+            if (s == null) s = town.drawn(p.getX(), p.getY(), p.getZ());
+            // Where nothing was drawn, the land goes on up to the base. Air that was drawn is a hole.
+            return s != null ? s : p.getY() <= town.base(1) ? Blocks.STONE.defaultBlockState() : Blocks.AIR.defaultBlockState();
+        }
+
+        double top(BlockPos p) {
+            BlockState s = at(p);
+            return s.getBlock() instanceof DoorBlock || s.getBlock() instanceof FenceGateBlock || s.is(BlockTags.CLIMBABLE) ? 0 : s.getCollisionShape(EmptyBlockGetter.INSTANCE, BlockPos.ZERO).max(Direction.Axis.Y);
+        }
+
+        boolean room(BlockPos feet) {
+            return top(feet) <= .5 && top(feet.above()) <= 0;
+        }
+
+        boolean stands(BlockPos feet) {
+            double floor = top(feet.below());
+            return room(feet) && (top(feet) > 0 || floor > .5 && floor <= 1 || at(feet).is(BlockTags.CLIMBABLE));
+        }
+
+        Set<BlockPos> from(List<BlockPos> start) {
+            Set<BlockPos> seen = new HashSet<>(start);
+            ArrayDeque<BlockPos> next = new ArrayDeque<>(start);
+            while (!next.isEmpty()) {
+                BlockPos p = next.poll();
+                List<BlockPos> to = new ArrayList<>();
+                for (Direction d : Direction.Plane.HORIZONTAL) {
+                    BlockPos q = p.relative(d);
+                    if (top(p.above(2)) <= 0 && stands(q.above())) to.add(q.above());
+                    for (int down = 0; down < 4 && room(q.below(down)); down++) if (stands(q.below(down))) {
+                        to.add(q.below(down));
+                        break;
+                    }
+                }
+                for (BlockPos q : List.of(p.above(), p.below())) if ((at(p).is(BlockTags.CLIMBABLE) || at(q).is(BlockTags.CLIMBABLE)) && room(q)) to.add(q);
+                for (BlockPos q : to) if (q.getX() >= 0 && q.getZ() >= 0 && q.getX() < town.x && q.getZ() < town.z && seen.add(q)) next.add(q);
+            }
+            return seen;
+        }
+    }
+
+    /** Every ending keeps all rematches: ground under the stone and under the boss, and a way there on foot. */
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void everyEndingKeepsTheRematches(GameTestHelper t) {
+        int stones = 0;
+        for (String id : List.of("everwell", "house_of_audit", "garden_fives", "stopped_banquet", "gilded_house")) {
+            Drawn town = Drawn.of(id);
+            for (String end : id.equals("everwell") ? List.of("", "fall_kept", "fall_freed", "fall_shared") : List.of("")) {
+                Walk w = new Walk(town, end.isEmpty() ? null : Drawn.of(end));
+                List<BlockPos> start = new ArrayList<>(town.marks("spawn"));
+                if (start.isEmpty()) for (int x = 0; x < town.x; x++) start.add(new BlockPos(x, town.base(1) + 1, town.z - 1));
+                Set<BlockPos> seen = w.from(start);
+                for (String kind : List.of("rematch:", "boss:")) for (BlockPos p : town.marks(kind)) {
+                    stones++;
+                    String what = kind + " at " + p.toShortString() + " in " + id + " " + end;
+                    t.assertTrue(w.top(p.below()) > 0, "nothing under " + what);
+                    t.assertTrue(Direction.Plane.HORIZONTAL.stream().anyMatch(d -> seen.contains(p.relative(d))), "no way to " + what);
+                }
+            }
+        }
+        t.assertTrue(stones > 30, "only " + stones + " places looked at");
+        t.succeed();
+    }
+
+    /** The floor of the House of Audit once was a block too high, and washing hung across the only way to the tower. */
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void nothingStandsInTheWay(GameTestHelper t) {
+        for (String id : List.of("everwell", "house_of_audit", "quiet_quarter", "garden_fives", "the_view")) {
+            Drawn d = Drawn.of(id);
+            d.head.getAsJsonArray("marks").forEach(m -> {
+                String key = m.getAsJsonObject().get("k").getAsString();
+                var p = m.getAsJsonObject().getAsJsonArray("p");
+                if (!key.matches("(npc|boss|rematch|spawn|mob|point:false_heaven:(crane|bell_street|hopestill|clement)).*")) return;
+                for (int up = 0; up < 2; up++) t.assertTrue(!d.at(p.get(0).getAsInt(), p.get(1).getAsInt() + up, p.get(2).getAsInt()).isCollisionShapeFullBlock(EmptyBlockGetter.INSTANCE, BlockPos.ZERO) || key.contains("chorister"), key + " stands in a wall in " + id);
+            });
+        }
+        Drawn city = Drawn.of("everwell");
+        int planks = 0;
+        for (int x = 28; x < 64; x++) for (int y = 114; y < 132; y++) for (int z = 18; z < 64; z++) {
+            if (!city.at(x, y, z).is(Blocks.BIRCH_PLANKS) && !city.at(x, y, z).is(Blocks.BIRCH_SLAB)) continue;
+            planks++;
+            for (int up = 1; up < 4; up++) t.assertTrue(!BuiltInRegistries.BLOCK.getKey(city.at(x, y + up, z).getBlock()).getPath().endsWith("glass_pane"), "washing over the planks at " + x + " " + y + " " + z);
+        }
+        t.assertTrue(planks > 40, "the planks to the tower are gone");
+        t.succeed();
+    }
+
+    /** Nothing dies here without a bell, and one ring lands only as far as the next phase. */
+    @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 200, batch = "false_heaven_late")
+    public void everybodyHasABellThatCanWin(GameTestHelper t) {
+        ServerLevel level = t.getLevel();
+        BlockPos floor = floor(t, 16);
+        // Mock players are always creative, and nothing waits on those. Below y 24 the world throws people back up.
+        ServerPlayer p = Dummy.join(level, "late_keeper");
+        p.teleportTo(level, floor.getX() + .5, Math.max(floor.getY(), 60), floor.getZ() + .5, 0, 0);
+        p.getInventory().clearContent();
+        var bell = BuiltInRegistries.ITEM.get(ResourceLocation.parse(NS + "handbell"));
+        var state = Facts.questState;
+        String[] step = {"step:gardener"};
+        Facts.questState = (q, id) -> id.equals(NS + "ever_well") ? step[0] : state.apply(q, id);
+        try {
+            Runnable second = () -> {
+                p.tickCount = 40;
+                Hooks.RULES.get("false_heaven").tick(p);
+            };
+            second.run();
+            t.assertTrue(p.getInventory().countItem(bell) == 0, "a bell before Patience");
+            step[0] = "step:ringer";
+            second.run();
+            second.run();
+            t.assertTrue(p.getInventory().countItem(bell) == 1, "whoever comes later has " + p.getInventory().countItem(bell) + " bells");
+            p.getInventory().clearContent();
+            Hooks.signal(p, NS + "bell");
+            Hooks.signal(p, NS + "bell");
+            t.assertTrue(p.getInventory().countItem(bell) == 1, "a lost bell stays lost");
+        } finally {
+            Facts.questState = state;
+        }
+        for (String id : List.of("bellkeeper", "hand_of_renewal", "iron_frame")) {
+            WkMob m = MobSystem.spawn(level, NS + id, floor);
+            float enough = FalseHeavenExtra.enough(m), full = m.getMaxHealth();
+            m.discard();
+            t.assertTrue(enough > 0 && enough < full * .8f, id + " calls ENOUGH at " + enough + " of " + full);
+        }
+        for (String b : List.of("bell_stand", "street_bell", "great_bell")) t.assertTrue(CombatSystem.ANSWERS.contains(NS + b), "a weapon does not reach " + b);
+        Keeper.of(p).sub("waiting").putFloat("harm", p.getHealth());
+        t.assertTrue(FalseHeavenExtra.warned(level, p), "a deadly ring without a warning");
+        t.runAfterDelay(4, () -> t.assertTrue(FalseHeavenExtra.warned(level, p), "a key held down counts as a second ring"));
+        t.runAfterDelay(20, () -> {
+            t.assertTrue(!FalseHeavenExtra.warned(level, p), "the second ring is refused too");
+            Keeper.of(p).sub("waiting").putFloat("harm", 0);
+            CombatTests.leave(p);
+            t.succeed();
+        });
     }
 
     @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 2400, batch = "false_heaven_fives")

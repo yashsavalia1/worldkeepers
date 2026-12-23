@@ -69,6 +69,8 @@ public class WkMob extends PathfinderMob {
 
     /** Further factors on what it takes and what it deals, for creatures that turn up outside of their act. Saved, and passed on to helpers and partners. */
     public double tough = 1, fierce = 1;
+    /** Share of its damage in the fight that is on, see {@link #measure}. */
+    double soft = 1;
     /** Fights and dies without a trace: no place, no fact, no reward, no loot, no win. */
     public boolean guest;
 
@@ -143,7 +145,7 @@ public class WkMob extends PathfinderMob {
 
     /** Factor on all damage of this one and of what it calls. */
     double tuned() {
-        return Tuning.damage(def().id) * (atHome() ? Balance.bossDamage(def().act, def().kind) * (fight == null ? 1 : hard().boss(def().kind)) : 1);
+        return soft * Tuning.damage(def().id) * (atHome() ? Balance.bossDamage(def().act, def().kind) * (fight == null ? 1 : hard().boss(def().kind)) : 1);
     }
 
     /** Everything that makes a hit of this one harder than its content says. */
@@ -182,6 +184,19 @@ public class WkMob extends PathfinderMob {
         fierce = other.fierce;
         guest = other.guest;
         trial = other.trial;
+        // What a boss calls gets its whole tuned() on top, soft included.
+        soft = minion ? 1 : other.soft;
+    }
+
+    /**
+     * Nobody can forge the armour of an act before its second boss. Until then a big one hits as for the armour of the act before, so that as many mistakes
+     * are allowed as with the right one. The best record of those present counts.
+     */
+    void measure(List<ServerPlayer> here) {
+        int act = def().act;
+        boolean own = act >= 1 && act <= 4 && tough == 1 && fierce == 1 && !def().ns.equals("night_shift");
+        long won = own ? here.stream().mapToLong(p -> Keeper.of(p).sub("bosses").getAllKeys().stream().map(MobDef.ALL::get).filter(d -> d != null && d.kind.equals("boss") && d.act >= act).count()).max().orElse(2) : 2;
+        soft = won > 1 ? 1 : Balance.threat(act - 1) / Balance.threat(act);
     }
 
     /** Makes an ordinary creature an elite with a name and one or two affixes. Does nothing to bosses and people. */

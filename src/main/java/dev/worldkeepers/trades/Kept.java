@@ -109,6 +109,7 @@ final class Kept extends SavedData {
                 TradesSystem.tell(p, s.getHoverName().getString() + " came back. The label is tired now.");
                 Fx.sound(p.level(), p.position(), Sounds.get("sfx.knock"), .8f, 1.3f);
             }
+            if (o.why.isEmpty()) TradesSystem.tell(p, "There is room again: " + s.getHoverName().getString() + ".");
             // Puts a rest back into this very list, so one at a time.
             TradesSystem.give(p, s);
             break;

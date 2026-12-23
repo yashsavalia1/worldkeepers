@@ -67,7 +67,7 @@ public final class UiClient {
             moved = true;
             Next.arrive();
         });
-        WorldRenderEvents.AFTER_ENTITIES.register(Next::render);
+        WorldRenderEvents.LAST.register(Next::render);
         ClientPlayNetworking.registerGlobalReceiver(UiSystem.News.TYPE, (p, ctx) -> receive(p.kind(), JsonParser.parseString(p.json()).getAsJsonObject()));
         ClientPlayConnectionEvents.DISCONNECT.register((handler, mc) -> mc.execute(() -> {
             MapStore.leave();
@@ -189,6 +189,34 @@ public final class UiClient {
         return Hud.naming();
     }
 
+    /** Words on a small sheet over something in the world. at is where the sheet points. */
+    public record Note(net.minecraft.world.phys.Vec3 at, List<String> lines) {}
+
+    /** Whoever wants such sheets adds a supplier once. It is asked every frame, and only sheets within 12 blocks in plain sight are drawn. */
+    public static final List<java.util.function.Supplier<List<Note>>> NOTES = new java.util.ArrayList<>();
+    /** Whether the entity with this number has a speech bubble, so that no sign covers the words. */
+    public static java.util.function.IntPredicate speaks = id -> false;
+
+    /** GUI pixels the chat goes up, so that it lies on no other words. */
+    public static int lift() {
+        Minecraft mc = Minecraft.getInstance();
+        return Math.max(Math.max(StoryClient.lift(mc), StoryClient.hearts(mc)), ((dev.worldkeepers.client.mixin.ui.ActionLine) mc.gui).worldkeepers$left() > 0 ? 36 : 0);
+    }
+
+    /** What our compass covers at the top, in GUI pixels, or null. For mods that draw there too. */
+    public static net.minecraft.client.renderer.Rect2i top() {
+        return Hud.top;
+    }
+
+    public static void minimap(net.minecraft.client.gui.GuiGraphics g, double ps, double pc, double zoom, int w, int h, boolean circle) {
+        Next.minimap(g, ps, pc, zoom, w, h, circle);
+    }
+
+    /** The person or creature the next step is about. It gets an outline. */
+    public static boolean marked(net.minecraft.world.entity.Entity e) {
+        return Next.marked(e);
+    }
+
     public static void title(net.minecraft.client.gui.GuiGraphics g, net.minecraft.network.chat.Component title, net.minecraft.network.chat.Component line, float a) {
         Hud.title(g, title.getString(), line == null ? "" : line.getString(), title.getStyle().getColor() == null ? dev.worldkeepers.client.Paper.WHITE : title.getStyle().getColor().getValue(), a);
     }
@@ -234,16 +262,26 @@ public final class UiClient {
         return x > m / 2. ? x - m : x + m;
     }
 
+    /** Where one step lies, null while nobody knows. */
+    static Target stepTarget(JsonObject quest, JsonObject step) {
+        JsonArray at = Content.list(step, "at");
+        if (at.size() < 3) return null;
+        String pin = Content.str(step, "pin", ""), ns = pin.contains(":") ? pin.substring(0, pin.indexOf(':')) : Content.str(quest, "ns", "firstmark");
+        if (ns.equals("links") || ns.equals("worldkeepers")) ns = "firstmark";
+        return new Target(Content.str(step, "text", ""), ns, side(ns, at.get(0).getAsInt()), at.get(1).getAsInt(), at.get(2).getAsInt(), true);
+    }
+
+    /** The nearest open step in this world, else the first one anywhere. */
     static Target questTarget(JsonObject quest) {
+        Minecraft mc = Minecraft.getInstance();
+        Target best = null;
         for (JsonObject s : openSteps(quest)) {
-            JsonArray at = Content.list(s, "at");
-            if (at.size() < 3) continue;
-            String pin = Content.str(s, "pin", "");
-            String ns = pin.contains(":") ? pin.substring(0, pin.indexOf(':')) : Content.str(quest, "ns", "firstmark");
-            if (ns.equals("links") || ns.equals("worldkeepers")) ns = "firstmark";
-            return new Target(Content.str(s, "text", ""), ns, side(ns, at.get(0).getAsInt()), at.get(1).getAsInt(), at.get(2).getAsInt(), true);
+            Target t = stepTarget(quest, s);
+            if (t == null) continue;
+            boolean here = t.ns.equals(here());
+            if (best == null || here && (!best.ns.equals(t.ns) || mc.player != null && t.distance(mc) < best.distance(mc))) best = t;
         }
-        return null;
+        return best;
     }
 
     /** What the player picked on the map, else the tracked quest. */

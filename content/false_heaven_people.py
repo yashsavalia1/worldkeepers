@@ -5,9 +5,10 @@ WHITE, LILAC, APRI, ROSE, DARK = '#fbf7f0', '#a79bb5', '#f0b985', '#d98f8f', '#4
 KEEP, FREE, SHARE = ({'resolution': r} for r in ('keep', 'free', 'share'))
 EW, CUR, COL, ACC, NIN = 'quest:ever_well', 'quest:the_curtain', 'quest:two_columns', 'quest:whose_account', 'quest:the_ninth_room'
 
-PAT = [opt('Is there more to ringing than ringing?', do=['start:balance_the_account', 'say:"Let one ring see off three of them, and come out of it owing nothing. My mother could do it with a loaf in one hand."'], when={EW: 'done', 'quest:balance_the_account': 'new'}),
+LOST = opt('I have lost my bell.', do=['signal:bell'])
+PAT = [LOST, opt('Is there more to ringing than ringing?', do=['start:balance_the_account', 'say:"Let one ring see off three of them, and come out of it owing nothing. My mother could do it with a loaf in one hand."'], when={EW: 'done', 'quest:balance_the_account': 'new'}),
        opt('You are humming.', do=['start:gap_in_the_tune', 'say:"Am I? It is the street bells, from the lowest up. There is a gap where the sixth is cracked. You learn to breathe there."'], when={EW: 'done', 'quest:gap_in_the_tune': 'new'})]
-ONE = opt('Could one ring have done it?', do=['start:one_ring', 'say:"One? No. I would know. The stone up there will let you try."'], when={'quest:one_ring': 'new', EW: 'done'})
+ONE = opt('How few rings could have done it?', do=['start:one_ring', 'say:"Three. He gets up twice, so nobody can do it with less. The stone up there will let you try."'], when={'quest:one_ring': 'new', EW: 'done'})
 
 npc('patience', 'Patience Orme', 'Gate gardener', look=person('#c98f6a', '#8a8494', '#7fae78', '#5a4a3a', 'apron', hat='straw', hair_style='bun', age='old'), voice=1.05,
     idle=['Ever well.', 'I water them every morning. I have never missed one.', 'Mind the thorns. They mean it.', 'That barrow has been going since before I came.', 'Somebody came over the wall on a folded map. There are stairs, dear. We were so proud of the stairs.'],
@@ -18,7 +19,7 @@ npc('patience', 'Patience Orme', 'Gate gardener', look=person('#c98f6a', '#8a849
         node('bell', text=["It is waiting. Everything does. Look, the heart has gone pale, but you still have it.", "Eat that bread, and you will feel no different at all.", "Then ring this, and you will feel all of it at once."],
              ask=[opt('And if I am badly hurt when I ring?', goto='warn'), opt('I will ring it.')]),
         node('warn', text=["Then eat first, dear. Or do not ring.", "If every heart is pale, the next knock is one too many. So you cannot put it off for ever either.", "Whatever you hit waits as well. Hit it often. Ring once."], ask=[opt('Hit often, ring once.')]),
-        node(when={EW: 'step:ring_first'}, text=["Bread first, then the bell. It reaches twelve steps.", "I will stand by the barrow. I like to be near the barrow."]),
+        node(when={EW: 'step:ring_first'}, text=["Bread first, then the bell. It reaches twelve steps.", "I will stand by the barrow. I like to be near the barrow."], ask=[opt('I will ring it by the barrow.'), LOST]),
         node(when={EW: 'step:auditor'}, text=["It fell! Did you see? It has been falling over since before my mother, and it FELL!", "I have to sit down.", "There is a gentleman in white by the path. He asked for you very politely."]),
         node(when=KEEP, text=["They have been round with new screws. Very friendly.", "I stood the barrow up again. It seemed kinder.", "Not one petal. I counted."], ask=PAT),
         node(when=FREE, text=["A petal came down this morning. Just the one. I followed it all the way.", "Then I cried, and then I swept it up, and then there was another."], ask=[opt('Are you sorry?', goto='sorry'), *PAT]),
@@ -222,31 +223,31 @@ quest('ever_well', 'Ever Well', cat='main', giver='patience', why='In this city 
     step('gardener', 'Say hello to the gardener by the roses', 'talk:patience', pin='patience'),
     step('ring_first', "Eat Patience's bread, then ring the handbell she lent you (hold it, right click) by the wheelbarrow", 'signal:first_ring', pin='point:barrow', done=['say:"Whatever you hit waits as well. Hit it often. Ring once."']),
     step('auditor', 'Hear what the Auditor is required to say', 'talk:crane', pin='crane'),
-    step('ringer', 'Find Hopestill Wray in Everwell', 'talk:hopestill', pin='hopestill'),
-    step('clapper', 'Climb the Falling Tower and take the clapper from the Bellkeeper', 'boss:bellkeeper', pin='point:falling_tower', done=['give:great_clapper', 'set:bell=fetched', 'set:crane_at=audit'])],
+    step('ringer', 'Find Hopestill Wray: first house on the right behind the south gate of Everwell', 'talk:hopestill', pin='hopestill', done=['give:held_breath*2', 'give:last_note', 'give:bell_metal*8', 'say:Hopestill has packed two Held Breaths, a Last Note and eight Bell Metal. That is one good weapon at the forge in the Workshop. Your Gate Key takes you there.']),
+    step('clapper', 'Climb the Falling Tower (planks north-west of Quorum House, then signs) and beat the Bellkeeper for the clapper', 'boss:bellkeeper', pin='point:falling_tower', done=['give:great_clapper', 'set:bell=fetched', 'set:crane_at=audit'])],
     reward=['bell_metal*6', 'xp:300'], then='the_curtain')
 quest('the_curtain', 'What the Drawer Said', cat='main', giver='crane', why='Somebody sealed the lower doors. There must be a form for it.', needs={EW: 'done'}, steps=[
-    step('drawer', 'Open the drawer without a label in the House of Audit', 'use:struck_drawer', pin='point:struck_drawer', done=['give:crumpled_order']),
+    step('drawer', 'Open the black drawer without a label at the back of the House of Audit (right click)', 'use:struck_drawer', pin='point:struck_drawer', done=['give:crumpled_order']),
     step('crane_drawer', 'Crane is standing very still. Talk to him', 'talk:crane', pin='crane', done=['set:crane_at=quorum']),
-    step('curtain', "Draw the Founders' Curtain in Quorum House", 'use:founders_curtain', pin='point:curtain', done=['set:curtain=open']),
+    step('curtain', "Draw the Founders' Curtain at the back of Quorum House (right click)", 'use:founders_curtain', pin='point:curtain', done=['set:curtain=open']),
     step('founder', 'Hear Prudence Arkwright out', 'signal:heard_founder', pin='point:founder_chair', done=['set:crane_at=under'])],
     reward=['gold_thread*4', 'xp:300'], then='two_columns')
 quest('two_columns', 'Two Columns', cat='main', giver='prudence', why='She told you to go and look at them. So go and look.', needs={CUR: 'done'}, steps=[
     step('under', 'Go down the winding stair in Quorum House to the Screw Gallery, and step off into the well', 'visit:the_palm', pin='point:the_palm'),
     step('voice', 'Talk to Crane, under the wrist', 'talk:crane', pin='point:crane_under', done=['set:crane_at=quiet', 'set:book=open']),
-    step('ledger', 'Read the Closed Book in the Quiet Quarter', 'use:closed_book', pin='point:closed_book', done=['give:two_columns']),
+    step('ledger', 'Read the Closed Book in the Quiet Quarter (right click)', 'use:closed_book', pin='point:closed_book', done=['give:two_columns']),
     step('left_shoulder', 'Tell Crane what it says', 'signal:told_crane', pin='crane')],
     reward=['held_breath*1', 'xp:400'], then='whose_account')
 quest('whose_account', 'Whose Account', cat='main', giver='hopestill', why='Both sides move in the same hour, and you can only reach one of them.', needs={COL: 'done'}, steps=[
     step('whom', 'Tell Hopestill whom you will stop', 'signal:chosen', pin='hopestill'),
     step('stop', 'Stop Prudence. She is in the Screw Gallery, down the winding stair in Quorum House', 'signal:stopped_one', pin='point:screw_gallery', done=['set:crane_at=roof'], when={'stopped': ['prudence', 'unknown']}),
     step('stop_hand', 'Stop the Hand. It is weeding the Garden Fives', 'signal:stopped_one', pin='point:garden_bed', done=['set:crane_at=roof'], when={'stopped': 'hand'}),
-    step('hang', 'Ride the rising water beside Quorum House up the Everwell, and hang the clapper in the Great Bell', 'use:great_bell', pin='point:great_bell', done=['vote:everwell_bell']),
-    step('vote', 'Touch the Great Bell again and decide how things may end here', 'vote:everwell_bell', pin='point:great_bell')],
+    step('hang', 'Step into the rising water beside Quorum House, ride it up, and right click the Great Bell to hang the clapper', 'use:great_bell', pin='point:great_bell', done=['vote:everwell_bell']),
+    step('vote', 'Right click the Great Bell again and decide how things may end here', 'vote:everwell_bell', pin='point:great_bell')],
     reward=['nine_page*1', 'held_breath*1', 'bell_metal*8', 'xp:800', 'flag:ability_ring_out'], then='the_ninth_room')
 quest('the_ninth_room', 'The Ninth Room', cat='main', giver='clement', why='Nine rooms were built, and eight were used.', needs={ACC: 'done'}, steps=[
-    step('clement', 'Meet Clement Pugh at the View', 'talk:clement', pin='point:the_view'),
-    step('room', 'Go down into the ninth room', 'visit:ninth_room', pin='point:ninth_room', done=['set:empty_throne:gate=open', 'set:worldkeepers:act=4', 'popup:The door behind it is open'])],
+    step('clement', 'Meet Clement Pugh at the View, by the gap in the balustrade', 'talk:clement', pin='clement'),
+    step('room', 'Go down the stair beside him into the ninth room', 'visit:ninth_room', pin='point:ninth_room', done=['set:empty_throne:gate=open', 'set:worldkeepers:act=4', 'popup:The door behind it is open', 'say:Past the flower, at the end of the balcony, a door stands open. Walk through it when you are ready.'])],
     reward=['last_note*1', 'xp:500', 'resident:clement'])
 
 vote('everwell_bell', 'The bell can ring again. How may things end in Everwell?',
@@ -290,8 +291,8 @@ quest('carps_coin', "The Carp's Coin", cat='discovery', giver='carp', why='He re
     step('tell', 'Ask the carp about the first one', 'signal:carp_told', pin='carp')], reward=['last_note*1', 'xp:200'])
 quest('gap_in_the_tune', 'The Gap in the Tune', cat='discovery', giver='patience', why='Seven street bells, and one of them is cracked.', steps=[
     step('tune', 'Ring the street bells from the lowest to the highest, and leave out the cracked sixth', 'signal:tuned', pin='point:bell_1')], reward=['last_note*1', 'xp:250'])
-quest('one_ring', 'One Ring', cat='mastery', giver='thankful', why='He says it cannot be done. He would know.', needs={EW: 'done'}, steps=[
-    step('one', 'Beat the Bellkeeper again, and ring no more than once', 'signal:one_ring', pin='point:falling_tower')], reward=['held_breath*2', 'xp:500'])
+quest('one_ring', 'Three Rings', cat='mastery', giver='thankful', why='He counted the rings that day. Three would have done.', needs={EW: 'done'}, steps=[
+    step('one', 'Beat the Bellkeeper again with no more than three rings. Ring only when he has had ENOUGH', 'signal:one_ring', pin='point:falling_tower')], reward=['held_breath*2', 'xp:500'])
 quest('the_other_account', 'The Other Account', cat='mastery', giver='clement', why='You could only reach one of them that day. The other is still curious.', needs={ACC: 'done'}, steps=[
     step('other', 'Face Prudence, whom you did not stop, in the Screw Gallery under Quorum House', 'signal:stopped_other', pin='point:frame_spot', when={'stopped': ['hand', 'unknown']}),
     step('other_hand', 'Face the Hand, which you did not stop, in the Garden Fives', 'signal:stopped_other', pin='point:garden_bed', when={'stopped': 'prudence'})], reward=['held_breath*2', 'xp:600'])
@@ -314,7 +315,7 @@ for at, point in dict(audit='crane_audit', quorum='crane_quorum', under='crane_u
 def coat(old, new): return {old + s: new + s for s in ('', '_stairs', '_slab', '_wall')}
 for when, gilt in (({'bell': 'fetched'}, 'gilt_street'), ({'curtain': 'open'}, 'gilt_quorum'), ({'book': 'open'}, 'gilt_rim'), ({'stopped': ['hand', 'prudence']}, 'gilt_terrace')): change(when, [swap('everwell', coat(gilt, 'bare_tile'))])
 ENDS = {**coat('gilt_bell', 'bare_tile'), 'cracked_gilt': 'cracked_grey', 'halo_gold': 'cracked_gilt', 'waiting_saint': 'seated_saint', 'still_candle': 'spent_candle', 'hung_bird': 'air', 'old_dog': 'dogs_basket', 'cherry_leaves': 'clipped_hedge'}
-change({'bell': 'hung'}, [put('everwell', 'clapper_hung'), swap('everwell', ENDS), skylook(sky(time=3800, fog='#e6ded6', sky='#86b2e2', light=.24, clouds=False, fog_near=170, fog_far=640))])
+change({'bell': 'hung'}, [put('everwell', 'clapper_hung'), swap('everwell', ENDS), skylook(sky(time=3800, fog='#e6ded6', sky='#86b2e2', light=.3, clouds=False, fog_near=170, fog_far=640))])
 change({'curtain': 'open'}, [spawn('prudence', 'point:founder_chair')])
 change({'bell': 'fetched'}, [spawn('thankful', 'point:rudd_home')])
 change({'book': 'open'}, [move('hopestill', 'point:hopestill_quiet')])
@@ -325,5 +326,5 @@ change({'resolution': 'keep', 'prudence_alive': 'yes'}, [spawn('prudence', 'poin
 change({'resolution': ['free', 'share'], 'prudence_alive': 'yes'}, [spawn('prudence', 'point:founder_quiet')])
 change({'crane': 'gone'}, [gone('crane'), swap('everwell', {'crane_bench': 'coat_bench'})])
 change(KEEP, [swap('everwell', {**coat('bare_tile', 'gilt_bell'), 'cracked_grey': 'cracked_gilt', 'seated_saint': 'waiting_saint', 'spent_candle': 'still_candle'}), put('everwell', 'stair_kept'), put('everwell', 'fall_kept'), skylook(sky(time=1000, fog='#ffffff', sky='#cfe2ee', light=.35, fog_near=70, fog_far=320))])
-change(FREE, [put('everwell', 'stair_freed'), put('everwell', 'fall_freed'), skylook(sky(time=12600, fog='#e9a27c', sky='#8f7fb0', light=.12, stars=True, fog_near=100, fog_far=460)), gone('comfort'), move('thankful', 'point:rudd_free'), move('temperance', 'point:temperance_free'), move('wait', 'point:bell_street'), move('increase', 'point:increase_quiet'), stop_spawn('faller'), stop_spawn('gold_mender')])
-change(SHARE, [swap('everwell', coat('bare_tile', 'pale_slate')), put('everwell', 'stair_shared'), put('everwell', 'fall_shared'), skylook(sky(time=11400, fog='#f6c99a', sky='#b3bfe0', light=.2, fog_near=95, fog_far=440)), stop_spawn('gold_mender')])
+change(FREE, [put('everwell', 'stair_freed'), put('everwell', 'fall_freed'), skylook(sky(time=12600, fog='#e9a27c', sky='#8f7fb0', light=.3, stars=True, fog_near=100, fog_far=460)), gone('comfort'), move('thankful', 'point:rudd_free'), move('temperance', 'point:temperance_free'), move('wait', 'point:bell_street'), move('increase', 'point:increase_quiet'), stop_spawn('faller'), stop_spawn('gold_mender')])
+change(SHARE, [swap('everwell', coat('bare_tile', 'pale_slate')), put('everwell', 'stair_shared'), put('everwell', 'fall_shared'), skylook(sky(time=11400, fog='#f6c99a', sky='#b3bfe0', light=.3, fog_near=95, fog_far=440)), move('temperance', 'point:temperance_shared'), stop_spawn('gold_mender')])

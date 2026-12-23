@@ -241,11 +241,11 @@ for id, name, text in (('shed', 'a Shed', 'Put things in it. Then put things in 
 
 # --- recipes and chests -----------------------------------------------------------------------------------------------
 for out, n, *ins in (
-        ('tacksteel', 1, 'tack_scrap*3'), ('tacksteel', 2, 'iron_ingot*2', 'steel_shaving*1', 'glue*1'), ('loupe', 1, 'glass*1', 'copper_ingot*1', 'stick*1'), ('gate_key', 1, 'last_part*2', 'tacksteel*2', 'chalk_stick*1'), ('kite', 1, 'paper*4', 'stick*3', 'string*2'),
-        ('pine_board', 8, 'oak_planks*4', 'chalk_stick*1'), ('pine_board', 4, 'pine_heartwood*1'), ('blueprint_tile', 8, 'paper*4', 'blue_dye*1'), ('drawn_board', 8, 'paper*4', 'chalk_stick*2'), ('chalk_plaster', 8, 'calcite*4', 'chalk_stick*1'), ('chalk_step', 8, 'chalk_stick*4', 'paper*1'),
-        ('riveted_beam', 4, 'iron_ingot*2', 'tack_scrap*1'), ('patched_copper', 4, 'copper_ingot*4', 'glue*1'), ('skylight', 4, 'glass*4', 'iron_nugget*2'), ('moss_brick', 4, 'stone_bricks*4', 'cupmoss*1'), ('shingle', 8, 'brick*4', 'glue*1'), ('paper_lamp', 2, 'paper*3', 'torch*1', 'stick*1'),
+        ('tacksteel', 1, 'tack_scrap*3'), ('tacksteel', 2, 'iron_ingot*2', 'steel_shaving*1', 'glue*1'), ('loupe', 1, 'glass*1', 'copper_ingot*1', 'stick*1'), ('gate_key', 1, 'last_part*2', 'tacksteel*2', 'chalk_stick*1'), ('kite', 1, 'minecraft:paper*4', 'stick*2', 'string*3'),
+        ('pine_board', 8, 'oak_planks*4', 'chalk_stick*1'), ('pine_board', 4, 'pine_heartwood*1'), ('blueprint_tile', 8, 'minecraft:paper*4', 'blue_dye*1'), ('drawn_board', 8, 'minecraft:paper*4', 'chalk_stick*2'), ('chalk_plaster', 8, 'calcite*4', 'chalk_stick*1'), ('chalk_step', 8, 'chalk_stick*4', 'minecraft:paper*1'),
+        ('riveted_beam', 4, 'iron_ingot*2', 'tack_scrap*1'), ('patched_copper', 4, 'copper_ingot*4', 'glue*1'), ('skylight', 4, 'glass*4', 'iron_nugget*2'), ('moss_brick', 4, 'stone_bricks*4', 'cupmoss*1'), ('shingle', 8, 'brick*4', 'glue*1'), ('paper_lamp', 2, 'minecraft:paper*3', 'torch*1', 'stick*1'),
         ('garden_bed', 1, 'pine_board*3', 'dirt*2'), ('trophy_shelf', 1, 'chalk_plaster*3', 'copper_ingot*1'), ('drawers', 2, 'pine_board*4', 'copper_ingot*1'), ('sawdust', 4, 'pine_board*1'),
-        ('pot_lid', 1, 'bowl*1', 'iron_nugget*2'), ('peg', 4, 'stick*2', 'chalk_stick*1'), ('whetstone', 1, 'flint*1', 'cobblestone*2'), ('blank_tag', 2, 'paper*1', 'string*1'), ('string', 4, 'waywool*1'), ('white_wool', 1, 'waywool*4'), ('string', 8, 'moth_silk*1'), ('blaze_powder', 1, 'kiln_coal*2'),
+        ('pot_lid', 1, 'bowl*1', 'iron_nugget*2'), ('peg', 4, 'stick*2', 'chalk_stick*1'), ('whetstone', 1, 'flint*1', 'cobblestone*2'), ('blank_tag', 2, 'minecraft:paper*1', 'string*1'), ('string', 4, 'waywool*1'), ('white_wool', 1, 'waywool*4'), ('string', 8, 'moth_silk*1'), ('blaze_powder', 1, 'kiln_coal*2'),
         ('painted_steel', 4, 'riveted_beam*4', 'yellow_dye*1'), ('lattice', 4, 'riveted_beam*2'), ('brass_trim', 4, 'copper_ingot*3', 'gold_nugget*3'), ('patchwork', 4, 'white_wool*2', 'red_wool*1', 'blue_wool*1'), ('ruled_paper', 8, 'minecraft:paper*4', 'ink_drop*1'), ('cork_board', 4, 'pine_board*2', 'sawdust*2'),
         ('floor_lamp', 1, 'paper_lamp*1', 'iron_ingot*1', 'stick*2'), ('armchair', 1, 'pine_board*3', 'white_wool*3'), ('potted_bean', 1, 'flower_pot*1', 'ladder_beans*1'), ('big_pencil', 1, 'stick*3', 'coal*1', 'flower_pot*1'), ('wall_clock', 1, 'clock*1', 'pine_board*4'), ('bath_tub', 1, 'copper_ingot*3', 'chalk_plaster*4', 'water_bucket*1'), ('ship_bottle', 1, 'glass_bottle*1', 'stick*2', 'minecraft:paper*1'),
         ('chalk_stick', 4, 'chalk_rock*1'), ('black_dye', 2, 'ink_drop*1'), ('last_part', 1, 'gold_ingot*1', 'tacksteel*1'),
@@ -259,7 +259,7 @@ loot('jetty', [('pine_board', 12, 12, 1), ('loupe', 1, 1, 1), ('bread', 3, 3, 1)
 loot('parts', PARTS + [('glue', 1, 2, .4), ('tack_scrap', 2, 6, .6), ('last_part', 1, 1, .2), ('cart_wheel', 1, 1, .15), ('long_rope', 1, 1, .15)])
 loot('kitchen', [('cress_roll', 2, 4, 1), ('cupmoss_tea', 1, 2, .6), ('wheat', 3, 8, .7), ('bowl', 1, 4, .6), ('potato', 2, 5, .6), ('carrot', 2, 5, .6)])
 loot('pantry', [('pantry:builders_lunch', 2, 2, 1), ('pantry:glue_bomb', 2, 2, .7), ('pantry:wall_card', 3, 3, .7), ('pantry:block_paint', 1, 1, .5), ('pantry:copy_stamp', 1, 1, .1)])
-loot('attic', [('blank_tag', 1, 2, .8), ('kite', 1, 1, 1), ('paper', 3, 8, .8), ('last_part', 1, 2, .6), ('string', 2, 6, .6)])
+loot('attic', [('blank_tag', 1, 2, .8), ('kite', 1, 1, 1), ('minecraft:paper', 3, 8, .8), ('last_part', 1, 2, .6), ('string', 2, 6, .6)])
 loot('drawer', [('ink_drop', 1, 3, .7), ('hare_tuft', 1, 2, .5), ('last_part', 1, 2, .5), ('chalk_stick', 2, 6, .8), ('tacksteel', 1, 3, .4), ('blank_tag', 1, 1, .4)])
 loot('isle', PARTS + [('last_part', 1, 2, .6), ('tack_scrap', 2, 6, .7), ('gold_ingot', 1, 2, .3)])
 loot('under', [('tacksteel', 2, 4, 1), ('last_part', 2, 3, 1), ('golden_apple', 1, 1, .4), ('ink_drop', 2, 5, .7)])

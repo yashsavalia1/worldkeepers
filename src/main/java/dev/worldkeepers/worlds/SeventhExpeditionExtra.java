@@ -86,6 +86,10 @@ public final class SeventhExpeditionExtra {
             if (!(by instanceof Player) && !(by instanceof OwnableEntity o && o.getOwner() instanceof Player)) return true;
             if (march != null && march.ours.contains(m)) return false;
             joined(by instanceof Player ? by.getUUID() : ((OwnableEntity) by).getOwnerUUID(), m);
+            if (m.contentId().equals(P + "sitter")) {
+                if (by instanceof ServerPlayer p) p.displayClientMessage(Component.literal("They will not fight. Right-click them to carry them aside."), true);
+                return false;
+            }
             if (!m.contentId().startsWith(P + "folk_")) return true;
             if (m.tickCount % 3 == 0) m.say("Oi. I live here.");
             return false;
@@ -124,10 +128,13 @@ public final class SeventhExpeditionExtra {
         return near(l, Vec3.atCenterOf(pos), 45).stream().filter(m -> m.contentId().equals(P + id) && m.getTarget() != null).findFirst().orElse(null);
     }
 
-    private static WkMob put(ServerLevel l, String id, Vec3 at) {
+    private static BlockPos spot(ServerLevel l, Vec3 from, Vec3 at) {
         BlockPos b = l.getHeightmapPos(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, BlockPos.containing(at));
-        if (Math.abs(b.getY() - at.y) > 5) b = BlockPos.containing(at);
-        WkMob m = MobSystem.spawn(l, P + id, b);
+        return Math.abs(b.getY() - at.y) > 5 || !l.canSeeSky(BlockPos.containing(from).above()) ? SeventhExpedition.floor(l, from, at) : b;
+    }
+
+    private static WkMob put(ServerLevel l, String id, Vec3 from, Vec3 at) {
+        WkMob m = MobSystem.spawn(l, P + id, spot(l, from, at));
         if (m != null) m.addTag(SOLDIER);
         return m;
     }
@@ -148,6 +155,9 @@ public final class SeventhExpeditionExtra {
         for (WkMob m : near(l, p.position(), 48))
             if (m.getTags().contains(SOLDIER) && !SeventhExpedition.clashing(l) && (march == null || !march.ours.contains(m) && !march.theirs.contains(m)) && (games == null || !games.cast.contains(m)) && (post == null || !post.foes.contains(m)) && m.tickCount > 40) m.discard();
         for (int i = 1; i <= 2; i++) puppet(p, l, i);
+        // The step needs three of them, and they can fall into something or be beaten by somebody else.
+        if (p.tickCount % 100 < 20 && at(p, "practice", 16) && Facts.questState.apply(p, P + "seven_cups").equals("step:pack") && near(l, p.position(), 48).stream().noneMatch(m -> m.contentId().equals(P + "tryhound")))
+            Hooks.run(p, List.of("spawn:" + P + "tryhound"));
         if (at(p, "crown", 9)) Feats.earn(p, P + "view");
         if (at(p, "left_hand", 6)) Feats.earn(p, P + "let_go");
         if (at(p, "small_print", 5)) Feats.earn(p, P + "small_print");
@@ -297,14 +307,14 @@ public final class SeventhExpeditionExtra {
     }
 
     private static void join(ServerLevel l, March m, String id, Vec3 at) {
-        WkMob s = put(l, id, at);
+        WkMob s = put(l, id, m.at, at);
         if (s != null) m.ours.add(s);
     }
 
     private static void foes(ServerLevel l, March m, String id, int n, double spread) {
         for (int i = 0; i < n; i++) {
             double a = Math.toRadians((i - (n - 1) / 2.0) * spread / Math.max(1, n - 1));
-            WkMob e = put(l, id, m.at.add(Math.sin(a) * 24, 0, -Math.cos(a) * 24));
+            WkMob e = put(l, id, m.at, m.at.add(Math.sin(a) * 24, 0, -Math.cos(a) * 24));
             if (e != null) m.theirs.add(e);
         }
     }
@@ -326,7 +336,8 @@ public final class SeventhExpeditionExtra {
         m.still = 0;
         if (m.age > (m.wave < 0 ? 60 : 480)) { end(l, false, p); return; }
         // What the Eighth Fault draws belongs to the march too: yours fight it, and it goes when the march ends.
-        if (m.wave == 3) near(l, m.at, 40).stream().filter(e -> e.contentId().endsWith("chalk_hand") && !m.theirs.contains(e)).forEach(m.theirs::add);
+        if (m.wave == 3) m.theirs.stream().filter(e -> e.contentId().endsWith("eighth_fault")).findFirst().ifPresent(b ->
+                near(l, b.position(), 16).stream().filter(e -> e.contentId().endsWith("chalk_hand") && !m.theirs.contains(e)).forEach(m.theirs::add));
         m.theirs.removeIf(e -> !e.isAlive() || e.state() == WkMob.State.SIT && !e.contentId().contains("fault"));
         m.ours.removeIf(e -> !e.isAlive());
         // Whoever sits would be gone in a puff after eight seconds. These get up again before that.
@@ -335,7 +346,7 @@ public final class SeventhExpeditionExtra {
             e.setHealth(e.getMaxHealth() * .6f);
             Fx.popup(l, e.getEyePosition().add(0, .8, 0), "UP AGAIN", 0x8FC98F, 1.1f);
         }
-        if (m.wave < 0) { m.at = p.position(); m.theirs.clear(); near(l, p.position(), 20).stream().filter(e -> e.getTarget() == p && !m.ours.contains(e)).forEach(m.theirs::add); }
+        if (m.wave < 0) { m.at = p.position(); m.theirs.clear(); near(l, p.position(), 20).stream().filter(e -> e.getTarget() == p && !m.ours.contains(e)).forEach(m.theirs::add); if (m.order != null && m.order.isAlive() && !m.theirs.contains(m.order)) m.theirs.add(m.order); }
         else if (m.theirs.isEmpty() && m.age > 9) {
             if (++m.wave > 3) { end(l, true, p); return; }
             String title = List.of("", "Chalk", "Old mistakes", "The Eighth Fault").get(m.wave);
@@ -371,6 +382,13 @@ public final class SeventhExpeditionExtra {
         int i = 0;
         for (WkMob e : m.theirs) {
             WkMob near = m.ours.stream().filter(a -> a.state() != WkMob.State.SIT).min(Comparator.comparingDouble(a -> a.distanceToSqr(e))).orElse(null);
+            // Its charges can carry a fight out of everybody's sight, and there it would never end.
+            Vec3 off = e.position().subtract(p.position()).multiply(1, 0, 1);
+            if (m.wave >= 0 && off.length() > 36 && e.position().distanceTo(m.at) > 36) {
+                BlockPos b = spot(l, p.position(), p.position().add(off.normalize().scale(20)));
+                l.sendParticles(ParticleTypes.POOF, e.getX(), e.getY(.5), e.getZ(), 10, .3, .6, .3, .02);
+                e.teleportTo(b.getX() + .5, b.getY(), b.getZ() + .5);
+            }
             if (m.wave >= 0) e.setTarget(near == null || (e.contentId().endsWith("eighth_fault") ? m.age / 5 % 2 == 0 : ++i % 3 == 0) ? p : near);
         }
         if (m.wave >= 0) Fx.gauge(p, m.theirs.size(), "The March: " + m.theirs.size() + " mistakes left, " + (m.ours.size() - (int) m.ours.stream().filter(a -> a.state() == WkMob.State.SIT).count()) + " with you");
@@ -419,13 +437,15 @@ public final class SeventhExpeditionExtra {
         }
         if (!p.getUUID().equals(march.leader)) {
             ServerPlayer lead = lead(p.serverLevel(), march);
-            if (lead != null && lead != p) return true;
+            if (lead != null && lead != p) { p.displayClientMessage(Component.literal(lead.getScoreboardName() + " leads them. They only listen to one horn."), true); return true; }
             march.leader = p.getUUID();
         }
         p.getCooldowns().addCooldown(stack.getItem(), 40);
         if (p.isShiftKeyDown()) { march.rally = 5; march.order = null; Fx.popup(l, p.getEyePosition().add(0, 1, 0), "TO ME!", 0xE8B23C, 1.6f); return true; }
         march.rally = 0;
-        march.order = march.theirs.stream().filter(e -> e.getBoundingBox().getCenter().subtract(p.getEyePosition()).normalize().dot(p.getLookAngle()) > .85).min(Comparator.comparingDouble(e -> e.distanceToSqr(p))).orElse(null);
+        // Helpers also go for something that has not noticed anybody yet.
+        List<WkMob> foes = march.wave >= 0 ? march.theirs : near(l, p.position(), 24).stream().filter(e -> !march.ours.contains(e) && !e.contentId().matches(P + "(folk_.*|sitter)") && e.state() != WkMob.State.SIT && Hooks.mayHurt(p, e)).toList();
+        march.order = foes.stream().filter(e -> e.getBoundingBox().getCenter().subtract(p.getEyePosition()).normalize().dot(p.getLookAngle()) > .85).min(Comparator.comparingDouble(e -> e.distanceToSqr(p))).orElse(null);
         Fx.popup(l, march.order == null ? p.getEyePosition().add(0, 1, 0) : march.order.getEyePosition().add(0, 1, 0), march.order == null ? "FORWARD!" : "THAT ONE!", 0xE8B23C, 1.8f);
         return true;
     }
@@ -596,7 +616,7 @@ public final class SeventhExpeditionExtra {
         }
         while (g.left < 15 && g.cast.size() < 5) {
             double a = l.random.nextDouble() * Math.PI * 2;
-            WkMob m = put(l, "understudy", g.at.add(Math.sin(a) * 13, 0, Math.cos(a) * 13));
+            WkMob m = put(l, "understudy", g.at, g.at.add(Math.sin(a) * 13, 0, Math.cos(a) * 13));
             if (m == null) break;
             m.setTarget(p);
             g.cast.add(m);

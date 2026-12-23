@@ -4,13 +4,13 @@ from wk import *
 RED, CREAM, GOLD, TEAL, WOOD, IRON, PINK = '#c8403a', '#f2e6c8', '#e8b84a', '#3f9a92', '#8a6238', '#7d8894', '#f0a0b8'
 
 # --- what is paid with and what is eaten ------------------------------------------------------------------------------
-item('fair_ticket', 'Fair Ticket', 'fair_ticket', ['#e8b84a', RED, CREAM], 'Printed on one side. They ran out of time before the other.', kind='curio', stack=16)
+item('fair_ticket', 'Fair Ticket', 'fair_ticket', ['#e8b84a', RED, CREAM], 'Mam Tarbuck at the fair swaps them for prizes. Printed on one side, they ran out of time before the other.', kind='curio', stack=16)
 food('candy_floss', 'Candy Floss', 'candy_floss', [PINK, WOOD], hunger=2, sat=.2, effects=[('speed', 30, 0)], lore='Spun, and never quite finished. It is gone in one go, as such things are.')
 food('toffee_turnip', 'Toffee Turnip', 'toffee_turnip', ['#c87a30', '#6d9048', '#c890c0'], hunger=6, sat=.6, effects=[('absorption', 60, 0)], lore='Mrs Nutt says the turnip likes it.')
 food('hot_nuts', 'Hot Nuts in Paper', 'hot_nuts', ['#8a5a3a', CREAM], hunger=4, sat=.7, effects=[('fire_resistance', 60, 0)], lore='Stay too hot to hold until the last one. Nobody knows why, or wants to stop it.')
 
 # --- things nobody else sells -----------------------------------------------------------------------------------------
-item('balloon', 'Fair Balloon', 'balloon', [RED, CREAM, '#5a5048'], 'Hold the string and jump. It goes up because nobody ever told it not to. Comes down kindly.', use='balloon', stack=16)
+item('balloon', 'Fair Balloon', 'balloon', [RED, CREAM, '#5a5048'], 'Right click, and it takes you up, because nobody ever told it not to. Comes down kindly.', use='balloon', stack=16)
 item('throw_ball', 'Rag Ball', 'throw_ball', [TEAL, CREAM, RED], 'For throwing at things that have it coming. Half a ball, really: it does not come back.', use='throw_ball', stack=16)
 item('sparkler', 'Half a Sparkler', 'flower', ['#ffd27a', WOOD, CREAM], 'Somebody on the Moon had the idea of a whole firework and got this far.', use='sparkler', stack=16)
 item('stall_bell', "Barker's Bell", 'stall_bell', [GOLD, WOOD, IRON], 'Ring it, and whatever lurks nearby looks up, and shows. Then it needs a rest.', kind='tool', use='stall_bell', stack=1)
@@ -61,8 +61,9 @@ keeper('tarbuck', 'Mam Tarbuck', 'Runs the fair, nearly', person('#c98a62', '#c8
      (done('last_migration'), ['We found you on the first go. We never find anything on the first go.', 'The roads hold now, and I hear you held them.']),
      (RAIDED, ['They say you stood in front of the sacks in town.', 'We could use somebody to stand in front of the toffee.'])],
     ['Welcome to the Nearly Fair. Watch your feet, we are still setting up.', 'Tickets for winning, prizes for tickets.'],
-    [('Show me the prizes.', ['shop'], None), ('What is this fair?', [], 'fair'), ('Could you move along? I have business here.', ['signal:events:fair_no'], None), BYE],
-    extra=[node('fair', text=['My mother started it. She got as far as the flags.', 'Four games, one stall, two marks a go. Win all four and I shall be put out.'], ask=[opt('Good to know.')])],
+    [('Show me the prizes.', ['shop'], None), ('What is this fair?', [], 'fair'), ('Could the whole fair move on?', [], 'away'), BYE],
+    extra=[node('fair', text=['My mother started it. She got as far as the flags.', 'Four games, one stall, two marks a go. Win all four and I shall be put out.'], ask=[opt('Good to know.')]),
+           node('away', text=['All of us? Tents, goose and all, for everybody?', 'We would not be back for a good while.'], ask=[opt('Yes. Please move on.', do=['signal:events:fair_no']), opt('No. Stay.')])],
     shop=[('fair_ticket*6', 'paper_lantern*4'), ('fair_ticket*6', 'sparkler*8'), ('fair_ticket*9', 'tin_duck*1'), ('fair_ticket*12', 'balloon*6'), ('fair_ticket*18', 'carousel_horse*1'), ('fair_ticket*6', 'coin*3')])
 
 keeper('wendel', 'Wendel Crisp', 'Ducks, and the organ', person('#e6b898', '#c4573a', '#3f9a92', '#4a3a30', style='apron', hat='cap'), 1.1,

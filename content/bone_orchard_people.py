@@ -34,7 +34,7 @@ npc('medlar', 'Medlar Boyce', 'Gardener', look=person(SKIN[0], '#c9c4b8', '#6e7f
         node(when={'quest:bones': 'step:supper'}, text=["That was a good supper. Nobody went anywhere.", "I'll do the washing up. There's one cup too many again."]),
         node(when={'quest:mulch': 'step:plant'}, text=["There was a pip in with Pippin. I never planted it. Nothing here comes from a pip.", "Vetch and the children dug a bed for something like that. It's a big bed. They were hopeful."], ask=[opt('I will plant it.'), opt('I have lost the pip.', do=['give:small_pip', 'popup:They come in twos'])]),
         node(when={'quest:mulch': 'step:wake', 'resolution': 'known'}, text=["He's got his eyes open. He's been looking at the beans all morning.", "Ring the bell by his foot. I'd get on him first, if I were you. No, I'm not coming. I'll wave."]),
-        node(when={'quest:heel': 'active'}, text=["Bed by the wall. Use the can on it, then bone meal, then crouch down and sit with him.", "When he's up, touch the bone with an empty hand. He'll let you in. He let everybody in."]),
+        node(when={'quest:heel': 'active'}, text=["Bed by the wall. Use the can on it, then bone meal, then crouch down and sit with him.", "When he's up, right-click the bone. He'll let you in. He let everybody in."]),
         node(text=["Growing takes as long as it takes. Go and see something else for a while.", "They grow while you're away. Better, some of them."])])
 
 npc('long_tom', 'Long Tom', 'Worm', look=[P('body', (0, 0, 0), [B((-7, 0, -7), (14, 12, 14), '#b5806a', 'stripes'), B((-6, 12, -8), (12, 9, 13), '#c08d76', 'stripes')], role='body'), P('head', (0, 21, -2), [B((-5.5, 0, -9), (11, 10, 13), '#cfa08a', 'skin'), B((-4, 5, -10), (3, 3, 1), '#2a1d18'), B((1, 5, -10), (3, 3, 1), '#2a1d18'), B((-2, 2, -10), (4, 1, 1), '#7a4a3a'), B((-6.5, 9, -7), (13, 3, 9), '#6e7f3a', 'cloth')], role='sway')], voice=.5, size=1.3,
@@ -133,40 +133,41 @@ npc('crane', 'Auditor Crane', 'Has brought his own chair', look=person(SKIN[3], 
 # --- main quest -------------------------------------------------------------------------------------------------------
 quest('heel', 'A Heel in the Beans', giver='medlar', why='Medlar wants it up or down. First she wants to see whether you can be trusted with a dog.',
       steps=[step('meet', 'Talk to the woman in the bean rows', goal='talk:medlar', pin='medlar'),
-             step('plant', "Plant Pippin's jawbone in the small bed by the garden wall", goal='signal:planted_pippin', pin='bed_pippin'),
-             step('tend', 'Tend him: the watering can, bone meal, or crouch and sit with him', goal='signal:tended*2', pin='bed_pippin'),
-             step('go_in', "When he has grown, touch the bone with an empty hand and step into a small dog's memory", goal='signal:saw_kitchen', pin='bed_pippin'),
+             step('plant', "Plant Pippin's Jawbone: right-click the small bone bed by the garden wall", goal='signal:planted_pippin', pin='bed_pippin'),
+             step('tend', 'Care for him twice: right-click the bed with bone meal or the watering can, or crouch beside it for a while', goal='signal:tended*2', pin='bed_pippin'),
+             step('go_in', "When he has grown, right-click the bone and step into a small dog's memory", goal='signal:saw_kitchen', pin='bed_pippin'),
              step('tell', 'Tell Medlar about the second pair of boots', goal='talk:medlar', pin='medlar')],
       reward=['xp:250', 'bone_meal*12', 'hand_seed*4', 'pea_soup*2', 'small_pip'], then=['since_sunday', 'mulch'])
 quest('since_sunday', 'Since Sunday', giver='teasel', why='Nine children are cooking for themselves under a dead giant.', needs={'quest:heel': 'done'},
       steps=[step('teasel', 'Find somebody in charge in Overwinter, under the great arm', goal='talk:teasel', pin='teasel'),
              step('candlemas', 'Ask the Sitters at Winnow how one gets in', goal='talk:candlemas', pin='candlemas'),
-             step('tend', 'Tend Winnow three times', goal='signal:tended_winnow*3', pin='bed_winnow')],
-      reward=['xp:300', 'rosemary_loaf*2'], then=['market_day', 'digs_at_night'])
+             step('tend', 'Care for Winnow three times: right-click his bed with bone meal, the watering can, shears or a stick, or crouch beside it for a while', goal='signal:tended_winnow*3', pin='bed_winnow')],
+      reward=['xp:300', 'rosemary_loaf*2', 'wishbone*2', 'milk_tooth', 'giantiron_ingot*8',
+              'say:Candlemas has packed two Wishbones, a Milk Tooth and eight Giantiron. That is one good weapon at the forge in the Workshop. Your Gate Key takes you there.'], then=['market_day', 'digs_at_night'])
 quest('market_day', 'Market Day', giver='teasel', why='They went for an hour. It has been a week.', needs={'quest:since_sunday': 'done'},
-      steps=[step('feet', "Go into Winnow's memory while he has only feet. Empty hand on the bone", goal='signal:saw_winnow_feet', pin='bed_winnow'),
-             step('ears', 'Go in again once his ears have grown', goal='signal:saw_winnow_ears', pin='bed_winnow'),
-             step('linnet', "In the market: show Teasel's mother the drawing", goal='signal:linnet_home', pin='bed_winnow', any=True),
-             step('ash', "In the market: show Teasel's father the pan", goal='signal:ash_home', pin='bed_winnow', any=True),
+      steps=[step('feet', "When Winnow has feet, right-click his bed. Stay in the ring of light until the memory ends", goal='signal:saw_winnow_feet', pin='bed_winnow'),
+             step('ears', 'When he has ears, right-click his bed and go in again', goal='signal:saw_winnow_ears', pin='bed_winnow'),
+             step('linnet', "Go in again and give Linnet the drawing. She is Teasel's mother and stands under a column of light", goal='signal:linnet_home', pin='bed_winnow', any=True),
+             step('ash', "Go in again and give Ash the pan. He is Teasel's father and stands under a column of light", goal='signal:ash_home', pin='bed_winnow', any=True),
              step('teasel', 'Tell Teasel', goal='talk:teasel', pin='teasel')],
       reward=['xp:450', 'giantiron_ingot*6', 'doorknob'], then='still_walking')
 quest('digs_at_night', 'What Digs at Night', giver='barley', why='Every night something buries the seedbeds. Every morning somebody digs them up again.', needs={'quest:since_sunday': 'done'},
-      steps=[step('barley', 'Meet Barley at the rim of the Heap Pit', goal='talk:barley', pin='barley'), step('sexton', 'Face the Sexton, or bring it what it needs', goal='boss:sexton', pin='heap_pit'), step('after', 'Show Barley what it had put by', goal='talk:barley', pin='barley')],
+      steps=[step('barley', 'Meet Barley at the rim of the Heap Pit', goal='talk:barley', pin='barley'), step('sexton', 'Beat the Sexton at the bottom of the pit, or drop sixteen bones in front of it', goal='boss:sexton', pin='heap_pit'), step('after', 'Show Barley what it had put by', goal='talk:barley', pin='barley')],
       reward=['xp:450', 'giantiron_ingot*6'], then='still_walking')
 quest('still_walking', 'Still Walking', giver='frost', why='The Sitters could not wait. They lit fires round his bed, and he got up without his ears.', needs={'quest:market_day': 'done', 'quest:digs_at_night': 'done'},
-      steps=[step('stop', 'Stop Bellwether on the Furrow', goal='boss:bellwether', pin='furrow'), step('ear', 'Plant his ear bone in his own bed', goal='signal:planted_bellwether', pin='bed_bellwether'),
-             step('feet', 'Tend him, then go in: the crossroads, by its footprints', goal='signal:saw_bellwether_feet', pin='bed_bellwether'), step('ears', 'The crossroads, by its voices', goal='signal:saw_bellwether_ears', pin='bed_bellwether'), step('eyes', 'The crossroads, with his eyes open', goal='signal:saw_bellwether_eyes', pin='bed_bellwether'),
-             step('plaster', 'Bring Frost grave plaster for a cast. Marl and bone meal make it', goal='bring:grave_plaster*4>frost', pin='frost'), step('frost', 'Tell Frost what you counted', goal='talk:frost', pin='frost')],
+      steps=[step('stop', 'Stop Bellwether on the Furrow', goal='boss:bellwether', pin='furrow'), step('ear', 'Plant his Ear Bone: right-click his own bed at the end of the Furrow', goal='signal:planted_bellwether', pin='bed_bellwether'),
+             step('feet', 'Care for him. When he has feet, right-click his bed and see the crossroads', goal='signal:saw_bellwether_feet', pin='bed_bellwether'), step('ears', 'When he has ears, right-click his bed and go in again', goal='signal:saw_bellwether_ears', pin='bed_bellwether'), step('eyes', 'When he has eyes, right-click his bed once more', goal='signal:saw_bellwether_eyes', pin='bed_bellwether', any=True),
+             step('plaster', 'Bring Frost grave plaster for a cast. Marl and bone meal make it', goal='bring:grave_plaster*4>frost', pin='frost', any=True), step('frost', 'Tell Frost what you counted', goal='talk:frost', pin='frost')],
       reward=['xp:700', 'milk_tooth', 'giantiron_ingot*8'], then='ledger')
 quest('ledger', 'A Man with a Ledger', giver='crane', why='Somebody has brought a folding chair and is sitting beside Marl.', needs={'quest:still_walking': 'done'},
       steps=[step('crane', 'Hear out the man in the white coat, in the skull at the end of the street', goal='signal:read_ledger', pin='crane'), step('ask', 'Ask Medlar what she thinks', goal='fact:marl_known=yes', pin='medlar')],
       reward=['xp:250', 'hand_seed*8', 'medlar_jam*2'], then='anniversary')
 quest('anniversary', 'The Anniversary', giver='medlar', why='The evening has been started ninety times. Nobody has ever let it finish.', needs={'quest:ledger': 'done'},
-      steps=[step('tend', 'Tend Marl, in the skull, three times', goal='signal:tended_marl*3', pin='bed_marl'), step('candlemas', 'Ask Candlemas to come', goal='talk:candlemas', pin='candlemas', any=True), step('lammas', 'Ask Lammas to come', goal='talk:lammas', pin='lammas', any=True),
-             step('evening', 'Tend Marl again after every stage, it saves a long wait. When his eyes are open, go in and face the evening itself', goal='boss:anniversary', pin='bed_marl'), step('stay', 'Do not leave. Touch the bone and stay until it is over', goal='signal:stayed', pin='bed_marl'), step('cast', 'Tell Frost how it ends', goal='talk:frost', pin='frost')],
+      steps=[step('tend', 'Care for Marl three times at his bed in the skull', goal='signal:tended_marl*3', pin='bed_marl'), step('candlemas', 'Ask Candlemas to come', goal='talk:candlemas', pin='candlemas', any=True), step('lammas', 'Ask Lammas to come', goal='talk:lammas', pin='lammas', any=True),
+             step('evening', 'When Marl has eyes, right-click his bed and face the last evening', goal='boss:anniversary', pin='bed_marl'), step('stay', 'Do not leave. If you did, right-click his bed again, and stay until it is over', goal='signal:stayed', pin='bed_marl'), step('cast', 'Tell Frost how it ends', goal='talk:frost', pin='frost')],
       reward=['xp:900', 'tread_cast', 'heel_lake', 'milk_tooth'], then='bones')
 quest('bones', 'What to Do with the Bones', giver='teasel', why='The village meets at the Short Table. May the dead be finished?', needs={'quest:anniversary': 'done'},
-      steps=[step('teasel', 'Come to supper at the Short Table', goal='talk:teasel', pin='teasel'), step('vote', 'Decide what happens to the giants', goal='vote:bones', pin='supper'), step('supper', 'Eat, and say goodnight to Medlar', goal='talk:medlar', pin='medlar')],
+      steps=[step('teasel', 'Come to supper at the Short Table', goal='talk:teasel', pin='teasel'), step('vote', 'Talk to Teasel again and vote on what happens to the giants', goal='vote:bones', pin='teasel'), step('supper', 'Eat, and say goodnight to Medlar', goal='talk:medlar', pin='medlar')],
       reward=['xp:900', 'giants_seed', 'flag:ability_ear_to_the_ground', 'resident:vetch'])
 vote('bones', 'May the dead be finished?',
      keep=choice('Leave them in leaf', 'The giants stay half alive. Anybody may go in and see who they lost.', 'Teasel. She is still on the crate, and other worlds go on shaking.'),
@@ -182,7 +183,7 @@ quest('tuesday', "She's Tuesday", cat='world', giver='candlemas', why='Twelve ye
 quest('bedtime', 'Bedtime', cat='world', giver='teasel', why='No fighting. Soup, a splinter, nine beds.', needs={'quest:since_sunday': 'done'},
       steps=[step('soup', 'Bring Moth her soup', goal='bring:pea_soup*1>moth', pin='moth'), step('splinter', "See to Wick's splinter", goal='signal:splinter', pin='wick'), step('asleep', 'Say it to Teasel', goal='signal:goodnight', pin='teasel')], reward=['xp:250', 'burnt_porridge*3', 'childs_shoe'])
 quest('own_bone', "A Bone of One's Own", cat='class', giver='vetch', why='Raise something your own way, wherever you live.', needs={'quest:since_sunday': 'done'},
-      steps=[step('plant', 'Place a bone bed anywhere and plant a bone in it', goal='signal:planted_small'), step('grow', 'Tend it until it grows', goal='signal:grew_small'), step('hunt', 'It is hungry. Hunt Root Boars for it', goal='kill:root_boar*4', pin='the_furrow'), step('show', 'Tell Vetch how it went', goal='talk:vetch', pin='vetch')], reward=['xp:400', 'milk_tooth', 'giantiron_ingot*6', 'leaf_whistle'])
+      steps=[step('plant', 'Make a bone bed, put it anywhere, and right-click it with a bone in your bag', goal='signal:planted_small'), step('grow', 'Care for it as you do for the giants. When it has grown, right-click it', goal='signal:grew_small'), step('hunt', 'It is hungry. Hunt Root Boars for it', goal='kill:root_boar*4', pin='the_furrow'), step('show', 'Tell Vetch how it went', goal='talk:vetch', pin='vetch')], reward=['xp:400', 'milk_tooth', 'giantiron_ingot*6', 'leaf_whistle'])
 quest('ninety', 'Ninety Endings', cat='discovery', giver='frost', why='Somebody nearly stayed.', needs={'quest:since_sunday': 'done'},
       steps=[step('book', "Find Frost's notebook, in his own record room", goal='have:frost_notes', pin='frost'), step('card', "Find a Sitter's card in the Long Room", goal='have:sitters_card', pin='long_room'), step('last', 'Find the ending nobody handed in', goal='have:nearly_note', pin='wheelbarrow'), step('tell', 'Read it to Frost', goal='talk:frost', pin='frost')], reward=['xp:350', 'milk_tooth'])
 quest('whole_hour', 'The Whole Hour', cat='mastery', giver='lammas', why="Walk one memory from beginning to end without once losing the giant's attention.", needs={'quest:market_day': 'done'},
@@ -222,19 +223,19 @@ npc('michaelmas', 'Michaelmas Pike', 'Keeper of the Alley', look=person(SKIN[1],
         node('ball', text=["A magistrate. He says this is better. You meet people.", "Watch the red pin in the middle. She's his ex-wife."], ask=[opt('Give me a ball.', do=['start:shins'])]),
         node(text=["Ring the bell when you like. Look left, he goes left. Look at a robin, well.", "Thirty is polite. Sixty is a bowler. Ninety, and I name a pin after you."])])
 
-quest('mulch', 'Something That Was Never Dead', giver='vetch', why='There was a seed in the bed with Pippin. Nothing died to make it. Everybody here grows backwards, and this one would like to try forwards.', needs={'quest:heel': 'done'},
-      steps=[step('plant', 'Plant the small pip in the biggest bed there is, east of the garden', goal='signal:planted_mulch', pin='bed_mulch'),
-             step('tend', 'Tend him three times: water, food, a prune, a stake, or crouch and hum', goal='signal:tended_mulch*3', pin='bed_mulch'),
+quest('mulch', 'Something That Was Never Dead', cat='world', giver='vetch', why='There was a seed in the bed with Pippin. Nothing died to make it. Everybody here grows backwards, and this one would like to try forwards.', needs={'quest:heel': 'done'},
+      steps=[step('plant', 'Plant the Small Pip: right-click the biggest bed there is, east of the garden', goal='signal:planted_mulch', pin='bed_mulch'),
+             step('tend', 'Care for him three times: bone meal, the watering can, shears, a stick, or crouch beside his bed for a while', goal='signal:tended_mulch*3', pin='bed_mulch'),
              step('knee', 'He grows while you are away. When he has knees, go and sit on one', goal='visit:mulch_knee', pin='mulch_knee'),
              step('ribs', 'When he has ribs, go in. The children have already moved some furniture', goal='visit:mulch_ribs', pin='mulch_ribs'),
              step('crown', 'When he has a head, climb up through his throat and stand on it', goal='visit:mulch_crown', pin='mulch_crown'),
-             step('wake', 'When the village has decided about the bones, his eyes will open. Ring the Walking Bell at his foot', goal='signal:mulch_up', pin='mulch_bell'),
-             step('ride', 'Hold on', goal='signal:mulch_walked', pin='mulch_bell', done=['set:mulch=walked'])],
+             step('wake', 'When the village has decided about the bones, his eyes open. Then right-click the Walking Bell at his foot', goal='signal:mulch_up', pin='mulch_bell'),
+             step('ride', 'Hold on. Press A or D when he sways', goal='signal:mulch_walked', pin='mulch_bell', done=['set:mulch=walked'])],
       reward=['xp:900', 'giant_ticket', 'wishbone*2', 'milk_tooth'])
 quest('evening_round', 'Good Evening, Heads', cat='world', giver='bryony', why='Three skulls, six eyes, and nobody has lit them since her knees went.',
-      steps=[step('light', 'Light the wick behind each of the six eyes of Lantern Head', goal='fact:eyes=lit', pin='lantern_top'), step('look', 'Go down to the square and look up with Bryony', goal='talk:bryony', pin='bryony')], reward=['xp:350', 'jaw_lantern*8', 'milk_tooth', 'heartwood*4'])
+      steps=[step('light', 'Light all six eyes of Lantern Head: right-click the wick behind each one', goal='fact:eyes=lit', pin='lantern_top'), step('look', 'Go down to the square and look up with Bryony', goal='talk:bryony', pin='bryony')], reward=['xp:350', 'jaw_lantern*8', 'milk_tooth', 'heartwood*4'])
 quest('shins', 'Ten Pins, Ten Shins', cat='mastery', giver='michaelmas', why='The ball has asked for you by name. He asks for everybody by name, he was a magistrate.',
-      steps=[step('sixty', 'Score sixty at the Alley: ring the bell, then look where the ball should go', goal='signal:alley_sixty', pin='alley_throw'), step('tell', 'Tell Michaelmas. He was standing next to you, but tell him', goal='talk:michaelmas', pin='michaelmas')], reward=['xp:400', 'bright_button*12', 'giantiron_ingot*6'])
+      steps=[step('sixty', 'Score sixty at the Alley: right-click the bell, then look where the ball should go', goal='signal:alley_sixty', pin='alley_throw'), step('tell', 'Tell Michaelmas. He was standing next to you, but tell him', goal='talk:michaelmas', pin='michaelmas')], reward=['xp:400', 'bright_button*12', 'giantiron_ingot*6'])
 for i in range(1, 6): change(when={'stage_mulch': str(i)}, ops=[put('mulch', f'mulch_{i}')])
 change(when={'eyes': 'lit'}, ops=[swap('lantern_head', {'dark_eye': 'lit_eye'})])
 change(when={'mulch': 'walked'}, ops=[move('wick', 'point:mulch_crown'), move('moth', 'point:mulch_ribs')])

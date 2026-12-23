@@ -717,8 +717,91 @@ final class Verbs {
         return SkillProbe.cast(p(a[0]), a[1], a[2].equals("down"));
     }
 
+    static Object kick(String[] a) {
+        p(a[0]).connection.disconnect(Component.literal(a[1]));
+        return "gone";
+    }
+
     static Object classes(String[] a) {
         return List.copyOf(Tree.CLASSES.keySet());
+    }
+
+    // --- looking around ------------------------------------------------------------------------------------------------
+
+    /** Puts a player in front of the nearest block of this kind, looking at it: front Ada worldkeepers:forge [radius]. */
+    static Object front(String[] a) {
+        ServerPlayer p = p(a[0]);
+        ServerLevel l = p.serverLevel();
+        int r = a.length > 2 ? Integer.parseInt(a[2]) : 24;
+        BlockPos best = null;
+        for (BlockPos b : BlockPos.betweenClosed(p.blockPosition().offset(-r, -8, -r), p.blockPosition().offset(r, 12, r)))
+            if (BuiltInRegistries.BLOCK.getKey(l.getBlockState(b).getBlock()).toString().equals(a[1]) && (best == null || b.distSqr(p.blockPosition()) < best.distSqr(p.blockPosition()))) best = b.immutable();
+        if (best == null) return "nowhere";
+        Vec3 at = Vec3.atCenterOf(best);
+        for (double d : new double[]{2, 2.6, 1.5}) for (int i = 0; i < 16; i++) for (int up : new int[]{0, -1, 1, -2}) {
+            BlockPos feet = BlockPos.containing(at.add(Vec3.directionFromRotation(0, i * 22.5f).scale(d))).above(up);
+            Vec3 stand = Vec3.atBottomCenterOf(feet), eye = stand.add(0, 1.62, 0), to = at.subtract(eye);
+            if (l.getBlockState(feet.below()).getCollisionShape(l, feet.below()).isEmpty() || !l.noCollision(p, p.getBoundingBox().move(stand.subtract(p.position())))) continue;
+            var hit = l.clip(new net.minecraft.world.level.ClipContext(eye, at, net.minecraft.world.level.ClipContext.Block.OUTLINE, net.minecraft.world.level.ClipContext.Fluid.NONE, p));
+            if (hit.getType() != net.minecraft.world.phys.HitResult.Type.MISS && !hit.getBlockPos().equals(best)) continue;
+            p.teleportTo(l, stand.x, stand.y, stand.z, (float) Math.toDegrees(Math.atan2(-to.x, to.z)), (float) -Math.toDegrees(Math.atan2(to.y, Math.hypot(to.x, to.z))));
+            return "seen";
+        }
+        return "hidden";
+    }
+
+    /** Puts the player where this person or place can be seen well from so far away. "again": it was far off, ask once more when the land is there. */
+    static Object gaze(String[] a) {
+        ServerPlayer p = p(a[0]);
+        double away = Double.parseDouble(a[2]);
+        var where = WorldSystem.locate(s(), a[1]);
+        ServerLevel l = where == null ? p.serverLevel() : s().getLevel(where.dimension());
+        WkMob m = MobSystem.find(l, a[1]);
+        if (where == null && m == null) return "nowhere";
+        Vec3 at = m != null ? m.getEyePosition() : Vec3.atCenterOf(where.pos()).add(0, .8, 0);
+        if (p.level() != l || p.position().distanceTo(at) > 40) {
+            l.getChunk(BlockPos.containing(at));
+            p.teleportTo(l, at.x, at.y + 1, at.z, 0, 20);
+            return "again";
+        }
+        for (double d : new double[]{away, away * .7, away * 1.5}) for (int i = 0; i < 16; i++) {
+            Vec3 side = at.add(Vec3.directionFromRotation(0, (m == null ? 0 : m.yBodyRot) + (i % 2 == 0 ? 1 : -1) * (i + 1) / 2 * 22.5f).scale(d));
+            for (int up : new int[]{0, 1, -1, 2, -2, 3}) {
+                BlockPos feet = BlockPos.containing(side.x, at.y - 1.4 + up, side.z);
+                Vec3 stand = Vec3.atBottomCenterOf(feet), eye = stand.add(0, 1.62, 0), to = at.subtract(eye);
+                if (l.getBlockState(feet.below()).getCollisionShape(l, feet.below()).isEmpty() || !l.noCollision(p, p.getBoundingBox().move(stand.subtract(p.position())))) continue;
+                var hit = l.clip(new net.minecraft.world.level.ClipContext(eye, at, net.minecraft.world.level.ClipContext.Block.VISUAL, net.minecraft.world.level.ClipContext.Fluid.NONE, p));
+                if (hit.getType() != net.minecraft.world.phys.HitResult.Type.MISS && hit.getLocation().distanceTo(at) > 1.2) continue;
+                p.stopRiding();
+                p.teleportTo(l, stand.x, stand.y, stand.z, (float) Math.toDegrees(Math.atan2(-to.x, to.z)), (float) -Math.toDegrees(Math.atan2(to.y, Math.hypot(to.x, to.z))));
+                return "seen";
+            }
+        }
+        return "no free spot to see it from";
+    }
+
+    /** Everybody within 72 blocks: who, where, and whether somebody is stuck, in the air or inside somebody else. */
+    static Object figures(String[] a) {
+        ServerPlayer p = p(a[0]);
+        ServerLevel l = p.serverLevel();
+        List<LivingEntity> all = l.getEntitiesOfClass(LivingEntity.class, p.getBoundingBox().inflate(72), e -> !(e instanceof net.minecraft.world.entity.player.Player) && !(e instanceof net.minecraft.world.entity.decoration.ArmorStand));
+        List<List<String>> out = new ArrayList<>();
+        for (LivingEntity e : all) {
+            List<String> bad = new ArrayList<>();
+            var box = e.getBoundingBox();
+            if (e.isInWall()) bad.add("head in a block");
+            else if (!l.noBlockCollision(e, box.deflate(.12))) bad.add("partly in a block");
+            var down = l.clip(new net.minecraft.world.level.ClipContext(e.position().add(0, .1, 0), e.position().add(0, -8, 0), net.minecraft.world.level.ClipContext.Block.COLLIDER, net.minecraft.world.level.ClipContext.Fluid.ANY, e));
+            double gap = e.getY() - down.getLocation().y;
+            if (gap > .3 && !e.isPassenger() && l.noBlockCollision(e, box.move(0, -.3, 0))) bad.add("in the air by " + Math.round(gap * 10) / 10d);
+            for (LivingEntity o : all) if (o != e && o.getId() > e.getId() && !o.isPassengerOfSameVehicle(e) && box.deflate(.15).intersects(o.getBoundingBox().deflate(.15))) bad.add("inside " + kind(o));
+            out.add(List.of(kind(e), e.blockPosition().toShortString(), String.join(", ", bad)));
+        }
+        return out;
+    }
+
+    private static String kind(Entity e) {
+        return e instanceof WkMob m ? m.contentId() : BuiltInRegistries.ENTITY_TYPE.getKey(e.getType()).toString();
     }
 
     // --- fights -------------------------------------------------------------------------------------------------------

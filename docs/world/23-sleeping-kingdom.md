@@ -88,7 +88,7 @@ Comfort counts only while you sleep. It fills in about five minutes, faster if y
 | ---: | --- |
 | 30 | People like you. Each nod counts for two. Dream copies last longer |
 | 70 | You stop noticing things. Dust sheets look like furniture, enemies look like guests |
-| 100 | You sit in a pleasant room, in a chair with your name on it. Point out the one thing that is wrong with the room and you wake. After 30 seconds you wake anyway |
+| 100 | You sit in a pleasant room, in a chair with your name on it. Click the one thing that is wrong with the room, with either button and anything in hand, and you wake. After 30 seconds you wake anyway. Not during a boss fight, the tournament or the castle's flight |
 
 The dream covers what it does not want to see with **dust sheets**. Pulling one costs 20 Comfort, shows what is under it and brings the Hosts.
 

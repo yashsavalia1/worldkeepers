@@ -884,7 +884,7 @@ final class LastMigration {
                 List<Integer> up = new ArrayList<>(List.of(1, 2, 3, 4, 6));
                 m.strap = up.get(level.random.nextInt(up.size()));
                 m.strapTicks = 0;
-                title(with, "SNAP!", "A strap on the " + List.of("Drum House", "Kitchen", "Wright's Shop", "Stores", "School", "Map House", "Sickhouse", "Lamp House").get(m.strap) + ". Run there and hold it");
+                title(with, "SNAP!", "A strap on the " + List.of("Drum House", "Kitchen", "Wright's Shop", "Stores", "School", "Map House", "Sickhouse", "Lamp House").get(m.strap) + ". Run to that house and right-click it");
             }
             case "burr" -> {
                 if (yes(s, "crate_water")) tell(with, "Burrs all over the road. Somebody tips a barrel out in front of them. They let go of the road and float off, singing.", ChatFormatting.GOLD);
@@ -908,8 +908,8 @@ final class LastMigration {
     private static void ask(List<ServerPlayer> with, Choice c) {
         march.choice = c;
         march.choiceTicks = 220;
-        title(with, c.title, "Left: " + c.left + "   |   Right: " + c.right);
-        tell(with, c.title + ". Walk on the side you want, seen from the front of the line. LEFT: " + c.left + ". RIGHT: " + c.right + ".", ChatFormatting.GOLD);
+        title(with, c.title, "Left, blue fire: " + c.left + "   |   Right, orange fire: " + c.right);
+        tell(with, c.title + ". Look the way the line walks and get off the road on the side you want. LEFT, at the blue fire: " + c.left + ". RIGHT, at the orange fire: " + c.right + ".", ChatFormatting.GOLD);
     }
 
     private static void choose(ServerLevel level, Vec3 lead, List<ServerPlayer> with) {
@@ -1052,20 +1052,21 @@ final class LastMigration {
     private static void marl(MinecraftServer s, ServerLevel level) {
         if (!camp(s).equals("kettle")) return;
         List<ServerPlayer> walkers = level.players().stream().filter(q -> q.isAlive() && step(q, "seven_lamps", "marl")).toList();
-        if (walkers.isEmpty()) {
-            marlTicks = 0;
-            return;
-        }
         Vec3 mid = center(s, "kettle_ford");
-        WkMob m = mid == null ? null : MobSystem.find(level, P + "marl");
-        if (m == null) return;
+        WkMob m = mid == null || walkers.isEmpty() && marlTicks == 0 ? null : MobSystem.find(level, P + "marl");
+        if (walkers.isEmpty()) {
+            if (m != null) m.setNoAi(false);
+            marlTicks = 0;
+        }
+        if (m == null || walkers.isEmpty()) return;
         ServerPlayer p = walkers.stream().filter(q -> q.position().distanceTo(m.position()) <= 6).findFirst().orElse(null);
         if (p == null) {
             if (clock % 100 == 0 && marlTicks > 0 && walkers.stream().anyMatch(q -> q.position().distanceTo(mid) <= 60)) m.say("You are ahead, dear. I am looking at something.");
             return;
         }
         Vec3 stand = at(s, "kettle_marl").subtract(mid);
-        double r = stand.horizontalDistance(), a = Math.atan2(stand.z, stand.x) + marlTicks * .1 / r;
+        // Ten blocks out is between the benches and Gerda, who stands beside the drum stage.
+        double r = Math.max(10, stand.horizontalDistance() - marlTicks * .02), a = Math.atan2(stand.z, stand.x) + marlTicks * .1 / 10;
         m.setNoAi(true);
         marlTicks++;
         double x = mid.x + Math.cos(a) * r, z = mid.z + Math.sin(a) * r;
@@ -1076,7 +1077,7 @@ final class LastMigration {
         m.setYHeadRot(yaw);
         if (marlTicks == 150) m.say("My son worries. He thinks I do not see the crumbs.");
         if (marlTicks == 380) m.say("I'm not slow. I'm looking at things. There, that one is a cloud.");
-        if (marlTicks * .1 < 2 * Math.PI * r) return;
+        if (marlTicks * .1 < 2 * Math.PI * 10) return;
         marlTicks = 0;
         m.setNoAi(false);
         near(level, mid, 60).forEach(q -> Hooks.signal(q, P + "beside_marl"));
@@ -1166,6 +1167,9 @@ final class LastMigration {
         }
     }
 
+    /** When the door may speak to somebody again. */
+    private static final Map<ServerPlayer, Long> DOOR = new WeakHashMap<>();
+
     /** What is odd about distance in Bide. */
     private static void bide(ServerPlayer p) {
         MinecraftServer s = p.server;
@@ -1185,7 +1189,9 @@ final class LastMigration {
         double along = d.dot(u), side = d.subtract(u.scale(along)).horizontalDistance();
         if (along < 13 || along > 17 || side > 2.5 || Math.abs(d.y) > 3 || p.getLookAngle().dot(u) < 0) return;
         p.connection.teleport(p.getX() - u.x * 4, p.getY(), p.getZ() - u.z * 4, p.getYRot(), p.getXRot(), RelativeMovement.ALL);
-        if (p.tickCount % 400 < 2) tell(List.of(p), "The door is four steps away. It has been for a while. It looks at you as long as you look at it.", ChatFormatting.GRAY);
+        if (DOOR.getOrDefault(p, 0L) > level.getGameTime()) return;
+        DOOR.put(p, level.getGameTime() + 400);
+        tell(List.of(p), "The door is four steps away. It has been for a while. It looks at you as long as you look at it.", ChatFormatting.GRAY);
     }
 
     // --- roads ---

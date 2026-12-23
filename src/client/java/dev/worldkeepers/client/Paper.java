@@ -120,14 +120,49 @@ public final class Paper {
         return Minecraft.getInstance().font.split(Component.literal(text), width).size() * 10;
     }
 
-    /** One line, cut with dots when it is too long. */
+    /** One line in a narrow place. What is too long is written smaller, and what is still too long in small rows around the middle of the line. Nothing is ever cut. */
     public static void line(GuiGraphics g, String text, int x, int y, int width, int color) {
-        g.drawString(Minecraft.getInstance().font, cut(text, width), x, y, color, false);
+        line(g, text, x, y, width, color, false);
     }
 
-    public static String cut(String text, int width) {
+    /** The same, each row in the middle of the width. */
+    public static void centered(GuiGraphics g, String text, int x, int y, int width, int color) {
+        line(g, text, x, y, width, color, true);
+    }
+
+    private static void line(GuiGraphics g, String text, int x, int y, int width, int color, boolean middle) {
         Font font = Minecraft.getInstance().font;
-        return text.isEmpty() || font.width(text) <= width ? text : font.plainSubstrByWidth(text, Math.max(0, width - font.width("..."))).stripTrailing() + "...";
+        int wide = font.width(text);
+        if (wide <= width) {
+            g.drawString(font, text, middle ? x + (width - wide) / 2 : x, y, color, false);
+            return;
+        }
+        width = Math.max(24, width);
+        float k = width / (float) wide;
+        List<FormattedCharSequence> rows = List.of(Component.literal(text).getVisualOrderText());
+        // Half size is one real pixel for each dot of a letter at the smallest setting of the interface. Below that it cannot be read.
+        if (k < .7f) for (k = .75f; k >= .5f; k -= .05f) if ((rows = font.split(Component.literal(text), (int) (width / k))).size() <= 2) break;
+        k = Math.max(.5f, k);
+        g.pose().pushPose();
+        g.pose().translate(x, y + 4 - rows.size() * 4.5f * k, 0);
+        g.pose().scale(k, k, 1);
+        for (int i = 0; i < rows.size(); i++) g.drawString(font, rows.get(i), middle ? (int) ((width / k - font.width(rows.get(i))) / 2) : 0, i * 9, color, false);
+        g.pose().popPose();
+    }
+
+    /** Drawn letters in one line, smaller when they are wider than the place. */
+    public static float fitted(GuiGraphics g, String text, float x, float y, float height, float width, int argb) {
+        float size = Math.min(height, height * width / Math.max(1, lettersWidth(text, height)));
+        return letters(g, text, x, y + (height - size) / 2, size, argb);
+    }
+
+    /** A name in drawn letters and beside it what somebody does. The name gives way first. */
+    public static void named(GuiGraphics g, String name, String job, int x, int y, int width) {
+        float size = Math.min(9, 9 * width / Math.max(1, lettersWidth(name, 9)));
+        int need = job.isEmpty() ? 0 : (int) Math.min(width * .45f, Minecraft.getInstance().font.width(job) * .75f) + 8;
+        while (size > 5.5f && lettersWidth(name, size) + need > width) size -= .25f;
+        int wide = (int) Math.ceil(letters(g, name, x, y + (9 - size) / 2, size, INK)) + 8;
+        if (!job.isEmpty()) line(g, job, x + wide, y + 1, width - wide, BLUE);
     }
 
     /** Headline in drawn letters, 10 px high. */
@@ -308,9 +343,8 @@ public final class Paper {
         if (label == null) return;
         Font font = Minecraft.getInstance().font;
         int color = blue ? active ? 0xFFFFFFFF : 0xFF9DB2C4 : active ? INK : FAINT;
-        FormattedCharSequence text = label.getVisualOrderText();
-        if (font.width(label) > w - 8) text = Component.literal(cut(label.getString(), w - 8)).getVisualOrderText();
-        g.drawString(font, text, x + (w - font.width(text)) / 2, y + (h - 8) / 2, color, false);
+        if (font.width(label) > w - 8) centered(g, label.getString(), x + 4, y + (h - 8) / 2, w - 8, color);
+        else g.drawString(font, label, x + (w - font.width(label)) / 2, y + (h - 8) / 2, color, false);
     }
 
     private static final class Sketch extends Button {
@@ -329,13 +363,13 @@ public final class Paper {
             sprite(g, !active ? "button_off" : on || isHoveredOrFocused() ? "button_on" : "button", getX(), getY(), width, height);
             Font font = Minecraft.getInstance().font;
             int color = !active ? FAINT : on ? BLUE : INK, room = width - 8 - (icon == null ? 0 : 15);
-            String label = cut(getMessage().getString(), room);
-            int size = Math.min(16, height - 2), left = getX() + (width - font.width(label) - (icon == null ? 0 : label.isEmpty() ? size : size + 3)) / 2;
+            String label = getMessage().getString();
+            int size = Math.min(16, height - 2), left = getX() + (width - Math.min(room, font.width(label)) - (icon == null ? 0 : label.isEmpty() ? size : size + 3)) / 2;
             if (icon != null) {
                 icon(g, icon, left, getY() + (height - size) / 2f, size, active ? 0xFFFFFFFF : 0x80FFFFFF);
                 left += size + 3;
             }
-            g.drawString(font, label, left, getY() + (height - 8) / 2, color, false);
+            if (!label.isEmpty()) centered(g, label, left, getY() + (height - 8) / 2, Math.min(room, font.width(label)), color);
         }
     }
 

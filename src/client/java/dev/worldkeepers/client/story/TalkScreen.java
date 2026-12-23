@@ -65,7 +65,7 @@ final class TalkScreen extends ZoomScreen {
     }
 
     private int textWidth() {
-        return Math.max(40, width - left() - 14 - textX());
+        return Math.max(40, width - left() - 22 - textX());
     }
 
     private List<String> now() {
@@ -105,8 +105,11 @@ final class TalkScreen extends ZoomScreen {
         g.fillGradient(0, height / 2, width + 1, height + 1, 0, 0x90000000);
         Paper.panel(g, x, y, w, HEIGHT);
         String name = Content.str(page, "name", "");
-        float wide = Paper.letters(g, name, textX(), y + 10, 9, Paper.INK);
-        g.drawString(font, font.plainSubstrByWidth(Content.str(page, "job", ""), Math.max(0, textWidth() - (int) wide - 8)), textX() + (int) wide + 8, y + 11, Paper.BLUE, false);
+        // An arm or a stick ends where the words begin.
+        g.enableScissor(0, 0, (int) ((textX() - 3) * zoom), g.guiHeight());
+        person(g, x + (int) (size() * .6f), partial);
+        g.disableScissor();
+        Paper.named(g, name, Content.str(page, "job", ""), textX(), y + 10, textWidth());
         int left = Math.round((age + (typing() ? partial : 0)) * 2), ty = y + 26;
         for (String l : now()) {
             if (left <= 0) break;
@@ -114,10 +117,9 @@ final class TalkScreen extends ZoomScreen {
             left -= l.length();
             ty += 11;
         }
-        if (!typing() && !asking() && !sent && System.currentTimeMillis() / 400 % 2 == 0) g.drawString(font, last() ? "x" : ">", x + w - 18, y + HEIGHT - 18, Paper.BLUE, false);
+        if (!typing() && !asking() && !sent && System.currentTimeMillis() / 400 % 2 == 0) g.drawString(font, last() ? "x" : ">", x + w - 13, y + HEIGHT - 15, Paper.BLUE, false);
         hover = -1;
         if (asking()) answers(g, mx, my, y - 4, partial);
-        person(g, x + (int) (size() * .6f), partial);
     }
 
     private void answers(GuiGraphics g, int mx, int my, int bottom, float partial) {

@@ -109,7 +109,11 @@ public final class Fair extends Happening {
         PayloadTypeRegistry.playC2S().register(Played.TYPE, Played.CODEC);
         ServerPlayNetworking.registerGlobalReceiver(Played.TYPE, (p, ctx) -> EventsSystem.FAIR.finish(ctx.player(), p.game, p.seed, p.in));
         // A game that was cut short by leaving is paid back.
-        ServerPlayConnectionEvents.JOIN.register((h, sender, s) -> refund(h.player));
+        ServerPlayConnectionEvents.JOIN.register((h, sender, s) -> {
+            refund(h.player);
+            // Whoever comes later has not heard the bell.
+            if (EventsSystem.now(s) == EventsSystem.FAIR) EventsSystem.FAIR.hear(h.player, "where");
+        });
         net.fabricmc.fabric.api.entity.event.v1.ServerPlayerEvents.AFTER_RESPAWN.register((old, p, alive) -> refund(p));
         goods();
     }
@@ -133,7 +137,7 @@ public final class Fair extends Happening {
         d.putInt("fairs", d.getInt("fairs") + 1);
         t.putInt("visit", d.getInt("fairs"));
         for (List<Stand> all : List.of(STANDS, GUESTS)) for (Stand st : all) MobSystem.place(s.overworld(), st.who, stand(s.overworld(), spot, st.u, st.w));
-        EventsSystem.cry(s, "THE NEARLY FAIR IS HERE! LOOK FOR THE FLAGS OUTSIDE " + spot.town.toUpperCase(Locale.ROOT) + ". GAMES, A STALL, A SMELL OF TOFFEE. IT STAYS HALF AN HOUR. NOT TODAY? TELL ME OR MAM TARBUCK.", true);
+        EventsSystem.cry(s, "THE NEARLY FAIR IS HERE! LOOK FOR THE FLAGS OUTSIDE " + spot.town.toUpperCase(Locale.ROOT) + ". GAMES, A STALL, A SMELL OF TOFFEE. IT STAYS HALF AN HOUR. THE WAY IS IN YOUR JOURNAL (J). NOT TODAY? TELL ME OR MAM TARBUCK.", true);
         return true;
     }
 
@@ -188,7 +192,7 @@ public final class Fair extends Happening {
         long minutes = Math.max(1, (t.getLong("until") - EventsSystem.clock(p.server)) / EventsSystem.MINUTE);
         return EventsSystem.page("fair", "The Nearly Fair", "firstmark", "Outside " + spot.town + " for " + minutes + " more " + (minutes == 1 ? "minute" : "minutes") + ". They have never once finished setting up.",
                 "Mam Tarbuck",
-                EventsSystem.step("games", "Win all four games in one visit, if you like", "Two Copper Marks a go. Talk to whoever stands at the stall.", won, GAMES.size(), spot.mid, "firstmark"));
+                EventsSystem.step("games", "Win all four games in one visit, if you like", "Two Copper Marks a go. Talk to whoever stands at the stall. Mam Tarbuck swaps the tickets for prizes.", won, GAMES.size(), spot.mid, "firstmark"));
     }
 
     void hear(ServerPlayer p, String what) {
@@ -197,8 +201,12 @@ public final class Fair extends Happening {
         CompoundTag t = EventsSystem.tag(s, this);
         if (what.equals("where")) {
             BlockPos at = spot(t).mid;
-            EventsSystem.whisper(p, "THE FAIR: OUTSIDE " + spot(t).town.toUpperCase(Locale.ROOT) + ", AROUND " + at.getX() + " / " + at.getZ() + ". IT IS IN YOUR JOURNAL.");
+            EventsSystem.whisper(p, "THE FAIR: OUTSIDE " + spot(t).town.toUpperCase(Locale.ROOT) + ", AROUND " + at.getX() + " / " + at.getZ() + ". THE WAY IS IN YOUR JOURNAL (J).");
         } else if (what.equals("fair_no")) {
+            if (playing.stream().anyMatch(id -> !id.equals(p.getUUID()) && s.getPlayerList().getPlayer(id) != null)) {
+                EventsSystem.whisper(p, "NOT YET. SOMEBODY IS IN THE MIDDLE OF A GAME. ASK AGAIN IN A MINUTE.");
+                return;
+            }
             EventsSystem.cry(s, "THE FAIR HAS BEEN ASKED TO MOVE ON. MAM TARBUCK SAYS THEY WERE NEARLY LEAVING ANYWAY.", false);
             EventsSystem.done(s);
         } else if (what.startsWith("fair_")) {
@@ -216,7 +224,7 @@ public final class Fair extends Happening {
         CompoundTag mine = Keeper.of(p).sub("fair");
         int price = p.getAbilities().instabuild ? 0 : PRICE;
         if (p.getInventory().countItem(Stage.item(COIN).getItem()) < price) {
-            p.displayClientMessage(Component.literal("Two Copper Marks a go.").withStyle(ChatFormatting.GOLD), true);
+            p.displayClientMessage(Component.literal("A go costs two Copper Marks. You have " + p.getInventory().countItem(Stage.item(COIN).getItem()) + ".").withStyle(ChatFormatting.GOLD), true);
             Fx.sound(p.level(), p.position(), Sounds.get("sfx.deny"), .8f, 1);
             return false;
         }
@@ -235,6 +243,7 @@ public final class Fair extends Happening {
 
     private static void refund(ServerPlayer p) {
         CompoundTag mine = Keeper.of(p).sub("fair");
+        EventsSystem.FAIR.playing.remove(p.getUUID());
         if (mine.getInt("game") == 0) return;
         mine.remove("game");
         if (mine.getInt("paid") > 0) StorySystem.give(p, StorySystem.stack(COIN + "*" + mine.getInt("paid")));
@@ -251,6 +260,11 @@ public final class Fair extends Happening {
         MinecraftServer s = p.server;
         CompoundTag mine = Keeper.of(p).sub("fair");
         if (game < 0 || game >= GAMES.size() || mine.getInt("game") != game + 1 || mine.getLong("seed") != seed) return false;
+        if (in.length == 0) {
+            refund(p);
+            p.displayClientMessage(Component.literal("You did not play. Your marks are back.").withStyle(ChatFormatting.GOLD), true);
+            return false;
+        }
         mine.remove("game");
         playing.remove(p.getUUID());
         ServerLevel level = p.serverLevel();
@@ -273,8 +287,11 @@ public final class Fair extends Happening {
         mine.putInt("won_" + GAMES.get(game), visit);
         Keeper k = Keeper.of(p);
         if (!mine.getBoolean("first_" + GAMES.get(game))) {
+            boolean any = GAMES.stream().anyMatch(g -> mine.getBoolean("first_" + g));
             mine.putBoolean("first_" + GAMES.get(game), true);
-            StorySystem.give(p, Stage.item(KEEPSAKES.get(game)));
+            ItemStack keepsake = Stage.item(KEEPSAKES.get(game));
+            p.sendSystemMessage(Component.literal("For your first win here: " + keepsake.getHoverName().getString() + "." + (any ? "" : " And three tickets. Mam Tarbuck swaps them for prizes.")).withStyle(ChatFormatting.GOLD));
+            StorySystem.give(p, keepsake);
             Feats.count(p, "events:fairground", 1);
         }
         if (GAMES.stream().allMatch(g -> mine.getInt("won_" + g) == visit) && !k.flag("events:fair_champion")) {
@@ -343,8 +360,10 @@ public final class Fair extends Happening {
             return true;
         });
         Hooks.use("events:music_box", (p, level, pos, s) -> {
-            if (p.getCooldowns().isOnCooldown(s.getItem())) return true;
-            p.getCooldowns().addCooldown(s.getItem(), 200);
+            // It is a block: what lies in the hand is a sword, and has nothing to do with it.
+            var organ = Stage.item("music_box").getItem();
+            if (p.getCooldowns().isOnCooldown(organ)) return true;
+            p.getCooldowns().addCooldown(organ, 200);
             Vec3 at = pos == null ? p.position() : Vec3.atCenterOf(pos);
             Sched.repeat(FairCamp.TUNE.length, 5, i -> FairCamp.note(level, at, i, .4f));
             return true;

@@ -64,6 +64,8 @@ public final class MobClient {
         });
         ResourceLocation template = ResourceLocation.withDefaultNamespace("item/template_spawn_egg");
         ModelLoadingPlugin.register(ctx -> ctx.resolveModel().register(m -> eggs.contains(m.id()) ? m.getOrLoadModel(template) : null));
+        // A sign above a head goes out of the way of what that person says.
+        dev.worldkeepers.client.ui.UiClient.speaks = Speeches::speaks;
         scenes();
         showScenes();
         riders();

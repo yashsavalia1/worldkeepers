@@ -144,6 +144,22 @@ public final class RescueTests implements FabricGameTest {
         t.succeed();
     }
 
+    /** Whoever wakes up is told where their things lie. */
+    @GameTest(template = EMPTY_STRUCTURE, batch = "rescue3")
+    public void theWayBack(GameTestHelper t) throws ReflectiveOperationException {
+        ServerPlayer p = t.makeMockServerPlayerInLevel();
+        Method m = Rescue.class.getDeclaredMethod("fell", ServerPlayer.class);
+        m.setAccessible(true);
+        t.assertTrue(m.invoke(null, p).equals(""), "nobody fell");
+        p.setLastDeathLocation(java.util.Optional.of(net.minecraft.core.GlobalPos.of(p.level().dimension(), p.blockPosition().offset(120, 0, 0))));
+        String text = (String) m.invoke(null, p);
+        t.assertTrue(text.contains("120 blocks east"), text);
+        p.setLastDeathLocation(java.util.Optional.of(net.minecraft.core.GlobalPos.of(net.minecraft.world.level.Level.NETHER, p.blockPosition())));
+        t.assertTrue(((String) m.invoke(null, p)).contains("another world"), (String) m.invoke(null, p));
+        p.server.getPlayerList().remove(p);
+        t.succeed();
+    }
+
     @GameTest(template = EMPTY_STRUCTURE, batch = "rescue4")
     public void fullBag(GameTestHelper t) {
         ServerPlayer p = t.makeMockServerPlayerInLevel();

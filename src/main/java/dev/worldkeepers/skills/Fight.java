@@ -731,6 +731,8 @@ final class Fight {
         State s = STATES.remove(p.getUUID());
         if (s == null) return;
         Abilities.leave(p, s);
+        // The slots on the screen forget with it.
+        s.until.keySet().stream().filter(k -> k.startsWith("cd:")).forEach(k -> Fx.send(p, new Bar("cool", k.substring(3), 0)));
         List.copyOf(s.zones).forEach(z -> drop(s, z));
         s.helpers.forEach(Entity::discard);
         s.knives.forEach(Entity::discard);

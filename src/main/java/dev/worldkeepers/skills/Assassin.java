@@ -42,7 +42,7 @@ final class Assassin extends Kit {
                     Knife k = s.knives.stream().filter(n -> n.position().subtract(eye).normalize().dot(look) > .9).findFirst().orElse(null);
                     if (k != null && (t == null || t != aim(p, range))) {
                         Vec3 old = p.position();
-                        if (!move(p, k.position().add(k.getDeltaMovement().normalize().scale(-.6)))) return FAIL;
+                        if (!move(p, k.position().add(k.getDeltaMovement().normalize().scale(-.6)))) return full(p);
                         k.discard();
                         stepped(p, old);
                         return OK;
@@ -54,9 +54,9 @@ final class Assassin extends Kit {
                 }
                 Vec3 mine = p.position(), its = t.position();
                 if (tough(t)) {
-                    if (!behind(p, t)) return FAIL;
+                    if (!behind(p, t)) return full(p);
                 } else {
-                    if (safe(level, p, its) == null || !put(p, t, mine)) return FAIL;
+                    if (safe(level, p, its) == null || !put(p, t, mine)) return full(p);
                     move(p, its);
                     stepped(p, mine);
                 }
@@ -106,6 +106,11 @@ final class Assassin extends Kit {
             }
         }
         return OK;
+    }
+
+    private static int full(ServerPlayer p) {
+        say(p, "No room to stand there.");
+        return FAIL;
     }
 
     private static void toss(ServerPlayer p, State s, Vec3 dir, double share, int hold) {

@@ -4,7 +4,9 @@ Things that are used up, thrown, poured, signed, put down or eaten. 61 of them. 
 
 **Why they work once.** Making has failed, so every new idea is only half done, and a half-done thing works once. Pell Quickly buys the halves and carries them along the open roads. When the Workshop is settled, Quickly takes three of a kind and twelve marks and brings a finished one: it is not used up, and needs three times as long until the next go. Tickets, maps, back pay and his own bell are never finished.
 
-**Where they are.** Each is from one world and somebody there. It lies in the chests of that world (55 of 100 chests hold something extra, 5 of 100 beaten enemies carry something, one find in four comes from another open road). Chests of the Overworld hold things of Firstmark, the Museum and the Workshop. Quickly sells everything from every world you have been to; ring his bell. Everything can also be made, with a material of its world. Two parcels with samples come after two and eight minutes of play.
+**Where they are.** Each is from one world and somebody there. It lies in the chests of that world (55 of 100 chests hold something extra, 5 of 100 beaten enemies carry something, one find in four comes from another open road). Chests of the Overworld hold things of Firstmark, the Museum and the Workshop. Quickly sells everything from every world you have been to; ring his bell. Everything can also be made, with a material of its world. Two parcels with samples come, a quiet minute after the first win (once the Museum is open) and after the third, with one line for each thing: what it is and which click.
+
+**Which click.** `Finds.how` puts it under the text of everything of any world that has a `use` and does not name a click itself. A thing that is not simply used gets its own words in `PantrySystem.HOW`.
 
 **Key I.** Tap: use the chosen thing. Hold: a wheel of four. Right click on a part: put something else there. With "Press, do not hold" one press opens the wheel and the next one takes.
 

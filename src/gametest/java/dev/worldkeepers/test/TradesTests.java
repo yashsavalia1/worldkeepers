@@ -122,6 +122,8 @@ public final class TradesTests implements FabricGameTest {
             learn(t, p, "smith", 3);
             t.assertTrue(has(p, "trades:folding_forge") == 1, "no folding forge");
             Hooks.signal(p, "craft:" + BuiltInRegistries.ITEM.getKey(weapon("museum", 0)));
+            Hooks.signal(p, "worldkeepers:upgraded");
+            t.assertTrue(!Keeper.of(p).flag("trades:smith_ready"), "one upgrade is the metal of two worlds");
             Hooks.signal(p, "craft:" + BuiltInRegistries.ITEM.getKey(weapon("workshop", 0)));
             learn(t, p, "smith", 4);
             p.getInventory().clearContent();
@@ -357,6 +359,14 @@ public final class TradesTests implements FabricGameTest {
     @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 100, batch = "trades_talk")
     public void theThreeTeach(GameTestHelper t) {
         ServerPlayer p = player(t);
+        Map.of("tools", "marta", "fed", "bram", "tagged", "nettie").forEach((flag, who) -> {
+            Keeper.of(p).flag("firstmark:" + flag, false);
+            JsonObject page = Talks.open(p, "firstmark:" + who, -1);
+            t.assertTrue(page != null && !page.toString().contains("Teach me something"), who + " offers a trade before the first gift: " + page);
+            Keeper.of(p).flag("firstmark:" + flag, true);
+        });
+        // Marta hands out the coat first, once.
+        Keeper.of(p).flag("firstmark:coat", true);
         Map.of("smith", "marta", "cook", "bram", "finder", "nettie").forEach((trade, who) -> {
             for (int step = 0; step <= 5; step++) for (boolean ready : new boolean[]{false, true}) {
                 if (step == 5 && ready) continue;
@@ -578,6 +588,118 @@ public final class TradesTests implements FabricGameTest {
             CombatTests.leave(p);
             t.succeed();
         });
+    }
+
+    private static net.minecraft.world.InteractionResult click(GameTestHelper t, ServerPlayer p, BlockPos at) {
+        return net.fabricmc.fabric.api.event.player.UseBlockCallback.EVENT.invoker().interact(p, t.getLevel(), InteractionHand.MAIN_HAND, new net.minecraft.world.phys.BlockHitResult(at.getCenter().add(0, .5, 0), Direction.UP, at, false));
+    }
+
+    private static net.minecraft.world.level.block.Block block(String id) {
+        return BuiltInRegistries.BLOCK.get(net.minecraft.resources.ResourceLocation.parse(id));
+    }
+
+    /** Through the real click: a crouching one belongs to the smith, on a forge too, and every other one to the forge. */
+    @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 100, batch = "trades_click")
+    public void aForgeKnowsWhoCrouches(GameTestHelper t) {
+        ServerPlayer p = player(t);
+        UUID me = p.getUUID();
+        int[] forge = {0};
+        Hooks.onSignal((who, id, n) -> {
+            if (who.getUUID().equals(me) && id.equals("worldkeepers:forge")) forge[0]++;
+        });
+        BlockPos at = t.absolutePos(new BlockPos(4, 1, 4));
+        t.getLevel().setBlockAndUpdate(at, block("trades:folding_forge").defaultBlockState());
+        mine(p).putInt("smith", 1);
+        ItemStack blade = new ItemStack(weapon("museum", 0));
+        hold(p, blade.copy());
+        click(t, p, at);
+        t.assertTrue(forge[0] == 1, "a plain click does not open the forge");
+        p.setShiftKeyDown(true);
+        t.assertTrue(click(t, p, at).consumesAction() && forge[0] == 1, "a crouching click opens the forge, not the smith's page");
+        hold(p, new ItemStack(Items.IRON_SWORD));
+        t.assertTrue(click(t, p, at).consumesAction() && forge[0] == 1, "no answer for a plain sword");
+        // Taken apart, the hand is empty, and it has to go back together.
+        hold(p, blade.copy());
+        t.assertTrue(Smith.make(p, "apart"), "apart");
+        hold(p, ItemStack.EMPTY);
+        t.assertTrue(click(t, p, at).consumesAction() && forge[0] == 1, "an empty hand does not get to the last one");
+        t.getLevel().setBlockAndUpdate(at, Blocks.AIR.defaultBlockState());
+        CombatTests.leave(p);
+        t.succeed();
+    }
+
+    /** At an edge one crouches the whole time. That is not pulling. */
+    @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 100, batch = "trades_crouch")
+    public void whoeverCrouchesCanFish(GameTestHelper t) {
+        ServerPlayer p = player(t);
+        hold(p, new ItemStack(Items.FISHING_ROD));
+        p.setShiftKeyDown(true);
+        Fishing.Cast c = Fishing.start(p, Fishing.water("workshop"), p.position().add(0, 0, 8), p.getMainHandItem());
+        Fishing.hold(p, false);
+        int nibbled = 0;
+        for (int i = 0; i < 2000 && c.state != Fishing.State.BITE; i++) {
+            Fishing.State was = c.state;
+            c.tick();
+            if (was == Fishing.State.WAIT && c.state == Fishing.State.NIBBLE) nibbled++;
+        }
+        t.assertTrue(c.state == Fishing.State.BITE && nibbled == 1, "too early " + nibbled + " times, now " + c.state);
+        c.tick();
+        t.assertTrue(c.state == Fishing.State.BITE, "it hooked by itself");
+        p.setShiftKeyDown(false);
+        c.tick();
+        p.setShiftKeyDown(true);
+        c.tick();
+        t.assertTrue(c.state == Fishing.State.TUG, "crouching anew does not hook it: " + c.state);
+        c.end();
+        CombatTests.leave(p);
+        t.succeed();
+    }
+
+    /** What one fishes in must not answer the click itself, or the rod is never thrown. */
+    @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 100, batch = "trades_water")
+    public void noWaterTalksOverTheRod(GameTestHelper t) {
+        ServerPlayer p = player(t);
+        hold(p, new ItemStack(Items.FISHING_ROD));
+        // The Sunstream has a text, and a click on it reads that. The test has one level, so its water learns the block for a moment.
+        var stream = block("buried_sun:sunstream");
+        Set<net.minecraft.world.level.block.Block> on = Fishing.water("firstmark").on();
+        for (int x = 0; x < 8; x++) for (int z = 4; z < 12; z++) {
+            t.getLevel().setBlockAndUpdate(t.absolutePos(new BlockPos(x, 0, z)), stream.defaultBlockState());
+            for (int y = 1; y < 5; y++) t.setBlock(new BlockPos(x, y, z), Blocks.AIR);
+        }
+        p.setXRot(20);
+        on.add(stream);
+        try {
+            Vec3 to = Fishing.land(p);
+            t.assertTrue(to != null, "the cork does not find the stream");
+            t.assertTrue(click(t, p, BlockPos.containing(to.add(0, -.5, 0))).consumesAction() && Fishing.CASTS.containsKey(p.getUUID()), "the stream answers, and the rod is not thrown");
+        } finally {
+            on.remove(stream);
+            if (Fishing.CASTS.get(p.getUUID()) != null) Fishing.CASTS.get(p.getUUID()).end();
+        }
+        CombatTests.leave(p);
+        t.succeed();
+    }
+
+    /** A dish offered to somebody who does not take it stays in the hand, and the big fish needs its wall. */
+    @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 100, batch = "trades_wrong")
+    public void aWrongTryCostsNothing(GameTestHelper t) {
+        ServerPlayer p = player(t);
+        mine(p).putInt("cook", 3);
+        var cow = t.spawn(EntityType.COW, 5, 1, 5);
+        hold(p, stack("trades:penny_fry*2"));
+        var answer = net.fabricmc.fabric.api.event.player.UseEntityCallback.EVENT.invoker().interact(p, t.getLevel(), InteractionHand.MAIN_HAND, cow, null);
+        t.assertTrue(answer.consumesAction() && p.getMainHandItem().getCount() == 2, "the cook eats what the cow does not: " + answer);
+        cow.discard();
+        for (int y = 1; y < 4; y++) t.setBlock(new BlockPos(3, y, 5), Blocks.STONE);
+        ItemStack s = stack("trades:noon");
+        BlockPos pole = t.absolutePos(new BlockPos(3, 2, 5));
+        p.lookAt(net.minecraft.commands.arguments.EntityAnchorArgument.Anchor.EYES, pole.getCenter());
+        hold(p, s);
+        Hooks.USES.get("trades:hang").use(p, t.getLevel(), pole, s);
+        t.assertTrue(s.getCount() == 1 && t.getLevel().getBlockState(pole.relative(Direction.NORTH)).isAir(), "it hangs on a pole, with both ends in the air");
+        CombatTests.leave(p);
+        t.succeed();
     }
 
     /** What our recipes ask for makes our thing and nothing else. */

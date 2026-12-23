@@ -11,7 +11,6 @@ import net.fabricmc.fabric.api.event.player.AttackEntityCallback;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
 import net.fabricmc.fabric.api.object.builder.v1.entity.FabricDefaultAttributeRegistry;
 import net.minecraft.core.Registry;
-import net.minecraft.core.BlockPos;
 import net.minecraft.core.component.DataComponentType;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.RegistryFriendlyByteBuf;
@@ -131,17 +130,6 @@ public final class CombatSystem {
             if (!(held.getItem() instanceof Weapon w)) return;
             if (w.type == Type.SCYTHE) Heavy.reaped(p, dead);
             w.family.kill(p, held, w.type, dead);
-        });
-        LISTENERS.add(new Listener() {
-            /** With a weapon in hand no block ever breaks, and nothing in the game says so. */
-            @Override
-            public void swung(ServerPlayer p, ItemStack weapon, int step, boolean heavy) {
-                Fighter f = Fighter.of(p);
-                BlockPos at = !f.fighting() && p.pick(p.blockInteractionRange(), 1, false) instanceof net.minecraft.world.phys.BlockHitResult h && h.getType() == net.minecraft.world.phys.HitResult.Type.BLOCK && !Moves.answers(p.level().getBlockState(h.getBlockPos())) ? h.getBlockPos() : null;
-                f.dug = at != null && at.equals(f.digs) ? f.dug + 1 : 1;
-                f.digs = at;
-                if (at != null && f.dug % 4 == 0) p.displayClientMessage(net.minecraft.network.chat.Component.literal("Weapons do not dig. Take a tool, or an empty hand."), true);
-            }
         });
         ServerTickEvents.END_SERVER_TICK.register(server -> server.getPlayerList().getPlayers().forEach(p -> Fighter.of(p).tick()));
         ServerPlayConnectionEvents.JOIN.register((handler, sender, server) -> Relic.joined(handler.player));

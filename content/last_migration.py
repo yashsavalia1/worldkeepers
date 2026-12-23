@@ -80,6 +80,8 @@ block('toll_book', 'The Toll Book', 'planks', [WOOD, BONE], shape='prop', sound=
       model=[B((3, 0, 4), (10, 9, 8), WOOD2, 'wood'), B((1, 9, 2), (14, 2, 12), WOOD, 'wood'), B((2, 11, 3), (6, 2, 10), BONE, 'letters'), B((8, 11, 3), (6, 2, 10), BONE, 'letters'), B((1.6, 10.6, 2.6), (13, 1, 11), RED, 'cloth')])
 block('map_table', 'Ninety Maps', 'planks', [WOOD, BONE], shape='prop', sound='wood', use='maps',
       model=[B((1, 0, 1), (2, 11, 2), WOOD2, 'wood'), B((13, 0, 1), (2, 11, 2), WOOD2, 'wood'), B((1, 0, 13), (2, 11, 2), WOOD2, 'wood'), B((13, 0, 13), (2, 11, 2), WOOD2, 'wood'), B((0, 11, 0), (16, 2, 16), WOOD, 'wood'), B((1, 13, 2), (8, 1, 7), BONE, 'letters'), B((6, 13.4, 6), (8, 1, 8), '#e0d3b0', 'letters'), B((9, 13.2, 1), (6, 1, 5), '#f4eddb', 'letters')])
+block('camp_table', 'Camp Table', 'planks', [WOOD], shape='prop', sound='wood',
+      model=[*[B((x, 0, z), (2, 13, 2), WOOD2, 'wood') for x in (1, 13) for z in (1, 13)], B((0, 13, 0), (16, 3, 16), WOOD, 'wood')])
 block('name_stone', 'The Doorstep of Bide', 'stone', [SLATE], shape='prop', use='name_stone', light=5,
       model=[B((1, 0, 3), (14, 4, 10), SLATE, 'stone'), B((2, 4, 4), (12, 9, 8), '#5c6d7e', 'stone'), B((3, 5, 3.6), (10, 7, 1), BONE, 'letters'), B((3, 13, 5), (10, 2, 6), SLATE, 'stone')])
 block('law_board', 'The Law', 'planks', [WOOD, BONE], shape='prop', text='KEEP WALKING. KEEP YOUR PLACE. NEVER LOOK BACK. The lower edge is broken off. There was a fourth line.',
@@ -192,7 +194,7 @@ relic('follow_me', 'Follow Me', 'hammer', ['#d0a044', RED, '#e6ddc6'], skill='St
 _road = [('barley', 1, 5, .7), ('treadwool', 1, 3, .5), ('hobnail', 1, 4, .4), ('brass_corner', 1, 2, .35)]
 loot('roadside', _road + [('barley_flat', 1, 2, .4), ('kneeroot_root', 1, 3, .4), ('torch', 2, 8, .5)])
 loot('luggage', _road + [('walking_stew', 1, 1, .4), ('leather', 1, 4, .5), ('white_wool', 2, 6, .6), ('iron_ingot', 1, 5, .5)])
-loot('cellar', [('treadwool', 2, 5, .9), ('iron_ingot', 2, 6, .7), ('kneeroot_tea', 1, 2, .5), ('candle', 1, 3, .6), ('paper', 2, 8, .8)])
+loot('cellar', [('treadwool', 2, 5, .9), ('iron_ingot', 2, 6, .7), ('kneeroot_tea', 1, 2, .5), ('candle', 1, 3, .6), ('minecraft:paper', 2, 8, .8)])
 loot('laydown', [('goat_cheese', 1, 3, .8), ('treadwool', 2, 4, .8), ('kneeroot_tea', 1, 3, .7), ('sorrel_soup', 1, 1, .4)])
 loot('last_day', [('treadwool', 1, 3, .7), ('gold_nugget', 2, 9, .6), ('cutting', 1, 1, .25), ('barley_flat', 1, 1, .4), ('candle', 1, 2, .5), ('book', 1, 2, .4)])
 loot('four_steps', [('milestone', 1, 1, 1), ('cutting', 2, 2, 1), ('treadwool', 6, 9, 1), ('diamond', 1, 3, 1), ('tail_lamp', 1, 1, 1)])
@@ -309,7 +311,7 @@ mob('gleaner', 'Gleaner', [P('body', (0, 22, 0), [B((-1, -4, -1), (2, 24, 2), WO
 _boot = lambda s, n: P(f'leg_{n}', (s * 3.4, 10, 0), [B((-2.5, -10, -2.5), (5, 10, 5), '#5a3b28', 'cloth'), B((-3, -10, -7), (6, 4, 10), '#4a2f20', 'cloth'), B((-3, -10.2, -7), (6, 1, 10), '#2a1c14'), B((-2.8, -1, -2.8), (5.6, 1.6, 5.6), '#7a5236', 'cloth'), B((-1, -7, -3.4), (2, 6, 1), '#c8b080', 'cloth')], role='leg')
 mob('empty_boots', 'Empty Boots', [_boot(-1, 'r'), _boot(1, 'l')], hits=4, speed=1.2, box=(.8, .9), attacks=[atk('melee', 14, 40, 2.2, 1.0, 'KICK', arc=80), atk('push', 22, 130, 3.5, .7, 'OUT', radius=3.5)], drops=[('hobnail', 1, 4, .9), ('leather', 0, 2, .5)], voice='wood', gesture='charge', text='Joins the end of the line. Ask where it is from.')
 mob('detour', 'Detour', [P('body', (0, 1, 0), [B((-2, 0, -4), (4, 1.4, 16), '#f7f5ef', 'chalk'), B((-7, 0, -7), (14, 1.4, 3), '#f7f5ef', 'chalk'), B((-5, 0, -10), (10, 1.4, 3), '#f7f5ef', 'chalk'), B((-2.5, 0, -13), (5, 1.4, 3), '#5a8ad0', 'chalk')], role='bob'), *[P(f'leg_{n}', (s * 4, 1.5, 6), [B((-1.5, -1.5, -3), (3, 1.5, 5), '#5a8ad0', 'chalk')], role='leg') for s, n in ((-1, 'r'), (1, 'l'))]],
-    hits=3, hurts='light', speed=1.1, box=(.9, .4), traits=['back_weak'], attacks=[atk('custom', 16, 70, 2.2, .4, 'THIS WAY', hook='detour', color='#5a8ad0')], drops=[('paper', 0, 2, .5)], voice='paper', gesture='charge', text='A chalk arrow with two feet. Step on it and you stand somewhere you already were.')
+    hits=3, hurts='light', speed=1.1, box=(.9, .4), traits=['back_weak'], attacks=[atk('custom', 16, 70, 2.2, .4, 'THIS WAY', hook='detour', color='#5a8ad0')], drops=[('minecraft:paper', 0, 2, .5)], voice='paper', gesture='charge', text='A chalk arrow with two feet. Step on it and you stand somewhere you already were.')
 
 mob('strap_cutter', 'Strap Cutter', person('#c49a74', '#2a2024', '#4a5a4a', '#3a3230', style='rags', hat=('goggles', '#8fd0e0'), hair_style='short', extra=[P('shears', (9, 14, -5), [B((-1, -2, -14), (2, 2, 16), '#9aa0aa', 'metal'), B((-1, 1, -13), (2, 2, 15), '#c4cad2', 'metal'), B((-1.5, -4, 1), (3, 3, 5), RED, 'cloth'), B((-1.5, 2, 1), (3, 3, 5), RED, 'cloth')], rot=(20, 0, 0), role='sway'), P('coil', (0, 16, 3), [B((-5, -4, 0), (10, 10, 3), '#c8b080', 'cloth'), B((-2, -1, 2), (4, 4, 2), '#8a7348', 'cloth')], role='bob')]),
     hits=4, speed=1.25, move='climb', traits=['climbs'], box=(.7, 1.9), attacks=[atk('melee', 16, 44, 2.6, 1.0, 'SNIP', arc=90), atk('leap', 24, 120, 8, .9, 'LOOSE!', radius=2)], drops=[('string', 1, 3, .8), ('hobnail', 0, 2, .5), ('coin', 0, 2, .5)], voice='squeak', gesture='throw', text='Used to walk with the line. Believes everybody should be let go, whether or not they are holding on.')

@@ -440,7 +440,7 @@ public final class JournalScreen extends Screen {
         for (Row r : rows) {
             if (r.head != null) {
                 if (ry != start) ry += 5;
-                Paper.letters(g, Paper.cut(r.head, LIST), left.x + 2, ry + 1, 7, Paper.BLUE);
+                Paper.fitted(g, r.head, left.x + 2, ry + 1, 7, LIST - 6, Paper.BLUE);
                 ry += 13;
             }
             boolean on = r.id.equals(chosen);
@@ -475,8 +475,7 @@ public final class JournalScreen extends Screen {
         String giver = Content.str(q, "giver", "");
         if (!giver.isEmpty()) {
             Paper.icon(g, "person", px, ty - 2, 11, 0xFFFFFFFF);
-            Paper.line(g, "Asked by " + Doll.name(giver) + ", " + UiClient.worldName(giver.substring(0, Math.max(0, giver.indexOf(':')))), px + 14, ty, pw - 14, Paper.FAINT);
-            ty += 14;
+            ty += Paper.text(g, "Asked by " + Doll.name(giver) + ", " + UiClient.worldName(giver.substring(0, Math.max(0, giver.indexOf(':')))), px + 14, ty, pw - 14, Paper.FAINT) + 4;
         }
         if (!done(q)) ty = now(g, q, px, ty, pw);
         ty += Paper.text(g, Content.str(q, "why", ""), px, ty, pw, Paper.INK) + 7;

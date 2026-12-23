@@ -24,7 +24,9 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.tags.BlockTags;
 import net.minecraft.tags.DamageTypeTags;
+import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.effect.MobEffectInstance;
@@ -38,7 +40,9 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.levelgen.Heightmap;
+import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 
 import java.util.*;
@@ -52,6 +56,7 @@ public final class SeventhExpedition {
     private static final int[] COLOR = {0xFFFFFF, 0xCFC6AE, 0x8FB1C9, 0xC24A39, 0x8A7F84, 0xB0B2A9, 0xE8762C};
     /** A ring: what they learned last leaves them open to the next one. */
     private static final String[] HABIT = {"QUICK", "HEAVY", "BEHIND", "WIDE", "FAR", "HELPED"}, PART = {"quick", "heavy", "behind", "area", "shot", "helper"};
+    private static final String[] LEADER = {"", "Agnes in Sendword", "Doctor Blount in the Second Opinion", "Sergeant Rudge in Fort Reply", "H. Arkell in the Halves", "Emil in the Halves", "Captain Hask on Homefire"};
     private static final String[] LEARNED = {"PADDED!", "BRACED!", "BACK TO BACK!", "SPREAD OUT!", "BOARDS UP!", "NETS!"};
     private static final String[] OPEN = {"now hit hard: jump and strike", "now get behind them", "now hit several at once", "now strike from afar", "now send a helper or the whistle", "now quick hits"};
     private static final String[] SORRY = {"Fair enough.", "I had soup on anyway.", "Mind the hat.", "Tell them there were nine of you.", "That's me done.", "Good hit. I shall say it was better."};
@@ -85,7 +90,7 @@ public final class SeventhExpedition {
     private static final Map<UUID, int[]> TABLE = new HashMap<>();
     private static final Map<UUID, Integer> LAST = new HashMap<>(), POSTS = new HashMap<>();
     private static final Map<UUID, int[]> SWEEP = new HashMap<>();
-    private static final Map<UUID, Long> LAST_AT = new HashMap<>(), STRUCK = new HashMap<>(), WORD = new HashMap<>(), HURT = new HashMap<>();
+    private static final Map<UUID, Long> LAST_AT = new HashMap<>(), STRUCK = new HashMap<>(), WORD = new HashMap<>(), HURT = new HashMap<>(), POST_AT = new HashMap<>();
     private static final Map<UUID, String> HURT_BY = new HashMap<>();
     private static final Map<UUID, ArrayDeque<Vec3>> TRAIL = new HashMap<>();
     private static final Map<UUID, Object[]> PLAN = new HashMap<>();
@@ -95,7 +100,7 @@ public final class SeventhExpedition {
 
     static void init() {
         ServerLifecycleEvents.SERVER_STOPPED.register(s -> {
-            GROUPS.clear(); USED.clear(); LAST.clear(); LAST_AT.clear(); STRUCK.clear(); WORD.clear(); HURT.clear(); HURT_BY.clear(); TRAIL.clear(); PLAN.clear(); POSTS.clear(); SWEEP.clear();
+            GROUPS.clear(); USED.clear(); LAST.clear(); LAST_AT.clear(); STRUCK.clear(); WORD.clear(); HURT.clear(); HURT_BY.clear(); TRAIL.clear(); PLAN.clear(); POSTS.clear(); POST_AT.clear(); SWEEP.clear();
             clash = null; calm = 0; nextClash = 4000; TABLE.clear(); day = -1; faults = -1;
         });
         Hooks.rule(NS, new Hooks.Rule() {
@@ -111,7 +116,7 @@ public final class SeventhExpedition {
                 Fx.gauge(p, 0, "");
                 wheels(p);
                 // The machine is taller than a level look shows.
-                Sched.in(3, () -> { if (NS.equals(Worldkeepers.ns(p.level()))) p.connection.teleport(p.getX(), p.getY(), p.getZ(), p.getYRot(), -16); });
+                Sched.in(3, () -> { if (NS.equals(Worldkeepers.ns(p.level())) && !p.isPassenger()) p.connection.teleport(p.getX(), p.getY(), p.getZ(), p.getYRot(), -16); });
                 if (Facts.questState.apply(p, P + "seven_cups").equals("new")) Hooks.run(p, List.of("start:" + P + "seven_cups"));
             }
         });
@@ -127,12 +132,14 @@ public final class SeventhExpedition {
         });
         ServerLivingEntityEvents.ALLOW_DEATH.register((entity, source, amount) -> !(entity instanceof WkMob m && troop(m) > 0 && !source.is(DamageTypeTags.BYPASSES_INVULNERABILITY) && surrender(m, source)));
         AttackBlockCallback.EVENT.register((player, level, hand, pos, side) -> {
-            if (player instanceof ServerPlayer p && level.getBlockState(pos).is(block("practice_post"))) practise(p, p.serverLevel(), pos);
-            return InteractionResult.PASS;
+            // Sneaking takes one's own post down again. Without that it is there to be hit, not to be mined.
+            if (!level.getBlockState(pos).is(block("practice_post")) || player.isShiftKeyDown() || player.getAbilities().instabuild || player.isSpectator()) return InteractionResult.PASS;
+            if (player instanceof ServerPlayer p) practise(p, p.serverLevel(), pos);
+            return InteractionResult.SUCCESS;
         });
         UseEntityCallback.EVENT.register((player, level, hand, entity, hit) -> {
-            if (!(player instanceof ServerPlayer p) || !(entity instanceof WkMob m) || !m.contentId().equals(P + "sitter")) return InteractionResult.PASS;
-            carry(p, m);
+            if (!(entity instanceof WkMob m) || !m.contentId().equals(P + "sitter") || player.isSpectator()) return InteractionResult.PASS;
+            if (player instanceof ServerPlayer p && hand == InteractionHand.MAIN_HAND) carry(p, m);
             return InteractionResult.SUCCESS;
         });
         uses();
@@ -227,9 +234,16 @@ public final class SeventhExpedition {
             int have = 0;
             for (int i = 1; i <= 6; i++) if (!is(p.server, "wheel_" + i, Facts.UNKNOWN)) have++;
             set(p.server, "wheels", "" + have);
-            tell(p, "Handwheel of " + TOWN[n] + ". That makes " + have + " of six.");
+            tell(p, "Handwheel of " + TOWN[n] + ". That makes " + have + " of six." + (have < 6 ? " Still to get: " + missing(p.server, "wheel_", TOWN) + "." : ""));
         }
         for (ServerPlayer o : p.server.getPlayerList().getPlayers()) wheels(o);
+    }
+
+    /** Who of the six has no fact under this key yet. */
+    private static String missing(MinecraftServer s, String key, String[] names) {
+        List<String> left = new ArrayList<>();
+        for (int i = 1; i <= 6; i++) if (is(s, key + i, Facts.UNKNOWN)) left.add(names[i]);
+        return String.join(", ", left);
     }
 
     /** Every wheel that is taken, once for everybody, also for whoever comes later. */
@@ -246,12 +260,14 @@ public final class SeventhExpedition {
         MinecraftServer s = p.server;
         int n = id.charAt(id.length() - 1) - '0';
         if (id.matches("heard_[1-6]")) {
+            boolean fresh = is(s, id, Facts.UNKNOWN);
             set(s, id, "yes");
             raise(s, n);
             int heard = 0;
             for (int i = 1; i <= 6; i++) if (is(s, "heard_" + i, "yes")) heard++;
             if (heard >= 3) set(s, "heard_three", "yes");
             if (heard == 6) set(s, "heard_six", "yes");
+            if (fresh) tell(p, heard == 6 ? "You have heard all six accounts. Tell Tib." : heard + (heard == 1 ? " account" : " accounts") + " heard. Not heard yet: " + missing(s, "heard_", LEADER) + ".");
         } else if (id.matches("sworn_[1-6]")) {
             set(s, "standing_" + n, "sworn");
             wheel(p, n, "sworn");
@@ -467,8 +483,11 @@ public final class SeventhExpedition {
     }
 
     private static void practise(ServerPlayer p, ServerLevel l, BlockPos pos) {
+        // A swing reaches the post twice, once as a swing and once as a click, and a held button every tick.
+        if (l.getGameTime() - POST_AT.getOrDefault(p.getUUID(), -99L) < 4) return;
+        POST_AT.put(p.getUUID(), l.getGameTime());
         int n = POSTS.merge(p.getUUID(), 1, Integer::sum);
-        Fx.gauge(p, Math.min(5, n), "QUICK");
+        Fx.gauge(p, Math.min(5, n), "PRACTICE");
         Vec3 at = Vec3.atCenterOf(pos).add(0, 1, 0);
         if (n < 5) Fx.popup(l, at, new String[]{"TOK", "TOK", "TOK?", "HM"}[n - 1], 0xE9E4D4);
         else if (n == 5) {
@@ -510,9 +529,27 @@ public final class SeventhExpedition {
         return true;
     }
 
-    private static WkMob soldier(ServerLevel l, String id, Vec3 at) {
+    /** Where somebody can stand within sight of from, as near to the wanted spot as possible: not in a wall, on a roof or over an edge. */
+    public static BlockPos floor(ServerLevel l, Vec3 from, Vec3 want) {
+        for (double t = 1; t > .15; t -= .15) {
+            BlockPos b = BlockPos.containing(from.lerp(want, t));
+            for (int i = 0; i < 17; i++) {
+                BlockPos q = b.above(i % 2 == 0 ? -i / 2 : (i + 1) / 2);
+                if (!l.getBlockState(q).getCollisionShape(l, q).isEmpty() || !l.getBlockState(q.above()).getCollisionShape(l, q.above()).isEmpty() || !l.getFluidState(q).isEmpty()) continue;
+                if (l.getBlockState(q.below()).getCollisionShape(l, q.below()).isEmpty() || l.getBlockState(q.below()).is(BlockTags.LEAVES)) continue;
+                Vec3 eye = Vec3.atBottomCenterOf(q).add(0, 1.6, 0);
+                if (l.clip(new ClipContext(from.add(0, 1.6, 0), eye, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, net.minecraft.world.phys.shapes.CollisionContext.empty())).getType() == HitResult.Type.MISS) return q;
+            }
+        }
+        return BlockPos.containing(from);
+    }
+
+    private static BlockPos top(ServerLevel l, Vec3 at) {
         BlockPos b = l.getHeightmapPos(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, BlockPos.containing(at));
-        if (Math.abs(b.getY() - at.y) > 8) b = BlockPos.containing(at);
+        return Math.abs(b.getY() - at.y) > 8 ? BlockPos.containing(at) : b;
+    }
+
+    private static WkMob soldier(ServerLevel l, String id, BlockPos b) {
         WkMob m = MobSystem.spawn(l, P + id, b);
         if (m != null) m.addTag("wk_march");
         return m;
@@ -533,7 +570,7 @@ public final class SeventhExpedition {
         c.middle = p.position().add(Math.cos(a) * 24, 0, Math.sin(a) * 24);
         for (int i = 0; i < 3; i++) {
             Vec3 side = new Vec3(-Math.sin(a), 0, Math.cos(a)), row = new Vec3(Math.cos(a), 0, Math.sin(a)).scale(i * 2 - 2);
-            WkMob x = soldier(l, "soldier_" + c.a, c.middle.add(side.scale(7)).add(row)), y = soldier(l, "soldier_" + c.b, c.middle.add(side.scale(-7)).add(row));
+            WkMob x = soldier(l, "soldier_" + c.a, top(l, c.middle.add(side.scale(7)).add(row))), y = soldier(l, "soldier_" + c.b, top(l, c.middle.add(side.scale(-7)).add(row)));
             if (x != null) c.left.add(x);
             if (y != null) c.right.add(y);
         }
@@ -562,14 +599,14 @@ public final class SeventhExpedition {
         int count = c.a == 1 ? 9 : 4 + c.wave * 2;
         for (int i = 0; i < count; i++) {
             double a = Math.PI * 2 * i / count, r = c.a == 1 ? 5 + i % 3 * 2 : 11;
-            WkMob m = soldier(l, c.a == 1 ? "sitter" : "soldier_" + c.a, c.middle.add(Math.cos(a) * r, 0, Math.sin(a) * r));
+            WkMob m = soldier(l, c.a == 1 ? "sitter" : "soldier_" + c.a, floor(l, c.middle, c.middle.add(Math.cos(a) * r, 0, Math.sin(a) * r)));
             if (m == null) continue;
             c.left.add(m);
             if (c.a != 1) m.setTarget(p);
         }
         c.wave++;
         if (c.a == 1) {
-            Fx.title(p, Component.literal("They do not fight"), Component.literal("Nine people sit down in your way. Carry them aside"), 8, 70, 14);
+            Fx.title(p, Component.literal("They do not fight"), Component.literal("Right-click each of the nine to carry them aside"), 8, 70, 14);
             Fx.sound(l, c.middle, Sounds.get("sfx.bell_small"), 2, .7f);
         } else {
             Fx.title(p, Component.literal(TOWN[c.a]), Component.literal(c.wave == 1 ? "First watch" : "Second watch. They have heard about the first"), 8, 50, 14);
@@ -581,7 +618,8 @@ public final class SeventhExpedition {
         Clash c = clash;
         if (c == null || !c.left.remove(m)) return;
         Vec3 out = m.position().subtract(c.middle).multiply(1, 0, 1).normalize().scale(6);
-        m.teleportTo(m.getX() + out.x, m.getY(), m.getZ() + out.z);
+        BlockPos to = floor(p.serverLevel(), m.position(), m.position().add(out));
+        m.teleportTo(to.getX() + .5, to.getY(), to.getZ() + .5);
         m.sit(400);
         Fx.popup(p.serverLevel(), m.getEyePosition().add(0, 1, 0), "\u266a", 0xCFC6AE, 1.4f);
         Fx.sound(p.level(), m.position(), Sounds.get("sfx.creak"), 1, 1);
@@ -822,7 +860,7 @@ public final class SeventhExpedition {
         Hooks.use(P + "socket", (p, l, pos, stack) -> {
             if (!is(p.server, "wheels", "6")) { tell(p, "It wants a handwheel. There are seven sockets, and you do not have six wheels yet."); return true; }
             if (is(p.server, "coupling", "open")) return true;
-            if (!take(p, "wheel_7", 1)) { tell(p, "Six wheels, seven sockets. Nobody left you one. You will have to make it."); return true; }
+            if (!take(p, "wheel_7", 1)) { tell(p, "Six wheels, seven sockets. Craft the seventh from 4 Proofsteel and 4 Line Rivets."); return true; }
             List<BlockPos> sockets = new ArrayList<>();
             BlockPos.betweenClosedStream(pos.offset(-34, -2, -4), pos.offset(34, 2, 4)).filter(b -> l.getBlockState(b).is(block("wheel_socket"))).forEach(b -> sockets.add(b.immutable()));
             Sched.repeat(sockets.size(), 14, i -> {

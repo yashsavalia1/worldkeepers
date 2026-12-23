@@ -28,8 +28,8 @@ block('construction_line', 'Construction Line', 'blueprint', ['#e9eef4', '#6f93c
 block('chalk_leaves', 'Unfinished Leaves', 'chalk', ['#f1efe9', '#b9c6d6'], shape='leaves', hard=.2)
 block('standing_kelp', 'Standing Kelp', 'plant', ['#4d7a4f', '#39603e', '#6f9b61'], shape='tall_plant', hard=0, sound='leaves')
 block('late_thyme_plant', 'Late Thyme', 'flower', ['#5f7d55', '#b79ac8', '#e4d3ee'], hard=0, drops='late_thyme')
-block('shutter', 'Gallery Shutter', 'grate', [BRASS2, BRASS, '#3a3428'], hard=-1, drops=None, sound='metal')
-block('slow_mat', 'Slow Mat', 'carpet', ['#5d5148', BRASS, '#74665a'], shape='carpet', text='It knows when you are standing on it. Two of them want standing on at the same moment.')
+block('shutter', 'Gallery Shutter', 'grate', [BRASS2, BRASS, '#3a3428'], hard=-1, drops=None, sound='metal', text='Shut. It opens for two bells, or two brass mats, in the same moment.')
+block('slow_mat', 'Brass Mat', 'carpet', ['#5d5148', BRASS, '#74665a'], shape='carpet', text='It knows when you are standing on it. Two of them want standing on at the same moment.')
 block('bell_rope', 'Bell Rope', 'cloth', [ROPE, BRASS], shape='prop', solid=False, climb=False, light=6, use='museum:rope', sound='wool',
       model=[B((7, 0, 7), (2, 16, 2), ROPE, 'cloth'), B((6, 1, 6), (4, 4, 4), BRASS, 'metal', glow=True)])
 for n, word in ((1, 'one'), (2, 'two'), (3, 'three')):
@@ -117,7 +117,7 @@ accessory('white_gloves', 'White Gloves', 'cloth', ['#f7f5ef', '#d9d4c6'], 'muse
 accessory('visitors_pin', "Visitor's Pin", 'pin', [ROPE, BRASS], 'museum:visitors_pin', 'The first blow of every creature misses you. It has to look you up first.')
 accessory('cloakroom_stub', 'Cloakroom Stub', 'tag', ['#d9c9a0', INK], 'museum:cloakroom_stub', 'Once a minute, when you are nearly done for, you get back the most health you had in the last ten seconds.')
 
-recipe('day_ticket', 1, 'paper*2', 'ticket_stub', 'red_dye')
+recipe('day_ticket', 1, 'minecraft:paper*2', 'ticket_stub', 'red_dye')
 recipe('afterbrass', 1, 'copper_ingot*3', 'clock_spring')
 recipe('brass', 4, 'afterbrass', 'copper_ingot*3')
 recipe('brass_rail', 6, 'brass*2', 'stick*2')
@@ -140,7 +140,7 @@ recipe('night_marble', 8, 'marble*8', 'black_dye')
 recipe('gilded_panel', 4, 'gallery_panel*4', 'gold_ingot')
 recipe('old_bone', 4, 'bone_block*4', 'paper_dust')
 recipe('mosaic', 4, 'marble*2', 'verde*2')
-recipe('card_drawers', 2, 'gallery_panel*2', 'paper*2')
+recipe('card_drawers', 2, 'gallery_panel*2', 'minecraft:paper*2')
 recipe('midnight_pane', 4, 'skylight*4', 'blue_dye', 'glowstone_dust')
 recipe('violet_pane', 4, 'skylight*4', 'purple_dye', 'glowstone_dust')
 recipe('dusk_pane', 4, 'skylight*4', 'orange_dye', 'glowstone_dust')

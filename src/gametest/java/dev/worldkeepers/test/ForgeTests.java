@@ -1,8 +1,10 @@
 package dev.worldkeepers.test;
 
 import dev.worldkeepers.combat.*;
+import dev.worldkeepers.core.Balance;
 import dev.worldkeepers.core.Content;
 import dev.worldkeepers.core.Facts;
+import dev.worldkeepers.mob.Human;
 import net.fabricmc.fabric.api.gametest.v1.FabricGameTest;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.gametest.framework.GameTest;
@@ -74,6 +76,59 @@ public final class ForgeTests implements FabricGameTest {
         t.assertTrue(Probe.option(p, "w:" + id) != null, "a lost one cannot be made again");
         CombatTests.leave(p);
         t.succeed();
+    }
+
+    /** Until the second boss of an act is beaten nobody has its armour. Bosses hit as for the old one then, and keep their health. */
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void bossesWaitForTheArmourOfTheirAct(GameTestHelper t) {
+        ServerPlayer p = CombatTests.player(t);
+        String[] first = {"buried_sun:molten_behemoth", "bone_orchard:sexton", "false_heaven:bellkeeper", "empty_throne:first_draft"};
+        for (int act = 1; act <= 4; act++) {
+            String id = first[act - 1];
+            double[] none = Human.strength(p, id, act, 0), one = Human.strength(p, id, act, 1), two = Human.strength(p, id, act, 2);
+            int tier = Balance.tier(act);
+            t.assertTrue(none[0] == two[0] && one[0] == two[0], id + " has " + none[0] + " health and " + two[0] + " later");
+            double hurt = none[1] * Armour.taken(Armour.Weight.MEDIUM, tier - 1, true), later = two[1] * Armour.taken(Armour.Weight.MEDIUM, tier, true);
+            t.assertTrue(Math.abs(hurt - later) < .01 * later && one[1] == none[1], id + " hurts " + hurt + " and " + later + " later");
+        }
+        CombatTests.leave(p);
+        t.succeed();
+    }
+
+    /** Nobody meets the first boss of a world with the weapon of the act before: until then the main quests have paid for one of its own. */
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void aWeaponBeforeTheFirstBoss(GameTestHelper t) {
+        StringBuilder poor = new StringBuilder();
+        int worlds = 0;
+        for (String ns : Content.namespaces()) {
+            int act = Content.integer(Content.world(ns), "act", -1);
+            if (act < 1 || act > 4) continue;
+            Map<String, Integer> paid = new HashMap<>();
+            boolean met = false;
+            for (var q : Content.objects(Content.file(ns), "quests")) {
+                if (met || !Content.str(q, "cat", "").equals("main")) continue;
+                for (var step : Content.objects(q, "steps")) {
+                    met |= Content.str(step, "goal", "").startsWith("boss:");
+                    if (met) break;
+                    Content.strings(step, "done").forEach(x -> count(paid, x.startsWith("give:") ? x.substring(5) : ""));
+                }
+                if (!met) Content.strings(q, "reward").forEach(x -> count(paid, x));
+            }
+            Family f = CombatSystem.FAMILIES.values().stream().filter(x -> !(x instanceof Relic) && x.id.startsWith(ns + ":")).findFirst().orElse(null);
+            if (f == null || !met) continue;
+            worlds++;
+            Map.of("boss", 2, "puzzle", 1, "metal", 8).forEach((key, need) -> {
+                int has = paid.getOrDefault(Content.str(f.json, key, ""), 0);
+                if (has < need) poor.append(ns).append(": ").append(has).append(" of ").append(need).append(' ').append(Content.str(f.json, key, "")).append(", ");
+            });
+        }
+        t.assertTrue(poor.isEmpty() && worlds == 8, worlds + " worlds, " + poor);
+        t.succeed();
+    }
+
+    private static void count(Map<String, Integer> paid, String gift) {
+        String[] of = gift.split("\\*(?=\\d+$)");
+        paid.merge(of[0], of.length < 2 ? 1 : Integer.parseInt(of[1]), Integer::sum);
     }
 
     /** No weapon useless, none twice as good as the rest. Takes minutes, so only when asked for: WK_BENCH=1 python3 check test Forge */

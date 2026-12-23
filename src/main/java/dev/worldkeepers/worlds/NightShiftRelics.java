@@ -784,7 +784,7 @@ final class NightDesk {
     private NightDesk() {}
 
     private static Component card(NightNotes.Note n, int level) {
-        return words(n.title, n.theme.color).withStyle(s -> s.withBold(true)).append(words((level > 1 ? level == 2 ? "  underlined" : "  in red" : "") + "\n", level == 3 ? 0xFF6060 : 0xFFFFFF).withStyle(s -> s.withBold(false))).append(words(n.text, 0xE8E0D0).withStyle(s -> s.withBold(false)));
+        return words(n.title, n.theme.color).withStyle(s -> s.withBold(true)).append(words((level > 1 ? level == 2 ? "\nunderlined, counts twice" : "\nin red, counts three times" : "") + "\n", level == 3 ? 0xFF6060 : 0xFFFFFF).withStyle(s -> s.withBold(false))).append(words(n.text, 0xE8E0D0).withStyle(s -> s.withBold(false)));
     }
 
     private static List<NightNotes.Note> pick(NightShift.Run run, String theme, int n) {
@@ -857,7 +857,10 @@ final class NightDesk {
             });
         }
         room.stand(at.get(2), words("A Bowl of Soup\n", 0xFFB48A).append(words("Heals everything.", 0xE8E0D0)), price(run, 10), 0, true, p -> {
-            if (p.getHealth() >= p.getMaxHealth()) return false;
+            if (p.getHealth() >= p.getMaxHealth()) {
+                p.displayClientMessage(Component.literal("You are not hurt. Keep your tips."), true);
+                return false;
+            }
             p.setHealth(p.getMaxHealth());
             return true;
         });
@@ -865,7 +868,9 @@ final class NightDesk {
         room.stand(at.get(4).add(0, 0, 4), words("The Polishing Cloth\n", 0x7AD0FF).append(words("New quirks for the thing in your hand. The old ones go.", 0xE8E0D0)), price(run, 30), 0, true, p -> {
             ItemStack old = p.getMainHandItem().copy();
             Quirks.roll(p.getMainHandItem(), p.getRandom(), Math.min(2, run.round / 12f));
-            return !ItemStack.matches(old, p.getMainHandItem());
+            if (!ItemStack.matches(old, p.getMainHandItem())) return true;
+            p.displayClientMessage(Component.literal("Hold the weapon or armour you want polished in your hand."), true);
+            return false;
         });
         room.stand(at.get(4), words("A Locker Key\n", 0xFFD040).append(words("Yours to keep, after the shift.", 0xE8E0D0)), price(run, 45), 0, false, p -> {
             give(p, item(NS + "night_locker_key", 1));
@@ -950,7 +955,10 @@ final class NightDesk {
             return true;
         });
         room.stand(at.get(1), words("All of It\n", 0xFF4040).append(words("Every tip in the till. Double, or none.", 0xE8E0D0)), 0, 0, true, p -> {
-            if (run.tips < 5) return false;
+            if (run.tips < 5) {
+                p.displayClientMessage(Component.literal("It does not get up for less than five tips."), true);
+                return false;
+            }
             if (run.random.nextInt(100) < 48) room.tip(run.tips, p.getEyePosition());
             else {
                 room.tip(-run.tips, p.getEyePosition());
@@ -1052,6 +1060,7 @@ final class NightPuzzle {
     private final Map<UUID, Integer> stood = new HashMap<>();
     private int t, step, tries;
     private boolean show = true;
+    private net.minecraft.world.entity.Entity sign;
 
     NightPuzzle(NightShift.Room room) {
         this.room = room;
@@ -1060,8 +1069,13 @@ final class NightPuzzle {
 
     void begin() {
         for (int i = 0; i < 4; i++) light(i, false);
-        for (int i = 0, n = Math.min(7, 4 + room.run.round / 6); i < n; i++) order.add(room.run.random.nextInt(4));
-        room.props.add(text(room.level, room.first("prize").add(0, 3.4, 0), words("Watch the floor.\n", 0x7AD0FF).append(words("Then walk it in the same order.", 0xE8E0D0)), 1.4f, 220));
+        for (int i = 0, n = Math.min(7, 4 + room.run.round / 6); i < n; i++) {
+            int k = room.run.random.nextInt(4);
+            // Never the same lamp twice running: nobody can see that one has to step off and on again.
+            order.add(!order.isEmpty() && order.getLast() == k ? (k + 1 + room.run.random.nextInt(3)) % 4 : k);
+        }
+        sign = text(room.level, room.first("prize").add(0, 3.4, 0), words("Watch the floor.\n", 0x7AD0FF).append(words("Then step on the lamps in the same order.", 0xE8E0D0)), 1.4f, 220);
+        room.props.add(sign);
     }
 
     private void light(int i, boolean lit) {
@@ -1098,9 +1112,9 @@ final class NightPuzzle {
         }
         boolean taken = false;
         for (ServerPlayer p : room.run.up()) {
-            int now = -1;
-            for (int i = 0; i < 4; i++) if (Math.abs(p.getX() - pads.get(i).x) < 2.4 && Math.abs(p.getZ() - pads.get(i).z) < 2.4 && p.onGround()) now = i;
-            int was = stood.getOrDefault(p.getUUID(), -1);
+            int now = -1, was = stood.getOrDefault(p.getUUID(), -1);
+            // A hop on a lamp is not a second step.
+            for (int i = 0; i < 4; i++) if (Math.abs(p.getX() - pads.get(i).x) < 2.4 && Math.abs(p.getZ() - pads.get(i).z) < 2.4 && (p.onGround() || was == i)) now = i;
             if (now == was) continue;
             if (now < 0 || show || was >= 0) {
                 stood.put(p.getUUID(), now);
@@ -1117,6 +1131,7 @@ final class NightPuzzle {
                 flash(now);
                 if (++step < order.size()) continue;
                 sound(room.level, room.center, "sfx.secret", 1);
+                sign.discard();
                 NightDesk.notes(room, room.first("prize"), "", 1);
                 room.tip(10, p.getEyePosition());
                 room.finish();
@@ -1127,6 +1142,7 @@ final class NightPuzzle {
             p.setHealth(Math.max(1, p.getHealth() - p.getMaxHealth() * .12f));
             if (++tries >= 3) {
                 Fx.popup(room.level, room.center.add(0, 2, 0), "NEVER MIND", 0xE8E0D0, 1.6f);
+                sign.discard();
                 room.finish();
                 return;
             }

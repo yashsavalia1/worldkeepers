@@ -3,6 +3,7 @@ package dev.worldkeepers.worlds;
 import com.google.gson.JsonObject;
 import dev.worldkeepers.Worldkeepers;
 import dev.worldkeepers.core.*;
+import dev.worldkeepers.mob.MobSystem;
 import dev.worldkeepers.mob.WkMob;
 import dev.worldkeepers.world.WorldSystem;
 import net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents;
@@ -38,7 +39,7 @@ final class BuriedSun {
     static final int ORANGE = 0xF26A1B, GOLD = 0xFFC24A, ICE = 0xA9CFE0;
     static final float NEED = 50, COST = 40;
     private static final Set<String> HOT = Set.of("warm_stone_full", "heat_socket_full", "sun_tile_hot", "steam_grate", "lamp_shell", "lamp_vein", "lamp_core", "lamp_spot", "sunstream", "sunstream_slab", "sunfall", "geyser");
-    private static final Set<String> TAKES = Set.of("heat_socket", "warm_stone", "pilot_light", "chamber_gauge", "proving_target");
+    private static final Set<String> TAKES = Set.of("heat_socket", "warm_stone", "pilot_light", "chamber_gauge", "proving_target", "engine_cup");
     private static final float[] COOLS = {4, 2.2f, 1.2f}, FROM = {15, 41, 71}, TO = {40, 70, 100};
     private static final String[] WANT = {"COOL", "STEADY", "HOT"};
     private static final int[] TINTS = {ICE, GOLD, 0xE0401A};
@@ -256,6 +257,8 @@ final class BuriedSun {
         BlockPos best = null;
         for (BlockPos b : BlockPos.betweenClosed(p.blockPosition().offset(-4, -2, -4), p.blockPosition().offset(4, 4, 4))) {
             BlockState s = l.getBlockState(b);
+            // In the fight the heat belongs to the cold valves.
+            if (is(s, "engine_cup") && Optional.ofNullable(MobSystem.find(l, NS + "molten_behemoth")).map(WkMob::getTarget).isPresent()) continue;
             if (own(s) && TAKES.contains(name(s)) && (best == null || b.distSqr(p.blockPosition()) < best.distSqr(p.blockPosition()))) best = b.immutable();
         }
         if (best != null) fill(p, l, best);
@@ -314,6 +317,7 @@ final class BuriedSun {
         puff(l, ParticleTypes.FLAME, at, 16, .4);
         Fx.sound(l, at, Sounds.get("sfx.lamp"), 1, .9f);
         switch (name(l.getBlockState(pos))) {
+            case "engine_cup" -> BuriedSunExtra.start(p, l);
             case "warm_stone" -> l.setBlockAndUpdate(pos, block("warm_stone_full").defaultBlockState());
             case "heat_socket" -> {
                 l.setBlockAndUpdate(pos, block("heat_socket_full").defaultBlockState());
@@ -451,14 +455,18 @@ final class BuriedSun {
     }
 
     private static boolean mirror(ServerPlayer p, ServerLevel l, BlockPos pos, ItemStack stack) {
-        if (!quest(p, "just_before_noon").equals("step:mirrors")) {
-            word(p, "A LITTLE TARNISHED", GOLD);
+        String quest = quest(p, "just_before_noon");
+        if (!quest.startsWith("step:") || quest.equals("step:nan")) {
+            word(p, quest.equals("new") ? "NAN, SIXTH STREET, MISSES THE LIGHT" : "A LITTLE TARNISHED", GOLD);
             return true;
         }
-        for (int i = 1; i <= 4; i++) {
-            BlockPos at = WorldSystem.find(p.server, NS + "mirror_" + i);
-            if (at == null || at.distSqr(pos) > 36 || !fact(p, "mirror_" + i).equals(Facts.UNKNOWN)) continue;
-            Facts.set(p.server, NS + "mirror_" + i, "turned");
+        for (String m : List.of("mirror_1", "mirror_2", "mirror_3", "mirror_4")) {
+            BlockPos at = WorldSystem.find(p.server, NS + m);
+            if (at == null || at.distSqr(pos) > 36) continue;
+            // Also for one that was turned in a save from before each mirror had its own step.
+            Hooks.signal(p, NS + m);
+            if (!fact(p, m).equals(Facts.UNKNOWN)) continue;
+            Facts.set(p.server, NS + m, "turned");
             Fx.line(l, ParticleTypes.END_ROD, pos.getCenter(), pos.getCenter().add(0, -66, 0), 1.5);
             Fx.popup(l, pos.getCenter().add(0, 1, 0), "SQUEAK", GOLD, 1.2f);
             Fx.sound(l, pos.getCenter(), Sounds.get("sfx.creak"), 1, 1.3f);

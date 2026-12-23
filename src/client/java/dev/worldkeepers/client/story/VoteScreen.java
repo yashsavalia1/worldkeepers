@@ -154,7 +154,7 @@ final class VoteScreen extends ZoomScreen {
             g.drawString(font, hold, x + (w - font.width(hold)) / 2, by + 2, full > .5 ? Paper.PAPER : Paper.INK, false);
         } else {
             String names = String.join(", ", Content.strings(o, "by"));
-            g.drawString(font, names.isEmpty() ? "[" + (i + 1) + "]" : font.plainSubstrByWidth(names, tw), x + 10, by + 2, names.isEmpty() ? Paper.FAINT : Paper.RED, false);
+            Paper.line(g, names.isEmpty() ? "[" + (i + 1) + "]" : names, x + 10, by + 2, tw, names.isEmpty() ? Paper.FAINT : Paper.RED);
         }
         if (result != null && key.equals(Content.str(result, "key", ""))) {
             float in = 1 + Math.max(0, 4 - after - partial) * .6f;

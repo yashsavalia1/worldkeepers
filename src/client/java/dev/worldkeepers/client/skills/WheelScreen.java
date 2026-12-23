@@ -42,7 +42,7 @@ final class WheelScreen extends Screen {
             g.renderItem(SkillClient.icon(all.get(i).icon), x + 3, y + 3);
         }
         String title = all.isEmpty() ? "Every world teaches one ability." : over < 0 ? dev.worldkeepers.client.ui.UiOptions.now.toggle ? "Point at one and press again" : "Point at one and let go" : all.get(over).name;
-        int w = over < 0 ? font.width(title) + 12 : 104, lines = over < 0 ? 0 : font.split(Component.literal(all.get(over).text), 96).size();
+        int w = Math.max(over < 0 ? 0 : 104, (int) Paper.lettersWidth(title, 10) + 18), lines = over < 0 ? 0 : font.split(Component.literal(all.get(over).text), 96).size();
         Paper.panel(g, cx - w / 2, cy - 9 - lines * 5, w, 18 + lines * 10);
         Paper.title(g, title, cx, cy - 4 - lines * 5);
         if (over >= 0) Paper.text(g, all.get(over).text, cx - 48, cy + 7 - lines * 5, 96, Paper.FAINT);

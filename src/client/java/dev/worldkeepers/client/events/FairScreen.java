@@ -281,7 +281,7 @@ public final class FairScreen extends Screen {
         g.drawString(font, status, x + 4, y + FairGames.H - 11, CREAM, true);
         Paper.text(g, over() ? "Click or Space to step back." : HOW.get(game), x, y + FairGames.H + 4, FairGames.W, INK);
         if (over()) {
-            g.fill(x + 40, y + 58, x + FairGames.W - 40, y + 110, 0xE0141A22);
+            g.fill(x + 30, y + 58, x + FairGames.W - 30, y + 110, 0xE0141A22);
             int mid = (int) (width / zoom) / 2;
             g.drawCenteredString(font, won ? "WON!" : "Not this time.", mid, y + 70, won ? GOLD : CREAM);
             g.drawCenteredString(font, won ? Fair.TICKETS + " fair tickets for you." : "The fair will be glad to take two more marks.", mid, y + 90, CREAM);

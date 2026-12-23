@@ -5,9 +5,12 @@ import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonPrimitive;
 import dev.worldkeepers.Worldkeepers;
+import dev.worldkeepers.combat.CombatSystem;
 import dev.worldkeepers.core.*;
 import dev.worldkeepers.world.WorldSystem;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
+import net.fabricmc.fabric.api.event.Event;
+import net.fabricmc.fabric.api.event.player.AttackBlockCallback;
 import net.fabricmc.fabric.api.event.player.PlayerBlockBreakEvents;
 import net.fabricmc.fabric.api.event.player.UseBlockCallback;
 import net.fabricmc.fabric.api.itemgroup.v1.FabricItemGroup;
@@ -39,6 +42,7 @@ import net.minecraft.world.level.material.PushReaction;
 import net.minecraft.world.phys.BlockHitResult;
 
 import java.util.*;
+import java.util.function.BiPredicate;
 
 import static dev.worldkeepers.core.Content.*;
 
@@ -79,6 +83,13 @@ public final class BlockSystem {
         PayloadTypeRegistry.playS2C().register(Note.TYPE, Note.CODEC);
         LootChest.init();
         UseBlockCallback.EVENT.register(BlockSystem::useBlock);
+        // Last, so that a block with an answer of its own has given it.
+        ResourceLocation last = Worldkeepers.id("blocks_last");
+        AttackBlockCallback.EVENT.addPhaseOrdering(Event.DEFAULT_PHASE, last);
+        AttackBlockCallback.EVENT.register(last, (player, level, hand, pos, side) -> {
+            if (player instanceof ServerPlayer p) struck(p, pos);
+            return InteractionResult.PASS;
+        });
         // What a place needs to work stays there. What a player has put down is theirs.
         PlayerBlockBreakEvents.BEFORE.register((level, player, pos, state, be) -> {
             if (player.isCreative() || !works(state) || !(level instanceof ServerLevel l) || !WorldSystem.ours(l, pos)) return true;
@@ -285,6 +296,9 @@ public final class BlockSystem {
 
     // ---- behaviour
 
+    /** What a use hook takes from the hand. Such a thing is handed over even while sneaking, every other block is placed. */
+    public static final Map<String, BiPredicate<BlockState, ItemStack>> TAKES = new HashMap<>();
+
     private static InteractionResult useBlock(Player player, Level level, InteractionHand hand, BlockHitResult hit) {
         if (hand != InteractionHand.MAIN_HAND || player.isSpectator()) return InteractionResult.PASS;
         BlockPos pos = hit.getBlockPos();
@@ -292,9 +306,10 @@ public final class BlockSystem {
         if (player instanceof ServerPlayer p && LootChest.open(p, pos)) return InteractionResult.SUCCESS;
         JsonObject def = DEFS.getOrDefault(state.getBlock(), new JsonObject());
         String use = str(def, "use", ""), text = str(def, "text", "");
-        // Tools and blocks have a crouched click of their own. Weapons only have one at a forge, the smith's work.
+        // Tools and blocks have a crouched click of their own. A blade only has one at a forge, the smith's work, see trades/Smith.
         ItemStack held = player.getMainHandItem();
-        if (player.isSecondaryUseActive() && !held.isEmpty() && (!(held.getItem() instanceof dev.worldkeepers.combat.Weapon) || use.equals("worldkeepers:forge"))) return InteractionResult.PASS;
+        boolean blade = held.getItem() instanceof dev.worldkeepers.combat.Weapon || held.getItem() instanceof SwordItem, taken = TAKES.containsKey(use) && TAKES.get(use).test(state, held);
+        if (player.isSecondaryUseActive() && !taken && !held.isEmpty() && (!blade || use.equals("worldkeepers:forge"))) return InteractionResult.PASS;
         boolean ours = !use.isEmpty() || !text.isEmpty();
         if (!(player instanceof ServerPlayer p)) return ours ? InteractionResult.SUCCESS : InteractionResult.PASS;
         Hooks.Use hook = Hooks.USES.get(use);
@@ -304,7 +319,27 @@ public final class BlockSystem {
             if (!use.isEmpty()) Hooks.signal(p, use);
             Hooks.signal(p, "use:" + (def.has("id") ? str(def, "id", "") : BuiltInRegistries.BLOCK.getKey(state.getBlock()).toString()));
         }
-        return ours && (worked || !text.isEmpty()) ? InteractionResult.SUCCESS : InteractionResult.PASS;
+        // The game has shown no block, so a refusal must not place one.
+        return ours && (worked || !text.isEmpty() || held.getItem() instanceof BlockItem) ? InteractionResult.SUCCESS : InteractionResult.PASS;
+    }
+
+    private static final Map<ServerPlayer, Long> STRUCK = new WeakHashMap<>();
+
+    /** See {@link dev.worldkeepers.combat.CombatSystem#ANSWERS}. */
+    public static boolean answers(BlockState state) {
+        String id = BuiltInRegistries.BLOCK.getKey(state.getBlock()).toString();
+        return CombatSystem.ANSWERS.contains(id) || CombatSystem.ANSWERS.stream().anyMatch(a -> a.endsWith("*") && id.startsWith(a.substring(0, a.length() - 1)));
+    }
+
+    /** Somebody hits a block that wants to be used, and is told so. With a weapon of ours in hand the game attacks no block, so a swing has to call this. */
+    public static void struck(ServerPlayer p, BlockPos pos) {
+        BlockState state = p.level().getBlockState(pos);
+        JsonObject def = DEFS.get(state.getBlock());
+        long now = p.level().getGameTime();
+        if (def == null || str(def, "use", "").isEmpty() && str(def, "text", "").isEmpty() || p.hasInfiniteMaterials() || p.isSpectator() || answers(state)) return;
+        if (Math.abs(now - STRUCK.getOrDefault(p, -60L)) < 60) return;
+        STRUCK.put(p, now);
+        p.displayClientMessage(Component.translatable("Hitting it does nothing. Use it with [%s].", Component.keybind("key.use")), true);
     }
 
     /** Twice a second for whoever stands on or in a block with a step. */

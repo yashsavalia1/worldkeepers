@@ -37,6 +37,7 @@ import net.minecraft.world.phys.Vec3;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.Random;
 
 public final class LastMigrationTests implements FabricGameTest {
@@ -444,6 +445,188 @@ public final class LastMigrationTests implements FabricGameTest {
         if (ours) EmptyThroneTests.close(l);
         int win = (Integer) ((java.util.Map<?, ?>) field("PAYS").get(null)).get("gravy");
         t.assertTrue(java.util.Arrays.equals(had, new int[]{5, 10, 5, 5, 0, win}), "a win is " + win + ", coins " + java.util.Arrays.toString(had));
+        t.succeed();
+    }
+
+    /** A build file as it is shipped: cells by x, y, z, 0 where the land stays. */
+    private record Cells(int[] size, int[] base, String[] names, char[] at, Map<String, BlockPos> marks) {
+        static Cells of(String id) throws java.io.IOException {
+            try (var in = new java.util.zip.GZIPInputStream(LastMigrationTests.class.getResourceAsStream("/wk/builds/last_migration/" + id + ".wkb"))) {
+                var all = java.nio.ByteBuffer.wrap(in.readAllBytes());
+                byte[] head = new byte[all.getInt()];
+                all.get(head);
+                var json = com.google.gson.JsonParser.parseString(new String(head, java.nio.charset.StandardCharsets.UTF_8)).getAsJsonObject();
+                int[] size = ints(json.getAsJsonArray("size")), base = ints(json.getAsJsonArray("base"));
+                char[] at = new char[size[0] * size[1] * size[2]];
+                all.order(java.nio.ByteOrder.LITTLE_ENDIAN).asCharBuffer().get(at);
+                List<String> names = new ArrayList<>(List.of(""));
+                json.getAsJsonArray("palette").forEach(e -> names.add(e.getAsString()));
+                Map<String, BlockPos> marks = new java.util.HashMap<>();
+                json.getAsJsonArray("marks").forEach(e -> {
+                    int[] p = ints(e.getAsJsonObject().getAsJsonArray("p"));
+                    marks.put(e.getAsJsonObject().get("k").getAsString(), new BlockPos(p[0], p[1], p[2]));
+                });
+                return new Cells(size, base, names.toArray(String[]::new), at, marks);
+            }
+        }
+
+        private static int[] ints(com.google.gson.JsonArray a) {
+            return new int[]{a.get(0).getAsInt(), a.get(1).getAsInt(), a.get(2).getAsInt()};
+        }
+
+        int cell(int x, int y, int z) {
+            return x < 0 || y < 0 || z < 0 || x >= size[0] || y >= size[1] || z >= size[2] ? -1 : (y * size[2] + z) * size[0] + x;
+        }
+
+        String name(int x, int y, int z) {
+            int i = cell(x, y, z);
+            return i < 0 ? "" : names[at[i]];
+        }
+
+        boolean free(int x, int y, int z) {
+            String n = name(x, y, z);
+            return n.isEmpty() ? y > base[1] : n.startsWith("minecraft:air") || n.startsWith("minecraft:light[");
+        }
+
+        /** Blocks that touch neither the ground nor anything that stands on it. Strings of lamps may have a gap. */
+        List<String> hanging() {
+            java.util.BitSet held = new java.util.BitSet(at.length);
+            java.util.ArrayDeque<int[]> next = new java.util.ArrayDeque<>();
+            for (int y = 0; y <= base[1] + 1; y++) for (int z = 0; z < size[2]; z++) for (int x = 0; x < size[0]; x++) if (at[cell(x, y, z)] != 0 && !free(x, y, z)) {
+                held.set(cell(x, y, z));
+                next.add(new int[]{x, y, z});
+            }
+            while (!next.isEmpty()) {
+                int[] p = next.poll();
+                for (int k = 0; k < 27; k++) {
+                    int x = p[0] + k % 3 - 1, y = p[1] + k / 3 % 3 - 1, z = p[2] + k / 9 - 1, i = cell(x, y, z);
+                    if (i < 0 || at[i] == 0 || held.get(i) || free(x, y, z)) continue;
+                    held.set(i);
+                    next.add(new int[]{x, y, z});
+                }
+            }
+            List<String> out = new ArrayList<>();
+            for (int y = base[1] + 2; y < size[1]; y++) for (int z = 0; z < size[2]; z++) for (int x = 0; x < size[0]; x++) {
+                int i = cell(x, y, z);
+                if (at[i] != 0 && !held.get(i) && !free(x, y, z) && !names[at[i]].matches(".*(chain|amber_lamp).*")) out.add(names[at[i]] + " at " + x + " " + y + " " + z);
+            }
+            return out;
+        }
+
+        /** Places on boards and stairs, up to this height, from where one more step is a fall of five or more. */
+        List<String> edges(int top) {
+            List<String> out = new ArrayList<>();
+            for (int y = base[1] + 6; y <= Math.min(top, size[1] - 2); y++) for (int z = 0; z < size[2]; z++) for (int x = 0; x < size[0]; x++) {
+                if (!free(x, y, z) || !free(x, y + 1, z) || !name(x, y - 1, z).matches(".*(board_\\w+_stairs|spruce_planks|spruce_stairs).*")) continue;
+                for (Direction d : Direction.Plane.HORIZONTAL) {
+                    boolean open = cell(x + d.getStepX(), y, z + d.getStepZ()) >= 0;
+                    for (int k = -5; open && k < 2; k++) open = free(x + d.getStepX(), y + k, z + d.getStepZ());
+                    if (open) out.add(name(x, y - 1, z) + " under " + x + " " + y + " " + z + " to the " + d);
+                }
+            }
+            return out;
+        }
+    }
+
+    /** The camps are pitched again and again from these files: what hangs in one of them hangs in every world. */
+    @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 400)
+    public void nothingHangsInTheAir(GameTestHelper t) throws java.io.IOException {
+        List<String> bad = new ArrayList<>();
+        for (String id : List.of("kettle_town8", "toll_town8", "bend_town8", "heel_town8", "turn_town", "kettle_cold", "turn_cold", "turn_land", "yonder", "racecourse", "lamp_causeway", "goat_hill", "laydown", "broken_bridge")) {
+            List<String> loose = Cells.of(id).hanging();
+            if (!loose.isEmpty()) bad.add(id + ": " + loose.size() + ", " + loose.getFirst());
+        }
+        t.assertTrue(bad.isEmpty(), "in the air: " + bad);
+        t.succeed();
+    }
+
+    /** The stairs up to the houses are thirteen high, the deck of Yonder is sixty-five. */
+    @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 400)
+    public void highStairsAndDecksHaveARail(GameTestHelper t) throws java.io.IOException {
+        List<String> bad = new ArrayList<>();
+        for (String id : List.of("kettle_town8", "toll_town8", "bend_town8", "heel_town8", "turn_town")) {
+            Cells c = Cells.of(id);
+            bad.addAll(c.edges(c.base[1] + 15));
+        }
+        bad.addAll(Cells.of("yonder").edges(69));
+        t.assertTrue(bad.isEmpty(), bad.size() + " open edges: " + bad.stream().limit(4).toList());
+        t.succeed();
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void nobodyStandsInAWall(GameTestHelper t) throws java.io.IOException {
+        for (String id : List.of("kettle_land", "broken_bridge", "quarry", "lost_property", "toll_house", "laydown", "yonder", "racecourse")) {
+            Cells c = Cells.of(id);
+            c.marks.forEach((k, p) -> {
+                if (!k.startsWith("npc:")) return;
+                for (int y = 0; y < 2; y++) {
+                    String n = c.name(p.getX(), p.getY() + y, p.getZ());
+                    var block = BuiltInRegistries.BLOCK.get(ResourceLocation.parse(n.isEmpty() ? "minecraft:air" : n.replaceAll("\\[.*", "")));
+                    t.assertTrue(!block.defaultBlockState().blocksMotion(), k + " of " + id + " stands in " + n);
+                }
+            });
+        }
+        t.succeed();
+    }
+
+    /** The Map House is laid later, so the light of the quest can only know a mark in the land under it: the first step of its stairs. */
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void theLightOfTheMapsIsAtTheStairs(GameTestHelper t) throws java.io.IOException {
+        Cells land = Cells.of("heel_land"), town = Cells.of("heel_town8");
+        BlockPos p = land.marks.get("point:last_migration:heel_maps").offset(town.base[0] - land.base[0], town.base[1] - land.base[1], town.base[2] - land.base[2]);
+        BlockPos table = town.marks.get("point:last_migration:map_table");
+        t.assertTrue(town.free(p.getX(), p.getY(), p.getZ()) && Direction.Plane.HORIZONTAL.stream().anyMatch(d -> town.name(p.getX() + d.getStepX(), p.getY(), p.getZ() + d.getStepZ()).contains("_stairs")), "no step beside " + p);
+        t.assertTrue(p.distManhattan(table) < 40, "the light is " + p.distManhattan(table) + " blocks from the table");
+        t.succeed();
+    }
+
+    /** What used to be silent: the hoist with an item that rests, a bell too far away, the door that nobody reaches. */
+    @GameTest(template = EMPTY_STRUCTURE, batch = "last_migration_answers", timeoutTicks = 400)
+    public void everythingAnswers(GameTestHelper t) throws ReflectiveOperationException {
+        ServerPlayer p = t.makeMockServerPlayerInLevel(), far = t.makeMockServerPlayerInLevel();
+        MinecraftServer s = p.server;
+        boolean ours = Worldkeepers.level(s, "last_migration") == null;
+        ServerLevel l = EmptyThroneTests.open(s, "last_migration");
+        List<String> bad = new ArrayList<>();
+        var hill = WorldSystem.site(s, "last_migration:yonder");
+        Vec3 hoist = LastMigrationExtra.world(hill.center(), hill.rotation(), new Vec3(58, 3, 66));
+        p.teleportTo(l, hoist.x + 1.5, hoist.y, hoist.z, 0, 0);
+        ItemStack whistle = new ItemStack(item("caravan_whistle"));
+        p.getCooldowns().addCooldown(whistle.getItem(), 200);
+        Hooks.USES.get("last_migration:hoist").use(p, l, BlockPos.containing(hoist), whistle);
+        // The way up begins at once and ends when the chunks are there.
+        var moving = Class.forName("dev.worldkeepers.world.Travel").getDeclaredField("MOVING");
+        moving.setAccessible(true);
+        if (((Map<?, ?>) moving.get(null)).remove(p.getUUID()) == null) bad.add("the hoist does not pull while the whistle rests");
+
+        var course = WorldSystem.site(s, "last_migration:racecourse");
+        for (int x = course.box().minX() >> 4; x <= course.box().maxX() >> 4; x++) for (int z = course.box().minZ() >> 4; z <= course.box().maxZ() >> 4; z++) l.getChunk(x, z);
+        p.teleportTo(l, course.center().getX() + .5, course.center().getY() + 2, course.center().getZ() + .5, 0, 0);
+        far.teleportTo(l, p.getX() + 55, p.getY(), p.getZ(), 0, 0);
+        Hooks.signal(far, "last_migration:race_ride");
+        Hooks.USES.get("last_migration:derby").use(p, l, course.center(), ItemStack.EMPTY);
+        Object race = field("race").get(null);
+        if (race == null) bad.add("the bell starts no race");
+        else for (Object x : (List<?>) of(race, "field")) ((Entity) of(x, "mob")).discard();
+        if (!((java.util.Set<?>) field("RIDERS").get(null)).remove(far.getUUID())) bad.add("whoever was too far away has lost the place in the race");
+        field("race").set(null, null);
+        Facts.set(s, "last_migration:race", null);
+
+        BlockPos in = WorldSystem.find(s, "last_migration:four_in"), door = WorldSystem.find(s, "last_migration:four_out");
+        Vec3 from = in.getBottomCenter(), to = door.getBottomCenter().subtract(from).normalize(), at = from.add(to.scale(15));
+        p.teleportTo(l, at.x, at.y, at.z, (float) Math.toDegrees(Math.atan2(-to.x, to.z)), 0);
+        p.tickCount = 1002;
+        Class<?> line = Class.forName("dev.worldkeepers.worlds.LastMigration");
+        var bide = line.getDeclaredMethod("bide", ServerPlayer.class);
+        bide.setAccessible(true);
+        bide.invoke(null, p);
+        var said = line.getDeclaredField("DOOR");
+        said.setAccessible(true);
+        if (!((Map<?, ?>) said.get(null)).containsKey(p)) bad.add("the door four steps away says nothing");
+
+        for (ServerPlayer q : List.of(p, far)) s.getPlayerList().remove(q);
+        if (ours) EmptyThroneTests.close(l);
+        t.assertTrue(bad.isEmpty(), bad.toString());
         t.succeed();
     }
 

@@ -108,6 +108,10 @@ final class Hunt extends Happening {
         boolean on = EventsSystem.now(s) == this;
         switch (what) {
             case "hunt_yes" -> {
+                if (EventsSystem.early(s)) {
+                    EventsSystem.whisper(p, "NOT YET. SOMETHING SITS ON THE OLD ROAD, AND THAT ONE COMES FIRST.");
+                    return;
+                }
                 offer(s, false);
                 boolean free = !EventsSystem.busyBut(s, p) && EventsSystem.now(s) == null;
                 if (!free || !EventsSystem.begin(s, this)) EventsSystem.whisper(p, !EventsSystem.on(s) ? "YOU ASKED FOR QUIET. THE BEAST WAS TOLD." : free ? "THE TRAIL WENT INTO A LAKE. ASK AGAIN, IT WILL COME OUT SOMEWHERE." : "NOT NOW. ONE THING AT A TIME, AND THERE IS ONE.");

@@ -64,7 +64,7 @@ npc('nora', 'Nora Stagg', 'Leads the Reliefs', person('#d2ab8e', '#6a4a30', '#e8
 npc('lisle_steward', 'Gilbert Lisle', 'Lord Steward', person('#e2c0a4', '#c9c9c9', '#2f5a46', '#2b2a28', style='uniform', age='old'), voice=.9,
     idle=['Tomorrow will be like today. I have arranged it.', '(He winds a watch. It has stopped.)', 'Eleven people have tried to help. I carried out all eleven.', 'We do not say "tired". We say "in audience".'],
     talk=[node(when=ended(['inherit', 'release', 'destroy', 'complete']), text=['There is something in the diary for next week. I did not put it there.', 'I am looking forward to it. Is that the expression?']),
-          node(when={'quest:doors_shut': 'step:lisle'}, text=['The doors are shut. One court is quite enough for one season.', 'If you fail in there, everything stops. Everything. I have done the sum many times.', 'I am not wrong. I would like to be.'],
+          node(when={'quest:doors_shut': ['step:lisle', 'step:move']}, text=['The doors are shut. One court is quite enough for one season.', 'If you fail in there, everything stops. Everything. I have done the sum many times.', 'I am not wrong. I would like to be.'],
                ask=[opt('They cannot go on.', goto='on'), opt('Open the doors, Mr Lisle.', do=['wake:lisle'])]),
           node('on', text=['They have gone on. That is my whole argument.', 'I have an opening at eleven. You may try to move me.'], ask=[opt('Now, please.', do=['wake:lisle']), opt('Later.')]),
           node(when={'second_court': 'yes'}, text=['I carried out eleven people. I never once asked them how it had gone.', 'How is it going?']),
@@ -155,27 +155,28 @@ quest('take_a_number', 'Take a Number', giver='maud', why='Someone here is expec
     step('maud', 'Talk to the usher at the gate', 'talk:maud', pin='maud', done=['give:ticket_212']),
     step('nora', 'Let Nora Stagg tie the practice knot, in the green tent', 'talk:nora', pin='nora', done=['give:knotted_cord', 'flag:cord', 'say:It is responsible for one teapot.']),
     step('teapot', 'Answer the teapot three times: crouch and stand still while it rings', 'signal:teapot*3', pin='teapot'),
-    step('thanks', 'Tell Nora about the tea', 'talk:nora', pin='nora')], reward=['gate_loaf*2', 'waiting_tea*2', 'xp:200'], then='first_court')
+    step('thanks', 'Tell Nora about the tea', 'talk:nora', pin='nora')], reward=['gate_loaf*2', 'waiting_tea*2', 'seal_of_office*2', 'thank_you_note', 'gilt_lead*8', 'xp:200',
+      'say:Nora has packed two Seals of Office, a Thank-you Note and eight Gilt Lead. That is one good weapon at the forge in the Workshop. Your Gate Key takes you there.'], then='first_court')
 quest('first_court', 'They Will See You Now', why='Six people are holding up everything. Nobody has ever relieved them.', steps=[
-    step('court', 'Pick a court. Do an hour of work for one of its two rulers, talk to them again, and win. Sky is east of the throne, Roads west, Night behind it', 'fact:first_court=yes', pin='court_sky', done=['say:The museum plate under the dome now says "Tonight".'])], reward=['gilt_lead*6', 'xp:500'], then='doors_shut')
+    step('court', 'Pick a court: Sky is east of the throne, Roads west, Night behind it. Right click a ruler, do an hour of their work, talk again, and win', 'fact:first_court=yes', pin='hanne', done=['say:The museum plate under the dome now says "Tonight".'])], reward=['gilt_lead*6', 'xp:500'], then='doors_shut')
 quest('doors_shut', 'The Doors Are Shut', giver='lisle_steward', why='If you fail, everything ends. He is not wrong.', steps=[
-    step('lisle', 'Lisle has shut the palace. Speak to him in the front hall', 'talk:lisle_steward', pin='front_hall'),
-    step('move', 'Get past Gilbert Lisle', 'boss:lisle', pin='front_hall'),
-    step('second_sky', 'Win a second court. Sky is east of the throne. Read the notes on the dummies', 'fact:second_court=yes', pin='court_sky', when={'court_night': 'known', 'court_sky': 'unknown'}),
-    step('second', 'Win a second court. Night is behind the throne. Read the notes on the dummies', 'fact:second_court=yes', pin='court_night', when={'court_night': 'unknown'})], reward=['thank_you_note', 'gilt_lead*6', 'xp:600'], then='last_court')
+    step('lisle', 'Lisle has shut the palace. Speak to him in the front hall, beside the arrival', 'talk:lisle_steward', pin='lisle_steward'),
+    step('move', 'Ask Gilbert Lisle to open the doors, and get past him', 'boss:lisle', pin='front_hall'),
+    step('second_sky', 'Win a second court. Sky is east of the throne: talk to Hanne or Edmund. Read the notes on the dummies', 'fact:second_court=yes', pin='hanne', when={'court_night': 'known', 'court_sky': 'unknown'}),
+    step('second', 'Win a second court. Night is behind the throne: talk to Ruth or Walter. Read the notes on the dummies', 'fact:second_court=yes', pin='ruth', when={'court_night': 'unknown'})], reward=['thank_you_note', 'gilt_lead*6', 'xp:600'], then='last_court')
 quest('last_court', 'They Cannot Let You Win', why='Every one of them wants the other to be allowed to stop first.', steps=[
-    step('third', 'Win the last court: Roads, west of the throne', 'fact:third_court=yes', pin='court_roads', when={'court_roads': 'unknown'}),
-    step('third_night', 'Win the last court: Night, behind the throne', 'fact:third_court=yes', pin='court_night', when={'court_night': 'unknown'}),
-    step('third_sky', 'Win the last court: Sky, east of the throne', 'fact:third_court=yes', pin='court_sky', when={'court_sky': 'unknown'}),
+    step('third', 'Win the last court: Roads, west of the throne. Talk to Abel or Dinah', 'fact:third_court=yes', pin='abel', when={'court_roads': 'unknown'}),
+    step('third_night', 'Win the last court: Night, behind the throne. Talk to Ruth or Walter', 'fact:third_court=yes', pin='ruth', when={'court_night': 'unknown'}),
+    step('third_sky', 'Win the last court: Sky, east of the throne. Talk to Hanne or Edmund', 'fact:third_court=yes', pin='hanne', when={'court_sky': 'unknown'}),
     step('phyllis', 'Ask Phyllis at the Lamp House what the chair does to a person', 'talk:phyllis', pin='lamp_house')], reward=['seal_of_office', 'xp:700'], then='two_chairs')
 quest('two_chairs', 'Two Chairs', why='Everybody should go home first.', steps=[
     step('home', 'Look at the chair by the stove, at home in the workshop. The gate is behind the arrival. Nobody made that chair, and nobody moves it', 'signal:been_home', pin='workshop:stove', done=['say:One arm is worn smooth. She made two.']),
-    step('gate', 'Walk to the foot of the great stair, straight ahead of the arrival', 'visit:margin_gate', pin='chair_hall')], reward=['coronation_cake', 'waiting_tea*3', 'xp:300'], then='the_chair')
+    step('gate', 'Walk to the foot of the great stair, straight ahead of the arrival', 'visit:margin_gate', pin='margin_gate')], reward=['coronation_cake', 'waiting_tea*3', 'xp:300'], then='the_chair')
 quest('the_chair', 'The Empty Throne', why='Somebody has to keep a world going. Who?', steps=[
     step('walk', 'Climb the stair to the chair under the ten lamps. Dodge what comes down', 'visit:the_chair', pin='the_chair'),
     step('draft', 'Fight what gets up from behind the chair', 'boss:first_draft', pin='the_chair'),
     step('listen', 'Wait by the chair and listen to whoever comes humming up the stair', 'fact:draft=seen', pin='the_chair'),
-    step('decide', 'Choose one of the four things on the floor: click it. No hurry, you may leave and come back', 'vote:ending', pin='the_chair')], reward=['seal_of_office*2', 'xp:1500', 'flag:ability_go_halves', 'resident:phyllis'], then='the_page')
+    step('decide', 'Choose: right click one of the four things on the floor. No hurry, you may leave and come back', 'vote:ending', pin='the_chair')], reward=['seal_of_office*2', 'xp:1500', 'flag:ability_go_halves', 'resident:phyllis'], then='the_page')
 EVERY = {f'empty_throne:signed_{d}': 'yes' for d in DUTIES}
 vote('ending', 'The chair is empty. What now?', fact='resolution',
      keep=choice('Inherit the throne', 'You carry all nine. Everyone is safe tonight. Can be changed later.', 'You. You will wear out, as she did.'),

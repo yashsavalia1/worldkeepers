@@ -162,4 +162,281 @@ public final class Check {
         for (BlockPos p : BlockPos.betweenClosed(at.offset(-2, 0, -2), at.offset(2, 1, 2))) level.setBlock(p, Blocks.AIR.defaultBlockState(), 2);
         return wrong;
     }
+
+    // ------------------------------------------------------------ repairs
+
+    private static java.io.InputStream zipped(String head, short[][] places, char[][] picks) throws java.io.IOException {
+        var out = new java.io.ByteArrayOutputStream();
+        try (var data = new java.io.DataOutputStream(new java.util.zip.GZIPOutputStream(out))) {
+            byte[] text = json(head).toString().getBytes(java.nio.charset.StandardCharsets.UTF_8);
+            data.writeInt(text.length);
+            data.write(text);
+            for (short[] a : places) for (short v : a) data.writeShort(Short.reverseBytes(v));
+            for (char[] a : picks) for (char v : a) data.writeShort(Short.reverseBytes((short) v));
+        }
+        return new java.io.ByteArrayInputStream(out.toByteArray());
+    }
+
+    private static void work(Plan plan) {
+        for (Plan.Place p : plan.places) Changes.begin(plan, p, plan.logs.getOrDefault(p.site().id(), List.of()));
+        while (Mend.busy(plan)) Mend.tick(plan);
+    }
+
+    /** Every rule for what a repair may touch, one cell for each. at is the middle of a chunk. */
+    public static List<String> mend(ServerLevel level, BlockPos at, net.minecraft.server.level.ServerPlayer player) throws java.io.IOException {
+        List<String> wrong = new ArrayList<>();
+        String planks = "minecraft:oak_planks", door = "minecraft:oak_door[facing=south,half=";
+        String[] names = {"minecraft:stone", planks, "minecraft:bricks", "minecraft:air", "minecraft:chest", "minecraft:barrel", door + "lower]", door + "upper]", "minecraft:grass_block", "minecraft:oak_stairs[facing=east]", "minecraft:spruce_slab[type=top]", "firstmark:table", "museum:gallery_lamp", "minecraft:gone_block"};
+        // x y z, before, after, done to it in the world meanwhile, what has to stand there in the end. 0 is nothing.
+        Object[][] cells = {
+                {-3, 1, -3, 2, 3, "", "minecraft:bricks"}, {-2, 1, -3, 2, 3, "+minecraft:diamond_block", "minecraft:diamond_block"}, {-1, 1, -3, 2, 3, "minecraft:air", "minecraft:air"},
+                {0, 1, -3, 7, 3, "", "minecraft:bricks"}, {0, 2, -3, 8, 3, "", "minecraft:bricks"}, {2, 1, -3, 7, 3, "", "minecraft:oak_door"}, {2, 2, -3, 8, 3, "+minecraft:glass", "minecraft:glass"},
+                {-3, 1, 0, 5, 4, "full", "minecraft:chest"}, {-1, 1, 0, 6, 4, "", "minecraft:air"}, {1, 1, 0, 1, 4, "beside", "minecraft:stone"}, {3, 1, 0, 1, 2, "", "minecraft:birch_planks"},
+                {-3, 1, 3, 1, 3, "over", "minecraft:gold_block"}, {-1, 1, 3, 0, 3, "", "minecraft:bricks"}, {1, 1, 3, 0, 3, "minecraft:cobweb", "minecraft:cobweb"}, {3, 0, 3, 9, 1, "minecraft:dirt", "minecraft:stone"},
+                {0, 1, 3, 10, 1, "", "minecraft:stone"}, {3, 3, 3, 14, 1, "", "minecraft:air"}, {3, 1, -3, 11, 12, "", "firstmark:table"}, {3, 3, 0, 4, 13, "", "museum:gallery_lamp"}, {-3, 3, 3, 1, 0, "", "minecraft:air"}, {-3, -1, 3, 1, 0, "", "minecraft:stone"}};
+        int n = cells.length, size = 9;
+        short[][] where = new short[3][n];
+        char[][] picks = new char[2][n];
+        char[] before = new char[size * 9 * size], after = new char[size * 9 * size], over = new char[size * 9 * size];
+        StringBuilder sets = new StringBuilder();
+        for (int i = 0; i < n; i++) {
+            for (int k = 0; k < 3; k++) where[k][i] = (short) (int) cells[i][k];
+            picks[0][i] = (char) i;
+            picks[1][i] = (char) (int) cells[i][4];
+            sets.append(i == 0 ? "" : ",").append('[').append(cells[i][3]).append(']');
+            int cell = (((int) cells[i][1] + 4) * size + (int) cells[i][2] + 4) * size + (int) cells[i][0] + 4;
+            before[cell] = (char) ((int) cells[i][3] == 14 ? 0 : (int) cells[i][3]);
+            after[cell] = picks[1][i];
+            if (cells[i][5].equals("over")) over[cell] = 1;
+        }
+        String head = "{size:[9,9,9],base:[4,4,4],front:'south',marks:[]}", quoted = String.join("','", names);
+        Build was = Build.of("check:was", json(head), before, Arrays.copyOf(names, 13)), now = Build.of("check:now", json(head), after, Arrays.copyOf(names, 13));
+        Build.of("check:over", json(head), over, "minecraft:gold_block");
+        Mend.put("check:now", zipped("{palette:['" + quoted + "'],sets:[" + sets + "],moved:[['sign:x',[0,1,0],[1,1,1]]],n:" + n + "}", where, picks));
+        Content.all("builds").put("check:now", json("{id:'check:now',mend:'one'}"));
+        try {
+            for (Rotation r : new Rotation[]{Rotation.NONE, Rotation.CLOCKWISE_90}) {
+                for (BlockPos p : BlockPos.betweenClosed(at.offset(-4, -4, -4), at.offset(4, 4, 4))) level.setBlock(p, Blocks.AIR.defaultBlockState(), Changes.QUIET);
+                Site site = new Site("check:site", "check", json("{}"), at, r, now.box(at, r));
+                Plan.Place place = new Plan.Place(site, now, null, null);
+                Plan plan = new Plan();
+                plan.level = level;
+                plan.ns = "check";
+                plan.places = List.of(place);
+                was.stamp(at, r, at.getX() - 8, at.getZ() - 8, at.getX() + 8, at.getZ() + 8, (x, y, z, s) -> level.setBlock(new BlockPos(x, y, z), s, Changes.QUIET));
+                plan.add("check:site", "put", "check:over");
+                plan.add("check:site", "swap", "{'" + planks + "':'minecraft:birch_planks'}");
+                for (Plan.Step s : plan.logs.get("check:site")) for (int x = -8; x < 8; x++) for (int z = -8; z < 8; z++) Changes.column(plan, place, s, at.getX() + x, at.getZ() + z);
+                long chunk = ChunkPos.asLong(at);
+                plan.applied("check:site", chunk, 2);
+                for (Object[] c : cells) {
+                    BlockPos p = at.offset(Build.turn((int) c[0], (int) c[1], (int) c[2], r));
+                    String done = (String) c[5];
+                    if (done.contains(":")) level.setBlock(p, Build.state(done.replace("+", "")), Changes.QUIET);
+                    if (done.startsWith("+")) plan.placed.add(p.asLong());
+                    if (done.equals("full") && level.getBlockEntity(p) instanceof net.minecraft.world.Container box) box.setItem(3, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.CAKE));
+                    if (done.equals("beside")) {
+                        level.setBlock(p.above(), Blocks.TORCH.defaultBlockState(), Changes.QUIET);
+                        plan.placed.add(p.above().asLong());
+                    }
+                }
+                BlockPos sign = at.offset(Build.turn(0, 1, 0, r));
+                plan.done.add("sign:x@" + sign.asLong());
+                plan.repairs(Set.of("check:site"));
+                plan.repairs(Set.of("check:site"));
+                List<Plan.Step> log = plan.logs.get("check:site");
+                if (log.size() != 3 || !log.getLast().arg().equals("check:now#one")) wrong.add("the log says " + log);
+                if (!plan.done.contains("sign:x@" + at.offset(Build.turn(1, 1, 1, r)).asLong())) wrong.add("a sign would be put up again");
+                BlockPos first = at.offset(Build.turn(-3, 1, -3, r));
+                player.moveTo(first.getX() + .5, first.getY(), first.getZ() + 1.5);
+                work(plan);
+                if (level.getBlockState(first).is(Blocks.BRICKS) || plan.applied("check:site", chunk) > 2) wrong.add("it was repaired around somebody's ears");
+                player.moveTo(at.getX(), at.getY() + 40, at.getZ());
+                plan = Plan.read(plan.save(new net.minecraft.nbt.CompoundTag(), level.registryAccess()), level.registryAccess());
+                plan.level = level;
+                plan.ns = "check";
+                plan.places = List.of(place);
+                if (!plan.logs.get("check:site").equals(log) || !plan.mended.equals(Set.of("check:site|check:now#one"))) wrong.add("saved and read: " + plan.logs + plan.mended);
+                work(plan);
+                for (int round = 0; round < 2; round++) {
+                    for (Object[] c : cells) {
+                        BlockState is = level.getBlockState(at.offset(Build.turn((int) c[0], (int) c[1], (int) c[2], r)));
+                        if (!is.is(Build.state((String) c[6]).getBlock())) wrong.add(r + " round " + round + ": " + c[0] + " " + c[1] + " " + c[2] + " is " + is + ", not " + c[6]);
+                    }
+                    plan.applied("check:site", chunk, 2); // a second time nothing more may happen
+                    work(plan);
+                }
+                if (plan.applied("check:site", chunk) != 3) wrong.add("the chunk does not know that it was repaired");
+                Content.all("builds").put("check:now", json("{id:'check:now',mend:'two'}"));
+                plan.repairs(Set.of("check:site"));
+                if (plan.logs.get("check:site").size() != 3 || !plan.logs.get("check:site").getLast().equals(new Plan.Step(3, "mend", "check:now#two")) && !plan.logs.get("check:site").getLast().equals(new Plan.Step(4, "mend", "check:now#two"))) wrong.add("the second repair: " + plan.logs);
+                Plan young = new Plan();
+                young.places = List.of(place);
+                young.repairs(Set.of());
+                if (!young.logs.isEmpty() || !young.mended.contains("check:site|check:now#two")) wrong.add("a new world is repaired: " + young.logs + young.mended);
+                Content.all("builds").put("check:now", json("{id:'check:now',mend:'one'}"));
+            }
+            for (BlockPos p : BlockPos.betweenClosed(at.offset(-4, -4, -4), at.offset(4, 4, 4))) level.setBlock(p, Blocks.AIR.defaultBlockState(), Changes.QUIET);
+        } finally {
+            Content.all("builds").remove("check:now");
+            for (String id : List.of("check:was", "check:now", "check:over")) Build.forget(id);
+            Mend.forget("check:now");
+        }
+        return wrong;
+    }
+
+    /** Four feet of arches that stand elsewhere now, and who was in their places: a tamed horse, a grave, somebody with a dropped thing, a player who left the game there. */
+    public static List<String> stuck(ServerLevel level, BlockPos at, net.minecraft.server.level.ServerPlayer player) throws java.io.IOException {
+        List<String> wrong = new ArrayList<>();
+        int size = 13, n = 8;
+        BlockPos[] feet = {at.offset(-5, 1, -5), at.offset(5, 1, -5), at.offset(-5, 1, 5), at.offset(5, 1, 5)};
+        short[][] where = new short[3][n];
+        char[] cells = new char[size * 4 * size], to = new char[n];
+        for (int z = 0; z < size; z++) for (int x = 0; x < size; x++) cells[z * size + x] = 1;
+        for (int i = 0; i < n; i++) {
+            BlockPos rel = feet[i / 2].above(i % 2).subtract(at);
+            for (int k = 0; k < 3; k++) where[k][i] = (short) (k == 0 ? rel.getX() : k == 1 ? rel.getY() : rel.getZ());
+            to[i] = 2;
+            cells[(rel.getY() * size + rel.getZ() + 6) * size + rel.getX() + 6] = 2;
+        }
+        Build now = Build.of("check:arch", json("{size:[13,4,13],base:[6,0,6],front:'south',marks:[]}"), cells, "minecraft:stone", "minecraft:bricks");
+        Mend.put("check:arch", zipped("{palette:['minecraft:stone','minecraft:bricks'],sets:[[0]],moved:[],n:" + n + "}", where, new char[][]{new char[n], to}));
+        Content.all("builds").put("check:arch", json("{id:'check:arch',mend:'one'}"));
+        List<net.minecraft.world.entity.Entity> all = new ArrayList<>();
+        try {
+            for (BlockPos p : BlockPos.betweenClosed(at.offset(-8, 0, -8), at.offset(7, 8, 7))) level.setBlock(p, (p.getY() == at.getY() ? Blocks.STONE : Blocks.AIR).defaultBlockState(), Changes.QUIET);
+            Plan plan = new Plan();
+            plan.level = level;
+            plan.ns = "check";
+            plan.places = List.of(new Plan.Place(new Site("check:arch", "check", json("{}"), at, Rotation.NONE, now.box(at, Rotation.NONE)), now, null, null));
+            plan.repairs(Set.of("check:arch"));
+            var horse = net.minecraft.world.entity.EntityType.HORSE.create(level);
+            horse.setTamed(true);
+            horse.setOwnerUUID(player.getUUID());
+            var smith = net.minecraft.world.entity.EntityType.VILLAGER.create(level);
+            smith.setCustomName(net.minecraft.network.chat.Component.literal("Smith"));
+            var cake = new net.minecraft.world.entity.item.ItemEntity(level, 0, 0, 0, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.CAKE));
+            all.addAll(List.of(horse, smith, cake));
+            for (var e : all) {
+                BlockPos p = feet[e == horse ? 0 : 2];
+                e.moveTo(p.getX() + .5, p.getY(), p.getZ() + .5);
+                level.addFreshEntity(e);
+            }
+            net.minecraft.world.level.block.Block grave = net.minecraft.core.registries.BuiltInRegistries.BLOCK.getOptional(net.minecraft.resources.ResourceLocation.parse("yigd:grave")).orElse(Blocks.PLAYER_HEAD);
+            level.setBlock(feet[1], grave.defaultBlockState(), Changes.QUIET);
+            float health = player.getHealth();
+            player.moveTo(at.getX(), at.getY() + 60, at.getZ());
+            work(plan);
+            for (int y = 0; y < 2; y++) {
+                if (!level.getBlockState(feet[0].above(y)).isAir()) wrong.add("the horse is walled in");
+                for (int i = 2; i < 4; i++) if (!level.getBlockState(feet[i].above(y)).is(Blocks.BRICKS)) wrong.add("foot " + i + " does not stand");
+            }
+            if (!horse.position().equals(feet[0].getBottomCenter())) wrong.add("the horse was moved to " + horse.position());
+            if (!level.getBlockState(feet[1]).is(grave)) wrong.add("the grave is " + level.getBlockState(feet[1]));
+            if (plan.applied("check:arch", ChunkPos.asLong(at)) > 0) wrong.add("the foot under the horse is forgotten");
+            player.moveTo(feet[3].getX() + .5, feet[3].getY(), feet[3].getZ() + .5);
+            player.tickCount = 0;
+            Mend.tick(plan);
+            all.add(player);
+            for (var e : all) if (!level.noCollision(e, e.getBoundingBox().deflate(.05)) || e.distanceToSqr(feet[e == horse ? 0 : e == player ? 3 : 2].getBottomCenter()) > 9 || e.getY() != at.getY() + 1) wrong.add(e.getType() + " is stuck or far away at " + e.position());
+            // The story goes on: nobody in the way holds it up any more.
+            for (int y = 0; y < 2; y++) level.setBlock(feet[3].above(y), Blocks.AIR.defaultBlockState(), Changes.QUIET);
+            player.moveTo(feet[3].getX() + .5, feet[3].getY(), feet[3].getZ() + .5);
+            player.tickCount = 100;
+            plan.add("check:arch", "swap", "{'minecraft:oak_planks':'minecraft:birch_planks'}");
+            work(plan);
+            for (int i = 0; i < 4; i += 3) if (!level.getBlockState(feet[i]).is(Blocks.BRICKS)) wrong.add("the story waits for foot " + i);
+            for (var e : all) if (!level.noCollision(e, e.getBoundingBox().deflate(.05))) wrong.add(e.getType() + " is stuck at " + e.position() + " when the story goes on");
+            if (player.getHealth() < health || smith.getHealth() < smith.getMaxHealth()) wrong.add("somebody was hurt");
+            all.remove(player);
+        } finally {
+            all.forEach(net.minecraft.world.entity.Entity::discard);
+            for (BlockPos p : BlockPos.betweenClosed(at.offset(-8, 0, -8), at.offset(7, 8, 7))) level.setBlock(p, Blocks.AIR.defaultBlockState(), Changes.QUIET);
+            Content.all("builds").remove("check:arch");
+            Build.forget("check:arch");
+            Mend.forget("check:arch");
+        }
+        return wrong;
+    }
+
+    /** A small place of the wild next to the player, found and repaired without a log. The answer comes after some ticks: null until then. */
+    public static java.util.function.Supplier<List<String>> wild(ServerLevel level, BlockPos at) throws java.io.IOException {
+        String head = "{size:[1,1,1],base:[0,0,0],front:'south',marks:[]}";
+        Build now = Build.of("check:hut", json(head), new char[]{1}, "minecraft:bricks");
+        Mend.put("check:hut", zipped("{palette:['minecraft:stone','minecraft:bricks'],sets:[[1]],moved:[],n:1}", new short[3][1], new char[][]{{0}, {2}}));
+        Content.all("builds").put("check:hut", json("{id:'check:hut',mend:'one'}"));
+        Plan plan = new Plan();
+        plan.level = level;
+        plan.ns = "check";
+        plan.worn = true;
+        plan.byChunk.put(ChunkPos.asLong(at), List.of(new Plan.Place(new Site("check:hut", "check", json("{}"), at, Rotation.NONE, now.box(at, Rotation.NONE)), now, null, null)));
+        level.setBlock(at, Blocks.STONE.defaultBlockState(), Changes.QUIET);
+        int[] turns = {0};
+        return () -> {
+            Mend.wild(plan);
+            Mend.tick(plan);
+            if (++turns[0] < 200 && plan.applied.isEmpty()) return null;
+            BlockState is = level.getBlockState(at);
+            boolean right = level.getBlockState(at).is(Blocks.BRICKS) && plan.applied("check:hut#one@" + at.getX() + "," + at.getZ(), ChunkPos.asLong(at)) == 1;
+            level.setBlock(at, Blocks.AIR.defaultBlockState(), Changes.QUIET);
+            Content.all("builds").remove("check:hut");
+            Build.forget("check:hut");
+            Mend.forget("check:hut");
+            return right ? List.of() : List.of("the hut was not repaired: " + is + plan.applied + " after " + turns[0]);
+        };
+    }
+
+    /** The city of 0.2.1 with a player's things in it becomes the city of today, west and south foot, inn and market. */
+    public static List<String> city(ServerLevel level, BlockPos at, java.io.InputStream old, StringBuilder says) throws java.io.IOException {
+        List<String> wrong = new ArrayList<>();
+        String hash = Mend.hash("firstmark:city");
+        if (hash.isEmpty()) {
+            says.append("the city is still that of 0.2.1");
+            return wrong;
+        }
+        Build was = Build.of("check:city", old), now = Build.get("firstmark:city");
+        Site site = new Site("check:city", "check", json("{}"), at, Rotation.NONE, now.box(at, Rotation.NONE));
+        Plan plan = new Plan();
+        plan.level = level;
+        plan.ns = "check";
+        plan.places = List.of(new Plan.Place(site, now, null, null));
+        int x0 = at.getX() - 56, x1 = at.getX() + 23, z0 = at.getZ() - 56, z1 = at.getZ() + 55; // whole chunks
+        was.stamp(at, Rotation.NONE, x0, z0, x1, z1, (x, y, z, s) -> level.setBlock(new BlockPos(x, y, z), s, Changes.QUIET));
+        Map<BlockPos, BlockState> own = new LinkedHashMap<>();
+        Set<BlockPos> beside = new HashSet<>();
+        int[] seen = {0, 0, 0};
+        now.stamp(at, Rotation.NONE, x0, z0, x1, z1, (x, y, z, s) -> {
+            BlockPos p = new BlockPos(x, y, z);
+            BlockState is = level.getBlockState(p);
+            if (is == s) return;
+            int k = seen[0]++;
+            if (k % 500 == 7) {
+                own.put(p, Blocks.DIAMOND_BLOCK.defaultBlockState());
+                plan.placed.add(p.asLong());
+                for (Direction d : Direction.values()) beside.add(p.relative(d));
+            } else if (k % 500 == 9 && is.canOcclude()) own.put(p, Blocks.AIR.defaultBlockState());
+        });
+        own.forEach((p, s) -> level.setBlock(p, s, Changes.QUIET));
+        plan.add("check:city", "mend", "firstmark:city#" + hash);
+        Changes.begin(plan, plan.places.getFirst(), plan.logs.get("check:city"));
+        int ticks = 0;
+        long worst = 0, all = System.nanoTime();
+        for (; Mend.busy(plan); ticks++) {
+            long t = System.nanoTime();
+            Mend.tick(plan);
+            worst = Math.max(worst, System.nanoTime() - t);
+        }
+        says.append(seen[0]).append(" blocks differed, ").append(own.size()).append(" of a player; ").append(ticks).append(" ticks, ").append((System.nanoTime() - all) / 1000000).append(" ms, the longest ").append(worst / 1000000).append(" ms");
+        now.stamp(at, Rotation.NONE, x0, z0, x1, z1, (x, y, z, s) -> {
+            BlockPos p = new BlockPos(x, y, z);
+            BlockState is = level.getBlockState(p), want = own.getOrDefault(p, s);
+            // Blocks that no version before had.
+            if (is == s && s != was.at(p.subtract(at), Rotation.NONE)) for (int i = 1; i < 3; i++) if (is.is(Build.state(i == 1 ? "firstmark:table" : "museum:gallery_lamp").getBlock())) seen[i]++;
+            if (is != want && !beside.contains(p)) wrong.add(p.subtract(at).toShortString() + " is " + is + ", not " + want);
+        });
+        says.append("; new tables ").append(seen[1]).append(", new lamps ").append(seen[2]);
+        if (seen[1] == 0 || seen[2] == 0) wrong.add("no table or no lamp has come: " + says);
+        Build.forget("check:city");
+        return wrong;
+    }
 }

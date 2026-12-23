@@ -265,7 +265,7 @@ After every ending, volcanic formations and solar resources appear in the Overwo
 | Material | Source |
 | --- | --- |
 | **Embersteel** (metal) | Ore in the Glow and in seams everywhere. Smelts only beside a full warm stone |
-| **Solar Core** (boss) | The Sunkeeper. One more in the King's crown |
+| **Solar Core** (boss) | The Sunkeeper. One more in the King's crown. Oda gives the first two after The Cold Line, with the metal and the flame, so that the Behemoth is met with a Rare weapon |
 | **Living Flame** (puzzle) | First Furnace. Three chambers must be cool, steady and hot when the flame passes, and each cools at its own speed. Three warm stones lie there, so one player can do it. New temperatures every three days |
 | **Sunwort** | Grain that leans. Stokebread slows heat change for five minutes |
 | **Sootcap** | Mushroom. Pipe soup: +25 heat |

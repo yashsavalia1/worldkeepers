@@ -117,7 +117,7 @@
       {"name": "Found You", "fx": "spot>glow:6", "text": "After a hit on the mark you see the enemy through walls."},
       {"name": "Steady Feet", "fx": "still>resist:2:0", "text": "While you stand still, blows hurt you less."},
       {"name": "Knee", "fx": "full>slow:3:2", "text": "A fully drawn arrow makes what it hits slow."},
-      {"name": "Boomerang", "fx": "spot>arrow:1", "text": "A hit on the mark gives you the arrow back."},
+      {"name": "Boomerang", "fx": "spot>cool:0.5", "text": "A hit on the mark brings your techniques back half a second sooner."},
       {"name": "Dominoes", "fx": "+straight_through.range=12", "text": "Straight Through finds enemies much further away."},
       {"name": "Never Here", "fx": "kill>hide:2", "text": "A kill hides you for two seconds."},
       {"name": "First Word", "fx": "first>more:0.6", "text": "Your first arrow into an unhurt enemy hits much harder."},
@@ -166,7 +166,7 @@
       {"name": "Bad Bait", "fx": "lure>burst:3.5:1.2", "text": "A Lure bursts when it ends."},
       {"name": "Thin Wire", "fx": "+tripline.power=1.5", "text": "The Tripline hurts much more."},
       {"name": "Not Me", "fx": "trap>speed:3:2|trap>resist:3:1", "text": "When a trap closes, you are very quick and hard to hurt for three seconds."},
-      {"name": "Fletching", "fx": "kill>arrow:2", "text": "A kill gives you two arrows back."},
+      {"name": "Fletching", "fx": "kill>cool:2", "text": "A kill brings your techniques back two seconds sooner."},
       {"name": "Cold Ground", "fx": "trap>slowall:4:3", "text": "When a trap closes, everybody around it is slow."},
       {"name": "Deep Holes", "fx": "+my_ground.power=1", "text": "My Ground hits much harder."}
      ]

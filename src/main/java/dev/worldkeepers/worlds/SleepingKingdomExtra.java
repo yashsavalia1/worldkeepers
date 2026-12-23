@@ -210,6 +210,16 @@ public final class SleepingKingdomExtra {
         Fx.sound(level, p.position(), SoundEvents.AMETHYST_BLOCK_CHIME, 1, .8f);
     }
 
+    /** What the tests may ask: the hint for somebody who looks for a person on the wrong side. */
+    public static String wrongSide(ServerPlayer p) {
+        return SleepingKingdom.wrongSide(p);
+    }
+
+    /** In the tournament or on the flying castle. */
+    static boolean playing(ServerPlayer p) {
+        return round != 0 && PLAYING.contains(p.getUUID()) || nap != 0 && RIDING.contains(p.getUUID());
+    }
+
     static void leave(ServerPlayer p) {
         AttributeInstance g = p.getAttribute(Attributes.GRAVITY);
         if (g != null && g.hasModifier(LIGHT)) g.removeModifier(LIGHT);

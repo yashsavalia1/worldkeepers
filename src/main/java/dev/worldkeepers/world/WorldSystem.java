@@ -110,6 +110,7 @@ public final class WorldSystem {
             Plan plan = Plan.of(level);
             if (plan == null || level.players().isEmpty()) return;
             Changes.tick(plan);
+            RoadLamps.tick(plan);
             if (level.getGameTime() % 10 == 0 && !plan.flat) marks(plan);
         });
         PlayerBlockBreakEvents.AFTER.register((level, player, pos, state, entity) -> {
@@ -211,7 +212,7 @@ public final class WorldSystem {
             if (!at.closerThan(me, 96) || !plan.level.isLoaded(at) || plan.done.contains(m.key() + "@" + at.asLong())) continue;
             // A layer that has not reached this chunk yet comes first.
             List<Plan.Step> log = plan.logs.get(site.id());
-            if (log != null && !log.isEmpty() && plan.applied(site.id(), net.minecraft.world.level.ChunkPos.asLong(at)) < log.getLast().seq()) continue;
+            if (log != null && !log.isEmpty() && Changes.behind(plan, plan.place(site.id()), log, net.minecraft.world.level.ChunkPos.asLong(at))) continue;
             fire(plan, m.key(), at, site);
         }
     }

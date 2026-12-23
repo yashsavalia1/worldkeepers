@@ -53,9 +53,9 @@ public final class BorrowedMoonExtra {
             ServerLevel level = Worldkeepers.level(server, NS);
             if (level != null && !level.players().isEmpty()) step(server, level);
         });
-        // Displays are made anew every time. A saved one belongs to a scene that is over.
+        // Displays are made anew every time. One that loads a second time comes from the disk, and its scene has been built again or is over.
         ServerEntityEvents.ENTITY_LOAD.register((e, level) -> {
-            if (e.getTags().contains("wk_moon_scenery") && !SCENERY.contains(e.getUUID())) Sched.in(1, e::discard);
+            if (e.getTags().contains("wk_moon_scenery") && !SCENERY.remove(e.getUUID())) Sched.in(1, e::discard);
         });
         ServerLifecycleEvents.SERVER_STOPPED.register(server -> {
             SCENERY.clear();
@@ -82,7 +82,7 @@ public final class BorrowedMoonExtra {
     // --- displays -----------------------------------------------------------------------------------------------------
 
     /** A block without substance. It stands at "at" and is drawn moved, turned and scaled from there. */
-    static Entity display(ServerLevel level, Vec3 at, BlockState state, Vector3f move, Quaternionf turn, Vector3f scale, float range) {
+    public static Entity display(ServerLevel level, Vec3 at, BlockState state, Vector3f move, Quaternionf turn, Vector3f scale, float range) {
         CompoundTag tag = new CompoundTag();
         tag.putString("id", "minecraft:block_display");
         tag.put("block_state", NbtUtils.writeBlockState(state));
@@ -331,6 +331,7 @@ public final class BorrowedMoonExtra {
         double in = Math.clamp(t / 420.0, 0, 1), out = Math.clamp((t - 1880) / 420.0, 0, 1), k = Math.max(1 - in, out);
         Vec3 at = dock.add(PLANET.scale(130 * k * k)).add(0, Math.sin(t * .05) * .25, 0);
         if (ship == null || ship.root.isRemoved()) {
+            if (ship != null) ship.gone();
             ship = new Prop(level, at);
             ship.box("minecraft:spruce_planks", -3, 0, -9, 6, 2.4f, 17).box("minecraft:dark_oak_planks", -2.2, -1.2, -7.5, 4.4, 1.3, 14).box("minecraft:spruce_planks", -2, .6, -12, 4, 2.2, 3.2).box("minecraft:spruce_planks", -1, 1.4, -14, 2, 1.8, 2.2)
                     .box("minecraft:yellow_wool", -3.2, 2.3, -9.2, .5, .8, 17.4).box("minecraft:yellow_wool", 2.7, 2.3, -9.2, .5, .8, 17.4).box("minecraft:dark_oak_planks", -3, 2.4, 4, 6, 3, 4).box("minecraft:yellow_stained_glass", -2, 3.4, 7.9, 4, 1.2, .2).box("district_roof", -3.4, 5.4, 3.6, 6.8, .7, 4.8)
@@ -464,6 +465,7 @@ public final class BorrowedMoonExtra {
         Piece q = piece;
         BlockPos top = q.home.above(q.up);
         List<ServerPlayer> riders = level.players().stream().filter(p -> riding(p, top)).toList();
+        riders.forEach(BorrowedMoon::soften);
         boolean lost = level.players().stream().noneMatch(p -> p.position().subtract(Vec3.atCenterOf(q.home)).horizontalDistance() < 90);
         if (lost) {
             end(server, level, q, List.of());
@@ -494,7 +496,7 @@ public final class BorrowedMoonExtra {
             BlockPos deck = q.home.above(HIGH + 1);
             int given = q.posts.stream().mapToInt(BorrowedMoon::lent).sum();
             q.guests.removeIf(e -> !e.isAlive());
-            if (q.stay % 40 == 0) riders.forEach(p -> p.displayClientMessage(Component.literal("Stones on it: " + given + " of 3. Give yours to the posts." + (q.guests.isEmpty() ? "" : " Somebody has come along.")), true));
+            if (q.stay % 40 == 0) riders.forEach(p -> p.displayClientMessage(Component.literal("Stones on it: " + given + " of 3. Sneak and use the plumb on a post." + (q.guests.isEmpty() ? "" : " Somebody has come along.")), true));
             if (given < 3 && q.stay < 1800 && !riders.isEmpty()) return;
             for (BlockPos b : q.posts) {
                 BorrowedMoon.takeBack(b);
@@ -536,16 +538,12 @@ public final class BorrowedMoonExtra {
             Entity e = MobSystem.spawn(level, NS + ":" + (i % 2 == 0 ? "cutout" : "drifter"), deck.offset(i % 2 == 0 ? 3 : -3, 1, i < 2 ? -4 : 4));
             if (e == null) continue;
             e.addTag("wk_moon_scenery");
-            SCENERY.add(e.getUUID());
             q.guests.add(e);
         }
     }
 
     private static void end(MinecraftServer server, ServerLevel level, Piece q, List<ServerPlayer> riders) {
-        q.guests.forEach(e -> {
-            SCENERY.remove(e.getUUID());
-            e.discard();
-        });
+        q.guests.forEach(Entity::discard);
         for (BlockPos b : q.posts) BorrowedMoon.takeBack(b);
         mend(level, q.home, q.up);
         Facts.set(server, NS + ":torn", "");

@@ -6,6 +6,7 @@ from wk import *
 IRON, PALE = 'staple_iron_plate', mix(('dust_brick', 6), ('calcite', 1), ('smooth_stone', 1))
 LAYERS = ramp(0, 9, 'moon_core', 'cut_edge', 'cut_edge')
 KITS = {'home': 'home', 'office': 'office'}
+MEANT = [('district_one', None, 'loose:brass', 'rings to fall through'), ('harbour', None, 'loose:brass', 'rings of the regatta')]
 
 
 # --- parts ------------------------------------------------------------------------------------------------------------
@@ -91,7 +92,7 @@ def boat(put, L=26, sail='white_wool', hull='spruce_planks', trim='yellow_wool')
     for v in range(8, 19):
         q = 7 - abs(v - 13) // 3
         for w in range(-q, q + 1): put(L // 2 + 1, v, w, sail if (w + 20) % 4 else trim)
-    put(L // 2, 20, 0, 'moon_lamp'); put(3, 5, 0, 'moon_lamp'); put(L - 3, 5, 0, 'moon_lamp')
+    put(L // 2, 20, 0, 'moon_lamp'); put(3, 4, 0, 'moon_lamp'); put(L - 3, 4, 0, 'moon_lamp')
 
 
 def upright(g, x, y, z, side=1): return lambda u, v, w, m: g.set(x + side * u, y + v, z + w, m)
@@ -128,12 +129,22 @@ def stitch(g, p, q, up=7, r=1.6, dive=4):
     rope(g, pts + [(q[0], q[1] - dive, q[2])], r)
 
 
-def canyon(g, G, cx, z0, z1, w=4, depth=14, seed=0, wild=1.6):
-    """The Crack itself, running along z."""
+def canyon(g, G, cx, z0, z1, w=4, depth=14, seed=0, wild=1.6, lifts=()):
+    """The Crack itself, running along z. lifts: where a down that points up brings people out again. It needs free sky above."""
     off = lambda Z: np.rint(wild * g.noise(np.zeros_like(Z), Z, 9, seed) * 1.2); hw = lambda Z: w + np.rint(wild * g.noise(np.zeros_like(Z) + 40, Z, 6, seed)); d = lambda X, Z: abs(X - cx - off(Z)) - hw(Z); x0, x1 = cx - w - 9, cx + w + 9; b = G - depth
     g.where(x0, b - 3, z0, x1, G, z1, lambda X, Y, Z: d(X, Z) - (G - Y) * .06 <= 2.5, mix(('moon_core', 5), ('crack_stone', 2)))
     g.where(x0, b, z0, x1, G + 1, z1, lambda X, Y, Z: d(X, Z) + (G - Y) * .1 <= 0, 'air'); g.where(x0, b - 1, z0, x1, b - 1, z1, lambda X, Y, Z: d(X, Z) + depth * .1 <= 2, 'crack')
     g.where(x0, b, z0, x1, G - 1, z1, lambda X, Y, Z: (d(X, Z) + (G - Y) * .1 > 0) & (d(X, Z) + (G - Y) * .1 <= 1.6) & (np.sin(Z * .9 + Y * .55 + seed) + np.sin(Z * .37 - Y * .8) > 1.05), 'crack')
+    for z in lifts: g.set(cx + int(off(np.array([float(z)]))[0]), b - 1, z, 'down_up')
+
+
+def guard(g, G, m, x0, z0, x1, z1, least=5):
+    """A wall on the last cell before every drop at street level."""
+    air = g.a == g.id('air'); free = air | (g.a == 0)
+    def wider(m): o = m.copy(); o[1:] |= m[:-1]; o[:-1] |= m[1:]; o[:, 1:] |= m[:, :-1]; o[:, :-1] |= m[:, 1:]; return o
+    void = air[:, G] & wider(air[:, G - least + 1:G + 1].all(1))  # with the one low step that a drop often begins with
+    k = wider(void) & ~free[:, G] & free[:, G + 1] & free[:, G + 2]
+    X, Z = np.nonzero(k); i = (X >= x0) & (X <= x1) & (Z >= z0) & (Z <= z1); g.put(X[i], np.full(i.sum(), G + 1), Z[i], m)
 
 
 def drawer_roof(g, x0, y, z0, x1, z1, m='district_roof'): g.hip(x0, y, z0, x1, z1, m, pitch=.75)
@@ -235,7 +246,7 @@ def turned_over(o):
     """The same grid hanging from a ceiling. What cannot hang is left out."""
     def t(s):
         id, _, st = s.partition('[')
-        if id.endswith(('_door', 'carpet', 'torch', '_bed', 'rail', 'plate', 'candle')) or id.startswith('potted') or id in ('short_grass', 'fern', 'poppy', 'cornflower', 'heather', 'campfire', 'dust_potato_plant'): return 'air'
+        if id.endswith(('_door', 'carpet', 'torch', '_bed', 'rail', 'pressure_plate', 'candle')) or id.startswith('potted') or id in ('short_grass', 'fern', 'poppy', 'cornflower', 'heather', 'campfire', 'dust_potato_plant'): return 'air'
         if id in ('lantern', 'soul_lantern'): return id if 'hanging=true' in st else id + '[hanging=true]'
         for x, y in (('type=bottom', 'type=top'), ('half=bottom', 'half=top')): st = st.replace(x, '#').replace(y, x).replace('#', y)
         return id + ('[' + st if st else '[half=top]' if id.endswith('_stairs') else '')
@@ -263,7 +274,7 @@ def old_town(g):
     g.set(*f(0, 1, 3), 'spruce_slab[type=top]'); g.set(*f(1, 1, 3), 'spruce_slab[type=top]'); g.set(*f(-2, 1, 3), 'anchor_post'); g.set(*f(2, 1, 3), 'loudspeaker'); g.mark('point:returns_bench', 70, G + 1, 107); g.mark('sign:Returns: one floor up', 67, G + 1, 104)
     for a, b in ((55, 102), (55, 112), (60, 112)): g.shelf(a, G + 1, b, 3, 2, 'east' if a == 55 and b == 102 else 'south', 'filing_drawer'); g.crates(63, G + 1, 102, 3)
     y = G + 5; g.mark('npc:ines', 65, y, 107); g.mark('point:returns_office', 61, y, 107); g.set(58, y, 104, 'garden_gate'); g.set(57, y, 109, 'spruce_planks'); g.set(58, y, 109, 'spruce_planks'); g.set(58, y + 1, 109, 'lantern'); g.set(59, y, 109, 'anchor_post'); g.chair(57, y, 111, 'north', 'spruce'); g.rug(56, y, 105, 63, 108, 'yellow', 'white'); g.shelf(60, y, 113, 5, 3, 'north', 'filing_drawer'); g.shelf(56, y, 101, 5, 3, 'south', 'bookshelf'); g.mark('sign:Not stairs. A filing ladder. See form 12', 50, G + 1, 108); g.mark('chest:office', 54, y, 113)
-    g.ladder(51, G + 1, 107, 5, 'west'); g.box(52, y, 107, 52, y + 1, 107, 'air'); g.set(51, G + 4, 107, 'ladder[facing=west]')
+    g.ladder(51, G + 1, 107, 4, 'west'); g.box(52, y, 107, 52, y + 1, 107, 'air'); g.set(51, G + 4, 107, 'ladder[facing=west]')
 
     # the Level Cup
     cabinet(g, 46, 63, 66, 77, G, 2, 'east', out=(1,)); y = G + 1; g.box(50, y, 66, 50, y, 74, 'spruce_planks'); g.set(50, y + 1, 68, 'lantern'); g.set(50, y + 1, 72, 'potted_red_tulip'); g.shelf(47, y, 70, 7, 3, 'east', mix(('bookshelf', 1), ('barrel[facing=east]', 2))); g.mark('npc:wick', 48, y, 70)
@@ -357,7 +368,7 @@ def staple_inside(g, G, cx, cz, half, yc):
     g.box(E - 6, P, cz - 5, E + 6, P, cz + 1, 'spruce_planks'); g.railing([(E - 3, P + 1, cz + 1), (E + 6, P + 1, cz + 1)], 'iron_bars'); g.ladder(E - 3, P + 1, cz - 5, lo - P + 1, 'south'); g.crates(E + 3, P + 1, cz - 3, 4); g.set(E, P + 6, cz - 2, 'moon_lamp'); g.box(E, P + 7, cz - 2, E, P + 9, cz - 2, 'chain')
     # the crown: a gallery as long as a street, with a glass floor over the scales
     x0, x1 = cx - half + 6, cx + half - 7; g.box(x0, lo, cz - 5, x1, lo, cz + 5, mix(('spruce_planks', 5), ('dark_oak_planks', 1))); g.box(x0, lo + 1, cz - 5, x1, lo + 11, cz + 5, 'air')
-    g.box(E - 7, lo, cz - 5, E - 4, lo, cz + 5, 'spruce_planks'); g.box(E - 7, lo + 1, cz - 5, E - 3, lo + 3, cz + 5, 'air'); g.ladder(E - 3, P + 1, cz - 5, lo - P + 1, 'south')
+    g.box(E - 7, lo, cz - 5, E - 4, lo, cz + 5, 'spruce_planks'); g.box(E - 7, lo + 1, cz - 5, E - 3, lo + 3, cz + 5, 'air'); g.railing([(E - 4, lo + 1, cz - 3), (E - 4, lo + 1, cz + 5)], 'iron_bars'); g.ladder(E - 3, P + 1, cz - 5, lo - P + 1, 'south')
     g.box(cx - 9, lo, cz - 3, cx + 9, lo, cz + 3, 'hall_glass'); g.box(cx - 9, lo - 3, cz - 3, cx + 9, lo - 1, cz + 3, 'air'); g.walls(cx - 10, lo, cz - 4, cx + 10, lo, cz + 4, 'brass')
     for x in range(x0 + 4, x1 - 2, 12):
         for z in (cz - 5, cz + 5): g.box(x, lo + 1, z, x, lo + 11, z, 'girder'); g.box(x + 1, lo + 1, z, x + 3, lo + 3 + (x * 7) % 4, z, 'filing_drawer') if abs(x - cx) > 14 else None
@@ -402,7 +413,7 @@ def district_one(g):
     p, d, ends = chain_up(g, G, cx, top, cz)
     # streets
     t = old(); old_town(t); g.paste(flip_x(slab_of(t, 61, 118)), 226, G, 135)
-    canyon(g, G, cx, 0, 26, 5, 20, 1); canyon(g, G, cx, 78, 135, 7, 22, 2, 2.4); canyon(g, G, cx, 135, 147, 3, 16, 3, .6); canyon(g, G, cx, 174, 192, 3, 16, 4, .6); canyon(g, G, cx, 246, 269, 5, 20, 5)
+    canyon(g, G, cx, 0, 26, 5, 20, 1, lifts=(20,)); canyon(g, G, cx, 78, 135, 7, 22, 2, 2.4, lifts=(82, 93, 111, 130)); canyon(g, G, cx, 135, 147, 3, 16, 3, .6, lifts=(142,)); canyon(g, G, cx, 174, 192, 3, 16, 4, .6, lifts=(179,)); canyon(g, G, cx, 246, 269, 5, 20, 5, lifts=(250,))
     g.box(cx - 3, G, 27, cx + 3, G, 34, 'hall_glass'); g.box(cx - 3, G - 14, 27, cx + 3, G - 1, 34, 'air'); g.box(cx - 3, G - 15, 27, cx + 3, G - 15, 34, 'crack'); g.box(cx - 3, G, 66, cx + 3, G, 73, 'hall_glass'); g.box(cx - 3, G - 14, 66, cx + 3, G - 1, 77, 'air'); g.box(cx - 3, G - 15, 66, cx + 3, G - 15, 77, 'crack')
     for z in (88, 106, 124): g.bridge((cx - 13, G, z), (cx + 13, G, z), 'dust_brick', 5, 'brass_wall', sag=-1.6); [post_lamp(g, cx + s * 13, G + 1, z + q, 5) for s in (-1, 1) for q in (-3, 3)]
     for s in (-1, 1): g.box(cx + s * 11, G, 78, cx + s * 16, G, 134, 'office_tile'); g.box(cx + s * 17, G, 78, cx + s * 17, G, 134, 'brass')
@@ -422,7 +433,8 @@ def district_one(g):
     for a in range(0, 360, 60): q = math.radians(a + 20); post_lamp(g, round(203 + 24 * math.cos(q)), hl(203 + 24 * math.cos(q), 104 + 22 * math.sin(q)) + 1, round(104 + 22 * math.sin(q)), 3)
     for x, z in ((cx - 24, 88), (cx + 25, 128), (100, 170)): g.set(x, G + 1, z, 'copier'); g.set(x, G + 1, z + 1, 'barrel[facing=up]')
     g.mark('point:chain_end', cx, top + 20, cz); g.mark('point:crown', cx - 6, top + 1, cz); g.mark('npc:tam', cx + 6, top + 1, cz - 3); g.mark('point:drop_start', cx + 30, top + 1, cz + 8); g.mark('sign:The Long Drop. Twelve rings. Do not aim for the hall', cx + 26, top + 1, cz + 4)
-    g.box(cx + 28, top, cz + 6, cx + 32, top, cz + 13, 'spruce_planks'); g.box(cx + 28, top + 1, cz + 6, cx + 32, top + 2, cz + 6, 'air'); g.set(cx + 28, top + 1, cz + 13, 'moon_lamp'); g.set(cx + 32, top + 1, cz + 13, 'moon_lamp')
+    g.box(cx + 28, top, cz + 6, cx + 32, top, cz + 13, 'spruce_planks'); g.box(cx + 28, top + 1, cz + 6, cx + 32, top + 4, cz + 6, 'air'); g.set(cx + 28, top + 1, cz + 13, 'moon_lamp'); g.set(cx + 32, top + 1, cz + 13, 'moon_lamp')
+    g.box(cx + 60, top + 1, cz - 5, cx + 60, top + 1, cz + 5, 'iron_bars')
     # a cabin for whoever greases the chain
     g.house(cx - 58, top, cz - 5, cx - 48, cz + 4, 4, 'light_gray_terracotta', 'stripped_spruce_log', 'district_roof', 'staple_dark', 'spruce_planks', 'east', glass='lit_window'); g.mark('chest:home', cx - 56, top + 1, cz - 3); g.chair(cx - 44, top + 1, cz + 4, 'south', 'spruce'); g.chair(cx - 42, top + 1, cz + 4, 'south', 'spruce'); g.lamp_post(cx - 40, top + 1, cz + 3)
     for i in range(1, 13):
@@ -436,6 +448,7 @@ def district_one(g):
         g.line((x - 9, G, z - 3), (x + 9, G, z + 4), 'crack'); staple(g, x - 4, z - 5, G, 11, 6 + i % 4 * 2, 'z', 2, ('staple_rust', IRON, 'staple_bright')[i % 3]); g.crates(x + 6, G + 1, z - 6, 7, spread=2); i % 2 and g.barrels(x - 7, G + 1, z + 6, 4); post_lamp(g, x + 9, G + 1, z + 7, 4)
     for x, z in ((214, 168), (190, 164), (240, 142)): g.cyl(x, G + 1, z, 3, 4, 'hawser'); g.cyl(x, G + 1, z, 4, 1, 'spruce_planks'); g.cyl(x, G + 5, z, 4, 1, 'spruce_planks'); g.set(x, G + 6, z, 'lantern')
     g.box(225, G + 1, 165, 231, G + 1, 171, 'sewn_turf'); g.tree(228, G + 2, 168, 'oak', 8); g.mark('sign:One oak. Return by: tomorrow, 139 years ago', 224, G + 1, 172); g.mark('item:loan_slips', 192, G + 1, 172)
+    guard(g, G, 'brass_wall', 128, 0, 174, 246); guard(g, G, 'spruce_fence', 78, 200, 118, 240, 4); guard(g, G, 'spruce_fence', 184, 200, 224, 240, 4)
     fringe(g, G, 13, 6)
 
 
@@ -561,7 +574,7 @@ def crane(g, x, G, z, h, reach, load, face=1):
     X = x + face * (reach - 5); y = G + h - 6 - load[1]; g.box(X, y + load[1], z, X, G + h + 5, z, 'hawser[axis=y]')
     for a in (-1, 1):
         for b in (-1, 1): g.line((X, y + load[1] + 6, z), (X + a * load[0], y, z + b * load[0]), 'chain')
-    n = load[0]; g.where(X - n, y - n, z - n, X + n, y, z + n, lambda A, B, C: (abs(A - X) + abs(C - z) < 2.2 * n - (y - B) * 1.6 + 2 * g.noise(A, C, 4, 3)), 'sewn_soil'); g.box(X - n, y, z - n, X + n, y, z + n, 'sewn_turf'); return X, y
+    n = load[0]; g.where(X - n, y - n, z - n, X + n, y, z + n, lambda A, B, C: (abs(A - X) + abs(C - z) < 2.2 * n - (y - B) * 1.6 + 2 * g.noise(A, C, 4, 3)), 'sewn_soil'); g.box(X - n, y, z - n, X + n, y, z + n, 'sewn_turf'); g.set(X + n - 1, y + 1, z, 'anchor_post'); return X, y
 
 
 # --- District Two: the farm -------------------------------------------------------------------------------------------
@@ -601,6 +614,7 @@ def farm_(g):
 @build('farm', size=(152, 96, 152), base=(76, 14, 76))
 def farm(g):
     G = 14; g.paste(wide(farm_, (104, 50, 104), (52, 14, 52), 9, g.seed), 76, G, 76); M = 24
+    for x in (M + 20, M + 52, M + 84): g.ladder(x, 2, M + 1, G - 1, 'north'); g.ladder(x, 2, M + 102, G - 1, 'south')
     sewn(g, G, M, M, M + 103, M + 103); great_tree(g, M + 88, G + 1, M + 50, 52)
     for a, b in ((-9, 6), (-9, -6)): g.box(M + 88 + a, G + 9, M + 50 + b, M + 88 + a, G + 22, M + 50 + b, 'chain')
     g.box(M + 78, G + 3, M + 44, M + 80, G + 3, M + 56, 'spruce_planks'); g.mark('sign:One swing. Origin: a long summer', M + 76, G + 1, M + 46)
@@ -631,7 +645,7 @@ def lamps_(g):
     pipe((0, 26, 70), (62, 26, 70)); pipe((62, 26, 70), (62, 26, 44))
     for x in range(6, 60, 9): g.ring(x, 26, 70, 5, 'brass', 1, axis='x'); g.box(x, G + 1, 68, x, 21, 72, IRON)
     for z in (62, 54): g.ring(62, 26, z, 5, 'brass', 1, axis='z')
-    g.sphere(62, 26, 70, 5, 'brass'); g.box(30, G + 1, 74, 33, G + 3, 75, IRON); g.set(31, G + 2, 76, 'main_hatch'); g.set(32, G + 2, 76, 'brass'); g.box(31, G + 1, 76, 32, G + 1, 76, 'brass'); g.mark('point:tap', 31, G + 1, 78); g.mark('sign:The Main. In service: always', 34, G + 1, 77); g.set(33, G + 4, 74, 'moon_lamp')
+    g.sphere(62, 26, 70, 5, 'brass'); g.box(30, G + 1, 74, 33, G + 3, 75, IRON); g.set(31, G + 2, 76, 'main_hatch'); g.set(32, G + 2, 76, 'brass'); g.box(31, G + 1, 76, 32, G + 1, 76, 'brass'); g.mark('point:tap', 31, G + 1, 77); g.mark('sign:The Main. In service: always', 34, G + 1, 77); g.set(33, G + 4, 74, 'moon_lamp')
     # boiler hall: three chimneys, a hole in the row where Boiler Six was
     x0, z0, x1, z1 = 40, 8, 92, 44; g.hollow(x0, G, z0, x1, G + 15, z1, 'bricks', floor=IRON, roof=None); g.box(x0 + 1, G + 15, z0 + 1, x1 - 1, G + 15, z1 - 1, 'air')
     for x in range(x0, x1 + 1, 13):
@@ -714,7 +728,7 @@ def unclaimed_(g):
     for x in range(84, 89): g.set(x, y + 3, 31, 'tripwire_hook[facing=north]')
     g.set(92, y + 5, 25, 'moon_lamp'); g.mark('point:empty_kitchen', 80, y + 1, 26); g.mark('item:stair_knocker', 80, y + 1, 29); g.mark('item:loan_slips', 92, y + 1, 30); g.mark('chest:home', 84, y + 1, 31)
     g.mark('point:third_terrace', 68, y + 1, 24)
-    for n, (x, k, z) in enumerate(((16, 0, 106), (34, 1, 66), (124, 2, 10))): g.mark('point:pony_' + ('one', 'two', 'three')[n], x, H[k] + 1, z); g.mark('mob:moor_pony:1', x + 1, H[k] + 1, z + 1 if n < 2 else z)
+    for n, (x, k, z) in enumerate(((16, 0, 106), (34, 1, 66), (124, 2, 10))): y1 = H[k] + 1 + (n == 1); g.mark('point:pony_' + ('one', 'two', 'three')[n], x, y1, z); g.mark('mob:moor_pony:1', x + 1, y1, z + 1 if n < 2 else z)
     g.terrace(30, H[1] + 1, 62, 38, 70, 'stone_bricks', 1); g.mark('boss:waymark', 124, y + 1, 18); g.mark('rematch:waymark', 118, y + 1, 7)
     g.railing([(4, y + 1, 3), (110, y + 1, 3)], 'stone_brick_wall')
     # a square with a dry fountain and a bell that has no clapper
@@ -801,9 +815,9 @@ def harbour_(g):
     # quay, piers, moored boats and planks: Old Fathom's arena
     g.bridge((66, G, 36), (66, G, 98), 'spruce_planks', 5, None); [g.box(x, S - 11, z, x, G - 1, z, 'spruce_log') for x in (64, 68) for z in range(42, 98, 8)]; [post_lamp(g, x, G + 1, z, 3) for x, z in ((63, 48), (69, 62), (63, 76), (69, 90))]
     g.box(56, G, 92, 76, G, 98, 'spruce_planks'); g.mark('point:sea_end', 66, G + 1, 95); g.mark('boss:fathom', 88, S + 3, 74); g.mark('rematch:fathom', 60, G + 1, 96)
-    for x, z in ((82, 58), (96, 66), (94, 92), (106, 82), (48, 62), (38, 78), (52, 86), (30, 58)): g.box(x - 3, S + 1, z - 3, x + 3, S + 1, z + 3, 'spruce_slab[type=bottom]'); g.box(x - 1, S + 1, z - 1, x + 1, S + 1, z + 1, 'spruce_planks'); g.set(x + 3, S + 2, z + 3, 'lantern')
+    for x, z in ((82, 58), (96, 66), (94, 92), (106, 82), (48, 62), (38, 78), (52, 86), (30, 58)): g.box(x - 3, S + 1, z - 3, x + 3, S + 1, z + 3, 'spruce_slab[type=bottom]'); g.box(x - 1, S + 1, z - 1, x + 1, S + 1, z + 1, 'spruce_planks'); g.set(x + 3, S + 2, z + 3, 'lantern'); [g.box(x + a, S - 11, z + b, x + a, S, z + b, 'spruce_log') for a, b in ((-2, -2), (2, 2))]
     g.set(56, G + 1, 98, 'copier'); g.set(52, S + 2, 86, 'copier'); g.set(82, S + 2, 58, 'anchor_post'); g.set(48, S + 2, 62, 'anchor_post'); g.set(94, S + 2, 92, 'brass_weight'); g.set(62, G + 1, 94, 'anchor_post')
-    for x, z, k, s in ((12, 48, 24, 'white_wool'), (96, 46, 26, 'red_wool')): boat(upright(g, x, S - 2, z), k, s); g.mark('chest:boat', x + 7, S + 2, z)
+    for x, z, k, s in ((12, 48, 24, 'white_wool'), (96, 46, 26, 'red_wool')): boat(upright(g, x, S - 2, z), k, s); g.mark('chest:boat', x + 7, S + 2, z); [g.box(x + a, S - 11, z, x + a, S - 3, z, 'spruce_log') for a in (6, k - 7)]
     for x in (18, 108): g.bridge((x, G, 36), (x, G, 43), 'spruce_planks', 3, None)
     # the far shore, painted on a wall at the western end
     for z in range(44, 100):
@@ -861,8 +875,9 @@ def harbour(g):
     for k in range(9): g.box(154, G + 1, 40 + k * 3, 160, G + 1 + k, 42 + k * 3, 'dust_brick'); g.box(154, G + 2 + k, 40 + k * 3, 160, G + 6 + k, 42 + k * 3, 'air'); g.box(154, G + 1 + k, 40 + k * 3, 160, G + 1 + k, 40 + k * 3, 'dust_brick_slab[type=bottom]') if k else None
     for x, z in ((150, 70), (168, 76), (172, 96), (142, 98), (166, 60)): g.tree(x, top(x, z) + 1, z, 'oak' if x % 2 else 'birch', 7)
     for _ in range(140): x, z = 134 + int(g.rng.random() * 46), 60 + int(g.rng.random() * 62); y = top(x, z); (g.get(x, y, z) or '').startswith(('sewn', 'moss')) and g.soft(x, y + 1, z, ('short_grass', 'fern', 'cornflower', 'heather')[int(g.rng.random() * 4)])
-    g.box(cx - 2, T, 120, cx + 2, T, 134, 'spruce_planks'); g.railing([(cx - 2, T + 1, 121), (cx - 2, T + 1, 134)], 'spruce_fence'); g.railing([(cx + 2, T + 1, 121), (cx + 2, T + 1, 134)], 'spruce_fence'); g.set(cx, T + 1, 133, 'lantern'); g.mark('item:loan_slips', cx + 1, T + 1, 132)
+    g.box(cx - 2, T, 120, cx + 2, T, 134, 'spruce_planks'); g.railing([(cx - 2, T + 1, 121), (cx - 2, T + 1, 134)], 'spruce_fence'); g.railing([(cx + 2, T + 1, 121), (cx + 2, T + 1, 134)], 'spruce_fence'); g.railing([(cx - 1, T + 1, 134), (cx + 1, T + 1, 134)], 'spruce_fence'); g.set(cx, T + 1, 133, 'lantern'); g.mark('item:loan_slips', cx + 1, T + 1, 132)
     # what holds the cliff up: one rope, and it knows
+    for x in (46, 86, 124): g.cone(x, 2, 113, 5, 4, 'moon_core'); g.set(x, 5, 113, 'down_up')
     rope(g, [(cx + 18, T + 4, 96), (cx + 24, G - 18, 122), (cx + 10, 6, 126)], 2.6, 0); staple(g, 176, 62, G - 2, 24, 30, 'z', 4, mix((IRON, 3), ('staple_rust', 1)))
 
 
@@ -873,7 +888,7 @@ def yard_(g):
     for r in (16, 17, 18): g.walls(r, G, r, 124 - r, G, 124 - r, 'office_tile')
     # square holes where countries were, each in its iron frame, with a down that points up to get out again
     for x0, z0, s in ((4, 34, 11), (4, 70, 11), (108, 26, 12), (108, 60, 12), (30, 3, 11), (74, 108, 12), (34, 108, 11)):
-        g.box(x0, 4, z0, x0 + s, G, z0 + s, 'air'); g.walls(x0 - 1, 4, z0 - 1, x0 + s + 1, G, z0 + s + 1, 'cut_edge'); g.walls(x0 - 1, G, z0 - 1, x0 + s + 1, G + 1, z0 + s + 1, IRON); g.box(x0 + s // 2, G + 1, z0 - 1, x0 + s // 2 + 1, G + 1, z0 - 1, 'air'); g.box(x0, 3, z0, x0 + s, 3, z0 + s, 'moon_dust'); g.set(x0 + 1, 3, z0 + 1, 'down_up'); g.set(x0 + s - 1, 5, z0 + s - 1, 'moon_lamp')
+        g.box(x0, 4, z0, x0 + s, G, z0 + s, 'air'); g.walls(x0 - 1, 4, z0 - 1, x0 + s + 1, G, z0 + s + 1, 'cut_edge'); g.walls(x0 - 1, G, z0 - 1, x0 + s + 1, G + 1, z0 + s + 1, IRON); g.box(x0 + s // 2, G + 1, z0 - 1, x0 + s // 2 + 1, G + 1, z0 - 1, 'air'); g.box(x0, 3, z0, x0 + s, 3, z0 + s, 'moon_dust'); g.set(x0 + 1, 3, z0 + 1, 'down_up'); g.set(x0 + s - 1, 4, z0 + s - 1, 'moon_lamp')
     # slices of land, stacked like bread
     for x, z, n, t in ((86, 6, 4, 'grass_block'), (100, 6, 3, 'sand'), (6, 90, 4, 'grass_block'), (6, 104, 3, 'podzol'), (106, 90, 4, 'snow_block'), (106, 106, 3, 'grass_block')):
         for k in range(n): y = G + 1 + k * 4; j = k % 2; g.box(x + j, y, z + j, x + 10 + j, y + 1, z + 10 + j, 'cut_edge'); g.box(x + j, y + 2, z + j, x + 10 + j, y + 2, z + 10 + j, t); g.box(x + 2, y + 3, z + 2, x + 9, y + 3, z + 2, 'spruce_planks'); g.box(x + 2, y + 3, z + 9, x + 9, y + 3, z + 9, 'spruce_planks')
@@ -907,6 +922,7 @@ def cutting_yard(g):
             if d < 8.6: g.box(x, G - 14, z, x, G, z, 'air'); g.set(x, G - 15, z, 'crack')
             if 8.6 <= d < 9.8: g.box(x, G - 14, z, x, G - 1, z, mix(('moon_core', 3), ('crack_stone', 1))); g.set(x, G, z, 'cut_edge')
             if d < 7.5: n = piece_depth(d); g.set(x, G, z, 'moon_dust'); g.box(x, G - n + 1, z, x, G - 1, z, 'moon_core') if n > 1 else None; g.set(x, G - n, z, 'crack')
+    for a in (-6, 6): g.set(cx + a, G - 15, cz + 5, 'down_up')  # beside the piece, or nobody gets out of its hole
     for x, z in ((52, 60), (124, 60), (52, 116), (124, 116)): g.set(x, G + 1, z, 'copier')
     g.mark('point:loose', cx, G + 1, cz); g.box(cx, G + 1, cz, cx, G + 1, cz, 'loose_staple'); g.mark('sign:Do not lean on the staple', cx + 11, G + 1, cz - 3); [g.bridge((cx + a * 10, G, cz + b * 10), (cx + a * 7, G, cz + b * 7), 'spruce_planks', 3, None) for a, b in ((0, -1),)]
     for a in (30, 80, 130):
@@ -922,13 +938,13 @@ def understaple_(g):
     G = 54; g.box(8, 4, 8, 67, 70, 67, 'air'); g.walls(7, 4, 7, 68, G, 68, mix(('moon_core', 5), ('cut_edge', 3))); g.box(7, 2, 7, 68, 3, 68, 'moon_core'); g.walls(6, G, 6, 69, G, 69, IRON)
     for y in (G - 6, G - 22, G - 38):
         for a in range(12, 66, 13): g.box(a, y, 13, a + 1, y, 67, 'girder'); g.box(8, y + 1, a, 67, y + 1, a + 1, 'girder')
-    for _ in range(46): x, z = 9 + int(g.rng.random() * 58), 9 + int(g.rng.random() * 58); h = 4 + int(g.rng.random() * 14); y = (G - 7, G - 23, G - 39)[int(g.rng.random() * 3)]; g.box(x, max(5, y - h), z, x, y, z, ('chain', 'chain', 'mangrove_roots')[int(g.rng.random() * 3)])
+    for _ in range(46): x, z = 12 + 13 * int(g.rng.random() * 5) + int(g.rng.random() * 2), 13 + int(g.rng.random() * 54); h = 4 + int(g.rng.random() * 14); y = (G - 7, G - 23, G - 39)[int(g.rng.random() * 3)]; g.box(x, max(5, y - h), z, x, y, z, ('chain', 'chain', 'mangrove_roots')[int(g.rng.random() * 3)])
     # a stair of platforms down the north and west walls
     for i in range(6): y = G - 8 * i; g.ladder(12 + i * 9, y - 8 + 1, 8, 9, 'south'); g.box(10 + i * 9, y - 8, 8, 21 + i * 9, y - 8, 12, IRON); g.box(12 + i * 9, y - 8 + 1, 8, 12 + i * 9, y, 8, 'ladder[facing=south]'); g.set(16 + i * 9, y - 5, 8, 'moon_lamp')
-    g.box(10, G, 8, 14, G, 12, IRON); g.set(12, G, 8, 'ladder[facing=south]'); g.disc(38, 6, 40, 22, IRON); g.ring(38, 6, 40, 22, 'office_tile', 1); g.box(56, 6, 8, 66, 6, 30, IRON); g.cyl(38, 4, 40, 3, 2, 'moon_lamp')
+    g.box(10, G, 8, 14, G, 12, IRON); g.set(12, G, 8, 'ladder[facing=south]'); g.set(12, G + 1, 8, 'air'); g.disc(38, 6, 40, 22, IRON); g.ring(38, 6, 40, 22, 'office_tile', 1); g.box(56, 6, 8, 66, 6, 30, IRON); g.cyl(38, 4, 40, 3, 2, 'moon_lamp')
     g.box(38, 7, 24, 39, 26, 25, IRON); g.box(39, 18, 26, 39, 24, 35, 'red_wool'); g.box(39, 20, 28, 39, 22, 33, 'white_wool'); g.mark('point:flag', 41, 7, 28); g.mark('sign:Fourth Expedition', 37, 7, 27); g.mark('boss:seamwright', 38, 7, 48); g.mark('rematch:seamwright', 54, 7, 40); g.mark('chest:vault', 24, 7, 48); g.mark('item:loan_slips', 28, 7, 28); g.set(54, 6, 46, 'down_up'); g.set(24, 7, 34, 'anchor_post'); g.set(50, 7, 28, 'brass_weight')
     for x, z in ((24, 26), (52, 26), (24, 54), (52, 54)): g.box(x, 7, z, x, 14, z, 'girder'); g.set(x, 15, z, 'moon_lamp')
-    staple(g, 24, 2, G, 28, 16); staple(g, 24, 71, G, 28, 16); post_lamp(g, 16, G + 1, 5); g.mark('item:loan_slips', 5, G + 1, 40)
+    staple(g, 24, 2, G, 28, 16); staple(g, 24, 71, G, 28, 16); post_lamp(g, 16, G + 1, 5); g.mark('item:loan_slips', 5, G + 1, 20)
 
 
 @build('understaple', size=(128, 136, 96), base=(64, 54, 48))
@@ -937,7 +953,7 @@ def understaple(g):
     o.where(9, 3, 9, 66, 3, 66, lambda X, Y, Z: (abs(np.sin(X * .21 + 1.5 * np.sin(Z * .13))) < .13) | (abs(np.sin(Z * .17 + 1.2 * np.sin(X * .11))) < .1), 'crack'); g.paste(o, 64, G, 48)
     yc = great_staple(g, G, 64, 48, 43, 60, 15, 8, 7); lo = yc - 5
     for s in (-1, 1): x = 64 + s * 43; g.box(x - s * 5, G + 1, 47, x - s * 16, G + 3, 49, 'air'); g.box(x - s * 5, G, 47, x - s * 16, G, 49, 'office_tile')
-    g.box(20, G, 47, 22, G, 49, 'down_far'); g.box(20, lo + 1, 46, 29, lo + 4, 50, 'air'); g.box(23, lo, 46, 29, lo, 50, 'spruce_planks'); g.box(28, lo, 44, 100, lo, 52, 'spruce_planks'); [g.set(x, yc + 4, 48, 'moon_lamp') for x in range(34, 98, 12)]; g.mark('chest:vault', 92, lo + 1, 50); g.crates(80, lo + 1, 46, 6); g.bed(70, lo + 1, 51, 'east', 'gray', 'spruce', side=False); g.table(62, lo + 1, 46, 2, 1, 'spruce'); g.mark('mob:staple_beetle:2', 76, lo + 1, 48); g.mark('point:under_crown', 64, lo + 1, 48)
+    g.box(20, G, 47, 22, G, 49, 'down_far'); g.box(20, lo + 1, 46, 29, lo + 4, 50, 'air'); g.box(23, lo, 46, 29, lo, 50, 'spruce_planks'); g.box(28, lo, 44, 100, lo, 52, 'spruce_planks'); [g.set(x, yc + 5, 48, 'moon_lamp') for x in range(34, 98, 12)]; g.mark('chest:vault', 92, lo + 1, 50); g.crates(80, lo + 1, 46, 6); g.bed(70, lo + 1, 51, 'east', 'gray', 'spruce', side=False); g.table(62, lo + 1, 46, 2, 1, 'spruce'); g.mark('mob:staple_beetle:2', 76, lo + 1, 48); g.mark('point:under_crown', 64, lo + 1, 48)
     for x in (50, 78): g.box(x, G - 30, 48, x, yc - 8, 48, 'chain')
     fringe(g, G, 7, 3)
 
@@ -978,17 +994,17 @@ def scale_house_(g):
 def staple_arch(g):
     """A staple as big as a cathedral, and somebody lives in it."""
     G, cx, cz = 26, 53, 30; yc = great_staple(g, G, cx, cz, 34, 52, 13, 7, 6); lo = yc - 4; W, E = cx - 34, cx + 34
-    canyon(g, G, cx, 0, 59, 5, 18, g.seed % 50, 2.2)
+    canyon(g, G, cx, 0, 59, 5, 18, g.seed % 50, 2.2, lifts=(18, 41))
     for z in (12, 47): g.bridge((cx - 11, G, z), (cx + 11, G, z), 'spruce_planks', 3, 'spruce_fence', sag=-1)
     # west leg: falls up. East leg: rungs, for those who do not trust it
     for x, s in ((W, 1), (E, -1)): g.box(x + s * 5, G + 1, cz - 1, x + s * 15, G + 3, cz + 1, 'air'); g.box(x + s * 5, G, cz - 1, x + s * 15, G, cz + 1, 'office_tile')
     g.box(W - 1, G, cz - 1, W + 1, G, cz + 1, 'down_far'); 
-    for y in range(G + 10, lo - 3, 11): g.set(W + 3, y, cz, 'moon_lamp'); g.set(E - 3, y, cz, 'moon_lamp')
+    for y in range(G + 10, lo - 3, 11): g.set(W + 4, y, cz, 'moon_lamp'); g.set(E - 4, y, cz, 'moon_lamp')
     g.box(W - 1, lo + 1, cz - 1, W + 6, lo + 3, cz + 1, 'air'); g.box(W + 2, lo, cz - 1, W + 5, lo, cz + 1, 'spruce_planks')
-    g.box(cx - 30, lo, cz - 3, cx + 30, lo, cz + 3, 'spruce_planks'); g.box(E - 4, lo, cz - 3, E + 1, lo, cz + 1, 'spruce_planks'); g.box(E - 4, lo + 1, cz - 3, E - 1, lo + 3, cz + 1, 'air'); g.ladder(E - 2, G + 1, cz - 3, lo - G + 1, 'south')
-    for x in range(cx - 26, cx + 27, 13): g.set(x, yc + 3, cz, 'moon_lamp'); g.crates(x + 4, lo + 1, cz + 2, 3); g.shelf(x, lo + 1, cz - 3, 3, 2, 'south', 'filing_drawer')
+    g.box(cx - 30, lo, cz - 3, cx + 30, lo, cz + 3, 'spruce_planks'); g.box(E - 4, lo, cz - 3, E + 1, lo, cz + 1, 'spruce_planks'); g.box(E - 4, lo + 1, cz - 3, E - 1, lo + 3, cz + 1, 'air'); g.ladder(E - 2, G + 1, cz - 3, lo - G + 1, 'south'); g.box(E - 2, G + 1, cz - 4, E - 2, lo, cz - 4, 'staple_dark')
+    for x in range(cx - 26, cx + 27, 13): g.set(x, yc + 4, cz, 'moon_lamp'); g.crates(x + 4, lo + 1, cz + 2, 3); g.shelf(x, lo + 1, cz - 3, 3, 2, 'south', 'filing_drawer')
     g.table(cx, lo + 1, cz + 2, 2, 1, 'spruce'); g.bed(cx + 9, lo + 1, cz + 2, 'east', 'yellow', 'spruce', side=False); g.stove(cx - 8, lo + 1, cz - 3, 'south', 'bricks', 3); g.mark('chest:vault', cx - 14, lo + 1, cz + 2); g.mark('mob:staple_beetle:2', cx, G + 1, cz + 20); g.mark('mob:staple_beetle:2', cx - 20, lo + 1, cz)
-    g.ladder(cx + 14, lo + 1, cz + 2, yc + 8 - lo, 'north'); g.box(cx + 14, lo + 1, cz + 3, cx + 14, yc + 7, cz + 3, IRON); g.set(cx + 14, yc + 7, cz + 2, 'ladder[facing=north]'); g.railing([(cx - 28, yc + 8, cz - 4), (cx + 28, yc + 8, cz - 4)], 'iron_bars'); g.railing([(cx - 28, yc + 8, cz + 4), (cx + 28, yc + 8, cz + 4)], 'iron_bars'); g.chair(cx - 3, yc + 8, cz, 'south', 'spruce'); g.set(cx - 4, yc + 8, cz, 'lantern'); g.mark('chest:engine', cx - 24, yc + 8, cz)
+    g.ladder(cx + 14, lo + 1, cz + 2, yc + 7 - lo, 'north'); g.box(cx + 14, lo + 1, cz + 3, cx + 14, yc + 7, cz + 3, IRON); g.set(cx + 14, yc + 7, cz + 2, 'ladder[facing=north]'); g.railing([(cx - 28, yc + 8, cz - 4), (cx + 28, yc + 8, cz - 4)], 'iron_bars'); g.railing([(cx - 28, yc + 8, cz + 4), (cx + 28, yc + 8, cz + 4)], 'iron_bars'); g.chair(cx - 3, yc + 8, cz, 'south', 'spruce'); g.set(cx - 4, yc + 8, cz, 'lantern'); g.mark('chest:engine', cx - 24, yc + 8, cz)
     for x in (cx - 16, cx + 16): g.box(x, lo - 14, cz, x, yc - 7, cz, 'chain'); g.box(x - 2, lo - 17, cz - 2, x + 2, lo - 15, cz + 2, 'sewn_soil'); g.box(x - 2, lo - 14, cz - 2, x + 2, lo - 14, cz + 2, 'sewn_turf'); g.tree(x, lo - 13, cz + 1, 'birch', 5) if x < cx else g.set(x + 1, lo - 13, cz, 'lantern')
     fringe(g, G, 6, 4)
 

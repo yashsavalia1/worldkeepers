@@ -2,6 +2,14 @@
 import math
 import numpy as np
 from wk import *
+from wk import cur
+
+MEANT = [('*', None, 'hangs:chain', 'ropes drawn aslant'), ('*', None, 'loose:leaves', 'a branch of a tree'), ('*', None, 'loose:blank_paper', 'marble that turns into paper'),
+         ('*', None, 'loose:light_blue_stained_glass', 'clouds'), ('*', None, 'loose:light_gray_stained_glass', 'smoke'), ('*', None, 'loose:light_gray_wool', 'clouds'), ('*', None, 'loose:white_wool', 'clouds, flour, a kite'),
+         ('rotunda', None, 'loose:bone_block', 'the great skeleton'), ('rotunda', None, 'loose:smooth_quartz', 'the great skeleton'), ('rotunda', None, 'loose:ochre_froglight', 'the moon in a glass case'),
+         ('rotunda', (-1, -40, -9, 9, -20, 9), 'table', 'steps of the free stair'), ('rotunda', (-28, 21, 28, -14, 23, 42), 'edge', 'the cap of a glass wall, behind the railing'),
+         ('*', None, 'hangs:flower_pot', 'a pan on its hook'), ('bay7_share', None, 'hangs:tripwire_hook', 'the hook at the end of a chain'), ('ferry_1', None, 'loose:oak_wood', 'branches of a drifting tree'), ('ferry_3', None, 'loose:oak_log', 'a drifting tree'), ('bay4_before', None, 'loose:cobblestone', 'a stone of the low gravity'),
+         ('sc_ferry', None, 'loose', 'a scene painted in the air')]
 
 CX, CZ, G = 75, 96, 40          # middle of the Rotunda in its grid, and its floor
 RSIZE, RBASE = (151, 182, 172), (CX, G, CZ)
@@ -69,7 +77,7 @@ def bay9(g, st):
     stage(g, {'keep': 'purple_terracotta', 'free': 'yellow_terracotta', 'share': 'white_terracotta'}[st], 'birch_planks', st)
     if st != 'share': g.bed(3, 1, 4, 'south', 'white' if st == 'free' else 'light_blue', side=True); g.window(9, 2, 0, 3, 4, 'south', 'skylight', 'marble', sill=False)
     if st == 'keep': g.chair(9, 1, 3, 'north', 'spruce'); g.set(10, 1, 2, 'candle[lit=true,candles=1]')
-    if st == 'free': g.box(4, 1, 7, 6, 1, 9, 'white_carpet'); g.box(7, 0, 2, 11, 0, 7, 'stripped_birch_wood'); g.light(9, 3, 3, 15); g.set(4, 2, 6, 'white_carpet')
+    if st == 'free': g.box(4, 1, 7, 6, 1, 9, 'white_carpet'); g.box(7, 0, 2, 11, 0, 7, 'stripped_birch_wood'); g.light(9, 3, 3, 15); g.set(4, 1, 6, 'white_carpet')
     if st == 'share': g.box(0, 1, 5, 12, 8, 5, 'white_terracotta'); g.arch(6, 1, 5, 3, 5, 'birch_planks'); g.set(6, 1, 5, 'lantern'); g.chair(4, 1, 8, 'east', 'birch'); g.chair(8, 1, 3, 'west', 'birch')
 def bay10(g, st):
     stage(g, 'spruce_planks', 'oak_planks', st); g.box(2, 1, 4, 10, 1, 5, 'spruce_slab[type=top]'); g.box(2, 1, 4, 2, 1, 5, 'spruce_planks'); g.box(10, 1, 4, 10, 1, 5, 'spruce_planks')
@@ -133,7 +141,7 @@ def bay4(g, st):
         g.box(2, 1, 3, 10, 7, 3, 'white_concrete')
         for x, y in ((3, 6), (6, 6), (9, 5), (4, 3), (8, 2)): g.set(x, y, 3, 'black_glazed_terracotta')
         g.box(1, 1, 5, 11, 1, 7, 'light_blue_stained_glass')
-    if st == 'share': g.box(4, 1, 4, 8, 1, 6, 'spruce_planks'); g.set(6, 2, 5, 'lectern[facing=south]'); g.box(8, 2, 5, 8, 6, 5, 'chain'); g.crates(2, 1, 3, 4); g.set(5, 2, 4, 'white_candle')
+    if st == 'share': g.box(4, 1, 4, 8, 1, 6, 'spruce_planks'); g.set(6, 2, 5, 'lectern[facing=south]'); g.box(7, 2, 5, 8, 2, 5, 'chain[axis=x]'); g.crates(2, 1, 3, 4); g.set(5, 2, 4, 'white_candle')
 def bay5(g, st):
     stage(g, 'cyan_terracotta' if st else 'black_concrete', 'snow_block' if not st else 'polished_andesite', st, 8 if not st else 13)
     if not st:
@@ -142,7 +150,7 @@ def bay5(g, st):
         g.set(11, 1, 9, 'brown_wool'); g.set(11, 2, 9, 'brown_carpet')
     if st == 'keep':
         for i, x in enumerate((1, 3, 5, 7, 9, 11)): g.ring(x, 3, 2, 1, 'copper_block', axis='z'); g.chair(x, 1, 5, 'north', 'spruce')
-    if st == 'free': g.box(3, 1, 4, 8, 1, 5, 'smooth_stone_slab[type=top]'); g.set(5, 2, 4, 'anvil'); g.crates(9, 1, 7, 6); g.box(2, 1, 7, 6, 1, 8, 'gray_carpet'); g.set(3, 1, 9, 'campfire'); g.line((8, 1, 2), (4, 6, 2), 'spruce_log')
+    if st == 'free': g.box(3, 1, 4, 8, 1, 5, 'smooth_stone_slab[type=top]'); [g.box(x, 1, 4, x, 1, 5, 'smooth_stone') for x in (3, 8)]; g.set(5, 2, 4, 'anvil'); g.crates(9, 1, 7, 6); g.box(2, 1, 7, 6, 1, 8, 'gray_carpet'); g.set(3, 1, 9, 'campfire'); g.line((8, 1, 2), (4, 6, 2), 'spruce_log')
     if st == 'share':
         g.box(1, 1, 2, 11, 2, 2, 'iron_block')
         for x in range(1, 12): g.set(x, 3, 2, ('lever[face=floor,facing=south]', 'redstone_lamp[lit=true]', 'daylight_detector')[x % 3])
@@ -245,7 +253,7 @@ def small_room(g, st=None):
         for z, s in ((3, 1), (15, -1)):
             for w in (x - 2, x + 2): g.box(w, 1, z - 3 if s > 0 else z - 2, w, 6, z + 2 if s > 0 else z + 3, 'gallery_panel')
             g.set(x, 4, z, 'lantern[hanging=true]'); g.box(x, 5, z, x, 6, z, 'chain'); g.box(x - 1, 1, z + 3 * s, x + 1, 1, z + 3 * s, 'rope_barrier'); g.set(x, 1, z + 3 * s, 'air')
-    g.box(2, 1, 1, 2, 5, 1, 'ladder[facing=south]'); g.set(3, 1, 2, 'cauldron'); g.set(4, 1, 1, 'white_carpet')                                   # the ladder in the stable
+    g.box(2, 1, 1, 2, 5, 1, 'ladder[facing=east]'); g.set(3, 1, 2, 'cauldron'); g.set(4, 1, 1, 'white_carpet')                                   # the ladder in the stable
     g.set(8, 1, 1, 'smoker[facing=south,lit=true]'); g.set(7, 1, 1, 'barrel[facing=up]'); g.set(9, 1, 2, 'gray_carpet')                           # something is catching
     g.box(12, 1, 1, 14, 1, 2, 'blue_ice'); g.set(13, 2, 1, 'red_carpet')                                                                          # not even near the middle
     g.set(3, 1, 17, 'cobblestone_stairs[facing=south]'); g.set(4, 1, 17, 'cobblestone'); g.set(4, 2, 17, 'cobblestone_stairs[facing=west]'); g.set(2, 1, 16, 'red_carpet')
@@ -302,7 +310,7 @@ def mini(g, ns, x, y, z):
     """Fills 7 x 9 x 7 around x, z with its floor at y."""
     b = lambda x0, y0, z0, x1, y1, z1, m: g.box(x + x0, y + y0, z + z0, x + x1, y + y1, z + z1, m); s = lambda a, c, d, m: g.set(x + a, y + c, z + d, m)
     if ns == 'buried_sun':
-        b(-3, 0, -3, 3, 0, 3, 'polished_blackstone'); [g.ring(x, y + 1 + i * 3, z, 3.2, 'mud_bricks') for i in range(3)]; [g.set(x + round(3 * math.cos(a)), y + 2 + i * 3, z + round(3 * math.sin(a)), 'lantern') for i in range(3) for a in (i, i + 2.1, i + 4.2)]; g.sphere(x, y + 4, z, 1.7, 'shroomlight'); b(0, 6, 0, 0, 9, 0, 'chain')
+        b(-3, 0, -3, 3, 0, 3, 'polished_blackstone'); [g.ring(x, y + 1 + i * 3, z, 3.2, 'mud_bricks') for i in range(3)]; [g.set(x + round(3 * math.cos(a)), y + k + i * 3, z + round(3 * math.sin(a)), m) for i in range(3) for a in (i, i + 2.1, i + 4.2) for k, m in ((1, 'mud_bricks'), (2, 'lantern'))]; g.sphere(x, y + 4, z, 1.7, 'shroomlight'); b(0, 6, 0, 0, 9, 0, 'chain')
     if ns == 'last_migration':
         b(-3, 0, -3, 3, 0, 3, 'grass_block')
         for a, c in ((-2, -1), (2, -1), (-2, 2), (2, 2)): g.line((x + a, y + 1, z + c), (x + a * .6, y + 5, z + c * .6), 'brown_wool', .6)
@@ -426,7 +434,7 @@ def vault(g):
     while y > F + .4:
         for r in np.arange(4.6, 7.7, .4): x, z = round(CX + r * math.sin(a)), round(CZ - r * math.cos(a)); q = math.ceil(y - .01); g.box(x, q + 1, z, x, min(q + 4, G - 1), z, 'air'); g.set(x, q, z, f'night_marble_slab[type={"bottom" if q - y > .3 else "top"}]')
         for r in (4.0, 8.2): x, z = round(CX + r * math.sin(a)), round(CZ - r * math.cos(a)); q = math.ceil(y - .01); g.free(x, q, z) and (g.set(x, q, z, 'brass'), g.soft(x, q + 1, z, 'brass_rail'))
-        n % 14 == 7 and g.set(CX + 8.2 * math.sin(a), math.ceil(y) + 2, CZ - 8.2 * math.cos(a), 'soul_lantern'); a += .5 / 6.2 / .5 * .5; y -= .25; n += 1
+        n % 14 == 7 and g.set(round(CX + 8.2 * math.sin(a)), math.ceil(y - .01) + 2, round(CZ - 8.2 * math.cos(a)), 'soul_lantern'); a += .5 / 6.2 / .5 * .5; y -= .25; n += 1
     g.cyl(CX, G - 3, CZ, 8, 3, 'night_marble')
 def opening(g, x, y, z):
     """The middle of the clock floor, gone. y is the floor."""
@@ -434,7 +442,7 @@ def opening(g, x, y, z):
     while h > y - 4:
         for r in np.arange(4.6, 7.7, .4): X, Z = round(x + r * math.sin(a)), round(z - r * math.cos(a)); q = math.ceil(h - .01); g.set(X, q, Z, f'night_marble_slab[type={"bottom" if q - h > .3 else "top"}]')
         a += .25 / 6.2; h -= .125
-    g.ring(x, y + 1, z, 9, 'brass_rail'); g.box(x - 3, y + 1, z + 7, x + 3, y + 1, z + 10, 'air'); [g.box(x + a, y + 1, z + 9, x + a, y + 2, z + 9, 'brass') for a in (-4, 4)]; [g.set(x + a, y + 3, z + 9, 'soul_lantern') for a in (-4, 4)]
+    g.box(x + 5, y - 3, z, x + 7, y - 3, z, 'brass'); g.ring(x, y + 1, z, 9, 'brass_rail'); g.box(x - 3, y + 1, z + 7, x + 3, y + 1, z + 10, 'air'); [g.box(x + a, y + 1, z + 9, x + a, y + 2, z + 9, 'brass') for a in (-4, 4)]; [g.set(x + a, y + 3, z + 9, 'soul_lantern') for a in (-4, 4)]
 @build('night_stair', size=(21, 9, 21), base=(10, 4, 10))
 def night_stair(g): opening(g, 10, 4, 10)
 change({'attendant': 'done'}, [put('rotunda', 'night_stair')])
@@ -442,6 +450,7 @@ change({'attendant': 'done'}, [put('rotunda', 'night_stair')])
 def coat_rack(g, x, y, z, n, dz=1):
     cs = ('brown', 'gray', 'green', 'black', 'red', 'blue', 'brown', 'orange', 'white', 'cyan', 'purple')
     for i in range(n): g.set(x, y + 3, z + i * dz, 'dark_oak_fence'); c = cs[(i * 7 + x) % 11]; i % 2 and (g.set(x, y + 2, z + i * dz, f'{c}_wool'), g.set(x, y + 1, z + i * dz, f'{c}_wool'))
+    for i in (0, n - 1): g.box(x, y, z + i * dz, x, y + 3, z + i * dz, 'dark_oak_fence')
 
 def shell_outside(g):
     g.cyl(CX, G - 3, CZ, 57, 3, 'plinth_stone'); g.cyl(CX, G, CZ, 56, 1, 'plinth_stone'); g.cyl(CX, G + 1, CZ, 54, 19, 'marble'); g.cyl(CX, G + 20, CZ, 50, SPRING - 20, 'marble')
@@ -489,12 +498,13 @@ def dome(g):
     g.ring(CX, y + 10, CZ, 12, 'brass', t=2); g.dome(CX, y + 10, CZ, 11, COP, h=8, inside='air'); g.box(CX, y + 18, CZ, CX, y + 24, CZ, 'brass'); g.set(CX, y + 25, CZ, 'gallery_lamp'); g.ring(CX, y + 21, CZ, 2, 'brass')
 def ramp_up(g):
     """The last stair hangs from the inside of the sky."""
-    s = RISE / HR; y, a, n = float(G + SPRING - 1), 180., 0; top = G + SPRING + RISE; R = lambda y: max(7.3, HR * math.sqrt(max(0, 1 - ((y + 3 - G - SPRING) / RISE) ** 2)) - 2.6)
+    s = RISE / HR; y, a, n, due = float(G + SPRING - 1), 180., 0, False; top = G + SPRING + RISE; R = lambda y: max(7.3, HR * math.sqrt(max(0, 1 - ((y + 3 - G - SPRING) / RISE) ** 2)) - 2.6)
     while y < top - .05:
         r = R(y); q = math.ceil(y - .01); low = q - y > .3
         for o in np.arange(-1.3, 1.4, .33): x, z = at_(a, r + o); g.box(x, q + 1, z, x, q + 3, z, 'air'); g.set(x, q, z, f'verde_slab[type={"bottom" if low else "top"}]')
         for o in (-2.1,): x, z = at_(a, r + o); g.free(x, q, z) and (g.set(x, q, z, 'brass'), g.soft(x, q + 1, z, 'brass_rail'))
-        if n % 40 == 20: x, z = at_(a, r - 2.1); g.set(x, q + 2, z, 'lantern')
+        due |= n % 40 == 20; x, z = at_(a, r - 2.1)
+        if due and g.get(x, q + 1, z) == 'museum:brass_rail': g.set(x, q + 2, z, 'lantern'); due = False
         r2 = R(y + .1); dy = .1; a += math.degrees(math.sqrt(max(.01, (dy / .42) ** 2 - (r - r2) ** 2)) / r); y += dy; n += 1
     return a
 
@@ -604,7 +614,7 @@ def rotunda(g):
     g.box(CX - 9, y, CZ + 28, CX + 9, y, CZ + 28, 'brass_rail'); [(g.box(CX + a, y, CZ + 28, CX + a, y + 2, CZ + 28, 'brass'), g.set(CX + a, y + 3, CZ + 28, 'gallery_lamp')) for a in (-4, 4)]; g.box(CX - 3, y, CZ + 28, CX + 3, y + 1, CZ + 28, 'shutter')
     g.mark('point:hall_gate', CX, y, CZ + 28)
     for s, n in ((-1, 'a'), (1, 'b')):
-        x = CX + s * 12; g.box(x, y, CZ + 33, x, y + 3, CZ + 33, 'bell_rope'); g.set(x, y + 4, CZ + 33, 'bell[attachment=ceiling]'); g.box(x, y + 5, CZ + 33, x, G + 50, CZ + 33, 'chain'); g.mark(f'point:hall_bell_{n}', x, y, CZ + 33); g.disc(x, G + 12, CZ + 33, 1.5, 'gilded_panel')
+        x = CX + s * 12; g.box(x, y, CZ + 33, x, y + 3, CZ + 33, 'bell_rope'); g.set(x, y + 4, CZ + 33, 'bell[attachment=ceiling]'); g.box(x, y + 5, CZ + 33, x, next((k for k in range(y + 6, g.size[1]) if not g.free(x, k, CZ + 33)), G + 51) - 1, CZ + 33, 'chain'); g.mark(f'point:hall_bell_{n}', x, y, CZ + 33); g.disc(x, G + 12, CZ + 33, 1.5, 'gilded_panel')
     g.box(CX - 5, y, CZ + 36, CX + 5, y + 1, CZ + 45, 'marble'); g.box(CX - 5, y + 1, CZ + 36, CX + 5, y + 1, CZ + 45, 'parquet'); [g.box(CX - 3, y + i, CZ + 34 + i, CX + 3, y + i, CZ + 34 + i, 'verde_stairs[facing=south]') for i in (0, 1)]; g.box(CX - 3, y, CZ + 35, CX + 3, y, CZ + 35, 'marble')
     for q in (-5, 5): g.box(CX + q, y + 2, CZ + 36, CX + q, y + 2, CZ + 42, 'brass_rail'); g.box(CX + q, y, CZ + 35, CX + q, y + 2, CZ + 35, 'plinth_stone'); g.set(CX + q, y + 3, CZ + 35, 'gallery_lamp')
     g.box(CX - 2, y + 2, CZ + 38, CX + 2, y + 2, CZ + 40, 'brown_carpet'); g.set(CX, y + 2, CZ + 38, 'yellow_carpet'); g.set(CX - 1, y + 2, CZ + 39, 'yellow_carpet'); g.set(CX + 1, y + 2, CZ + 39, 'yellow_carpet'); g.mark('spawn', CX, y + 2, CZ + 39); g.mark('point:doormat', CX + 3, y + 2, CZ + 41)
@@ -663,7 +673,7 @@ def rotunda(g):
     for y in (30, 38): g.walls(CX - 6, G + y, CZ + 51, CX + 6, G + y, CZ + 62, 'brass'); g.box(CX - 1, G + y - 6, CZ + 62, CX + 1, G + y - 2, CZ + 62, 'skylight')
     z = CZ + 63; g.where(CX - 7, G + 43, z, CX + 7, G + 57, z, lambda X, Y, Z: np.hypot(X - CX, Y - G - 50) <= 7.2, 'gallery_lamp'); g.ring(CX, G + 50, z, 7, 'brass', axis='z'); g.box(CX - 1, G + 50, z, CX - 5, G + 50, z, 'black_concrete'); g.box(CX, G + 46, z, CX, G + 50, z, 'black_concrete')
     # --- the way down, the way up ---
-    vault(g); crypt_stairs(g); crypt_lights(g); last_a = ramp_up(g); y = G + SPRING + RISE; band(g, 8.7, 11, y, y, 'marble_floor'); band(g, 5, 8.7, y, y, 'marble_floor', lambda a, Y, r: off(a, last_a + 20) < 18); [g.set(*(lambda q: (q[0], y + 1, q[1]))(at_(a, 8.2)), 'brass_rail') for a in range(0, 360, 4) if off(a, last_a) > 24]
+    vault(g); crypt_stairs(g); crypt_lights(g); [g.box(CX - 7, G + SPRING + RISE - 2, CZ + d, CX + 7, G + SPRING + RISE - 2, CZ + d, 'brass') for d in (0, 4)]; g.box(CX - 3, G + SPRING + RISE - 1, CZ + 4, CX + 3, G + SPRING + RISE - 1, CZ + 4, 'air'); g.box(CX, G + SPRING + RISE - 4, CZ, CX, G + SPRING + RISE - 3, CZ, 'chain'); last_a = ramp_up(g); g.rail(CX - 48, G + SPRING - 1, CZ - 48, CX + 48, G + SPRING + RISE - 1, CZ + 48, 'brass_rail', 'brass', 'verde_slab'); y = G + SPRING + RISE; band(g, 8.7, 11, y, y, 'marble_floor'); band(g, 5, 8.7, y, y, 'marble_floor', lambda a, Y, r: off(a, last_a + 20) < 18); [g.set(*(lambda q: (q[0], y + 1, q[1]))(at_(a, 8.2)), 'brass_rail') for a in range(0, 360, 4) if off(a, last_a) > 24]; g.rail(CX - 9, y, CZ - 9, CX + 9, y, CZ + 9, 'brass_rail', on='marble_floor')
     g.set(CX - 5, y + 1, CZ - 5, 'chest') if False else None; x, z = at_(last_a + 150, 9.6); g.mark('point:lantern', x, y + 1, z); x, z = at_(last_a + 190, 9.6); g.mark('chest:lantern', x, y + 1, z); x, z = at_(last_a + 100, 9.6); g.mark('sign:Somebody stood here, measured the sky with a piece of string, and hummed.', x, y + 2, z)
     # --- people and their desks ---
     x, z = CX - 15, CZ - 5; g.box(x, G + 1, z - 2, x, G + 1, z + 2, 'dark_oak_slab[type=top]'); g.set(x, G + 2, z - 2, 'lantern'); g.set(x, G + 2, z + 2, 'potted_white_tulip'); g.set(x, G + 2, z + 1, 'decorated_pot'); g.mark('npc:curator', x - 2, G + 1, z); g.mark('sign:Sealed votes from absent friends go in the box.', x, G + 3, z + 1)
@@ -776,7 +786,7 @@ def avenue(g):
     for x in (3, 92):
         g.box(x - 1, 1, 8, x + 1, 24, 27, 'marble'); g.box(x - 1, 1, 14, x + 1, 13, 21, 'air'); g.where(x - 1, 13, 14, x + 1, 17, 21, lambda X, Y, Z: np.hypot(Z - 17.5, Y - 13) < 4, 'air'); g.box(x - 1, 19, 7, x + 1, 19, 28, 'brass'); g.box(x - 1, 25, 7, x + 1, 25, 28, 'plinth_stone')
         for z in (8, 12, 23, 27): g.box(x - 1, 1, z, x + 1, 18, z, 'plinth_stone')
-        g.box(x - 1, 26, 14, x + 1, 27, 21, 'gilded_panel'); g.ring(x, 34, 17.5, 6, 'gilded_panel', axis='x'); g.ring(x, 34, 17.5, 3, 'brass', axis='x'); g.set(x, 34, 17, 'gallery_lamp'); [g.set(x, 26, z, 'gallery_lamp') for z in (9, 26)]
+        g.box(x - 1, 26, 14, x + 1, 27, 21, 'gilded_panel'); g.ring(x, 34, 17.5, 6, 'gilded_panel', axis='x'); g.ring(x, 34, 17.5, 3, 'brass', axis='x'); g.box(x, 28, 17, x, 40, 17, 'brass'); g.set(x, 34, 17, 'gallery_lamp'); [g.set(x, 26, z, 'gallery_lamp') for z in (9, 26)]
     # three glass towers, one for each small disaster
     for n, x, top in (('oven', 26, 'shroomlight'), ('pond', 46, 'sea_lantern'), ('bees', 66, 'honeycomb_block')):
         g.box(x - 4, 0, 1, x + 4, 0, 9, 'marble_floor'); g.walls(x - 4, 1, 1, x + 4, 12, 9, 'skylight'); [g.box(x + a, 1, 5 + b, x + a, 13, 5 + b, 'brass') for a in (-4, 0, 4) for b in (-4, 4)]; g.walls(x - 4, 7, 1, x + 4, 7, 9, 'brass'); g.walls(x - 4, 13, 1, x + 4, 13, 9, 'brass')
@@ -786,7 +796,7 @@ def avenue(g):
     # the Conservator works where the light is good
     g.box(37, 0, 26, 57, 0, 40, 'parquet'); g.box(37, 1, 40, 57, 9, 40, 'gallery_panel'); [g.box(x, 1, z, x, 9, z, 'dark_oak_log') for x in (37, 47, 57) for z in (28, 40)]; g.where(36, 10, 26, 58, 18, 42, lambda X, Y, Z: np.abs((Z - 34) * .9) + (Y - 10) < 8.6, 'skylight'); g.where(36, 10, 26, 58, 17, 42, lambda X, Y, Z: (np.abs((Z - 34) * .9) + (Y - 10) < 7.4) & (X > 36) & (X < 58), 'air'); [g.where(x, 10, 26, x, 18, 42, lambda X, Y, Z: (np.abs((Z - 34) * .9) + (Y - 10) < 8.6) & (np.abs((Z - 34) * .9) + (Y - 10) > 7), 'brass') for x in (37, 42, 47, 52, 57)]
     for i, m in enumerate(('red_concrete', 'blue_concrete', 'yellow_concrete', 'lime_concrete')): g.box(39 + i * 4, 4, 39, 41 + i * 4, 7, 39, 'gilded_panel'); g.box(40 + i * 4, 5, 39, 40 + i * 4, 6, 39, m)
-    g.box(42, 1, 31, 46, 1, 31, 'crafting_table'); g.set(43, 2, 31, 'lantern'); g.set(45, 2, 31, 'flower_pot'); g.crates(54, 1, 36, 6); g.shelf(41, 1, 39, 5, 3, 'north'); g.sphere(52, 4, 33, 2, 'old_bone'); g.box(52, 1, 33, 52, 2, 33, 'brass'); [g.set(x, 9, 34, 'gallery_lamp') for x in (42, 52)]
+    g.box(42, 1, 31, 46, 1, 31, 'crafting_table'); g.set(43, 2, 31, 'lantern'); g.set(45, 2, 31, 'flower_pot'); g.crates(54, 1, 36, 6); g.shelf(41, 1, 39, 5, 3, 'north'); g.sphere(52, 4, 33, 2, 'old_bone'); g.box(52, 1, 33, 52, 2, 33, 'brass'); [(g.set(x, 9, 34, 'gallery_lamp'), g.box(x, 10, 34, x, next((k for k in range(10, 24) if not g.free(x, k, 34)), 10) - 1, 34, 'chain')) for x in (42, 52)]
     g.mark('npc:conservator', 47, 1, 29); g.mark('item:entry_1', 90, 1, 17); g.mark('point:museum:unsent_warnings:6', 6, 1, 18); g.set(50, 1, 30, 'empty_plinth'); g.set(50, 2, 30, 'chain')
 def gear(g, x, y, z, r, axis, m='brass', teeth=None, hub='gilded_panel'):
     """A cogwheel. axis: the way its axle points."""
@@ -811,10 +821,10 @@ def closed_wing(g):
     for y, m in ((12, 'plinth_stone'), (13, 'brass'), (24, 'plinth_stone'), (35, 'brass'), (36, 'plinth_stone')): g.ring(c, y, c, 40, m, t=2)
     for k in range(24):
         x, z = at(k * 15, 40.5); g.box(x, 1, z, x, 38, z, 'plinth_stone'); x, z = at(k * 15 + 7.5, 37.5)
-        for y in (15, 26): g.sphere(x, y + 4, z, 3.2, 'air', squash=1.5); x2, z2 = at(k * 15 + 7.5, 39); g.box(x2, y, z2, x2, y + 7, z2, 'skylight')
+        for y in (15, 26): g.sphere(x, y + 4, z, 3.2, 'air', squash=1.5); x2, z2 = at(k * 15 + 7.5, 39); any(not g.free(x2 + i, q, z2 + j) for q in (y - 1, y + 3, y + 8) for i, j in ((0, 0), (1, 0), (-1, 0), (0, 1), (0, -1))) and g.box(x2, y, z2, x2, y + 7, z2, 'skylight')
     # the inner colonnade carries a walk all round, broken in two places
     for k in range(24):
-        x, z = at(k * 15, 33); g.cyl(x, 1, z, 1, 12, 'marble'); g.cyl(x, 12, z, 1.7, 1, 'brass'); k % 2 and g.box(x, 14, z, x, 22 + k % 5, z, ruin); k % 2 and k % 5 < 3 and g.set(x, 23 + k % 5, z, 'gallery_lamp')
+        x, z = at(k * 15, 33); g.cyl(x, 1, z, 1, 12, 'marble'); g.cyl(x, 12, z, 1.7, 1, 'brass'); k % 2 and g.box(x, 13, z, x, 22 + k % 5, z, ruin); k % 2 and k % 5 < 3 and g.set(x, 23 + k % 5, z, 'gallery_lamp')
     g.where(4, 13, 4, 84, 13, 84, lambda X, Y, Z: (np.abs(np.hypot(X - c, Z - c) - 34.5) < 3) & (off(np.degrees(np.arctan2(X - c, c - Z)) % 360, 65) > 9) & (off(np.degrees(np.arctan2(X - c, c - Z)) % 360, 290) > 12), 'gallery_panel')
     g.where(4, 14, 4, 84, 14, 84, lambda X, Y, Z: (np.hypot(X - c, Z - c) > 31.6) & (np.hypot(X - c, Z - c) < 32.6) & (off(np.degrees(np.arctan2(X - c, c - Z)) % 360, 65) > 11) & (off(np.degrees(np.arctan2(X - c, c - Z)) % 360, 290) > 14), 'brass_rail')
     for i in range(14):
@@ -825,6 +835,7 @@ def closed_wing(g):
     s = 34 / 38; g.where(4, 36, 4, 84, 72, 84, lambda X, Y, Z: (np.abs(np.sqrt((X - c) ** 2 + (Z - c) ** 2 + ((Y - 36) / s) ** 2) - 38) < .8), 'skylight')
     for k in range(12): g.fill([(c + 38 * math.cos(t) * math.sin(k * math.pi / 6), 36 + 34 * math.sin(t), c - 38 * math.cos(t) * math.cos(k * math.pi / 6)) for t in np.linspace(0, 1.5, 200)], 'brass')
     g.where(0, 20, 0, 87, 77, 87, lambda X, Y, Z: ((X - c) * .8 + (Z - c) * .5 + np.sin(Y * .8 + X) * 3 + np.sin(Z * .6) * 2 > 26 - (Y - 20) * .35), 'air')
+    for q in ((49, 26, 83, 49, 33, 83), (51, 66, 59, 52, 68, 60), (56, 67, 47, 58, 68, 50), (78, 33, 33, 79, 34, 33)): g.box(*q, 'air')   # what the break left in the air
     # the floor is a clock: twelve numbers, a minute ring, a sunken middle of night glass
     g.disc(c, 0, c, 36, 'marble_floor'); g.disc(c, 0, c, 29, 'verde'); g.disc(c, 0, c, 25.5, 'marble_floor'); g.ring(c, 0, c, 25, 'brass'); g.ring(c, 0, c, 12, 'brass'); g.disc(c, 0, c, 6, 'midnight_pane'); g.ring(c, 0, c, 6, 'gilded_panel'); g.disc(c, 0, c, 1.5, 'gilded_panel')
     for k in range(60): x, z = at(k * 6, 27); g.set(x, 0, z, 'gallery_lamp' if k % 5 == 0 else 'brass')
@@ -1036,8 +1047,8 @@ def sc_oven(g, st):
     if not st:
         g.set(13, 1, 4, 'number_one'); g.set(3, 1, 8, 'number_two'); g.set(17, 1, 9, 'number_three'); g.set(18, 1, 9, 'cauldron'); g.box(8, 1, 4, 8, 3, 4, 'white_wool'); g.mark('point:sc_oven', 11, 1, 15); g.mark('npc:baker', 13, 1, 8)
         g.mark('sign:I. The apron, off the oven door', 13, 2, 4); g.mark('sign:II. The window, open', 3, 2, 8); g.mark('sign:III. The bucket, thrown', 17, 2, 9)
-    if st == 1: g.box(4, 2, 10, 8, 2, 10, 'cake')
-    if st == 2: g.box(1, 2, 7, 1, 4, 9, 'light_blue_concrete'); g.box(4, 2, 10, 8, 2, 10, 'black_carpet'); g.set(10, 6, 5, 'hay_block')
+    if st == 1: g.box(5, 2, 10, 7, 2, 10, 'cake')
+    if st == 2: g.box(1, 2, 7, 1, 4, 9, 'light_blue_concrete'); g.box(5, 2, 10, 7, 2, 10, 'black_carpet'); g.set(10, 1, 5, 'hay_block')
     if st == 3: g.where(5, 1, 3, 16, 7, 12, lambda X, Y, Z: rnd(X, Y, Z) > .8, 'white_wool'); g.box(8, 1, 4, 12, 1, 8, 'black_carpet')
     leave(g, 15, 1, 15)
 def sc_pond(g, st):
@@ -1083,7 +1094,7 @@ for id, (f, size, dist, deg) in SCENES.items():
         change({f'scene_{id}': str(n)}, [put(f'inside_{id}', f'{id}_{n}')])
 @build('sc_school', size=(37, 30, 29))
 def sc_school(g):
-    shell(g, 'white_terracotta'); g.where(1, 9, 1, 35, 28, 27, lambda X, Y, Z: ((X < 2) | (X > 34) | (Z < 2) | (Z > 26) | (Y > 27)) & (Y > 12 + np.sin(X * .9 + Z * .7) * 2.5), mix(('gray_concrete', 5), ('light_gray_concrete', 3), ('white_concrete', 1))); [g.line((x, 10, z), (18 + (x - 18) * .5, 24, z), 'dark_oak_wood', .5) for x in (3, 33) for z in (4, 12, 20, 26)]; [g.box(2, y, z, 5, y + 3, z + 3, 'light_blue_concrete') for y, z in ((3, 17), (3, 22)) if False]; g.box(1, 9, 24, 35, 9, 24, 'dark_oak_log[axis=x]'); g.box(1, 0, 1, 35, 0, 27, 'oak_planks'); g.box(12, 1, 1, 24, 5, 1, 'green_terracotta'); g.where(1, 1, 2, 35, 9, 14, lambda X, Y, Z: (Y < 7 - np.abs(X - 18) * .32 - np.abs(Z - 6) * .55 + rnd(X, 1, Z) * 2), 'dark_oak_planks'); g.where(1, 1, 2, 35, 9, 14, lambda X, Y, Z: (Y < 6 - np.abs(X - 18) * .32 - np.abs(Z - 6) * .55 + rnd(X, 1, Z) * 2), mix(('bricks', 2), ('spruce_planks', 3), ('cobblestone', 1)))
+    shell(g, 'white_terracotta'); g.where(1, 9, 1, 35, 28, 27, lambda X, Y, Z: ((X < 2) | (X > 34) | (Z < 2) | (Z > 26) | (Y > 27)) & (Y > 12 + np.sin(X * .9 + Z * .7) * 2.5), mix(('gray_concrete', 5), ('light_gray_concrete', 3), ('white_concrete', 1))); [g.line((x, 10, z), (18 + (x - 18) * .5, 24, z), 'dark_oak_wood', .5) for x in (1, 35) for z in (4, 12, 20, 26)]; [g.box(2, y, z, 5, y + 3, z + 3, 'light_blue_concrete') for y, z in ((3, 17), (3, 22)) if False]; g.box(1, 9, 24, 35, 9, 24, 'dark_oak_log[axis=x]'); g.box(1, 0, 1, 35, 0, 27, 'oak_planks'); g.box(12, 1, 1, 24, 5, 1, 'green_terracotta'); g.where(1, 1, 2, 35, 9, 14, lambda X, Y, Z: (Y < 7 - np.abs(X - 18) * .32 - np.abs(Z - 6) * .55 + rnd(X, 1, Z) * 2), 'dark_oak_planks'); g.where(1, 1, 2, 35, 9, 14, lambda X, Y, Z: (Y < 6 - np.abs(X - 18) * .32 - np.abs(Z - 6) * .55 + rnd(X, 1, Z) * 2), mix(('bricks', 2), ('spruce_planks', 3), ('cobblestone', 1)))
     g.box(15, 1, 5, 21, 3, 14, 'air'); g.box(14, 4, 5, 22, 4, 13, 'dark_oak_planks'); g.box(16, 3, 6, 20, 3, 7, 'spruce_slab[type=top]'); g.box(15, 1, 10, 21, 3, 10, 'fallen_roof'); g.mark('point:beam_gate', 18, 1, 10); g.mark('npc:nettie_hurt', 18, 1, 8); g.light(18, 2, 7, 11)
     for x in (4, 9, 27, 32):
         for z in (18, 22): g.set(x, 1, z, 'oak_slab[type=top]'); g.set(x, 1, z + 1, 'oak_stairs[facing=south]')
@@ -1095,7 +1106,7 @@ def sc_school(g):
 def fut_sun(g):
     """The city that fed it, storey on storey, looking in. Overhead what it became."""
     c = 38; g.cyl(c, 0, c, 38, 83, 'polished_blackstone'); g.cyl(c, 1, c, 32, 81, 'air'); facade(g, c, 32, 3, 62, ('mud_bricks', 'brown_terracotta', 'orange_terracotta', 'bricks', 'polished_blackstone_bricks'), 'shroomlight', seed=3)
-    for y in (3, 21, 39, 57): g.ring(c, y, c, 32, 'cut_copper'); [g.set(*(lambda a: (round(c + 31 * math.cos(a)), y + 1, round(c + 31 * math.sin(a))))(math.radians(d + y)), 'lantern') for d in range(0, 360, 20)]
+    for y in (3, 21, 39, 57): g.ring(c, y, c, 32, 'cut_copper'); [g.set(*(lambda a: (round(c + 32 * math.cos(a)), y + 1, round(c + 32 * math.sin(a))))(math.radians(d + y)), 'lantern') for d in range(0, 360, 20)]
     # washing lines, and nobody to take them in
     for i, (a, b, y) in enumerate(((10, 130, 18), (200, 320, 26), (95, 250, 34), (300, 60, 40), (150, 290, 47))):
         p, q = [(c + 31 * math.cos(math.radians(v)), c + 31 * math.sin(math.radians(v))) for v in (a, b)]
@@ -1136,7 +1147,7 @@ def fut_tea(g):
     # who sits here is larger still: backs of chairs, and empty sleeves on the cloth
     for deg in range(0, 360, 45):
         a = math.radians(deg + 22.5); x, z = c + 35 * math.cos(a), c + 35 * math.sin(a); g.box(x - 2, 2, z - 2, x + 2, 34 + deg % 90 / 9, z + 2, 'dark_oak_planks'); g.box(x - 3, 34 + deg % 90 / 9, z - 3, x + 3, 36 + deg % 90 / 9, z + 3, 'red_wool'); g.set(x, 37 + deg % 90 / 9, z, 'gold_block')
-    for x in (22, 54): g.box(x, 45, c, x, 58, c, 'chain'); g.ring(x, 45, c, 6, 'gold_block'); [g.set(x + round(6 * math.cos(a)), 46, c + round(6 * math.sin(a)), 'gallery_lamp') for a in np.linspace(0, 6.28, 13)[:-1]]
+    for x in (22, 54): g.box(x, 46, c, x, 58, c, 'chain'); g.ring(x, 45, c, 6, 'gold_block'); g.box(x - 6, 45, c, x + 6, 45, c, 'gold_block'); g.box(x, 45, c - 6, x, 45, c + 6, 'gold_block'); [g.set(x + round(6 * math.cos(a)), 46, c + round(6 * math.sin(a)), 'gallery_lamp') for a in np.linspace(0, 6.28, 13)[:-1]]
     for x in range(c - 24, c + 25, 12):
         for z in range(c - 24, c + 25, 12): [g.light(x, y, z, 13) for y in (21, 34, 48)]
     g.mark('point:sc_fut_tea', c, 17, c + 25); g.mark('boss:long_afternoon', c, 17, c - 10); g.mark('rematch:long_afternoon', c + 9, 17, c + 26); g.mark('point:fut_tea_mid', c, 17, c); leave(g, c - 5, 17, c + 27)
@@ -1149,7 +1160,7 @@ def fut_moon(g):
     g.box(1, 1, 1, 87, 1, 87, mix(('green_concrete', 4), ('green_terracotta', 2))); g.where(1, 1, 1, 87, 1, 87, lambda X, Y, Z: np.hypot(X - c, Z - c) < 14, 'brown_concrete'); [(g.box(x, 2, z, x + 1, 2, z + 1, 'white_terracotta'), g.box(x, 3, z, x + 1, 3, z + 1, 'bricks'), g.set(x + 2, 2, z, 'shroomlight')) for x, z in ((20, 24), (26, 60), (64, 30), (60, 66), (44, 22), (22, 42), (68, 48), (40, 68), (14, 14), (74, 74))]; g.box(1, 1, 52, 87, 1, 54, 'light_blue_concrete')
     # the piece itself: paving, soil, roots, a cellar cut in half, the end of a water pipe
     g.where(8, 14, 8, 80, T - 1, 80, lambda X, Y, Z: np.hypot(X - c, Z - c) + np.sin(X * .7) * 1.6 + np.cos(Z * .6) * 1.8 < 6 + 25 * ((Y - 13) / (T - 14)) ** .55, ramp(16, T - 3, 'stone', 'coarse_dirt', 'dirt')); g.where(8, T, 8, 80, T, 80, lambda X, Y, Z: np.maximum(np.abs(X - c), np.abs(Z - c)) + np.hypot(X - c, Z - c) * .5 < 40, mix(('stone_bricks', 5), ('andesite', 3), ('cobblestone', 2)))
-    for i in range(26): a, r = i * 2.4, 5 + i * .8; x, z = c + r * math.cos(a), c + r * math.sin(a); g.line((x, 24, z), (x + 3 * math.cos(a * 3), 8 + i % 7, z + 3 * math.sin(a * 2)), 'mangrove_roots' if i % 2 else 'dark_oak_wood')
+    for i in range(26): a, r = i * 2.4, 5 + i * .8; x, z = c + r * math.cos(a), c + r * math.sin(a); any(not g.free(round(x), k, round(z)) for k in (24, 25, 26)) and g.line((x, 24, z), (x + 3 * math.cos(a * 3), 8 + i % 7, z + 3 * math.sin(a * 2)), 'mangrove_roots' if i % 2 else 'dark_oak_wood')
     g.box(c + 14, T - 8, c + 14, c + 21, T - 2, c + 22, 'bricks'); g.box(c + 15, T - 7, c + 15, c + 25, T - 3, c + 25, 'air'); g.set(c + 16, T - 7, c + 16, 'barrel[facing=up]'); g.set(c + 16, T - 3, c + 17, 'lantern[hanging=true]')
     for e in (-18, -9, 9, 18): g.where(10, T, 10, 78, T, 78, lambda X, Y, Z: ((X == c + e) | (Z == c + e)) & (np.maximum(np.abs(X - c), np.abs(Z - c)) < 25), 'white_concrete')
     g.box(c, T + 1, c, c, T + 5, c, 'mossy_stone_bricks'); g.box(c - 1, T + 1, c - 1, c + 1, T + 1, c + 1, 'stone_brick_slab[type=bottom]')
@@ -1353,7 +1364,7 @@ def picnic(g):
     for x in range(11, 20):
         for z in range(13, 20): g.set(x, 1, z, 'red_carpet' if (x + z) % 2 else 'white_carpet')
     g.set(14, 1, 15, 'cake'); g.set(16, 1, 16, 'barrel[facing=up]'); g.set(12, 1, 18, 'lantern'); g.set(18, 1, 14, 'potted_oxeye_daisy'); g.set(16, 1, 18, 'cake'); [g.set(x, 1, z, 'white_wool') for x, z in ((10, 15), (20, 17), (15, 21))]
-    for x, z, h in ((13, 10, 3), (6, 14, 4), (16, 9, 2), (4, 6, 5)): g.box(x, 15 - h, z, x, 15, z, 'chain'); g.set(x, 14 - h, z, 'lantern[hanging=true]')
+    for x, z, h in ((13, 10, 3), (16, 9, 2), (4, 6, 5)): g.box(x, 15 - h, z, x, 16 if g.free(x, 16, z) else 15, z, 'chain'); g.set(x, 14 - h, z, 'lantern[hanging=true]')
     g.box(14, 3, 11, 14, 14, 11, 'chain'); g.box(16, 3, 11, 16, 14, 11, 'chain'); g.box(14, 2, 11, 16, 2, 11, 'cherry_slab[type=bottom]'); g.box(20, 14, 6, 21, 18, 6, 'orange_wool'); g.box(19, 16, 6, 22, 16, 6, 'yellow_wool'); g.line((20, 13, 6), (19, 6, 9), 'white_wool', .2)
     for i in range(22): a = i * 2.4; x, z = c + (6 + i % 7) * math.cos(a), c + (6 + i % 7) * math.sin(a); (11 <= x < 20 and 13 <= z < 20) or g.set(round(x), 1, round(z), 'pink_petals[flower_amount=4]')
     g.mark('chest:picnic', 21, 1, 14); g.mark('sign:Booked. Four people, next June.', 15, 2, 21)
@@ -1427,3 +1438,105 @@ site('sc_school', 'Inside: the schoolroom', 230, 100, y=12, pad=0, icon='none', 
 for id, name, deg in (('fut_sun', 'A future: the Devoured Sun', 0), ('fut_tea', 'A future: the Long Afternoon', 120), ('fut_moon', 'A future: the Full Moon', 240)): site(id, name, 330, deg, y=-40, pad=0, icon='none', id=f'inside_{id}')
 repeat('other_weather', 17, ['lawns', 'borders', 'dry_sea', 'yards'], .5); repeat('clock_tree', 17, ['lawns', 'borders', 'winter'], .5); repeat('great_picture', 21, ['lawns', 'borders', 'dry_sea'], .45); repeat('cold_store', 19, ['winter', 'yards'], .55); repeat('the_queue', 21, ['yards', 'fog', 'borders'], .5); repeat('fallen_planet', 19, ['fog', 'dry_sea', 'lawns'], .45)
 repeat('glasshouse', 20, ['lawns', 'borders'], .5); repeat('kiosk', 17, ['lawns', 'borders', 'dry_sea'], .45); repeat('crate_stack', 17, ['yards', 'fog', 'borders'], .55); repeat('gallery', 21, ['winter', 'borders', 'yards'], .5); repeat('picnic', 15, ['lawns', 'borders', 'dry_sea', 'winter'], .5); repeat('bandstand', 20, ['borders', 'winter', 'fog'], .5)
+
+
+# Where it was too dark by tools/light.py: the cell of the feet from the base cell, and what holds the lamp. h2: a lantern on two chains from the ceiling, n e s w: on an arm of brass from that wall, p: a lamp post.
+LIGHTS = {
+    'small_share': ('-56,13,6,h1/4 -72,13,3,ww -72,13,-9,h1/4'),
+    'small_keep': ('-56,13,-4,ww -56,13,4,h1/4'),
+    'mood_share': ('-18,1,-49,ws 7,1,-49,ws 19,1,-49,ws -8,1,-49,ws -22,1,-55,ww'),
+    'mood_keep': ('2,1,-48,h4/4'),
+    'mood_free': ('16,1,-49,ws 6,1,-49,ws -17,1,-49,ws 22,1,-55,we -12,1,-49,ws'),
+    'last_5': ('-3,1,-84,p 7,1,-79,p 2,1,-61,p -8,1,-68,p 8,1,-68,p -9,1,-77,p -5,1,-59,p 16,1,-74,p -17,1,-72,p -17,1,-87,p 17,1,-87,p 11,1,-59,p 4,1,-86,p 18,1,-69,p -18,1,-79,p '
+        '18,1,-79,p -16,1,-59,p -18,1,-66,p -2,1,-70,p -11,1,-85,p 18,1,-61,p -11,1,-61,p 12,1,-85,p 2,1,-76,p 15,1,-65,p 4,1,-71,p'),
+    'last_4': ('20,1,-70,ww -22,1,-61,ww 20,1,-86,ww -9,1,-88,ws 6,1,-57,p 22,1,-59,we 9,1,-90,wn -22,1,-71,ww -14,1,-57,p -7,1,-70,p 4,1,-74,p -19,1,-90,wn 20,1,-80,ww -4,1,-58,p '
+        '12,1,-57,p 2,1,-90,ws -22,1,-81,ww -17,1,-66,we'),
+    'last_3': ('-2,1,-69,p 3,1,-60,p -7,1,-59,p 20,1,-70,ww -22,1,-59,ww 5,1,-75,p -9,1,-88,ws 20,1,-86,ww -7,1,-77,wn -22,1,-71,ww 22,1,-59,we 9,1,-90,wn 12,1,-56,p -17,1,-88,ws '
+        '-12,1,-67,ws 18,1,-79,we -17,1,-56,p -22,1,-82,ww 0,1,-88,wn -17,1,-66,we'),
+    'last_2': ('-2,1,-69,p 3,1,-60,p -7,1,-59,p 20,1,-70,ww -22,1,-59,ww 5,1,-75,p -9,1,-88,ws 20,1,-86,ww -7,1,-77,wn -22,1,-71,ww 22,1,-59,we 9,1,-90,wn 12,1,-56,p -17,1,-88,ws '
+        '-12,1,-67,ws 18,1,-79,we -17,1,-56,p -22,1,-82,ww 0,1,-88,wn -17,1,-66,we'),
+    'bay9_share': ('-39,1,6,ws -39,1,-6,wn -37,1,-3,h5/4 -37,1,2,h5/4'),
+    'bay9_keep': ('-47,1,0,ww -41,1,6,ws -41,1,-6,wn -39,1,2,h5/4 -38,1,-3,h5/4 -42,1,-1,h5/4 -36,1,0,h5/4 -43,1,2,h5/4 -44,1,-4,h5/4'),
+    'bay9_free': ('-41,1,6,ws -38,1,-3,h5/4 -39,1,2,h5/4 -36,1,0,h5/4 -43,1,2,h5/4 -41,1,-6,wn -41,1,-1,h5/4'),
+    'bay7_share': ('-23,1,33,h5/4 -20,1,34,h5/4 -27,1,34,ww'),
+    'bay7_keep': ('-24,1,32,p'),
+    'bay5_share': ('19,1,32,h5/4 25,1,33,h5/4 21,1,35,h5/4 17,1,35,h5/4'),
+    'bay5_keep': ('23,1,37,h5/4 18,1,33,h5/4 24,1,33,h5/4 18,1,38,h5/4 21,1,35,h5/4 27,1,32,we 21,1,30,wn 24,1,41,h5/4 15,1,37,ww'),
+    'bay5_free': ('15,1,38,ww 17,1,31,h5/4 22,1,40,h0/2 18,1,36,h5/4'),
+    'bay4_keep': ('37,1,24,h0/2'),
+    'bay4_free': ('36,2,21,h4/4'),
+    'bay3_share': ('36,1,4,ww 42,1,6,ws 42,1,-6,wn'),
+    'bay3_keep': ('47,1,0,we 40,1,6,ws 41,1,-6,wn 38,1,0,h5/4 36,1,4,ww 40,1,-1,h5/4 41,1,3,h5/4'),
+    'bay2_share': ('37,1,-24,h5/4 33,1,-19,h5/4 38,1,-19,h5/4 33,1,-25,h5/4 35,1,-22,h5/4 36,1,-15,ws 41,1,-22,we'),
+    'bay2_keep': ('33,1,-18,h5/4 33,1,-27,wn 39,1,-16,h5/4'),
+    'bay2_free': ('38,1,-23,we 33,1,-19,h5/4 39,1,-18,wn 33,1,-25,h5/4 34,1,-21,h5/4 36,1,-19,h5/4'),
+    'bay2_doors': ('32,1,-20,h5/4 33,1,-25,h5/4 35,1,-22,h5/4 34,1,-19,h5/4'),
+    'bay1_chair': ('23,1,-37,ww 15,1,-38,ww 21,1,-30,ws 25,1,-33,h5/4 19,1,-37,we 17,1,-33,h5/4'),
+    'bay11_share': ('-21,1,-30,ws -15,1,-38,we -27,1,-33,ww -18,1,-33,h5/4'),
+    'bay11_keep': ('-27,1,-33,ww -19,1,-33,p -22,1,-41,wn -15,1,-38,we -18,1,-30,h5/4'),
+    'bay11_free': ('-23,1,-37,p -15,1,-38,we -25,1,-33,h5/4 -19,1,-32,h5/4 -19,1,-37,p -22,1,-34,h5/4 -17,1,-31,h5/4'),
+    'bay10_share': ('-30,1,-21,we -33,1,-27,wn -31,1,-17,h5/4'),
+    'bay10_keep': ('-41,1,-21,ww -34,1,-27,wn -33,1,-19,h5/4 -34,1,-23,h5/4 -39,1,-15,ws -30,1,-17,h5/4'),
+    'bay10_free': ('-41,1,-21,ww -33,1,-25,h5/4 -33,1,-19,h5/4 -35,1,-22,h5/4 -39,1,-15,ws -30,1,-17,h5/4 -36,1,-27,wn -36,1,-18,h5/4'),
+    'stores': ('-17,1,-2,wn 16,1,16,h0 -14,1,17,ww -23,1,-4,ws 11,1,-4,ws'),
+    'four_boxes': ('0,1,1,wn -13,3,12,h0 11,2,21,ws 18,2,5,wn 8,2,5,wn 5,2,-17,ww 21,2,-12,we -13,2,20,h4 16,2,19,p'),
+    'sc_school': ('1,1,0,h0 9,1,12,ws -11,1,12,ws -3,1,-1,h0 -3,1,12,ws 13,1,-2,h7 -16,1,5,ww 12,3,-7,p 15,1,-2,h6 1,1,-6,h0'),
+    'rotunda': ('-1,-33,-8,h0 -15,-33,12,ww -4,-33,0,h3 1,-33,-8,h0 -19,-33,1,ww 5,-15,0,h7 -2,-33,3,h6 -3,-33,-8,h0 18,-33,3,we 5,-33,-7,p -5,-33,7,h6 11,-33,-13,p 38,-15,4,h5 '
+        '33,-15,2,h5 -7,-33,4,h5 34,-15,17,h5 17,-15,-35,h5 -18,-15,-35,h5 -35,-15,-18,h5 -18,-33,3,ww 10,1,58,h0 17,1,30,h5 30,1,17,h5 35,1,-3,wn 15,1,-26,h3 -16,1,28,h3 '
+        '26,1,-15,h3 -15,1,-26,h3 -26,1,-15,h3 -3,1,61,ws -32,1,0,h3 -10,1,54,h6 -21,1,37,h1 1,1,53,h6 27,1,32,we 28,1,3,ws 22,1,-37,h5 32,1,27,ws 32,1,-20,h5 15,1,25,h3 '
+        '41,1,6,ws 0,1,23,h4 -56,1,-3,h5 22,1,16,ws -13,1,59,h6 -25,1,14,h3 53,1,1,ww -72,1,0,h5 10,1,50,wn 19,1,-32,h5 -17,1,19,ww -27,1,33,ww 71,1,1,h5 15,1,40,ww '
+        '37,1,-24,h5 37,1,-18,h5 10,1,12,ww 0,1,-40,h4 44,1,-6,wn 40,1,15,wn 10,1,-12,ww -10,1,12,we -1,1,-23,h4 -57,1,3,h5 -30,1,-21,we 3,1,-14,we 15,1,-38,ww 27,1,-34,we '
+        '-7,1,-77,wn 7,1,-84,h0 62,1,-1,h5 -19,1,33,h5 -19,1,-17,wn -8,1,-87,we 17,1,-19,we -6,1,53,h6 -27,1,-4,ww 33,1,-25,h5 -67,1,-3,h5 -18,1,37,h5 -18,1,-83,h4 3,1,14,we '
+        '-3,1,15,ww 69,1,-3,h5 -3,1,-12,ww -1,1,44,h2 16,1,-87,h0 -10,1,-11,we 16,1,57,we -16,1,50,ww 58,1,0,h5 -64,1,0,h5 -59,1,-1,h5 39,1,27,ws -14,1,25,h3 -4,1,-31,ww '
+        '-61,1,2,h5 20,1,-70,ww 57,1,-4,h5 -23,1,34,h5 26,1,39,h5 0,1,-75,wn -69,1,0,h5 -18,1,-31,h5 35,1,-21,h5 65,1,-1,h5 5,1,58,h6 37,1,1,h5 57,1,4,h5 -28,1,1,h3 '
+        '41,1,-16,we -33,1,-27,wn -70,1,-5,h5 -70,1,4,h5 20,1,-36,h5 -3,1,-89,ww 26,1,14,h3 61,1,3,h5 -31,1,-17,h5 66,1,-5,h5 25,1,-38,h5 -3,1,12,ww -4,1,-48,ww 47,2,0,we '
+        '-27,1,-33,ww -27,1,36,ww 68,1,1,h5 3,1,17,we 69,1,5,h5 23,1,-34,h5 -58,1,-6,h5 -57,1,6,h5 15,1,-78,h0 17,1,19,we -3,1,54,h6 -12,1,-78,h0 32,1,20,h5 36,1,4,ww '
+        '33,1,-17,h5 -57,1,0,h5 -6,13,45,ws -43,27,0,h5 -1,13,-43,h7 -40,13,-5,wn 6,13,41,p -19,27,38,h5 -37,27,-23,h5 -23,27,-38,wn -37,27,22,h5 -37,13,19,h7 41,13,-6,ww '
+        '37,27,22,h5 -45,13,3,ww 42,27,1,h5 40,13,5,ws 36,13,22,h7 37,27,-22,h5 22,27,37,h5 71,13,-2,we 37,13,-19,h7 20,27,-38,h5 -23,13,35,h7 -22,13,-36,h7 28,13,32,wn '
+        '-40,13,-15,ws 6,13,-41,ws -9,13,-42,ww 28,13,-32,ws 19,13,-38,h7 -34,13,24,h7 -36,13,-23,h7 -18,13,36,wn 23,13,35,h7 36,13,-23,h7 8,27,43,h5 -2,27,-42,h5 -28,13,32,wn '
+        '42,13,9,ww -28,13,-32,ws 1,15,44,h4 42,27,-9,ww -42,27,9,we -18,13,-38,h7 37,13,18,h7 70,13,6,h1 -56,13,-4,ww -41,27,-8,wn 33,13,25,h7 -9,27,45,ww 33,13,-25,h7 '
+        '28,27,-32,ws 41,27,14,wn -42,13,9,we 43,13,2,h7 22,13,-36,h7 -9,27,-42,ww 14,27,39,ww -43,13,-8,h7 32,27,28,ww -25,27,35,h5 8,27,-41,we 1,27,42,h5 -32,27,28,we '
+        '-32,27,-28,we -39,27,-17,h5 38,27,-18,h5 15,13,-40,ww -36,13,-18,h7 40,13,-15,ws -56,13,4,ww 24,27,-37,h5 -39,27,17,h5 42,27,6,h5 14,27,-39,ww -17,27,-39,h5 '
+        '-4,13,-41,h7 24,13,-34,h7 42,27,-4,h5 -33,13,-25,h7 33,27,-25,h5 -25,13,-34,h7 -39,13,16,h7 38,27,18,h5 -26,27,-34,h5 24,27,34,h5 -37,13,22,h7 -16,13,43,ww '
+        '34,27,24,h5 1,13,-42,h7 69,13,-9,h1 -35,27,-25,h5 17,13,-36,h7 -40,13,-1,h7 0,15,39,h5 -38,13,-20,h7 -18,13,-36,h7 -41,27,-14,h5 45,13,-9,we -35,27,25,h5 19,27,38,h5 '
+        '5,27,41,h5 24,13,-37,h7 24,27,-34,h5 -72,13,6,h1 25,13,33,h7 39,27,-14,ws -72,13,-9,h1 -37,27,-20,h5 26,13,-13,h0 8,13,-43,h7 -27,13,13,h0 3,27,-42,h5 -15,13,-40,we '
+        '40,13,15,wn -43,39,0,h5 0,39,-43,h5 -22,39,37,h5 -1,51,42,h7 22,39,37,h5 42,39,1,h5 -38,39,21,h5 -23,39,-39,wn 22,39,-37,h5 -22,51,37,h7 37,51,21,h7 38,39,-23,we '
+        '-6,39,43,h5 -38,51,20,h7 39,51,-23,we -32,39,31,h5 37,39,22,h5 18,51,38,h7 -37,51,-22,h6 -31,39,-32,h5 -42,39,9,we -37,39,-23,h5 32,39,-31,h5 22,51,-37,h7 31,39,32,h5 '
+        '14,51,-41,ww 14,39,-41,ww -14,51,-40,we 42,39,-9,ww -41,51,-14,ws 9,51,42,we -9,39,-42,ww 32,51,28,ww -28,51,-32,ws -6,51,-45,wn -14,51,41,we 14,39,41,ww 40,51,14,wn '
+        '41,39,14,wn -41,39,-14,ws -23,51,-38,wn 42,51,6,h7 39,39,-17,h5 -18,39,38,h5 6,39,-42,h5 -32,51,28,we 42,51,-9,ww 32,51,-28,ww 6,51,-42,h7 -18,64,36,h3 25,39,-35,h5 '
+        '25,51,33,h7 -42,51,9,we 42,39,6,h5 7,39,42,h5 -42,51,-7,h6 -34,51,-26,h7 -26,39,34,h5 -39,39,14,wn -42,39,-7,h5 -35,39,23,h5 38,51,-18,h7 -34,39,-25,h5 42,39,-4,h5 '
+        '-18,39,-38,h5 22,51,37,h7 25,51,-35,h7 33,39,25,h5 -38,64,-25,ww 24,39,34,h5 -10,51,43,wn 18,51,-38,h7 -39,51,14,wn -35,51,25,h7 23,64,-39,wn -26,51,34,h7 '
+        '38,64,-25,we 18,39,-38,h5 -38,51,-18,h7 -26,39,-34,h5 -18,51,-38,h7 35,51,-25,h7 -38,39,-18,h5 34,51,24,h7 -25,64,-38,ww 4,51,42,h7 -18,51,38,h7 14,51,39,ww '
+        '17,39,38,h5 33,39,-25,h5 -8,51,-41,ww 0,39,42,h5 42,51,-5,h7 -15,39,-40,h5 26,64,37,ws 38,39,17,h5 -36,51,-24,h7 -15,39,43,h5 39,51,-14,ws 38,51,17,h7 -25,51,-35,h7 '
+        '0,-10,-5,h2 -28,76,33,ww 0,-32,-16,h4 -24,-15,-30,h5 20,-15,-27,h5 -22,73,38,h1 0,111,-9,h0 31,-15,21,h5 -33,80,25,h1 -7,-33,-4,h1 -31,-15,22,h5 27,-15,-19,h5 '
+        '-34,-15,-2,h5 17,-15,29,h4 -14,-15,32,h5 6,-33,-7,p -18,-33,-3,ww -11,-33,16,h3 26,39,-32,h4 8,13,40,we -33,13,27,h7 2,15,40,h5 26,51,-32,h5 -23,64,32,h6 38,1,-20,h5 '
+        '-5,39,-42,h5 40,13,1,h7 -6,13,-31,wn -39,-15,-3,h5 37,39,-20,h5 -3,51,-42,h7 -29,-15,-23,h5 2,-15,34,h5 31,13,27,ws -34,39,26,h5 27,-15,18,h5 26,64,-37,wn -3,1,18,ww '
+        '40,64,-21,we 42,51,3,h7'),
+}
+
+
+def lights(g, name, base):
+    X, Y, Z = base
+    for q in LIGHTS[name].split():
+        x, y, z, how = q.split(','); x, y, z = X + int(x), Y + int(y), Z + int(z)
+        if how[0] == 'h':
+            n, _, at = how[1:].partition('/'); n = int(n); up = int(at) + n + 1 if at else next((k for k in range(2, 14) if not g.free(x, y + k, z)), 0)   # h2/4: the lantern four above the feet, for a layer whose ceiling belongs to the building below
+            if up > n + 2: g.set(x, y + up - 1 - n, z, 'lantern[hanging=true]'); [g.set(x, y + up - k, z, 'chain[axis=y]') for k in range(1, n + 1)]
+        elif g.free(x, y + 3, z) and g.free(x, y + 4, z):
+            if how == 'p': g.lamp_post(x, y, z, 3, 'brass_rail', arm=None, foot='plinth_stone')
+            else: g.set(x, y + 4, z, 'brass'); g.set(x, y + 3, z, 'lantern[hanging=true]')
+    if name == 'rotunda':   # the gallery lamps get the chains they hang on
+        for x, z, *ys in [(a * i, b * j, 20, 33, 45, 57) for a, b in ((42, 16), (16, 42)) for i in (-1, 1) for j in (-1, 1)] + [(-16, 34, -7), (16, 34, -7)]:
+            for y in ys:
+                k = next((k for k in range(1, 9) if not g.free(X + x, Y + y + k, Z + z)), 0)
+                if k > 1: g.box(X + x, Y + y + 1, Z + z, X + x, Y + y + k - 1, Z + z, 'chain[axis=y]')
+
+
+def lit(name):
+    """The lamps come after the building itself."""
+    draw, size, base, *rest = cur.draw[f'museum:{name}']
+    def both(g): draw(g); lights(g, name, base)
+    cur.draw[f'museum:{name}'] = (both, size, base, *rest)
+
+
+for name in LIGHTS: lit(name)

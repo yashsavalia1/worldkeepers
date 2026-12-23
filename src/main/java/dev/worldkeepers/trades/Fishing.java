@@ -92,12 +92,25 @@ public final class Fishing {
             if (!rod(s) || player.isSpectator() || player.fishing != null) return InteractionResultHolder.pass(s);
             // With a line out the key is read by itself, so nothing is sent and no arm swings.
             if (level.isClientSide ? busy : CASTS.containsKey(player.getUUID())) return InteractionResultHolder.consume(s);
-            if (!s.is(Items.FISHING_ROD) || land(player) == null) return InteractionResultHolder.pass(s);
+            if (!s.is(Items.FISHING_ROD)) return InteractionResultHolder.pass(s);
+            if (land(player) == null) {
+                if (player instanceof ServerPlayer p) TradesSystem.tell(p, "Nothing of ours bites there. " + water(Worldkeepers.ns(level)).hint);
+                return InteractionResultHolder.pass(s);
+            }
             if (player instanceof ServerPlayer p) cast(p, s);
             return InteractionResultHolder.success(s);
         });
-        // Whoever pulls does not open the chest behind the pond.
-        UseBlockCallback.EVENT.register((player, level, hand, hit) -> level.isClientSide && busy && rod(player.getItemInHand(hand)) ? InteractionResult.FAIL : InteractionResult.PASS);
+        UseBlockCallback.EVENT.register(TradesSystem.FIRST, (player, level, hand, hit) -> {
+            if (!rod(player.getItemInHand(hand)) || player.isSpectator()) return InteractionResult.PASS;
+            // Whoever pulls does not open the chest behind the pond.
+            if (level.isClientSide && busy) return InteractionResult.FAIL;
+            // The Sunstream has words of its own for a click. A rod goes first.
+            if (player.fishing != null || !water(Worldkeepers.ns(level)).on.contains(level.getBlockState(hit.getBlockPos()).getBlock())) return InteractionResult.PASS;
+            if (CASTS.containsKey(player.getUUID()) && !level.isClientSide) return InteractionResult.SUCCESS;
+            if (land(player) == null) return InteractionResult.PASS;
+            if (player instanceof ServerPlayer p) cast(p, p.getItemInHand(hand));
+            return InteractionResult.SUCCESS;
+        });
         ServerLifecycleEvents.SERVER_STARTING.register(s -> {
             Hooks.Use old = Hooks.USES.get("toolbox:grapple_rod");
             if (old != null && !(old instanceof Rod)) Hooks.USES.put("toolbox:grapple_rod", new Rod(old));
@@ -263,7 +276,7 @@ public final class Fishing {
         public State state = State.FLY;
         /** Ticks in this state, and when the next thing happens. */
         int t, due;
-        boolean input, was, clicked;
+        boolean input, was, clicked, low;
         public Fish fish;
         public double size, dist, start, tension;
         public int strands, run, rest, heave, nibbles, moved, hits, whacked;
@@ -309,7 +322,9 @@ public final class Fishing {
         public boolean tick() {
             boolean rodInHand = rod(p.getMainHandItem()) || rod(p.getOffhandItem());
             if (p.hasDisconnected() || !p.isAlive() || p.serverLevel() != level || p.distanceToSqr(at) > 44 * 44 || !rodInHand && state != State.LAND) return false;
-            boolean held = input || state.ordinal() >= State.NIBBLE.ordinal() && p.isShiftKeyDown(), press = held && !was;
+            // Whoever crouches already, at an edge, is not pulling. Only crouching anew counts.
+            low = p.isShiftKeyDown() && (low || state.ordinal() < State.NIBBLE.ordinal());
+            boolean held = input || state.ordinal() >= State.NIBBLE.ordinal() && p.isShiftKeyDown() && !low, press = held && !was;
             boolean click = input && !clicked;
             was = held;
             clicked = input;
@@ -710,7 +725,7 @@ public final class Fishing {
         }
 
         void send() {
-            int flags = (rest > 0 && rest <= 12 && run == 0 ? TradesNet.SHIVER : 0) | (run > 0 ? TradesNet.RUN : 0) | (heave > 0 ? TradesNet.HEAVE : 0) | (fish != null && fish.big() && state.ordinal() >= State.TUG.ordinal() ? TradesNet.BIG : 0) | (was ? TradesNet.HELD : 0);
+            int flags = (rest > 0 && rest <= 12 && run == 0 ? TradesNet.SHIVER : 0) | (run > 0 ? TradesNet.RUN : 0) | (heave > 0 ? TradesNet.HEAVE : 0) | (fish != null && fish.big() && state.ordinal() >= State.TUG.ordinal() ? TradesNet.BIG : 0) | (was ? TradesNet.HELD : 0) | (state == State.MOVE && move.equals("tow") ? TradesNet.TOW : 0);
             String word = fish == null ? "" : state == State.BITE || state == State.NIBBLE ? notch >= 1 ? fish.name : "" : state.ordinal() >= State.TUG.ordinal() ? known() || fish.big() || notch >= 1 ? fish.name : "?" : "";
             Fx.near(level, p.position(), 64, new TradesNet.Line(p.getId(), state.ordinal(), at, (float) dist, (float) start, (float) tension, strands, most, flags, word));
         }
@@ -725,6 +740,14 @@ public final class Fishing {
 
     // ---- the wall
 
+    private static boolean threeWide(ServerLevel level, BlockPos at, Direction out) {
+        for (int i = -1; i <= 1; i++) {
+            BlockPos q = at.relative(out.getClockWise(), i), wall = q.relative(out.getOpposite());
+            if (!level.getBlockState(q).canBeReplaced() || !level.getBlockState(wall).isFaceSturdy(level, wall, out)) return false;
+        }
+        return true;
+    }
+
     private static boolean hang(ServerPlayer p, ServerLevel level, BlockPos pos, ItemStack s) {
         String id = TradesSystem.id(s);
         Block wall = BuiltInRegistries.BLOCK.getOptional(ResourceLocation.parse(id.replace("trades:", "trades:wall_"))).orElse(null);
@@ -734,7 +757,7 @@ public final class Fishing {
             return true;
         }
         BlockPos at = hit.getBlockPos().relative(hit.getDirection());
-        if (!level.getBlockState(at).canBeReplaced() || !p.mayBuild() || !level.mayInteract(p, at) || level.isOutsideBuildHeight(at)) {
+        if (!threeWide(level, at, hit.getDirection()) || !p.mayBuild() || !level.mayInteract(p, at) || level.isOutsideBuildHeight(at)) {
             TradesSystem.tell(p, "There is no room for it here. It needs a wall three wide.");
             return true;
         }

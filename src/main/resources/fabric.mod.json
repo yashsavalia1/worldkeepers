@@ -62,6 +62,10 @@
       "config": "worldkeepers.ui.client.mixins.json",
       "environment": "client"
     },
+    {
+      "config": "worldkeepers.guests.client.mixins.json",
+      "environment": "client"
+    },
     "worldkeepers.ride.mixins.json",
     {
       "config": "worldkeepers.ride.client.mixins.json",

@@ -9,8 +9,12 @@ PAVE = mix((M, 7), (CB, 2), ('calcite', 1))
 WALL = mix((M, 8), ('calcite', 2), (CB, 1))
 LAWN = 'grass_block'
 FLESH = mix(('white_pillar', 12), (M, 1))
-CRACK = mix(('white_concrete_powder', 3), ('light_blue_concrete', 1), ('blue_concrete', 1), ('smooth_quartz', 3))
+CRACK = mix(('white_concrete', 3), ('light_blue_concrete', 1), ('blue_concrete', 1), ('smooth_quartz', 3))
 HEDGE = 'clipped_hedge'
+MEANT = [('*', None, 'hangs:hung_bird', 'birds that stopped in the air when the bell did'),
+         ('everwell', (-67, -40, -67, 4, 60, 2), 'loose', 'the Fall: a quarter that has not finished falling'), ('everwell', (-67, -40, -67, -20, 30, -20), 'edge', 'the broken floors of the Falling Tower, an arena one falls through'), ('everwell', (-17, -28, 8, -8, -26, 18), 'edge', 'the well: the quest says step off'),
+         ('everwell', None, 'loose:stained_glass_pane', 'washing on its lines'), ('everwell', None, 'loose:halo_gold', 'rings of light in the glass shaft'), ('garden_fives', None, 'loose:clamp', 'three clamps wait to fall on the Hand'),
+         ('house_of_audit', None, 'loose:smooth_quartz_slab', 'forms that flew up and stayed'), ('the_view', None, 'loose:hanging_stone', 'stones that wait'), ('fall_*', None, 'loose', 'what is left of the Fall')]
 LAUNDRY = ('white_stained_glass_pane', 'pink_stained_glass_pane', 'light_blue_stained_glass_pane', 'orange_stained_glass_pane')
 GS, GQ, GR, GT, GB = 'gilt_street', 'gilt_quorum', 'gilt_rim', 'gilt_terrace', 'gilt_bell'  # each loses its gold at its own time
 RISE, SAINT, BIRD, CANDLE = 'rising_water', 'waiting_saint', 'hung_bird', 'still_candle'
@@ -34,6 +38,20 @@ def debris(g, x, y, z, spread, n, seed=1, mats=(f'{M}_stairs[facing=north]', f'{
     for _ in range(n):
         a, b, c = rng.normal(0, spread, 3); m = mats[rng.integers(len(mats))]; X, Y, Z = x + a, y + b * .8, z + c
         if all(g.free(X + i, Y + j, Z + k) for i, j, k in ((0, 0, 0), (0, -1, 0), (0, 1, 0), (1, 0, 0), (-1, 0, 0), (0, 0, 1), (0, 0, -1), (0, 2, 0), (0, -2, 0))): g.soft(X, Y, Z, m); g.rng.random() < .35 and g.soft(X + 1, Y, Z, m)
+def headroom(g, x0, y0, z0, x1, y1, z1):
+    """Washing and rubble hang where they fell, but not in the face of somebody who walks over the planks."""
+    drop = [g.index[m] for m in (*LAUNDRY, M, SL, CB, 'hanging_stone', f'{M}_slab[type=bottom]', f'{AP}_slab[type=top]', f'{M}_stairs[facing=north]', f'{SL}_stairs[facing=east]', 'chain[axis=x]', 'chain[axis=z]') if m in g.index]; plank = [i for m, i in g.index.items() if m.startswith('birch_plank') or m.startswith('birch_slab')]
+    for x, y, z in np.argwhere(np.isin(g.a[x0:x1, y0:y1, z0:z1], plank)) + (x0, y0, z0):
+        for k in (1, 2, 3):
+            if g.a[x, y + k, z] in drop: g.a[x, y + k, z] = 1  # air, so that worlds built before lose it too
+def rope(g, inner=0):
+    """A fence where the city ends in nothing. Open at planks. inner: a layer over the city does not see the ground nearer than this."""
+    has = lambda *p: np.array([False, False] + [any(q in m for q in p) for m in g.names[1:]])[g.a]; full = g.a > 1; thin = has('_wall', 'fence', 'pane', 'lamp', 'chain', 'carpet', 'cloud', 'leaves', 'hedge', 'water', '_bed', 'saint', 'pillar_flesh', 'ladder'); plank = has('birch_planks', 'birch_slab')
+    X, Z = np.meshgrid(np.arange(g.size[0]), np.arange(g.size[2]), indexing='ij'); D = np.hypot(X - C, Z - C); torn = (X < C) & (Z < C) & (D > 24); town = ((D < 57.5) | (np.hypot(X - 65, Z - 19) < 9) | (np.hypot(X - 24, Z - 62) < 14)) & (np.hypot(X - 28, Z - 28) > 17) & (D > inner); around = lambda a, r: sum(np.roll(a, (p, q), (0, 1)).astype(int) for p in range(-r, r + 1) for q in range(-r, r + 1))
+    for y in range(G - 1, G + 12):
+        stand = full[:, y] & ~thin[:, y] & ~full[:, y + 1] & ~full[:, y + 2] & town; empty = ~full[:, y - 4:y + 2].any(1) & (torn | ~full[:, G - 8:y + 2].any(1)); mouth = around(plank[:, y - 1:y + 2].any(1), 1) > 0
+        rim = stand & ~mouth & (around(stand, 2) > 9) & np.any([np.roll(empty, d, k) for d in (1, -1) for k in (0, 1)], 0)
+        for x, z in np.argwhere(rim): g.set(x, y + 1, z, 'birch_fence')
 def washing(g, p, q, seed=0):
     """A line between two stones, with somebody's washing."""
     n = int(max(abs(q[0] - p[0]), abs(q[2] - p[2]))); ax = 'x' if abs(q[0] - p[0]) > abs(q[2] - p[2]) else 'z'
@@ -89,9 +107,9 @@ def ground(g):
     g.where(C - 62, G, C - 62, C + 62, G + 4, C + 62, top(street), PAVE)
     # broken paper and blueprint where the quarter tore off
     g.where(C - 34, G - 30, C - 34, C, G + 3, C, lambda X, Y, Z: (D(X, Z) > 24.5) & (D(X, Z) <= rim(X, Y, Z)) & (g.noise(X * 2 + Y, Z * 2 - Y, 5, 21) > .25), CRACK)
-    for k in range(90):  # balustrade on the Rim, open between the Fives and at the bridges
-        a = 2 * pi * k / 90; x, z = round(C + cos(a) * (R - 2.4)), round(C + sin(a) * (R - 2.4))
-        if min(abs(x - C), abs(z - C)) > 5 and not (x < 76 and z < 76) and not g.free(x, G, z): g.set(x, G + 1, z, f'{M}_wall'); k % 5 == 0 and g.set(x, G + 2, z, f'{M}_slab[type=bottom]')
+    for k in range(720):  # balustrade on the Rim, open at the bridges
+        a = 2 * pi * k / 720; x, z = round(C + cos(a) * (R - 2.4)), round(C + sin(a) * (R - 2.4))
+        if min(abs(x - C), abs(z - C)) > 5 and not (x < 76 and z < 76) and not g.free(x, G, z): g.set(x, G + 1, z, f'{M}_wall'); k % 40 == 0 and g.set(x, G + 2, z, f'{M}_slab[type=bottom]')
 
 
 def quorum(g):
@@ -196,7 +214,7 @@ def town(g):
     for i in range(4):
         for s in (-2, 2): g.box(C + 40 + i * 3, G + 1, C + 26 + s, C + 40 + i * 3, G + 3, C + 26 + s, f'{M}_wall') if hypot(40 + i * 3, 26 + s) < 54 else None
     # Bell Street: the west axis ends at the edge of the Fall. One bench looks at it
-    bench(g, C - 33, G + 3, C - 1, 'north', 'crane_bench'); g.box(C - 34, G + 2, C - 2, C - 32, G + 2, C + 1, PAVE); g.box(C - 34, G + 3, C, C - 32, G + 5, C + 1, 'air'); g.mark('point:crane_bench', C - 33, G + 3, C); g.mark('point:bell_street', C - 30, G + 3, C + 2); lamp(g, C - 36, G + 3, C + 4)
+    bench(g, C - 33, G + 3, C - 1, 'north', 'crane_bench'); g.box(C - 34, G + 2, C - 2, C - 32, G + 2, C + 1, PAVE); g.box(C - 34, G + 3, C, C - 32, G + 5, C + 1, 'air'); g.mark('point:crane_bench', C - 33, G + 3, C); g.mark('point:bell_street', C - 30, G + 4, C + 2); lamp(g, C - 36, G + 3, C + 4)
     # gates and bridges over the gulf
     for f, dx, dz in (('south', 0, 1), ('east', 1, 0), ('west', -1, 0)):
         p, q = (C + dx * 55, G, C + dz * 55), (C + dx * 74, G, C + dz * 74)
@@ -253,6 +271,10 @@ def the_fall(g):
     g.box(39, y + 13, 26, 42, y + 13, 27, M)
     washing(g, (50, y + 6, 42), (52, y + 8, 36)); washing(g, (42, y + 10, 42), (36, y + 8, 49), 1); washing(g, (60, y + 9, 31), (64, y + 10, 22), 2); washing(g, (30, y + 8, 55), (33, y + 7, 53), 3)
     for x, yy, z, s, n, k in ((44, y + 10, 46, 8, 60, 11), (30, y + 4, 40, 8, 40, 12), (60, y + 6, 40, 6, 30, 13), (40, y - 12, 42, 10, 50, 14), (15, y + 4, 40, 5, 20, 15)): debris(g, x, yy, z, s, n, k)
+    headroom(g, 28, G - 4, 18, 64, G + 14, 64)
+    for i in range(7):
+        for x in (40, 43): g.set(x, y + 7 + i, 34 - i, 'hanging_stone'); g.set(x, y + 8 + i, 34 - i, 'birch_fence')
+    g.mark('sign:TO THE FALLING TOWER. Over the planks, past the café, through half a bedroom, up the loose steps.', 54, G + 5, 60); g.mark('sign:Tower: over these planks, please.', 45, y + 1, 48); g.mark('sign:Tower: through the doorway. It used to be the bathroom.', 37, y + 3, 51)
     g.set(37, y + 24, 34, 'iron_bars'); g.set(37, y + 23, 34, 'tripwire_hook[facing=north]'); g.box(37, y + 14, 34, 37, y + 22, 34, 'chain[axis=y]')  # the hook of the Sixth
     g.mark('sign:A climbing hook, stamped VI. It has not come down yet.', 40, y + 7, 38); g.mark('point:five_5', 22, y - 2, 66); g.mark('point:five_6', 62, y + 1, 22); g.mark('point:fall_edge', 57, G + 5, 58)
     tower(g)
@@ -301,14 +323,16 @@ def birds(g, x, y, z, n, seed, spread=6):
     for i in range(n): g.soft(x + rng.normal(0, spread), y + rng.normal(0, spread * .35), z + rng.normal(0, spread), f'{BIRD}[facing={f}]')
 
 
-def ramp_up(g, x, z, r0, r1, y0, y1, turn, m, rail=None, a0=0.):
+def ramp_up(g, x, z, r0, r1, y0, y1, turn, m, rail=None, a0=0., low=0):
     """A winding ramp of half steps that needs no jump. Clears its own headroom, turn: height gained per round."""
     sl = f'{m}_slab'; k = math_ceil(r1) + 1; X, Z = np.meshgrid(np.arange(x - k, x + k + 1), np.arange(z - k, z + k + 1), indexing='ij'); D = np.hypot(X - x, Z - z); A = (np.arctan2(Z - z, X - x) - a0) % (2 * pi) / (2 * pi); ok = (D >= r0) & (D <= r1 + .3); edge = (D > r1 + .3) & (D <= r1 + 1.3)
     for t in range(int((y1 - y0) / turn) + 2):
         H = y0 + (A + t) * turn; q = ok & (H <= y1); F = np.floor(H * 2) / 2; Y = np.floor(F).astype(int); half = F % 1 > .25
         for d in range(1, 5): g.put(X[q], Y[q] + d, Z[q], 'air')
         u = q & half; g.put(X[u], Y[u], Z[u], f'{sl}[type=double]'); u = q & ~half; g.put(X[u], Y[u], Z[u], f'{sl}[type=bottom]')
-        if rail: u = edge & (H <= y1) & (((X + Z) % 2) == 0); g.put(X[u], Y[u] + 1, Z[u], rail)
+        if rail: u = edge & (H <= y1); g.put(X[u], Y[u] + 1, Z[u], rail)
+        # the open middle: a rail with a lamp here and there, from a man's height above the foot (low) on
+        u = (D < r0) & (D >= r0 - 1.05) & (H >= low + 1.5) & (H <= y1 - .5); g.put(X[u], Y[u] + 1, Z[u], f'{M}_wall'); u &= (X * 3 + Z) % 7 == 0; g.put(X[u], Y[u] + 2, Z[u], 'morning_lamp')
 
 
 def spire(g):
@@ -334,22 +358,22 @@ def spire(g):
     g.cyl(C, BF - 1, C, 20.4, 1, GB, t=3); g.cyl(C, ROOF, C, 8.6, 1, M); g.ring(C, ROOF, C, 8, GB); g.ring(C, ROOF, C, 4, GB)
     # in through the roof, on two sides
     for z, f in ((C + 11, 'south'), (C - 11, 'north')): g.arch(C, ROOF + 1, z, 3, 5, GB, f, deep=5)
-    ramp_up(g, C, C, 4.6, 8.4, ROOF, BF, 17, M, a0=.6)
+    ramp_up(g, C, C, 4.6, 8.4, ROOF, BF, 17, M, a0=.6, low=ROOF)
     g.tube(C, ROOF + 1, C, 2.2, BF - ROOF - 1, 'chapel_glass', t=.8, inside='air'); [g.box(C, y, C, C, y + 1, C, 'halo_gold') for y in range(ROOF + 4, BF - 3, 8)]  # a pillar of light up the middle
     # --- the bell chamber
     g.cyl(C, BF, C, 20, 1, M); g.where(C - 20, BF, C - 20, C + 20, BF, C + 20, lambda X, Y, Z: (D(X, Z) < 16) & ((X + Z) % 2 == 0), 'polished_diorite'); g.ring(C, BF, C, 19, GB); g.ring(C, BF, C, 11, GB); g.ring(C, BF, C, 10, GB); g.cyl(C, BF, C, 3, 1, GB)
-    ramp_up(g, C, C, 4.6, 8.4, BF - 8, BF, 17, M, a0=.6 + 2 * pi * ((BF - 8 - ROOF) / 17 % 1))
+    ramp_up(g, C, C, 4.6, 8.4, BF - 8, BF, 17, M, a0=.6 + 2 * pi * ((BF - 8 - ROOF) / 17 % 1), low=BF - 8)
     g.where(C - 21, BF + 1, C - 21, C + 21, BF + 31, C + 21, lambda X, Y, Z: (abs(D(X, Z) - 18.2) < 1.3) & (Y > BF + 20 + 8 * np.sqrt(np.maximum(0, 1 - (((T(X, Z) / (pi / 4) - .5) % 1 - .5) / .5) ** 2 * 1.35))), mix((M, 4), ('gold_seam', 1)))
     for a in piers: x, z = C + cos(a) * 18, C + sin(a) * 18; g.cyl(x, BF + 1, z, 1.7, 30, M); g.cyl(x, BF + 1, z, 2.5, 2, GB); [g.cyl(x, y, z, 2.3, 1, GB) for y in (BF + 11, BF + 21)]
-    for i in range(48): a = i * pi / 24; x, z = at(a, 19); g.free(x, BF + 1, z) and (g.set(x, BF + 1, z, f'{M}_wall'), i % 3 == 0 and g.set(x, BF + 2, z, CANDLE))
+    for i in range(240): a = i * pi / 120; x, z = at(a, 19); g.free(x, BF + 1, z) and (g.set(x, BF + 1, z, f'{M}_wall'), i % 15 == 0 and g.set(x, BF + 2, z, CANDLE))
     g.box(C - 17, BF + 29, C - 1, C + 17, BF + 31, C + 1, 'stripped_birch_log[axis=x]'); g.box(C - 1, BF + 29, C - 17, C + 1, BF + 31, C + 17, 'stripped_birch_log[axis=z]')
     bell = (10.2, 9.6, 9, 8.5, 8.1, 7.8, 7.6, 7.4, 7.3, 7.2, 7.1, 7, 6.9, 6.7, 6.5, 6.2, 5.8, 5.2, 4.3, 3, 1.6)
     for k, r in enumerate(bell): g.cyl(C, BF + 6 + k, C, r, 1, 'great_bell' if k == 0 else 'halo_gold' if k == 3 else GB if k in (2, 4, 12, 13) else BR, t=0 if k > 16 else 1.5)
     g.cyl(C, BF + 27, C, 1.4, 3, BR); g.box(C, BF + 8, C, C, BF + 22, C, 'chain[axis=y]'); g.box(C - 1, BF + 5, C - 1, C + 1, BF + 5, C + 1, 'great_bell'); g.box(C, BF + 6, C, C, BF + 7, C, 'chain[axis=y]')
-    ramp_up(g, C, C, 12.4, 15.4, BF, CT, 27, M, f'{M}_wall', a0=pi / 8)
+    ramp_up(g, C, C, 12.4, 15.4, BF, CT, 27, M, f'{M}_wall', a0=pi / 8, low=BF)
     g.mark('point:great_bell', C, BF + 1, C + 3); g.mark('point:crane_roof', C - 4, BF + 1, C + 5); g.mark('point:bell_chamber', C, BF + 1, C + 8)
     # --- the crown
-    keep = g.a.copy(); g.cyl(C, BF + 32, C, 20, 1, GB); g.cyl(C, BF + 33, C, 21, 1, M); g.cyl(C, CT, C, 21.4, 1, LAWN); g.ring(C, CT, C, 21.4, GB); g.cyl(C, CT, C, 16.4, 1, PAVE, t=5); g.cyl(C, CT, C, 10, 1, M); ramp_up(g, C, C, 12.4, 15.4, BF + 27, CT, 27, M, f'{M}_wall', a0=pi / 8)
+    keep = g.a.copy(); g.cyl(C, BF + 32, C, 20, 1, GB); g.cyl(C, BF + 33, C, 21, 1, M); g.cyl(C, CT, C, 21.4, 1, LAWN); g.ring(C, CT, C, 21.4, GB); g.cyl(C, CT, C, 16.4, 1, PAVE, t=5); g.cyl(C, CT, C, 10, 1, M); ramp_up(g, C, C, 12.4, 15.4, BF + 27, CT, 27, M, f'{M}_wall', a0=pi / 8, low=BF + 27)
     for i in range(56): a = i * pi / 28; x, z = at(a, 21.3); g.set(x, CT + 1, z, f'{M}_wall'); i % 7 == 0 and g.set(x, CT + 2, z, 'morning_lamp')
     for i, a in enumerate(lit): x, z = at(a + .2, 18.6); g.bush(x, CT + 1, z, HEDGE, 1.5) if i % 2 else beds(g, [(x + p, z + q) for p in (-1, 0, 1) for q in (-1, 0, 1)], CT)
     for a in piers: x, z = at(a, 8); g.column(x, CT + 1, z, 9, M, cap=GB)
@@ -458,17 +482,22 @@ def stopped_fountain(g, x, z, r):
     for k in range(4):
         a = k * pi / 2 + .5
         for i in range(60): t = i / 59; R = r * .8 * (1 - t); g.sphere(x + cos(a + t * 2.6) * (R + 1.5), G + 2 + 13 * sin(t * pi / 2), z + sin(a + t * 2.6) * (R + 1.5), .9 - t * .3, 'stopped_water')
-    g.cyl(x, G + 15, z, 3, 1, 'stopped_water'); rng = np.random.default_rng(int(x)); [g.soft(x + rng.normal(0, r * .7), G + 6 + rng.random() * 13, z + rng.normal(0, r * .7), 'light_blue_stained_glass_pane') for _ in range(26)]
+    g.cyl(x, G + 15, z, 3, 1, 'stopped_water'); g.ring(x, G + 16, z, 3, 'light_blue_stained_glass_pane'); rng = np.random.default_rng(int(x)); [g.soft(x + rng.normal(0, r * .7), G + 6 + rng.random() * 13, z + rng.normal(0, r * .7), 'light_blue_stained_glass_pane') for _ in range(26)]
     g.mark('chest:picnic_basket', x, G + 16, z); g.set(x, G + 16, z, 'chest[facing=south]')
 
 
+def lights(g):
+    """Glowing stones in the wide floors that lie in the dark. No posts, people fight here."""
+    for x, y, z in ((-2, -26, 3), (6, -26, -6), (-8, -26, -5), (0, -26, 12), (-12, -26, 8), (-3, -26, -15), (12, -26, -2), (2, 5, 6), (-10, 5, 3), (4, 19, 4), (3, 19, -6), (-9, 18, 11), (4, 87, -3), (-4, 87, 4), (-10, 87, -7), (8, 87, 9), (-1, -110, 24), (-23, -110, 16), (27, -110, 5)):
+        if g.free(C + x, G + y, C + z) and not g.free(C + x, G + y - 1, C + z): g.set(C + x, G + y - 1, C + z, 'morning_lamp')
+    for x, y, z in ((-2, 7, -7), (12, 7, -6), (-8, 28, -3), (-3, 41, 8)): g.soft(C + x, G + y, C + z, 'morning_lamp')
 @build('everwell', size=(151, 292, 250), base=(75, G, 75), front='north')
 def everwell(g):
     for i, d in enumerate(ARMS): hand(g, C, C, d, G, R, flip=1 if i % 2 else -1)
     keep = g.a.copy(); ground(g); fl = keep > 0; g.a[fl] = keep[fl]  # the hands stay in front of the rock
     town(g); gallery(g); under(g); quorum(g); spire(g); turrets(g); the_fall(g); fallen_gold(g); pavilions(g); avenue(g)
     h = Grid((49, 34, 49), base=(24, 14, 24)); white_stair(h); g.paste(h, C, G, STAIR, 2)
-    crack(g)
+    crack(g); rope(g); lights(g); [g.set(x, G + 1, z, f'{M}_wall') for x, z in [(x, 148) for x in (68, 69, 70, 71, 79, 80, 81, 82)] + [(x, 142) for x in range(95, 104)]]
     for i in range(15):  # the city lies in cloud up to its knees
         a = radians(i * 24 + 7); r = 63 + (i % 3) * 3
         if min(abs(((i * 24 + 7) - q + 180) % 360 - 180) for q in (45, 90, 135, 315)) > 9: cloud(g, C + cos(a) * r, G - 17 - (i % 4) * 3, C + sin(a) * r, 7 + i % 3, i, 6)
@@ -490,19 +519,33 @@ def fall_kept(g):
     r = G + 18; g.box(C - 2, r + 4, C - 3, C + 2, r + 4, C + 1, 'oak_planks'); [g.box(C + s, r, C - 1, C + s, r + 3, C - 1, 'oak_log[axis=y]') for s in (-2, 2)]
 @build('fall_freed', size=(151, 208, 151), base=(75, G, 75))
 def fall_freed(g):
-    """It lies on the cloud like snow."""
+    """It lies on the cloud like snow. What people still climb to they have propped up: the tower, and the stones on the way."""
     g.where(8, 20, 8, 72, G + 45, 72, lambda X, Y, Z: (np.hypot(X - C, Z - C) > 30) & (np.hypot(X - C, Z - C) < 56 - (Y < G - 14) * 34) | (np.hypot(X - 28, Z - 28) < 17), 'air'); rng = np.random.default_rng(4)
     for _ in range(46):
         x, z = rng.integers(14, 66, 2)
         if 32 < hypot(x - C, z - C) < 66: r = int(rng.integers(2, 5)); g.where(x - r, 6, z - r, x + r, 6 + r, z + r, lambda X, Y, Z: np.hypot(X - x, Z - z) + (Y - 6) * 1.2 + g.noise(X * 3, Z * 3, 3, x) < r, mix((M, 4), (SL, 2), (AP, 2), (CB, 2), ('snow_block', 3)))
-    rockball(g, 50, G - 1, 49, 7, 13); g.bridge((56, G + 4, 56), (53, G - 1, 53), 'birch_planks', 2, 'birch_fence'); beds(g, [(x, z) for x in range(46, 55) for z in range(45, 54) if (x * 3 + z * 5) % 4 == 0], G - 1); bench(g, 50, G, 49)
+    rockball(g, 50, G - 1, 49, 7, 13); beds(g, [(x, z) for x in range(46, 55) for z in range(45, 54) if (x * 3 + z * 5) % 4 == 0], G - 1); bench(g, 50, G, 49)
+    y = G + 5; B = lambda p, q: g.bridge(p, q, 'birch_planks', 2, 'birch_fence')
+    for x, yy, z in ((36, G - 4, 53), (41, G + 2, 38), (24, G - 14, 62), (52, G - 6, 31), (65, G - 6, 19), (30, G - 32, 30)): scaffold(g, x, 9, yy, z)
+    for i, p in ((1, (36, y + 2, 53, 6, 11)), (2, (24, y - 3, 62, 11, 16)), (3, (52, y + 3, 31, 8, 14)), (4, (65, y, 19, 6, 11)), (5, (41, y + 6, 38, 5, 9))): rockball(g, *p, seed=i)
+    tower(g); g.path([(41, G - 14, 38), (49, G - 9, 46), (50, G - 9, 51), (53, G - 9, 52)], M, 3, clear=3); B((41, G - 14, 38), (49, G - 9, 46))
+    g.box(54, G, 52, 54, G + 1, 53, 'air')  # the ladder of the tower passes the café: a door on its floor
+    for p in ((50, G + 5, 57, 52, G + 8, 60), (40, y + 3, 52, 42, y + 6, 56)): g.box(*p, 'air')
+    B((52, G + 4, 59), (41, y + 2, 54)); B((32, y + 2, 57), (28, y - 3, 60)); B((38, y + 2, 48), (41, y + 5, 42)); B((45, y + 6, 39), (52, y + 3, 36)); B((56, y + 3, 27), (61, y, 22))
+    for i in range(7): g.box(41, y + 7 + i, 34 - i, 42, y + 7 + i, 34 - i, 'loose_stone'); g.box(41, y + 8 + i, 34 - i, 42, y + 11 + i, 34 - i, 'air'); [(g.set(x, y + 7 + i, 34 - i, 'hanging_stone'), g.set(x, y + 8 + i, 34 - i, 'birch_fence')) for x in (40, 43)]
+    g.box(39, y + 13, 26, 42, y + 13, 27, M); g.box(39, y + 14, 26, 42, y + 17, 28, 'air')
+    for x, z in ((18, 18), (18, 38), (38, 18), (38, 38)): [g.soft(x, h, z, 'stripped_oak_log[axis=y]') for h in range(G - 14, G + 18)]
+    for x, yy, z in ((42, y + 6, 40), (39, y + 6, 36), (34, y + 2, 55), (38, y + 2, 51), (20, y - 3, 58), (28, y - 3, 66), (30, y - 3, 60), (20, y - 3, 66), (52, y + 3, 31), (65, y, 21)): g.set(x, yy, z, 'morning_lamp')
+    rope(g, 31)
     g.mark('point:rudd_free', 48, G, 47); g.mark('point:temperance_free', 52, G, 51)
 @build('fall_shared', size=(151, 208, 151), base=(75, G, 75))
 def fall_shared(g):
     """One street of it is back in its place, with the mortar still wet."""
+    g.cyl(49, G + 3, 49, 7.6, 14, 'air')  # the stone of the café makes room for the street
     for (x, z), w in (((49, 49), AP), ((38, 59), WALL), ((59, 38), AP)):
         rockball(g, x, G + 2, z, 9, 20, seed=x); g.box(x - 4, G + 3, z - 4, x + 4, G + 16, z + 4, 'air'); cottage(g, x - 3, G + 2, z - 3, x + 3, z + 3, 4, 'south', w); g.box(x - 5, G + 3, z + 5, x - 5, G + 6, z + 5, 'oak_fence'); g.crates(x + 5, G + 3, z + 5, 3, mix((M, 1), (CB, 1)))
     g.bridge((57, G + 4, 57), (52, G + 2, 54), M, 3, f'{M}_wall'); g.bridge((46, G + 2, 54), (42, G + 2, 57), M, 3, f'{M}_wall'); g.bridge((53, G + 2, 46), (56, G + 2, 42), M, 3, f'{M}_wall')
+    g.mark('point:temperance_shared', 55, G + 3, 49)
     x, z = 53, 58; g.box(x, G + 2, z, x + 1, G + 4, z, PAVE); g.set(x, G + 5, z, 'bell_stand')
 
 
@@ -579,7 +622,7 @@ def audit_outside(g, y, x0, x1, z0, z1):
 @build('house_of_audit', size=(65, 100, 73), base=(32, 4, 36))
 def house_of_audit(g):
     """A white block with a million drawers. Roads are closed here, on paper."""
-    y = 4; x0, x1, z0, z1 = 8, 56, 8, 58; g.box(x0 - 3, y - 3, z0 - 3, x1 + 3, y, z1 + 3, CB); g.floor(x0 - 3, y, z0 - 3, x1 + 3, z1 + 3, PAVE); g.hollow(x0, y, z0, x1, y + 28, z1, WALL, t=2); g.floor(x0 + 2, y, z0 + 2, x1 - 2, z1 - 2, M, checker='polished_diorite')
+    y = 4; x0, x1, z0, z1 = 8, 56, 8, 58; g.box(x0 - 3, y - 3, z0 - 3, x1 + 3, y, z1 + 3, CB); g.floor(x0 - 3, y, z0 - 3, x1 + 3, z1 + 3, PAVE); g.hollow(x0, y, z0, x1, y + 28, z1, WALL, t=2); g.box(x0 + 2, y + 1, z0 + 2, x1 - 2, y + 1, z1 - 2, 'air'); g.floor(x0 + 2, y, z0 + 2, x1 - 2, z1 - 2, M, checker='polished_diorite')
     for x in range(x0 + 4, x1, 8):  # narrow windows like the lines of a form
         for z, f in ((z1, 'south'), (z0, 'north')):
             if abs(x - 32) > 5: g.box(x, y + 4, z - 1 if f == 'south' else z, x, y + 23, z if f == 'south' else z + 1, 'chapel_glass')
@@ -595,7 +638,7 @@ def house_of_audit(g):
         for z in range(z0 + 6, z1 - 4, 9): g.box(a, y + 1, z, b, y + 9, z + 2, 'air'); g.set(a if sx > 0 else b, y + 8, z + 1, 'morning_lamp'); g.table(a + (sx > 0), y + 1, z + 1, 1, 1, 'birch', chairs=False)
         X = x0 + 5 if sx > 0 else x1 - 5; g.box(X, y + 12, z0 + 2, X + sx * 2, y + 12, z1 - 2, 'birch_planks'); g.box(X + sx * 2, y + 13, z0 + 2, X + sx * 2, y + 13, z1 - 2, f'{M}_wall'); g.box(a, y + 12, z0 + 2, b, y + 12, z1 - 2, 'birch_planks')
         [g.set(X + sx * 2, y + 14, z, 'morning_lamp') for z in range(z0 + 6, z1 - 3, 8)]
-    g.box(x0 + 5, y + 12, z0 + 2, x1 - 5, y + 12, z0 + 5, 'birch_planks'); g.box(x0 + 8, y + 13, z0 + 5, x1 - 8, y + 13, z0 + 5, f'{M}_wall'); g.stairs(x0 + 6, y + 1, z1 - 6, 12, 'birch_planks', 'north', w=2); g.box(x0 + 5, y + 13, z1 - 18, x0 + 7, y + 13, z1 - 4, 'air'); g.box(x0 + 5, y + 12, z1 - 15, x0 + 7, y + 12, z1 - 3, 'air'); g.stairs(x0 + 6, y + 1, z1 - 6, 12, 'birch_planks', 'north', w=2)
+    g.box(x0 + 5, y + 12, z0 + 2, x1 - 5, y + 12, z0 + 5, 'birch_planks'); g.box(x0 + 8, y + 13, z0 + 5, x1 - 8, y + 13, z0 + 5, f'{M}_wall'); g.stairs(x0 + 6, y + 1, z1 - 6, 12, 'birch_planks', 'north', w=2); g.box(x0 + 5, y + 13, z1 - 18, x0 + 7, y + 13, z1 - 4, 'air'); g.box(x0 + 5, y + 12, z1 - 15, x0 + 7, y + 12, z1 - 3, 'air'); g.stairs(x0 + 6, y + 1, z1 - 6, 12, 'birch_planks', 'north', w=2); [g.box(x0 + 8, y + 1 + k, z1 - 6 - k, x0 + 8, y + 2 + k, z1 - 6 - k, 'birch_fence') for k in range(12)]
     for x, z in ((20, 16), (44, 16), (20, 50), (44, 50), (32, 18), (32, 48)): g.hanging_lamp(x, y + 27, z, 9, 'morning_lamp')
     # the queue, the desk, the back room
     for z in range(40, 54, 3):
@@ -649,7 +692,7 @@ def fives_court(g, cx, y, cz):
         g.box(x0 - 1, y, z - (s < 0) * 1, x1 + 1, y + 5, z + (s > 0) * 1, WALL); g.box(x0 - 1, y + 6, z, x1 + 1, y + 6, z, GT)
         for i in range(4): g.box(x0 + 4, y, z + s * (2 + i * 2), x1 - 4, y + 5 + i, z + s * (3 + i * 2), CB); [g.set(x, y + 6 + i, z + s * (3 + i * 2), f'{M}_stairs[facing={"north" if s < 0 else "south"}]') for x in range(x0 + 5, x1 - 4)]
         for x in range(x0 + 6, x1 - 4, 9): lamp(g, x, y + 10, z + s * 10, 4); g.box(x, y, z + s * 10, x, y + 9, z + s * 10, CB)
-        for i, x in enumerate(range(x0 + 8, x1 - 6, 7)): g.mark('mob:luncher', x, y + 7 + i % 3, z + s * (3 + i % 3 * 2))
+        for i, x in enumerate(range(x0 + 8, x1 - 6, 7)): x != 36 and g.mark('mob:luncher', x, y + 7 + i % 3, z + s * (3 + i % 3 * 2))  # 36 is the wall of the way through
     for x, s, f in ((x0 - 1, -1, 'west'), (x1 + 1, 1, 'east')):  # short walls with a goal in each: a hand's breadth of a giant
         g.box(x, y, z0 - 1, x + s, y + 9, z1 + 1, WALL); g.box(x, y + 10, z0 - 1, x + s, y + 10, z1 + 1, GT); g.box(x, y + 1, cz - 4, x + s, y + 6, cz + 4, 'air'); g.box(x + s * 2, y, cz - 6, x + s * 5, y + 8, cz + 6, HEDGE); g.box(x + s * 2, y + 1, cz - 4, x + s * 4, y + 6, cz + 4, 'white_stained_glass_pane'); g.box(x + s * 2, y + 1, cz - 4, x + s * 3, y + 6, cz + 4, 'air')
         for w in (-5, 5): g.cyl(x, y + 1, cz + w, 1.3, 12, FLESH); g.cyl(x, y + 13, cz + w, 1, 1, 'pillar_cap')

@@ -168,15 +168,17 @@ public final class EventsSystem {
 
     private static void tick(MinecraftServer s) {
         if (s.getPlayerList().getPlayerCount() == 0) return;
+        Happening h = now(s);
+        // The hour begins with the first road, too.
+        if (h == null && early(s)) return;
         CompoundTag d = data(s);
         long clock = d.getLong("clock") + 1;
         d.putLong("clock", clock);
-        Happening h = now(s);
         if (h != null) {
             h.tick(s, tag(s, h));
             return;
         }
-        if (clock % 20 != 0 || clock < HOUR || !on(s) || young(s) || busy(s)) return;
+        if (clock % 20 != 0 || clock < HOUR || !on(s) || young(s) || busy(s) || fell(s)) return;
         for (Happening x : ALL) if (next(d, x) <= clock) {
             if (begin(s, x)) return;
             d.putLong("next_" + x.id, clock + MINUTE);
@@ -186,6 +188,16 @@ public final class EventsSystem {
     /** Nobody is visited while everyone online is still in the first hour. One new player must not freeze events for the rest. */
     private static boolean young(MinecraftServer s) {
         return s.getPlayerList().getPlayers().stream().allMatch(p -> p.getStats().getValue(Stats.CUSTOM.get(Stats.PLAY_TIME)) < HOUR);
+    }
+
+    /** Nothing comes before the first boss is beaten and the road to the museum open. */
+    static boolean early(MinecraftServer s) {
+        return !Facts.get(s, "museum:gate").equals("open");
+    }
+
+    /** Whoever fell in the last five minutes is on the way back to something. */
+    private static boolean fell(MinecraftServer s) {
+        return s.getPlayerList().getPlayers().stream().anyMatch(p -> p.getStats().getValue(Stats.CUSTOM.get(Stats.TIME_SINCE_DEATH)) < 5 * MINUTE);
     }
 
     /** Somebody is in a talk, in front of a boss, in the last rooms or in the Blank Night. */
@@ -275,6 +287,7 @@ public final class EventsSystem {
 
     private static String coming(MinecraftServer s) {
         if (!on(s)) return "NOTHING. YOU ASKED FOR QUIET, AND QUIET IS WHAT I AM GOOD AT.";
+        if (early(s)) return "NOTHING. FIRST THE OLD ROAD, THEN THE NEWS.";
         Happening best = null;
         CompoundTag d = data(s);
         for (Happening h : ALL) if (h != HUNT && (best == null || next(d, h) < next(d, best))) best = h;

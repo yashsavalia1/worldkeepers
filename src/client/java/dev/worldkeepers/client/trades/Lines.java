@@ -195,7 +195,7 @@ final class Lines {
             for (int k = 0; k < 8; k++) if (whole || k < 2 || k > 5) g.fill(sx + (k % 4 < 2 ? 0 : 1), y + 5 + k, sx + (k % 4 < 2 ? 2 : 3), y + 6 + k, whole ? Paper.BLUE : 0x80B5402F);
         }
         if (state != Fishing.State.TUG) {
-            String text = state == Fishing.State.LAND ? "Hit it three times!" : "The line can wait. Look at the fish!";
+            String text = state == Fishing.State.LAND ? "Hit it three times!" : (flags & TradesNet.TOW) != 0 ? "It pulls. Hold the line!" : "Step out of the ring!";
             Paper.line(g, text, x + 9, y + 21, w - 18, Paper.RED);
             return;
         }

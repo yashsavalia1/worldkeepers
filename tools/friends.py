@@ -24,7 +24,7 @@ SCENES, BAD = {}, []
 PACK = []   # the jars of the finished pack, when that is played
 FRONT = []  # the same for a player's game, with the pack file first
 NAMES, FIELDS = {}, []   # readable names of classes, and of the few private fields the harness reads
-PACKED = ["leave", "sights", "finale", "evening", "story", "question", "heir", "ending", "stops", "chest", "house", "fresh"]
+PACKED = ["leave", "sights", "feast", "finale", "evening", "story", "question", "heir", "ending", "stops", "chest", "house", "fresh"]
 GRADLE = Path.home() / ".gradle/caches"
 
 
@@ -148,7 +148,9 @@ def unpack(file, now):
         with zipfile.ZipFile(jar, "w") as out:
             for z, mine in ((old, False), (new, True)):
                 for i in z.infolist():
-                    if (i.filename.startswith("dev/") or i.filename.endswith(".mixins.json")) == mine and not i.is_dir(): out.writestr(i, z.read(i))
+                    if i.filename == "fabric.mod.json" and not mine:
+                        m = json.loads(z.read(i)); m["mixins"] = json.loads(new.read(i.filename))["mixins"]; out.writestr(i, json.dumps(m)); continue
+                    if bool(re.match(r"dev/|wk[/_]|assets/[^/]+/lang/|.*\.mixins\.json$", i.filename)) == mine and not i.is_dir(): out.writestr(i, z.read(i))
         PACK[ours] = jar
     FRONT.append(PACK[next(i for i, j in enumerate(PACK) if j.parent == own)])
     print(f"{file}: {len(FRONT) - 1} files in the game, {len(PACK)} jars on the server{', our code of this moment' if now else ''}")
@@ -229,7 +231,7 @@ class Client(Game):
         else:
             jar = re.search(r"fabric\.gameJarPath\.client=(.+)", (check.MAIN / ".gradle/loom-cache/launch.cfg").read_text()).group(1)
             start = [*java(f"-Xmx{memory}m", f"-Dfabric.gameJarPath.client={jar}")[1:], "-cp", ":".join(map(str, [MAIN, MINE, *check.cp("clientRuntime")]))]
-        super().__init__(user, [check.JAVA / "java", "-XstartOnFirstThread", f"-Dharness.out={OUT}", *start, *game], run)
+        super().__init__(user, [check.JAVA / "java", *["-XstartOnFirstThread"][:sys.platform == "darwin"], f"-Dharness.out={OUT}", *start, *game], run)
         self.wait("ready", 180)
 
     def state(self):

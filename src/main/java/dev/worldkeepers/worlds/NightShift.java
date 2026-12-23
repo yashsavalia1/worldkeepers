@@ -19,12 +19,14 @@ import net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerEntityEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
+import net.fabricmc.fabric.api.event.player.AttackBlockCallback;
 import net.fabricmc.fabric.api.event.player.PlayerBlockBreakEvents;
 import net.fabricmc.fabric.api.event.player.UseBlockCallback;
 import net.fabricmc.fabric.api.event.player.UseItemCallback;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
 import net.minecraft.commands.arguments.blocks.BlockStateParser;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.core.SectionPos;
 import net.minecraft.core.particles.ParticleOptions;
 import net.minecraft.core.particles.ParticleTypes;
@@ -41,6 +43,7 @@ import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.*;
 import net.minecraft.util.Brightness;
 import net.minecraft.world.BossEvent;
+import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.InteractionResultHolder;
 import net.minecraft.world.effect.MobEffectInstance;
@@ -296,7 +299,13 @@ public final class NightShift {
         if (s.isEmpty()) return;
         p.sendSystemMessage(Component.literal("+ " + s.getCount() + " ").append(s.getHoverName()));
         p.getInventory().add(s);
-        if (!s.isEmpty()) queue(p, s);
+        if (s.isEmpty()) return;
+        if (of(p) != null) waits(p, s);
+        queue(p, s);
+    }
+
+    private static void waits(ServerPlayer p, ItemStack s) {
+        p.sendSystemMessage(Component.literal("Your bag is full. ").append(s.getHoverName()).append(" waits for you until the shift is over."));
     }
 
     private static void queue(ServerPlayer p, ItemStack s) {
@@ -313,6 +322,7 @@ public final class NightShift {
     /** A hall is torn down behind the crew, so what does not fit on a shift waits instead of lying on the floor. */
     public static boolean keep(ServerPlayer p, ItemStack s) {
         if (of(p) == null) return false;
+        waits(p, s);
         queue(p, s);
         return true;
     }
@@ -344,6 +354,7 @@ public final class NightShift {
     }
 
     private static void send(ServerPlayer p, ServerLevel level, Vec3 at, float yaw) {
+        p.setNoGravity(false);
         p.stopRiding();
         p.ejectPassengers();
         p.teleportTo(level, at.x, at.y, at.z, yaw, 0);
@@ -391,12 +402,18 @@ public final class NightShift {
         List<ServerPlayer> crew = new ArrayList<>(List.of(p));
         // The clock is 16 blocks north of the dial, so a radius around the clock misses people who stood where they were told.
         for (ServerPlayer o : level.players()) if (o != p && !o.isSpectator() && (o.distanceToSqr(c) < 8 * 8 || o.distanceToSqr(stand) < 12 * 12)) crew.add(o);
+        for (ServerPlayer o : crew.stream().filter(q -> q.isAlive() && of(q) == null).skip(4).toList()) o.displayClientMessage(Component.literal("A shift is four people. Punch the clock again for the next one."), true);
         boolean late = p.isShiftKeyDown() && has(p, "late_start");
         sound(level, c, "sfx.stamp", 1);
         sound(level, c, "sfx.clock_strike", .8f);
         Fx.popup(level, c.add(0, 1, 0), "CLUNK", GOLD, 1.6f);
         begin(crew, late ? 6 : 1, false);
         return true;
+    }
+
+    /** Never finished a hall. */
+    private static boolean fresh(ServerPlayer p) {
+        return !Keeper.of(p).sub("records").contains(NS + "deepest");
     }
 
     private static boolean card(ServerPlayer p) {
@@ -407,7 +424,15 @@ public final class NightShift {
                 p.displayClientMessage(Component.literal("The card is blank. Somebody at the museum has to stamp it first."), true);
                 return true;
             }
-            if (!level.getEntitiesOfClass(WkMob.class, p.getBoundingBox().inflate(20), m -> m.getTarget() == p).isEmpty() || !p.onGround()) {
+            if (Worldkeepers.ns(level).equals("night_shift")) {
+                p.displayClientMessage(Component.literal("You are here already. Punch the clock in the north to start."), true);
+                return true;
+            }
+            if (!p.onGround()) {
+                p.displayClientMessage(Component.literal("Stand on firm ground first."), true);
+                return true;
+            }
+            if (!level.getEntitiesOfClass(WkMob.class, p.getBoundingBox().inflate(20), m -> m.getTarget() == p).isEmpty()) {
                 p.displayClientMessage(Component.literal("Not now. Something here still wants you."), true);
                 return true;
             }
@@ -470,6 +495,8 @@ public final class NightShift {
                 p.setHealth(p.getMaxHealth());
                 Fx.music(p, Sounds.get("music.night_shift"));
                 Fx.title(p, words("The Night Shift", GOLD), words("Tonight: " + tonight.title + ". " + tonight.text, 0xE8E0D0), 10, 60, 20);
+                // The first hall puts its own title over this one after a second.
+                if (!blank) p.sendSystemMessage(words("Tonight: ", GOLD).append(words(tonight.title + ". " + tonight.text, 0xE8E0D0)));
                 Fx.tint(p, 0xFF000000);
             }
             Hall first = pickHall();
@@ -551,6 +578,7 @@ public final class NightShift {
                 Fx.tint(p, 0);
                 Fx.title(p, words(room.offer.hall.name, room.offer.kind == Kind.BLANK ? 0xFFFFFF : room.offer.kind.color), words(blank ? "The oldest Draft" : "Round " + round, 0xE8E0D0), 6, 36, 14);
                 n.room();
+                if (old == null && !blank && fresh(p)) p.sendSystemMessage(words("Beat everything that turns up. Then the doors at the far end open.", 0xE8E0D0));
             }
             if (old != null) old.close();
             for (ItemEntity i : level.getEntitiesOfClass(ItemEntity.class, room.box.inflate(12, 80, 12))) i.discard();
@@ -699,6 +727,7 @@ public final class NightShift {
             Fx.tint(p, 0);
             Fx.music(p, null);
             p.setInvisible(false);
+            p.setNoGravity(false);
             if (p.isDeadOrDying()) p.setHealth(1);
             // While the next hall is built the old one is still here and done, and already counted by the door.
             int rounds = Math.max(0, round - start + (room != null && next == null && room.done ? 1 : 0)), pay = slips + rounds;
@@ -751,10 +780,13 @@ public final class NightShift {
         final Act act;
         final Set<UUID> used = new HashSet<>();
         final Display.TextDisplay sign;
+        /** What lay there before, a carpet perhaps. */
+        final BlockState under;
         long busy;
 
-        Stand(BlockPos pos, int price, int group, boolean again, Act act, Display.TextDisplay sign) {
+        Stand(BlockPos pos, BlockState under, int price, int group, boolean again, Act act, Display.TextDisplay sign) {
             this.pos = pos;
+            this.under = under;
             this.price = price;
             this.group = group;
             this.again = again;
@@ -784,7 +816,7 @@ public final class NightShift {
         WkMob boss;
         int layer, age, waves, dead, total;
         boolean done, fighting;
-        private int quiet, group;
+        private int quiet, group, atDoor;
         private float turn;
         private boolean odd;
         private NightPuzzle puzzle;
@@ -885,7 +917,8 @@ public final class NightShift {
         }
 
         /** A ring on the floor, then somebody stands in it. */
-        void coming(String id, Vec3 where, boolean elite, boolean big) {
+        void coming(String id, Vec3 mark, boolean elite, boolean big) {
+            Vec3 where = clear(mark, big ? 1 : .5, big ? 3 : 2);
             total++;
             pending++;
             Vis.disc(level, where.add(0, .1, 0), big ? 3 : 1.2f, big ? 0xC070FF : 0xFF7A5A, 26);
@@ -904,6 +937,17 @@ public final class NightShift {
         }
 
         private int pending;
+
+        /** The nearest place with a floor where something of this size fits. The halls are full of furniture. */
+        private Vec3 clear(Vec3 mark, double r, double h) {
+            Vec3 v = Vec3.atBottomCenterOf(BlockPos.containing(mark));
+            for (int d = 0; d < 6; d++) for (int i = -d; i <= d; i++) for (int k = -d; k <= d; k++) {
+                if (Math.max(Math.abs(i), Math.abs(k)) != d) continue;
+                Vec3 q = v.add(i, 0, k);
+                if (level.noCollision(new AABB(q.x - r, q.y + .1, q.z - r, q.x + r, q.y + h, q.z + r)) && !level.noCollision(new AABB(q.x - .3, q.y - 1.5, q.z - .3, q.x + .3, q.y, q.z + .3))) return q;
+            }
+            return v;
+        }
 
         WkMob summon(String id, Vec3 where) {
             WkMob m = MobSystem.spawn(level, id, BlockPos.containing(where));
@@ -952,6 +996,8 @@ public final class NightShift {
             if (page != null) page.tick();
             if (puzzle != null && !done) puzzle.tick();
             rescue();
+            // The fall may have been the last one.
+            if (run.over) return;
             // What a dead thief drops goes straight back, before it falls into the dark.
             for (ItemEntity i : level.getEntitiesOfClass(ItemEntity.class, box.inflate(12, 80, 12), i -> i.getTags().contains("wk_stolen"))) if (i.getOwner() instanceof ServerPlayer p && run.crew.containsKey(p.getUUID())) {
                 give(p, i.getItem().copy());
@@ -1037,7 +1083,11 @@ public final class NightShift {
             for (ServerPlayer p : run.players()) {
                 if (run.notes(p).out) {
                     Vec3 seat = first("spawn").add(0, 9, 0);
-                    if (p.position().distanceToSqr(seat) > 1) p.teleportTo(level, seat.x, seat.y, seat.z, 180, 30);
+                    // Hangs there quietly and looks where they like. An effect that ends would make them visible again.
+                    p.setNoGravity(true);
+                    p.setInvisible(true);
+                    double off = p.position().distanceToSqr(seat);
+                    if (off > 1) p.teleportTo(level, seat.x, seat.y, seat.z, off > 9 ? 180 : p.getYRot(), off > 9 ? 30 : p.getXRot());
                     p.setDeltaMovement(Vec3.ZERO);
                     p.resetFallDistance();
                     continue;
@@ -1051,7 +1101,7 @@ public final class NightShift {
                 Fx.popup(level, p.getEyePosition(), "NOT THAT WAY", 0xE8E0D0, 1);
             }
             if (age % 10 == 0) for (WkMob m : mobs) if (m.getY() < at.getY() - 6 || !box.inflate(1, 12, 1).contains(m.position())) {
-                Vec3 v = m.def().boss() ? center : all("foe").isEmpty() ? center : all("foe").get(random.nextInt(all("foe").size()));
+                Vec3 v = m.def().boss() || all("foe").isEmpty() ? center : clear(all("foe").get(random.nextInt(all("foe").size())), .5, 2);
                 m.teleportTo(v.x, v.y, v.z);
                 m.resetFallDistance();
                 if (!m.def().boss()) m.hurt(level.damageSources().cactus(), (float) weight(run.round) * 2);
@@ -1084,7 +1134,9 @@ public final class NightShift {
                     give(p, NightDesk.find(p, run.round < 15 ? 0 : run.round < 25 ? 1 : 2));
                 }
             }
-            if (offer.kind != Kind.BLANK) open();
+            if (offer.kind == Kind.BLANK) return;
+            open();
+            if (run.round == run.start) for (ServerPlayer p : run.players()) p.sendSystemMessage(words("Right click one of the stands to take that note. Then walk through a door, the sign above it says what is behind.", GOLD));
         }
 
         private void open() {
@@ -1111,11 +1163,40 @@ public final class NightShift {
             List<Vec3> marks = List.of(first("door_1"), first("door_2"), first("door_3"));
             for (int i = 0; i < doors.size(); i++) {
                 Vec3 d = marks.get(doors.size() == 1 ? 1 : i);
-                for (ServerPlayer p : run.up()) if (Math.abs(p.getX() - d.x) < 1.6 && Math.abs(p.getZ() - d.z) < .95 && Math.abs(p.getY() - d.y) < 3.5) {
+                for (ServerPlayer p : run.up()) if (Math.abs(p.getX() - d.x) < 1.6 && Math.abs(p.getZ() - d.z) < .65 + p.getBbWidth() / 2 && Math.abs(p.getY() - d.y) < 3.5) {
+                    if (dawdles(p)) return;
                     run.choose(doors.get(i));
                     return;
                 }
             }
+        }
+
+        /** How high something stands up from the floor of its block. */
+        private double top(BlockPos p) {
+            return level.getBlockState(p).getCollisionShape(level, p).max(Direction.Axis.Y);
+        }
+
+        /** On the floor, beside whatever stands on the mark, and in place of a carpet. */
+        private BlockPos place(BlockPos mark) {
+            for (int[] o : new int[][] {{0, 0}, {0, 1}, {0, -1}, {0, 2}, {0, -2}, {1, 0}, {-1, 0}, {1, 1}, {-1, 1}, {1, -1}, {-1, -1}}) {
+                BlockPos q = mark.offset(o[0], 0, o[1]);
+                if ((level.getBlockState(q).canBeReplaced() || top(q) <= .2) && top(q.below()) > .9) return q;
+            }
+            BlockPos b = mark;
+            for (int i = 0; i < 4 && !level.getBlockState(b).canBeReplaced(); i++) b = b.above();
+            return b;
+        }
+
+        /** The door takes everybody along, so it gives the others ten seconds to choose what is free. */
+        private boolean dawdles(ServerPlayer p) {
+            if (atDoor >= 200) return false;
+            List<ServerPlayer> slow = run.up().stream().filter(o -> o != p && stands.stream().anyMatch(s -> s.group > 0 && s.price == 0 && !s.used.contains(o.getUUID()))).toList();
+            if (slow.isEmpty()) return false;
+            if (atDoor++ == 0) {
+                p.sendSystemMessage(words(String.join(" and ", slow.stream().map(o -> o.getGameProfile().getName()).toList()) + " may still choose something. The door waits ten seconds.", GOLD));
+                for (ServerPlayer o : slow) o.sendSystemMessage(words(p.getGameProfile().getName() + " stands at a door. Choose something, in ten seconds you all go through.", GOLD));
+            }
+            return true;
         }
 
         /** Tests: through a door, or take a note. */
@@ -1131,12 +1212,12 @@ public final class NightShift {
         }
 
         Stand stand(Vec3 where, Component text, int price, int grp, boolean again, Act act) {
-            BlockPos b = BlockPos.containing(where);
-            for (int i = 0; i < 4 && !level.getBlockState(b).isAir() && !level.getBlockState(b).canBeReplaced(); i++) b = b.above();
+            BlockPos b = place(BlockPos.containing(where));
+            BlockState under = level.getBlockState(b);
             level.setBlock(b, block(NS + "note_stand"), 2);
             MutableComponent t = Component.empty().append(text);
             if (price > 0) t.append(words("\n" + price + " tips", 0xFFE070));
-            Stand s = new Stand(b, price, grp, again, act, text(level, Vec3.atBottomCenterOf(b).add(0, 1.35, 0), t, .72f, 150));
+            Stand s = new Stand(b, under, price, grp, again, act, text(level, Vec3.atBottomCenterOf(b).add(0, 1.35, 0), t, .72f, 150));
             stands.add(s);
             sound(level, where, "sfx.paper", 1);
             return s;
@@ -1145,7 +1226,7 @@ public final class NightShift {
         void remove(Stand s) {
             if (!stands.remove(s)) return;
             s.sign.discard();
-            level.setBlock(s.pos, Blocks.AIR.defaultBlockState(), 2);
+            level.setBlock(s.pos, s.under, 2);
             level.sendParticles(ParticleTypes.POOF, s.pos.getX() + .5, s.pos.getY() + .5, s.pos.getZ() + .5, 6, .2, .2, .2, .02);
         }
 
@@ -1677,8 +1758,17 @@ public final class NightShift {
         });
         PlayerBlockBreakEvents.BEFORE.register((level, player, pos, state, be) -> level.isClientSide || of(player) == null);
         UseBlockCallback.EVENT.register((player, level, hand, hit) -> {
-            if (!(player instanceof ServerPlayer p) || of(p) == null || level.getBlockState(hit.getBlockPos()).is(block(NS + "note_stand").getBlock())) return InteractionResult.PASS;
-            if (!(p.getItemInHand(hand).getItem() instanceof BlockItem) && !level.getBlockState(hit.getBlockPos()).hasBlockEntity()) return InteractionResult.PASS;
+            if (!(player instanceof ServerPlayer p) || of(p) == null) return InteractionResult.PASS;
+            BlockState s = level.getBlockState(hit.getBlockPos());
+            boolean places = p.getItemInHand(hand).getItem() instanceof BlockItem;
+            if (s.is(block(NS + "note_stand").getBlock())) {
+                if (!places || !p.isSecondaryUseActive()) return InteractionResult.PASS;
+                if (of(p).room != null) of(p).room.use(p, hit.getBlockPos());
+            } else {
+                if (hand == InteractionHand.MAIN_HAND && s.is(block(NS + "shut_door").getBlock())) p.displayClientMessage(Component.literal("It opens when this hall is done."), true);
+                else if (hand == InteractionHand.MAIN_HAND && s.is(block(NS + "open_door").getBlock())) p.displayClientMessage(Component.literal("Just walk into the light."), true);
+                if (!places && !s.hasBlockEntity()) return InteractionResult.PASS;
+            }
             p.inventoryMenu.sendAllDataToRemote();
             return InteractionResult.FAIL;
         });
@@ -1687,6 +1777,17 @@ public final class NightShift {
             return player instanceof ServerPlayer p && s.getItem() instanceof BucketItem && of(p) != null ? InteractionResultHolder.fail(s) : InteractionResultHolder.pass(s);
         });
         Hooks.use(NS + "stand", (p, level, pos, stack) -> of(p) == null || of(p).room == null || of(p).room.use(p, pos));
+        // One punches a clock with the left hand, and most people hold a weapon.
+        CombatSystem.ANSWERS.addAll(List.of(NS + "time_clock", NS + "note_stand", NS + "empty_frame"));
+        AttackBlockCallback.EVENT.register((player, level, hand, pos, side) -> {
+            if (!(player instanceof ServerPlayer p) || p.isSpectator()) return InteractionResult.PASS;
+            BlockState s = level.getBlockState(pos);
+            if (s.is(block(NS + "time_clock").getBlock())) {
+                if (pos.closerToCenterThan(p.position(), 8)) clockIn(p, p.serverLevel(), pos);
+            } else if (s.is(block(NS + "note_stand").getBlock())) p.displayClientMessage(Component.literal("Right click to take it."), true);
+            else if (s.is(block(NS + "empty_frame").getBlock())) p.displayClientMessage(Component.literal("Right click to touch it."), true);
+            return InteractionResult.PASS;
+        });
         Hooks.use(NS + "clock_in", (p, level, pos, stack) -> clockIn(p, level, pos));
         Hooks.use(NS + "card", (p, level, pos, stack) -> card(p));
         Hooks.use(NS + "frame", (p, level, pos, stack) -> frame(p, level, pos));
@@ -1704,6 +1805,11 @@ public final class NightShift {
             return true;
         });
         Hooks.rule("night_shift", new Hooks.Rule() {
+            @Override
+            public void enter(ServerPlayer p) {
+                if (of(p) == null && fresh(p)) p.sendSystemMessage(words("Punch the small time clock at the foot of the big clock to start a shift. The Watchman beside it knows the rest.", GOLD));
+            }
+
             @Override
             public void tick(ServerPlayer p) {
                 if (of(p) == null && p.getY() < 40) WorldSystem.warp(p, "night_shift");
@@ -1752,6 +1858,8 @@ public final class NightShift {
         MutableComponent c = words("TONIGHT\n", GOLD).append(words(t.title + "\n", 0xFFFFFF)).append(words(t.text + "\n\n", 0xC8C0B0));
         c.append(best.equals(Facts.UNKNOWN) ? words("Best shift: nobody yet", 0xC8C0B0) : words("Best shift: " + Facts.get(level.getServer(), "night_shift:best_name") + ", round " + best, 0x9AE07A));
         board = text(level, v, c, 1.1f, 190);
+        // When its chunk comes back it counts as left over, and a new one is written. Otherwise two would hang there.
+        LIVE.remove(board.getUUID());
     }
 
     private static Display.TextDisplay board;
@@ -1843,6 +1951,14 @@ public final class NightShift {
         back(p);
         List.copyOf(r.room.mobs).forEach(NightShift::leftover);
         r.room.close();
+    }
+
+    public static List<String> halls() {
+        return HALLS.stream().map(Hall::build).toList();
+    }
+
+    public static List<BlockPos> stands(ServerPlayer p) {
+        return of(p) == null || of(p).room == null ? List.of() : of(p).room.stands.stream().map(s -> s.pos).toList();
     }
 
     public static void quit(ServerPlayer p) {

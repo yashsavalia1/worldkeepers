@@ -186,7 +186,7 @@ The player works this out in three steps.
 
 - **Rulers have calls too.** When their bell rings they turn away for three seconds and answer. They will never ignore one. *That is your opening.* Your calls ring as well.
 - **Whoever is left carries both.** When one ruler falls, the other picks up the dropped duty. So you choose the last phase by choosing who falls first.
-- **Before the fight you do an hour of their work.** It is short, and you cannot do it perfectly.
+- **Before the fight you do an hour of their work.** It is short, and you cannot do it perfectly. Friends in the room can help, and it counts for them too.
 - **Something from home.** Each ruler will stop for one object from their own world. It changes the first phase. Nobody needs it.
 
 | Ruler | Object | What changes |
@@ -613,7 +613,7 @@ This is not an exception. The campaign asks for two of three, twice. **In versio
 - **Say "here".** When Walter reads out a player's own name, crouching answers him and he loses his place. Staying silent pulls the player in.
 - **Two of twelve.** Nobody can win an hour of the rulers' work outright. The result always says that two were lost, and the ruler says "So do we. Every night."
 - **An empty queue number that counts.** At the release the title shows 211 plus everybody this player has ever talked to, "and a goose".
-- **Changing your mind.** After Inherit or Destroy the Page stays good. Nine signatures and one click on the stand turn either ending into the fourth.
+- **Changing your mind.** After Inherit or Destroy the Page stays good. Nine signatures and one click on the stand, with either button, turn either ending into the fourth.
 
 ## Second round
 

@@ -192,6 +192,8 @@ final class SkillScreen extends Screen {
 
     private void sheet(GuiGraphics g, Tree.Clazz c) {
         CompoundTag k = me();
+        // In a low window the lines move together, or the seven small places lie under the buttons.
+        int step = height < 252 ? 9 : 10, gap = height < 252 ? 10 : 13;
         int y = 8, level = Tree.points(k, "level");
         g.drawString(font, minecraft.player.getName().getString(), 8, y, Paper.INK, false);
         g.drawString(font, "Level " + level + (c == null ? "" : ", " + c.name()), 8, y += 11, c == null ? Paper.INK : c.color(), false);
@@ -204,16 +206,16 @@ final class SkillScreen extends Screen {
         y += 3;
         for (var s : Tree.SOURCES.entrySet()) {
             String n = Tree.points(k, s.getKey()) + "/" + s.getValue();
-            g.drawString(font, SOURCES.get(s.getKey()), 8, y += 10, Paper.INK, false);
+            g.drawString(font, SOURCES.get(s.getKey()), 8, y += step, Paper.INK, false);
             g.drawString(font, n, LEFT - 8 - font.width(n), y, Paper.FAINT, false);
         }
-        y += 13;
+        y += gap;
         if (c != null) {
             int mastery = (Tree.owns(k, "mastery1") ? 10 : 0) + (Tree.owns(k, "mastery2") ? 10 : 0) + (Tree.owns(k, "mastery3") ? 10 : 0);
             row(g, y, String.join(", ", c.weapons()), 100 + mastery);
-            row(g, y += 10, c.heavy(), Tree.owns(k, "mastery3") ? 100 + mastery : 70);
-            row(g, y += 10, "other weapons", 70);
-            y += 13;
+            row(g, y += step, c.heavy(), Tree.owns(k, "mastery3") ? 100 + mastery : 70);
+            row(g, y += step, "other weapons", 70);
+            y += gap;
         }
         // Amulet, two rings, belt; below them three charms.
         List<String> worn = dev.worldkeepers.combat.Accessories.ids(minecraft.player);
@@ -227,7 +229,7 @@ final class SkillScreen extends Screen {
 
     private void row(GuiGraphics g, int y, String name, int percent) {
         String n = percent + "%";
-        g.drawString(font, font.plainSubstrByWidth(name, 78), 8, y, Paper.INK, false);
+        Paper.line(g, name, 8, y, LEFT - 20 - font.width(n), Paper.INK);
         g.drawString(font, n, LEFT - 8 - font.width(n), y, percent >= 100 ? 0xFF4F7A3A : Paper.RED, false);
     }
 

@@ -5,7 +5,7 @@ State of 22 December, 22:20, with fairs, raids, hunts, weather, the three trades
 | What | How | How many | Left |
 |---|---|---|---|
 | Worlds, places, buildings | `reach.py` | 12 worlds, 154 sites, 877 buildings | nothing |
-| Quests and their steps | `reach.py`, Campaign | 220 quests, 661 steps | nothing |
+| Quests and their steps | `reach.py`, Campaign | 219 quests, 661 steps | nothing |
 | Quests after every answer of every vote | `reach.py oneway` | 12 votes, 37 answers | no quest is lost by an answer |
 | People, what they say, what they sell | `reach.py` | 371 people, 2377 pages, 3203 answers, 493 trades | nothing |
 | Things: blocks, weapons, armour, accessories, food, tools, fish | `reach.py` | 1889 items, 142 chest lists, 500 recipes | nothing |

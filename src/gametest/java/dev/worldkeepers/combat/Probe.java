@@ -98,6 +98,11 @@ public final class Probe {
         Moves.release(p, s, (Weapon) s.getItem(), 40);
     }
 
+    /** How often in a row a weapon was swung at one block that will not answer. The fourth time the player is told. */
+    public static int digs(ServerPlayer p) {
+        return Fighter.of(p).digs == null ? 0 : Fighter.of(p).dug;
+    }
+
     public static final String NOTHING = "skill did nothing";
 
     public static void land(ServerPlayer p, LivingEntity z) {

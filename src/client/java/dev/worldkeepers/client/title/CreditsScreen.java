@@ -164,13 +164,14 @@ public final class CreditsScreen extends Screen {
         }
         if (quiet > 0) quiet(g, partial);
         List<String> help = ending.equals("inherit") ? List.of("Space: answer", "Down: faster", "Esc: skip") : List.of("Space: faster", "Esc: skip");
+        if (age < 240) g.fill(width - help.stream().mapToInt(font::width).max().orElse(0) - 18, height - 13 - help.size() * 11, width - 10, height - 9, 0xE0141A22);
         for (int i = 0; i < help.size() && age < 240; i++) g.drawString(font, help.get(i), width - font.width(help.get(i)) - 14, height - 10 - (help.size() - i) * 11, 0xB0FFFFFF, true);
     }
 
     private void label(GuiGraphics g, Label l, int i, float y) {
         float x = (width - WIDE) / 2f, scale = 1;
         if (ending.equals("destroy")) {
-            scale = Mth.clamp(.55f + .5f * y / height, .4f, 1);
+            scale = Mth.clamp(.65f + .4f * y / height, .65f, 1);
             x += (float) Math.sin(time * .012 + i * 2.2) * width * .1f;
         }
         g.pose().pushPose();

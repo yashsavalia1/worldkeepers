@@ -82,7 +82,7 @@ public final class ForgeScreen extends Screen {
             int from = Math.clamp(way - 1, 0, Math.max(0, ways.size() - 3));
             for (int i = from; i < Math.min(ways.size(), from + 3); i++) {
                 int n = i;
-                var b = Paper.button(font.plainSubstrByWidth(ways.get(i).way(), each - 8), bx + (i - from) * each, y + h - 45, each - 3, 14, () -> {
+                var b = Paper.button(ways.get(i).way(), bx + (i - from) * each, y + h - 45, each - 3, 14, () -> {
                     way = n;
                     build();
                 });
@@ -143,7 +143,7 @@ public final class ForgeScreen extends Screen {
             if (i + scroll == picked) g.fill(x + 7, ry, x + LIST + 8, ry + ROW - 1, 0xFFDCE6EE);
             else if (over) g.fill(x + 7, ry, x + LIST + 8, ry + ROW - 1, 0x60DCE6EE);
             g.renderItem(o.result(), x + 9, ry);
-            g.drawString(font, font.plainSubstrByWidth(name(o), LIST - 26), x + 29, ry + 5, can ? Paper.INK : Paper.FAINT, false);
+            Paper.line(g, name(o), x + 29, ry + 5, LIST - 26, can ? Paper.INK : Paper.FAINT);
         }
         if (rows.size() > visible()) {
             int track = visible() * ROW, bar = Math.max(10, track * visible() / rows.size());
@@ -158,8 +158,8 @@ public final class ForgeScreen extends Screen {
         g.renderItem(o.result(), 0, 0);
         g.pose().popPose();
         if (mx >= dx && mx < dx + 24 && my >= ty && my < ty + 24) tip = o.result();
-        g.drawString(font, font.plainSubstrByWidth(o.result().getHoverName().getString() + (o.result().getCount() > 1 ? " x" + o.result().getCount() : ""), dw - 30), dx + 30, ty + 2, Paper.INK, false);
-        g.drawString(font, font.plainSubstrByWidth(line(o), dw - 30), dx + 30, ty + 13, Paper.BLUE, false);
+        Paper.line(g, o.result().getHoverName().getString() + (o.result().getCount() > 1 ? " x" + o.result().getCount() : ""), dx + 30, ty + 2, dw - 30, Paper.INK);
+        Paper.line(g, line(o), dx + 30, ty + 14, dw - 30, Paper.BLUE);
         ty += 29;
         if (o.lock() != null) ty += Paper.text(g, o.lock(), dx, ty, dw, Paper.RED) + 3;
         else if (o.result().getItem() instanceof Weapon v && !v.family.does(v.type).isEmpty() && o.cost().size() < 4) ty += Paper.text(g, v.family.does(v.type), dx, ty, dw, Paper.INK) + 3;
@@ -170,8 +170,8 @@ public final class ForgeScreen extends Screen {
             ItemStack icon = new ItemStack(BuiltInRegistries.ITEM.get(ResourceLocation.parse(c.item())));
             g.renderItem(icon, dx, ty);
             if (mx >= dx && mx < dx + dw && my >= ty && my < ty + 18) tip = icon;
-            g.drawString(font, font.plainSubstrByWidth(have + "/" + c.need() + " " + icon.getHoverName().getString(), dw - 22), dx + 20, ty, enough ? Paper.INK : Paper.RED, false);
-            g.drawString(font, font.plainSubstrByWidth(Forge.where(c.item()), dw - 22), dx + 20, ty + 9, Paper.FAINT, false);
+            Paper.line(g, have + "/" + c.need() + " " + icon.getHoverName().getString(), dx + 20, ty, dw - 22, enough ? Paper.INK : Paper.RED);
+            Paper.line(g, Forge.where(c.item()), dx + 20, ty + 10, dw - 22, Paper.FAINT);
             ty += 20;
         }
         if (done > 0) g.fill(x + 3, y + 3, x + w - 3, y + h - 3, done * 14 << 24 | 0xFFD890);

@@ -194,6 +194,13 @@ public final class SkillSystem {
         Sched.in(40, () -> Fx.send(p, new Bar("next", "", 0)));
     }
 
+    /** Says so to whoever wants to change something out in the country. */
+    private static boolean away(ServerPlayer p) {
+        if (practises(p)) return false;
+        Fight.say(p, "Only at Marta's order book or a practice target.");
+        return true;
+    }
+
     private static boolean practises(ServerPlayer p) {
         Place at = PRACTICE.get(p.getUUID());
         return at != null && at.level == p.level() && at.pos.closerToCenterThan(p.position(), 16);
@@ -320,6 +327,7 @@ public final class SkillSystem {
             case "slot" -> {
                 String id = tag.getCompound("bar").getString("" + (a.n() & 3));
                 if (!id.isEmpty()) cast(p, id, a.arg().equals("down"), false);
+                else if (a.arg().equals("down")) Fight.say(p, Tree.of(tag) == null ? "No class yet. Marta, the smith in Firstmark, has the book." : "Nothing on this key yet. K opens your plan.");
                 return;
             }
             case "ability" -> {
@@ -333,17 +341,17 @@ public final class SkillSystem {
                 if (!buy(p, a.arg())) return;
             }
             case "undo" -> {
-                if (!practises(p) || !Tree.loose(tag, a.arg())) return;
+                if (away(p) || !Tree.loose(tag, a.arg())) return;
                 tag.getCompound("tree").remove(a.arg());
                 unbar(tag, a.arg());
                 Kit.clean(p);
             }
             case "reset" -> {
-                if (!practises(p)) return;
+                if (away(p)) return;
                 handBack(p);
             }
             case "class" -> {
-                if (Tree.of(tag) == null || practises(p)) choose(p, a.arg());
+                if (Tree.of(tag) == null || !away(p)) choose(p, a.arg());
             }
             case "bar" -> {
                 Tree.Clazz c = Tree.of(tag);
@@ -419,7 +427,10 @@ public final class SkillSystem {
                 Fight.say(p, n.name() + " needs a weapon of the " + c.name() + ": " + String.join(" or ", c.weapons()) + ".");
                 return false;
             }
-            if (s.on("cd:" + id) && !kit.pays(p, s, id)) return false;
+            if (s.on("cd:" + id) && !kit.pays(p, s, id)) {
+                Fight.say(p, n.name() + ": " + (s.left("cd:" + id) / 20 + 1) + " seconds.");
+                return false;
+            }
         }
         int cd = kit.cast(p, s, id, down);
         if (cd == Kit.FAIL) {

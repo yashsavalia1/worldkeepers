@@ -1,5 +1,7 @@
 import math
+import re
 import numpy as np
+from scipy import ndimage
 from wk import *
 
 TAU = 2 * math.pi
@@ -8,6 +10,85 @@ ROCK = mix(('slagstone', 6), ('blackstone', 1), ('basalt', 1), ('deepslate', 1))
 PALEW = mix(('palestone_brick', 6), ('palestone', 3), ('smooth_sandstone', 1))
 PLATE = mix(('embersteel_plate', 6), ('embersteel_grate', 1), ('cut_copper', 1))
 WASH = ('washing', 'washing_red', 'washing_blue', 'washing')
+
+
+# --- nothing hangs in the air -----------------------------------------------------------------------------------------
+MEANT = [('royal_mines', None, 'hangs:chain', 'the hoist cable runs down in a slant'),
+         ('stoke', None, 'table:spruce_slab', 'the first half step of a loft stair'),
+         ('stoke', None, 'hangs:chain', 'washing lines sag from pole to pole')]
+LAYERS = re.compile('(stoke|hall|temple|yard|gorge)_')   # drawn over another build, which holds them
+
+
+def build(id, _build=build, **k):
+    def deco(f):
+        def drawn(g): f(g); LAYERS.match(id) or settle(g)
+        _build(id, **k)(drawn); return f
+    return deco
+
+
+NEXT = ((1, 0, 0), (-1, 0, 0), (0, 0, 1), (0, 0, -1), (0, 1, 0), (0, -1, 0))
+
+
+def hang(g, full, P):
+    """The nearest hold: a wall close by, the ceiling, the floor, a wall further away."""
+    hi, held = max(q[1] for q in P), False; row = [q for q in P if q[1] == hi]; low = min(P, key=lambda q: q[1])
+    for x, y, z in (row[0], row[-1]) if len(row) > 4 else (row[len(row) // 2],):
+        side = lambda n: [([(x + a * k, y, z + c * k) for k in range(1, n)], 'chain[axis=x]' if a else 'chain[axis=z]') for a, _, c in NEXT[:4]]
+        up = lambda n: ([(x, y + k, z) for k in range(1, n)], 'chain')
+        for way, m in (up(4), *side(4), up(26), ([(low[0], low[1] - k, low[2]) for k in range(1, 7)], 'iron_bars'), *side(8)):
+            end = next((k for k, q in enumerate(way) if full(*q)), None)
+            if end is not None and way[end] not in P: [g.set(*q, m) for q in way[:end]]; held = True; break
+    return held
+
+
+def settle(g):
+    """Lamps get a chain, loose things fall down, tables get legs."""
+    full = lambda x, y, z: (n := g.get(x, y, z)) not in (None, 'air') and not re.search('lantern|chain|washing|light', n)
+    kind = lambda rx: np.array([bool(re.search(rx, n)) for n in ('', *g.names)])[g.a]
+    for x, y, z in np.argwhere(kind(r'^(barrel|decorated_pot|composter)')):
+        n = g.get(x, y, z); d = 0
+        while d < 6 and y - d > 0 and g.free(x, y - d - 1, z): d += 1
+        if d: g.set(x, y, z, 'air'); d < 6 and y - d > 0 and g.set(x, y - d, z, n)
+    some = np.pad(kind(r'^(?!air$|light\[).'), 1); low = g.base[1] + 2; some[:, :low] |= np.pad(g.a == 0, 1, constant_values=True)[:, :low]; some[:, 0] = True
+    L, n = ndimage.label(some, np.ones((3, 3, 3))); size = np.bincount(L.ravel())
+    for i, at_ in enumerate(ndimage.find_objects(L), 1):
+        if i == L[0, 0, 0] or size[i] > 40: continue
+        P = [tuple(int(a + s.start - 1) for a, s in zip(q, at_)) for q in np.argwhere(L[at_] == i)]; has = ' '.join(g.get(*q) for q in P)
+        if re.search('washing|chain.axis=[xz]', has):   # a line runs on to the next wall
+            for x, y, z in P:
+                if 'chain[axis=' not in (n := g.get(x, y, z)): continue
+                for s in (1, -1):
+                    way = [(x + s * k * ('=x' in n), y, z + s * k * ('=z' in n)) for k in range(1, 7)]; end = next((k for k, q in enumerate(way) if not g.free(*q)), None)
+                    if end: [g.set(*q, n) for q in way[:end]]
+        elif not (re.search('lantern|chain|magma', has) or len(P) > 8) or not hang(g, full, P) and len(P) < 9: [g.set(*q, 'air') for q in P]
+    lamps = kind('lantern|chain') & ~kind('[(]'); L, n = ndimage.label(lamps)
+    for i, at_ in enumerate(ndimage.find_objects(L), 1):
+        P = [tuple(int(a + s.start) for a, s in zip(q, at_)) for q in np.argwhere(L[at_] == i)]; own = set(P)
+        if any(full(x + a, y + b, z + c) for x, y, z in P for a, b, c in NEXT) or 'chain' in g.get(*P[0]) and any('chain' in (g.get(x + a, y + b, z + c) or '') for x, y, z in P for a in (-1, 0, 1) for b in (-1, 0, 1) for c in (-1, 0, 1) if (x + a, y + b, z + c) not in own): continue
+        hang(g, full, P)
+    for x, y, z in np.argwhere(kind(r'^(soul_)?lantern($|\[)')):   # one that stands on nothing hangs from what is above
+        if full(x, y - 1, z): continue
+        for d in (1, -1):   # over a bracket from the wall, or on one
+            wall = next((a for a, _, c in NEXT[:4] if full(x + a, y + d, z + c)), None)
+            if g.free(x, y + 1, z) and g.free(x, y - 1, z) and wall is not None: g.set(x, y + d, z, 'chain[axis=x]' if wall else 'chain[axis=z]')
+        if not g.free(x, y + 1, z): g.set(x, y, z, g.get(x, y, z).split('[')[0] + '[hanging=true]')
+        elif g.free(x, y - 1, z):   # held from the side only: down it goes, on a hook
+            wall = next((a for a, _, c in NEXT[:4] if not g.free(x + a, y, z + c)), None); g.set(x, y - 1, z, g.get(x, y, z).split('[')[0] + '[hanging=true]'); g.set(x, y, z, 'chain[axis=x]' if wall else 'chain[axis=z]')
+    seen = set()
+    for t in map(tuple, np.argwhere(kind(r'^spruce_slab\[type=top')).tolist()):
+        if t in seen: continue
+        run, todo = [], [t]
+        while todo:
+            q = todo.pop()
+            if q in seen or not (g.get(*q) or '').startswith('spruce_slab[type=top'): continue
+            seen.add(q); run.append(q); todo += [(q[0] + a, q[1], q[2] + b) for a, b in ((1, 0), (-1, 0), (0, 1), (0, -1))]
+        beside = {(q[0] + a, q[1] + c, q[2] + b) for q in run for a, b in ((1, 0), (-1, 0), (0, 1), (0, -1)) for c in (0, 1)} - set(run)
+        if len(run) > 13 or any(not full(q[0], q[1] - 1, q[2]) for q in run) or any(full(*q) and not re.search('stairs|fence|barrel|carpet', g.get(*q)) or 'type=bottom' in (g.get(*q) or '') for q in beside if q[1] == run[0][1] or 'slab' in (g.get(*q) or '')): continue
+        X, Z = [q[0] for q in run], [q[2] for q in run]; ax = 0 if max(X) - min(X) >= max(Z) - min(Z) else 2; lo, hi = min(q[ax] for q in run), max(q[ax] for q in run)
+        for q in run:
+            if lo == hi:   # a desk for one: its back is where the chair is not
+                chair = next((w for w, a, b in (('west', 1, 0), ('east', -1, 0), ('north', 0, 1), ('south', 0, -1)) if 'stairs' in (g.get(q[0] + a, q[1], q[2] + b) or '')), 'north'); g.set(*q, f'spruce_stairs[half=top,facing={chair}]')
+            elif q[ax] in (lo, hi): g.set(*q, f'spruce_stairs[half=top,facing={(("west", "east"), None, ("north", "south"))[ax][q[ax] == hi]}]')
 
 
 # --- helpers ----------------------------------------------------------------------------------------------------------
@@ -128,6 +209,7 @@ def house(g, k, i):
     # the stair along the back wall
     w(6, 6, 'air', lambda d, t, y: (d >= 58) & (d < 60.2) & (t > -3) & (t < 5))
     for h in range(1, 13): w((h + 1) // 2 if h % 2 else h // 2, (h + 1) // 2 if h % 2 else h // 2, f'spruce_slab[type={"bottom" if h % 2 else "top"}]', lambda d, t, y, h=h: (d >= 58) & (d < 60.2) & (np.rint((t + 6) * 1.1) == h) & (t < 5.2))
+    w(7, 7, 'spruce_fence', lambda d, t, y: (d >= 56.8) & (d < 60.2) & (t > -4) & (t < 3.6) & ((d < 58) | (t <= -3)))
     # light and things
     for y, r in ((5, 52), (12, 53)): x, z = P2(r, 0); g.set(x, fl + y - (y == 12), z, lit)
     fx = toward_(a0); back = {'west': 'east', 'east': 'west', 'north': 'south', 'south': 'north'}[fx]
@@ -196,8 +278,8 @@ def cage(g):
         if abs(off(a, math.radians(270))) < .3 or min(abs(off(a, s)) for s in STAIRS) < .2: continue
         px, pz = at(x, z, 41.5, a); g.cyl(px, G + 1, pz, 1.4, 25, 'embersteel_plate'); g.cyl(px, G + 1, pz, 2.4, 2, 'soot_brick'); g.cyl(px, G + 12, pz, 2, 1, 'cut_copper')
     for h in WALKS:
-        R = round_(h); b = 2 if h == 0 else 1; pol(g, x, z, R + 1.3, R + 4, y + h - 1 - b, y + h - 1, 'embersteel_plate'); pol(g, x, z, R + 1.6, R + 6.5, y + h, y + h, mix(('embersteel_grate', 5), ('embersteel_plate', 1))); pol(g, x, z, R + 5.6, R + 6.6, y + h, y + h, 'embersteel_plate')
-        pol(g, x, z, R + 5.7, R + 6.6, y + h + 1, y + h + 1, 'iron_bars'); pol(g, x, z, R + 1.6, R + 6.6, y + h + 1, y + h + 3, 'air', lambda d, a, Y: d < R + 5.6)
+        R = round_(h); b = 2 if h == 0 else 1; pol(g, x, z, R + 1.3, R + 4, y + h - 1 - b, y + h - 1, 'embersteel_plate'); pol(g, x, z, R + .4, R + 6.5, y + h, y + h, mix(('embersteel_grate', 5), ('embersteel_plate', 1))); pol(g, x, z, R + 5.6, R + 6.6, y + h, y + h, 'embersteel_plate')
+        pol(g, x, z, R + 5.5, R + 6.6, y + h + 1, y + h + 1, 'iron_bars'); pol(g, x, z, R + 1.6, R + 6.6, y + h + 1, y + h + 3, 'air', lambda d, a, Y: d < R + 5.5)
         for i in range(24): px, pz = at(x, z, R + 6.1, (i + .5) * TAU / 24); g.box(px, y + h + 1, pz, px, y + h + 2, pz, 'embersteel_plate'); g.set(px, y + h + 3, pz, 'stoke_lantern')
         for i in range(12):   # what draws the heat off: copper throats against the skin
             a = i * TAU / 12
@@ -377,7 +459,7 @@ def city(g):
         x, z = LIFT; g.box(x, fl + 1, z, x, fl + 1, z, 'embersteel_plate'); g.set(x, fl + 2, z, 'lift_down'); g.set(x, fl + 3, z, 'lift_up'); g.set(x, fl + 4, z, 'stoke_lantern')
     for dx, dz in ((-3, -1), (3, -1), (-3, 5), (3, 5)): g.box(LIFT[0] + dx - 1, SUMP + 1, LIFT[1] + dz + 2, LIFT[0] + dx - 1, G + 12, LIFT[1] + dz + 2, 'iron_bars')
     # bridges: a market on Third, a working one on Fifth, a crooked footbridge on Second
-    span(g, STREET[2], 'z', 4, 'lampwood_planks'); span(g, STREET[4], 'x', 2, 'embersteel_grate')
+    span(g, STREET[2], 'z', 4, 'lampwood_planks'); [g.set(C + a, STREET[2] + 1, C + b, 'spruce_fence') for a in (-5, 5) for b in (-8, 8)]; span(g, STREET[4], 'x', 2, 'embersteel_grate')
     for fl, m in ((STREET[2], 'lampwood_planks'), (STREET[4], 'embersteel_grate')):   # the bridges go round the fall
         pol(g, C, C, 0, 9.5, fl, fl + 3, 'air', lambda d, a, Y: (Y > fl) | (d < 5)); pol(g, C, C, 5, 9.5, fl, fl, m); pol(g, C, C, 5, 5.9, fl + 1, fl + 1, 'iron_bars'); pol(g, C, C, 8.7, 9.7, fl + 1, fl + 1, 'iron_bars', lambda d, a, Y, w=5 if fl == STREET[2] else 3: abs(d * (np.cos(a) if fl == STREET[2] else np.sin(a))) > w); pol(g, C, C, 0, 4.4, fl, fl + 3, 'sunfall')
     for z in (46, 55, 88, 97):
@@ -439,7 +521,7 @@ def ground(g):
     g.box(60, y + 1, 45, 88, y + 1, 45, 'iron_bars'); g.box(60, y + 1, 19, 60, y + 1, 45, 'iron_bars'); g.box(88, y + 1, 19, 88, y + 1, 45, 'iron_bars'); g.box(60, y + 1, 19, 63, y + 1, 19, 'iron_bars'); g.box(81, y + 1, 19, 88, y + 1, 19, 'iron_bars')
     for x in (60, 65, 83, 88): g.box(x, y + 1, 45, x, y + 3, 45, 'embersteel_plate'); g.set(x, y + 4, 45, 'stoke_lantern')
     for x in (61, 87): g.stairs(x + (8 if x > 80 else -8), G + 1, 27, 4, 'soot_brick', 'west' if x > 80 else 'east', w=3); g.box(60 if x < 80 else 88, y + 1, 26, 60 if x < 80 else 88, y + 1, 28, 'air')
-    for i, x in ((0, 60), (1, 88)): g.box(x + (-5 if i == 0 else 1), y, 26, x + (-1 if i == 0 else 5), y, 28, 'embersteel_plate')
+    for i, x in ((0, 60), (1, 88)): x0, x1 = (x - 5, x - 1) if i == 0 else (x + 1, x + 5); g.box(x0, y, 25, x1, y, 29, 'embersteel_plate'); [g.box(x0, y + 1, z, x1, y + 1, z, 'iron_bars') for z in (25, 29)]
     # boiler with its brass cup
     g.cyl(64, y + 1, 36, 3, 7, 'riveted_pipe[axis=y]'); g.cyl(64, y + 4, 36, 3.4, 1, 'embersteel_plate'); g.cone(64, y + 8, 36, 3, 3, 'cut_copper'); pipe(g, (64, y + 10, 36), (64, y + 12, 36)); pipe(g, (64, y + 12, 36), (58, y + 12, 36)); pipe(g, (58, y + 12, 36), (58, G + 1, 36)); g.box(66, y + 1, 35, 67, y + 3, 37, 'magma_block'); g.set(67, y + 2, 36, 'heat_socket'); g.box(67, y + 1, 34, 67, y + 1, 38, 'embersteel_plate'); g.set(67, y + 1, 36, 'embersteel_plate')
     g.set(68, y + 1, 33, 'campfire[lit=true]'); g.crates(82, y + 1, 24, 6, m='barrel'); g.set(78, y + 1, 26, 'spruce_stairs[facing=north]'); g.set(79, y + 1, 26, 'spruce_stairs[facing=north]')
@@ -450,7 +532,9 @@ def ground(g):
     for x in (4, 24): g.box(x, G + 1, C + 8, x + 1, G + 5, C + 12, 'embersteel_plate')
     g.box(12, G + 1, C + 8, 16, G + 5, C + 12, 'air'); g.box(12, G + 3, C + 10, 16, G + 3, C + 10, 'riveted_pipe[axis=x]'); g.set(14, G + 3, C + 10, 'west_line'); g.set(14, G + 2, C + 10, 'embersteel_plate'); g.set(14, G + 1, C + 10, 'embersteel_plate'); g.mark('point:west_break', 14, G + 1, C + 8)
     for i in range(240):
-        x, y, z = 10 + rng.normal() * 3, G + 1 + abs(rng.normal()) * 2.4, C + 30 + rng.normal() * 4; g.set(x, y, z, mix(('slagstone', 6), ('embersteel_ore', 3), ('coal_ore', 1)))
+        x, y, z = 10 + rng.normal() * 3, G + 1 + 0 * rng.normal(), C + 30 + rng.normal() * 4   # the third draw keeps the rest of the city where it was
+        while not g.free(x, y, z): y += 1
+        g.set(x, y, z, mix(('slagstone', 6), ('embersteel_ore', 3), ('coal_ore', 1)))
     for i, (x, z) in enumerate(((10, C + 25), (15, C + 30), (12, C + 35))): g.box(x, G + 1, z, x, G + 2, z, 'embersteel_ore'); g.set(x + 1, G + 1, z, 'slag_glass')
     g.mark('point:west_seam', 16, G + 1, C + 27)
 
@@ -459,7 +543,7 @@ def sump(g):
     """The bottom: a lake of heat, the great collar, a ring walk."""
     pol(g, C, C, 0, 62, 1, SUMP - 1, ROCK); pol(g, C, C, 36, 52, SUMP + 1, SUMP + 12, 'air'); pol(g, C, C, 28, 52, SUMP, SUMP, SOOTY); pol(g, C, C, 0, 28, SUMP - 3, SUMP, 'lava'); pol(g, C, C, 0, 30, SUMP - 4, SUMP - 4, 'magma_block')
     pol(g, C, C, 27, 28.2, SUMP, SUMP, 'embersteel_plate'); pol(g, C, C, 27, 28.2, SUMP + 1, SUMP + 1, 'iron_bars'); pol(g, C, C, 51, 54, SUMP + 1, SUMP + 12, SOOTY)
-    for r, y, m in ((17, SUMP + 1, 'embersteel_plate'), (15, SUMP + 4, 'riveted_pipe[axis=x]'), (17, SUMP + 7, 'embersteel_plate'), (12, SUMP + 10, 'riveted_pipe[axis=z]')): g.ring(C, y, C, r, m, t=2); g.ring(C, y + 1, C, r - .5, m, t=1)
+    for r, y, m in ((17, SUMP + 1, 'embersteel_plate'), (16, SUMP + 4, 'riveted_pipe[axis=x]'), (17, SUMP + 7, 'embersteel_plate'), (12, SUMP + 10, 'riveted_pipe[axis=z]')): g.ring(C, y, C, r, m, t=2); g.ring(C, y + 1, C, r - .5, m, t=1)
     pol(g, C, C, 0, 9, SUMP - 2, SUMP, 'sunstream'); g.ring(C, SUMP, C, 9, 'embersteel_plate', t=1)
     for i in range(8): a = (i + .5) * TAU / 8; p = at(C, C, 17, a); q = at(C, C, 27, a); g.box(p[0], SUMP - 2, p[1], p[0], SUMP + 11, p[1], 'embersteel_plate'); g.line((p[0], SUMP + 7, p[1]), (q[0], SUMP + 7, q[1]), 'riveted_pipe[axis=x]', 1); g.line((q[0], SUMP + 7, q[1]), (q[0], SUMP + 1, q[1]), 'riveted_pipe[axis=y]', 1)
     for d, u in (('x', 0), ('z', 0)): g.box(*((C + 9, SUMP, C - 1, C + 27, SUMP, C + 1) if d == 'x' else (C - 1, SUMP, C + 9, C + 1, SUMP, C + 27)), 'embersteel_grate')
@@ -646,7 +730,7 @@ def gorge(g):
     x, z = 46, 78; g.tube(x, f + 1, z, 6, D, SOOTY, t=2); g.cyl(x, f, z, 6, 1, 'slagstone'); g.spiral(x, f + 1, z, 4, D - 1, 'soot_brick', 'embersteel_plate')
     for q in range(f + 6, G - 4, 9): g.ring(x, q, z, 6, 'warm_window', t=1); g.ring(x, q - 1, z, 7, 'embersteel_plate', t=1)
     g.box(x - 2, G, z - 13, x + 2, G, z - 5, 'palestone_brick'); g.box(x - 2, G + 1, z - 13, x + 2, G + 4, z - 5, 'air'); g.box(x - 1, f + 1, z + 4, x + 1, f + 4, z + 13, 'air'); g.box(x - 1, f, z + 4, x + 1, f, z + 13, 'palestone_brick')
-    g.cyl(x, G, z, 7, 1, 'palestone_brick', 3)
+    g.cyl(x, G, z, 7, 1, 'palestone_brick', 3); pol(g, x, z, 6.3, 7.5, G + 1, G + 1, 'iron_bars', lambda d, a, Y: abs(off(a, -math.pi / 2)) > .45)
     for a in range(8): px, pz = at(x, z, 7, (a + .5) * TAU / 8); g.box(px, G + 1, pz, px, G + 4, pz, 'embersteel_plate')
     g.cone(x, G + 5, z, 8, 7, 'soot_tiles'); g.set(x, G + 4, z, 'stoke_lantern'); g.mark('sign:LOST WASHING. Down here. Mind the owner.', x + 3, G + 1, z - 9)
     g.mark('boss:old_forty', cx, f + 1, 97); g.mark('rematch:old_forty', 90, f + 1, 120); g.mark('point:gorge', cx, f + 1, 97); g.mark("sign:DO NOT WHISTLE. It thinks that is its name.", 88, f + 1, 122)
@@ -670,8 +754,73 @@ def bridge_(g):
         for x in (61, 83): g.set(x, y + 2, z, 'stoke_lantern')
 
 
+# The same for the endings, laid over the city: (x, y, z, how).
+LATE = {'stoke_free': [(25, 132, -13, 'post'), (4, 141, -10, 'post'), (38, 107, 43, 'post'), (2, -66, 39, 'post'), (33, 83, 57, 'post'), (-1, -10, 40, 'post'),
+            (32, 130, -10, 'post'), (-34, 3, -54, 'wall'), (3, -52, 39, 'post'), (29, 3, -47, 'wall')],
+        'stoke_share': [(15, 32, 12, 'post'), (-11, 32, 17, 'post'), (12, 32, -16, 'post'), (-9, 32, -17, 'post'), (-21, 32, 1, 'post'), (24, 32, -2, 'post'),
+            (3, 32, 22, 'post'), (-21, 32, -12, 'post'), (6, 32, -26, 'post'), (-26, 32, 9, 'post'), (-13, 32, -26, 'post'), (-4, 32, 33, 'post'),
+            (26, 32, 11, 'post'), (13, 136, -13, 'post'), (22, 32, -18, 'post'), (38, 107, 43, 'post'), (-17, 32, 23, 'post'), (15, 32, 24, 'post'),
+            (10, 32, -6, 'post'), (-12, 32, -3, 'post'), (32, 83, 56, 'post'), (1, 141, -7, 'post'), (25, 132, -12, 'post'), (1, 32, -14, 'post')]}
+
+
+def late(g, id):
+    for x, y, z, how in LATE[id]:
+        x, y, z = BASE[0] + x, BASE[1] + y, BASE[2] + z; n = {'post': 3, 'wall': 1}.get(how, 0); up = int(how[6:]) if how.startswith('chain') else 0
+        if n: g.box(x, y - n, z, x, y - 1, z, 'spruce_fence')
+        if up: g.box(x, y + 1, z, x, y + up, z, 'chain')
+        g.set(x, y, z, 'lantern' if n or how == 'floor' else 'lantern[hanging=true]')
+
+
+# Hand lanterns people hung up where the big ones went out: from tools/light.py --lamps, relative to the base cell. settle() finds each a hook.
+LANTERNS = [(-28, -59, 42), (-30, -59, -42), (-44, -73, -24), (-51, -73, -10), (0, -74, -53), (-39, -73, 28), (-40, -59, -29), (-51, -73, 5), (-42, -45, 28),
+            (-42, -45, -24), (-31, -73, 44), (-50, -46, 16), (-35, -73, -41), (-58, -47, -1), (-36, -66, 23), (-24, -18, -123), (-46, -45, -16), (-32, -45, -42),
+            (24, -79, -38), (25, 5, -156), (-42, -81, 16), (-51, 4, 23), (0, -81, 46), (15, 8, -161), (-22, 8, -161), (-50, -73, 17), (30, -73, -42),
+            (-28, -37, -127), (-37, -94, -22), (28, -73, 38), (36, -94, -22), (6, 3, -44), (21, 4, -53), (-32, -45, 40), (8, -94, -46), (-30, -94, -30),
+            (-21, 4, -55), (35, -94, 24), (-43, 0, 8), (1, 8, -178), (-39, -59, 35), (0, -72, 51), (31, 5, -167), (-10, -94, -44), (27, -94, 35),
+            (-25, -94, 35), (10, -38, 57), (-43, -79, -12), (-27, -73, -44), (-32, 1, -175), (-14, -38, 58), (23, -94, -39), (-37, -73, -31), (-43, -94, 6),
+            (-50, -73, -23), (-24, -94, -35), (-34, -94, 25), (-41, -52, 6), (-54, -73, -5), (-45, 4, 1), (50, -80, -1), (32, -94, -28), (50, -10, 0),
+            (-40, -66, -1), (-16, -79, 40), (-7, 8, -164), (-40, -94, -14), (-32, 4, -182), (-31, -52, 26), (45, -94, 9), (10, -38, -82), (-40, 4, 16),
+            (37, 4, -6), (40, -94, 17), (-41, -94, 14), (-1, -94, -41), (-2, 7, -194), (-11, 0, -37), (-35, -52, -21), (38, 4, 18), (27, 4, -35),
+            (-15, -94, -38), (43, -94, -12), (-3, -24, 54), (54, -10, 11), (41, -94, 2), (25, -94, -32), (42, -52, 0), (46, -81, 10), (-40, -24, -1),
+            (-37, 4, -15), (-46, -94, -6), (-50, 0, 8), (35, -79, -27), (-5, -38, 54), (-41, -45, -35), (22, -94, 40), (-24, 4, 34), (-38, -94, 0),
+            (-32, -66, -25), (-32, -94, 33), (40, -38, 0), (-12, -38, -80), (-40, -52, -3), (7, -25, 55), (47, -94, -5), (32, -94, 32), (17, -94, -36),
+            (41, 3, 2), (-9, -94, 54), (15, -38, 38), (39, -24, 0), (23, -81, 38), (-26, 4, -31), (-13, 3, -39), (-6, -94, -37), (-14, -24, -37),
+            (50, -80, -16), (-51, 0, 8), (-26, 4, -154), (57, -81, 3), (28, 5, -190), (-41, -94, 22), (-33, -24, 21), (-38, -66, -19), (29, -25, 24),
+            (33, -24, -21), (32, 4, -24), (15, -24, 37), (-5, -38, -39), (31, -94, -37), (3, -38, 53), (-40, -10, 0), (38, -94, -6), (-14, -38, 38),
+            (41, -10, -2), (-31, -24, -24), (-30, -66, 28), (-43, -66, 7), (-15, -24, 37), (-44, -67, -8), (-8, -81, -42), (-23, 9, -198), (4, -94, -38),
+            (-33, 4, 24), (55, -52, 1), (-51, -59, 28), (54, -10, -5), (-27, -94, 28), (-22, -28, -124), (54, -25, 6), (56, -81, -5), (-35, -94, -15),
+            (4, 8, -36), (-22, -94, 40), (-22, -94, -43), (15, -66, 37), (-10, -52, -39), (-33, -38, -24), (-15, -66, 37), (-33, -38, 24), (-36, -52, 20),
+            (-39, -45, 37), (51, -52, -17), (33, -66, -21), (-15, -38, -37), (-32, 4, -26), (-29, -52, -29), (37, -94, -17), (15, -10, 37), (-50, -95, 1),
+            (-39, -38, 1), (-39, 4, 2), (15, -52, 38), (-13, -52, 38), (31, -52, 25), (-38, -94, -7), (-40, -66, 16), (-43, 4, 22), (-9, -66, -39),
+            (-52, 4, 6), (-38, -59, 44), (-34, -94, 18), (2, -38, -39), (38, -52, -18), (33, -66, 21), (46, -81, -9), (-26, -5, -128), (-46, -67, -13),
+            (39, -66, 3), (-34, -10, 22), (16, -38, 53), (32, 4, 24), (33, -38, -23), (-29, -24, 28), (48, -94, 3), (1, -24, 49), (20, 8, -171),
+            (-32, -10, -26), (35, -24, 18), (-5, -24, -39), (57, 24, 15), (28, -39, 25), (-23, 4, -36), (35, -10, -18), (5, -38, 41), (47, -95, -19),
+            (27, -94, 26), (-36, -24, -19), (-49, 4, -5), (55, -80, 13), (-46, -94, -13), (-36, -73, 38), (-50, -59, -28), (-50, -45, -27), (34, -94, 14),
+            (52, -10, -18), (-47, 3, 13), (-9, -10, -40), (-44, -73, 40), (52, -80, 16), (-53, -45, -10), (-35, -10, -18), (-17, -66, -36), (49, -24, -3),
+            (-28, -45, -50), (-5, -38, 42), (-32, -94, -25), (-37, -94, 28), (55, -11, 16), (-13, -10, 37), (34, -38, 19), (6, -24, -41), (41, -38, 5),
+            (28, 4, 30), (54, -52, 16), (36, -52, 18), (52, -10, 4), (11, -94, -41), (20, -94, 36), (-29, 4, 33), (29, -24, -28), (-1, -24, 41),
+            (4, 3, -39), (-36, -80, 18), (16, -80, 40), (-2, 8, -193), (0, -81, 44), (-69, 4, -60), (-69, 3, -95), (-14, 4, -39), (-32, 1, -132),
+            (-46, -67, -10), (41, 4, 4), (-6, -80, -37), (56, -80, 5), (32, -24, 26), (69, 4, -56), (-41, -66, -7), (22, 4, -150), (-49, 1, -120),
+            (48, -95, -17), (-29, -6, -121), (55, -25, 6), (-71, 4, -78), (39, 2, -129), (-47, 4, 14), (9, 3, -47), (58, 0, -120), (61, -9, 16),
+            (69, 4, -100), (-36, 4, -21), (-19, -52, -36), (21, 4, -35), (8, 8, -173), (8, 3, -44), (1, -81, 45), (4, -24, 55), (-71, 4, -62),
+            (70, 4, -54), (47, -80, 8), (-50, -95, 0), (-46, -67, -12), (57, -81, -11), (52, -25, 6), (47, -95, -18), (37, -10, 17), (-68, 4, -76),
+            (29, -10, 25), (-39, -24, 5), (39, -52, -6), (45, -94, 16), (30, -10, -25), (70, 4, -77), (-65, 1, -107), (-71, 4, 0), (-68, 4, -62),
+            (70, 4, -58), (-68, 4, -79), (70, 4, -79), (-71, 4, -45), (36, -80, 10), (-32, 4, -168), (14, -94, 54), (-3, -80, 39), (-36, -79, -7),
+            (20, 2, -132), (70, 4, -42), (-18, 4, -147), (-55, 4, -58), (-59, 4, 19), (-14, 8, -154), (65, 4, -113), (58, 4, -58), (20, -39, 62),
+            (-10, 8, -177), (-2, -38, -83), (-54, -66, -4), (32, 4, -181), (-1, -94, 39), (25, -80, 36), (-34, -80, -17), (-71, 4, -68), (70, 4, -81),
+            (-63, 4, -58), (-68, 4, -77), (70, 4, -43), (53, 4, -58), (18, -39, 63)]
+
+
 @build('stoke', size=SIZE, front='south', base=BASE0)
 def stoke(g):
+    draw_stoke(g)
+    for x, y, z in LANTERNS:
+        x, y, z = BASE0[0] + x, BASE0[1] + y, BASE0[2] + z; room = next((k for k in range(1, 4) if not g.free(x, y - k, z)), 4)
+        if g.get(x, G, z) is None and y - G in (3, 4): g.box(x, G + 1, z, x, y - 1, z, 'spruce_fence'); room = 1   # on the bare ground outside
+        if room in (1, 4): g.soft(x, y, z, 'lantern')   # never at the height of a head
+
+
+def draw_stoke(g):
     town = Grid(CITY, BASE, seed=g.seed); city(town); gorge(g); forecourt(g); g.paste(town, C, G, C + NORTH); bridge_(g); g.outside += town.outside
     g.box(64, G + 4, 146, 80, G + 4, 150, 'palestone_brick'); g.box(70, G + 4, 140, 74, G + 4, 150, 'sunstream'); g.box(64, G + 5, 148, 80, G + 8, 152, 'air')
 
@@ -685,6 +834,8 @@ def stoke_breach(g):
         a = rng.random() * math.pi; r = 5 + 19 * rng.random() ** .6; x, z = cx + r * math.cos(a), 7 + r * math.sin(a) * .75; q = .7 + 1.9 * rng.random() * (1 - r / 30); g.sphere(round(x), 5 + round(q * .4), round(z), q, ('soot_brick', 'slagstone', 'palestone_brick', 'embersteel_plate', 'scorched_slag')[i % 5])
     g.box(cx - 4, 5, 0, cx + 4, 10, 30, 'air')
     for x, z in ((cx - 11, 12), (cx + 12, 15)): g.line((x, 5, z), (x + 5, 16, z - 4), 'embersteel_plate', 1); g.set(x, 5, z, 'magma_block')
+    for z in (6, 15, 24, 34):   # the watch hung lanterns along the way through
+        for x in (cx - 5, cx + 5): g.box(x, 5, z, x, 7, z, 'spruce_fence'); g.set(x, 8, z, 'lantern')
 
 
 @build('stoke_open', size=CITY, front='south', base=BASE)
@@ -732,6 +883,7 @@ def stoke_free(g):
         a = math.radians(300 + i * 34 + 20); px, pz = at(C, C, 44, a)
         if abs(off(a, math.radians(270))) > .4 and abs(off(a, math.pi)) > .2: fire(g, px, G + 1, pz)
     for i in range(1800): px, pz = at(C, C, 38 + rng.random() * 30, rng.random() * TAU); g.a[px, G + 1, pz] or (px > 58 and px < 90 and pz < 48) or bowl(math.atan2(pz - C, px - C)) and math.hypot(px - C, pz - C) > 47 or g.set(px, G, pz, 'snow_block')
+    late(g, 'stoke_free')
 
 
 @build('stoke_share', size=CITY, front='south', base=BASE)
@@ -752,7 +904,8 @@ def stoke_share(g):
         if abs(off(a, math.pi)) < .25 or abs(off(a, math.radians(270))) < .5: continue
         g.cyl(px, G + 1, pz, 2, 5, 'riveted_pipe[axis=y]'); g.cyl(px, G + 3, pz, 2.4, 1, 'warm_window'); g.cone(px, G + 6, pz, 2, 3, 'cut_copper'); g.set(px, G + 9, pz, 'campfire[lit=true]')
     for i in range(48):   # everybody hung up a lamp of their own where the big one was
-        a = i * 2.4; h = -30 + 84 * i / 48; q = round_(h) * .93; px, pz = at(x, z, q, a); g.sphere(px, round(y + h), pz, 2.3, 'warm_window'); g.set(px, round(y + h), pz, 'lamp_core'); g.box(px, round(y + h) + 3, pz, px, round(y + h) + 9, pz, 'chain')
+        a = (i * 5 % 12 + .5) * TAU / 12; h = -30 + 84 * i / 48; px, pz = at(x, z, min(round_(h), round_(h + 9)) - 3, a); X, Z = at(x, z, round_(h + 9) + 2, a); g.line((px, round(y + h) + 9, pz), (X, round(y + h) + 9, Z), 'embersteel_plate'); g.sphere(px, round(y + h), pz, 2.3, 'warm_window'); g.set(px, round(y + h), pz, 'lamp_core'); g.box(px, round(y + h) + 3, pz, px, round(y + h) + 8, pz, 'chain')
+    late(g, 'stoke_share')
 
 
 # --- the temple: a white egg on a chain -------------------------------------------------------------------------------
@@ -842,7 +995,7 @@ def archives(g):
     helix(g, c, c, 17.4, 22.3, fl, 21, 2, math.pi, 'spruce'); rail_r = 17
     for n in range(2):
         for h in range(43):
-            y = fl + n * 21 + h // 2; pol(g, c, c, rail_r, rail_r + .9, y + 1, y + 1, 'spruce_fence', lambda d, a, Y, h=h: (np.rint(np.clip((((a - math.pi) / TAU) % 1 - .07) / .93, 0, 1) * 42) == h) & (((a - math.pi) / TAU) % 1 > .05) & (((a - math.pi) / TAU) % 1 < (.95 if n == 0 else 1)))
+            y = fl + n * 21 + h // 2; pol(g, c, c, rail_r, rail_r + .9, y + 1, y + 1, 'spruce_fence', lambda d, a, Y, h=h: (np.rint(np.clip((((a - math.pi) / TAU) % 1 - .07) / .93, 0, 1) * 42) == h) & ((((a - math.pi) / TAU) % 1 > .05) | (n == 1)))
     for i, y in enumerate((16, 24, 30, 36)): x, z = at(c, c, 7, i * 1.7); g.box(x, y + 1, z, x, gy, z, 'chain'); g.cyl(x, y, z, 1.4, 1, 'embersteel_plate'); g.set(x, y - 1, z, 'stoke_lantern')
     # the sealed reading room behind the desk
     g.box(c + 14, fl, c - 7, c + 31, fl + 9, c + 7, SOOTY); g.box(c + 18, fl + 1, c - 5, c + 29, fl + 7, c + 5, 'air'); g.box(c + 18, fl, c - 5, c + 29, fl, c + 5, 'palestone_brick'); g.box(c + 14, fl + 1, c - 1, c + 18, fl + 3, c + 1, 'air')
@@ -991,7 +1144,7 @@ def royal_mines(g):
     top = gy + 76; g.box(sx - 9, top, sz - 9, sx + 9, top, sz + 9, 'embersteel_grate'); g.walls(sx - 9, top + 1, sz - 9, sx + 9, top + 1, sz + 9, 'iron_bars'); g.box(sx - 9, top, sz - 9, sx + 9, top, sz - 9, 'embersteel_plate'); g.box(sx - 9, top, sz + 9, sx + 9, top, sz + 9, 'embersteel_plate')
     for z in (sz - 4, sz + 4): g.ring(sx, top + 13, z, 10, 'embersteel_plate', t=2, axis='z'); g.ring(sx, top + 13, z, 3, 'brass_plate', t=2, axis='z'); [g.line((sx, top + 13, z), (sx + 9 * math.cos(i * TAU / 8), top + 13 + 9 * math.sin(i * TAU / 8), z), 'cut_copper') for i in range(8)]; g.box(sx, gy + 12, z, sx, top + 3, z, 'chain'); g.line((sx + 9, top + 17, z), (121, gy + 16, z + 40), 'chain')
     for a in (-1, 1): g.box(sx - 8, top + 1, sz + 8 * a, sx - 8, top + 12, sz + 8 * a, 'embersteel_plate'); g.box(sx + 8, top + 1, sz + 8 * a, sx + 8, top + 12, sz + 8 * a, 'embersteel_plate')
-    g.gable(sx - 11, top + 26, sz - 10, sx + 11, sz + 10, 'cut_copper', 'z', 1); [g.line((sx + 8 * a, top + 12, sz + 8 * b), (sx + 8 * a, top + 26, sz + 8 * b), 'embersteel_plate') for a in (-1, 1) for b in (-1, 1)]
+    g.gable(sx - 11, top + 21, sz - 10, sx + 11, sz + 10, 'cut_copper', 'z', 1); [g.line((sx + 8 * a, top + 12, sz + 8 * b), (sx + 8 * a, top + 24, sz + 8 * b), 'embersteel_plate') for a in (-1, 1) for b in (-1, 1)]
     stair_tower(g, sx - 21, sz, gy, 5, 0, doors=(0, 5)); g.box(sx - 15, gy + 70, sz - 1, sx - 8, gy + 70, sz + 1, 'embersteel_grate'); g.box(sx - 16, gy + 71, sz - 1, sx - 8, gy + 74, sz + 1, 'air'); [g.set(sx - 9 + i, gy + 71 + i, sz + 1, 'soot_brick_stairs[facing=east]') for i in range(5)]; g.box(sx - 9, top, sz + 1, sx - 5, top + 4, sz + 1, 'air'); [g.box(sx - 9 + i, gy + 72 + i, sz + 1, sx - 9 + i, gy + 75 + i, sz + 1, 'air') for i in range(5)]
     g.mark('chest:mines', sx + 7, top + 1, sz - 7); g.mark('point:headframe', sx, top + 1, sz + 6); g.mark("sign:You can see the Lamp from here. Shift Nine used to wave.", sx + 7, top + 1, sz - 3)
     # engine house and boiler house, with their chimneys
@@ -1143,7 +1296,7 @@ def sunkeepers_temple(g):
     chain(g, c, 110, 169, c, 'embersteel_plate', 2); [chain(g, c + i, 110, 169, c + j, 'embersteel_plate') for i, j in ((-14, 0), (14, 0), (0, -14), (0, 14))]
     # the light it lets down on the court
     for i in range(12):
-        a = i * TAU / 12; x, z = at(c, c, 38, a); g.box(x - 1, 1, z - 1, x + 1, 15 + i % 3 * 3, z + 1, PALEW) if abs(off(a, -math.pi / 2)) > .2 else None; g.sphere(x, 19 + i % 3 * 3, z, 2, 'warm_window') if abs(off(a, -math.pi / 2)) > .2 else None
+        a = i * TAU / 12; x, z = at(c, c, 38, a); g.box(x - 1, 1, z - 1, x + 1, 15 + i % 3 * 3, z + 1, PALEW) if abs(off(a, -math.pi / 2)) > .2 else None; g.sphere(x, 18 + i % 3 * 3, z, 2, 'warm_window') if abs(off(a, -math.pi / 2)) > .2 else None
     for i in range(60): a = rng.random() * TAU; x, z = at(c, c, 30 + rng.random() * 26, a); g.set(x, 1, z, ('shell_flakes' if False else 'white_carpet'))
 
 
@@ -1170,7 +1323,7 @@ def winter_garden(g):
     for i in range(10): a = i * TAU / 10; pts = [(c + r * math.cos(a), gy + 9 + y, c + r * math.sin(a)) for r, y in ((0, 0), (2, 4), (4, 4), (5, 0), (5.4, -6))]; [g.line(p, q, 'rime_glass') for p, q in zip(pts, pts[1:])]
     for i in range(6): x, z = at(c, c, 10, i * TAU / 6); g.box(x, gy + 1, z, x, gy + 3, z, 'palestone_brick_wall'); g.set(x, gy + 4, z, 'soul_lantern')
     g.box(c + 9, gy + 1, c + 11, c + 11, gy + 1, c + 12, 'spruce_slab[type=top]'); g.set(c + 10, gy + 2, c + 11, 'candle[candles=3,lit=true]'); g.set(c + 8, gy + 1, c + 11, 'spruce_stairs[facing=west]'); g.set(c + 12, gy + 1, c + 11, 'spruce_stairs[facing=east]')
-    g.mark("sign:Dinner at eight. H. asked for the window seat. He did say he might be late.", c + 10, gy + 1, c + 14); g.mark('mob:lantern_snail:2', c - 8, gy + 1, c + 8); g.mark('mob:rime_crab:3', c + 30, gy + 1, c + 34); g.mark('mob:dripper:2', c - 32, gy + 1, c + 32); g.mark('npc:roos', c - 6, gy + 1, c + 13); g.mark('point:window_seat', c + 10, gy + 1, c + 12); g.mark('item:coat_button', c + 12, gy + 1, c - 12)
+    g.mark("sign:Dinner at eight. H. asked for the window seat. He did say he might be late.", c + 10, gy + 1, c + 14); g.mark('mob:lantern_snail:2', c - 8, gy + 1, c + 8); g.mark('mob:rime_crab:3', c + 30, gy + 1, c + 34); g.mark('mob:dripper:2', c - 32, gy + 1, c + 32); g.mark('npc:roos', c - 3, gy + 1, c + 11); g.mark('point:window_seat', c + 10, gy + 1, c + 12); g.mark('item:coat_button', c + 12, gy + 1, c - 12)
     kiosk(g, c + 12, gy, c + 48, 'winter_garden', 'THE WINTER GARDEN. Wipe your feet.')
     # the cellar where the heat used to come from
     g.box(c - 16, 0, c - 14, c + 16, gy - 1, c + 14, ROCK); g.box(c - 14, 2, c - 4, c - 4, 8, c + 6, 'air'); g.box(c - 3, 2, c - 1, c + 3, 5, c + 1, 'air'); g.box(c + 4, 2, c - 10, c + 14, 9, c + 8, 'air'); g.box(c - 14, 1, c - 10, c + 14, 1, c + 8, 'rime_brick'); g.box(c + 4, 1, c - 10, c + 14, 1, c + 8, 'packed_ice')

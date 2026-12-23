@@ -123,7 +123,8 @@ final class Summoner extends Kit {
             case "places" -> {
                 List<LivingEntity> all = new ArrayList<>(s.helpers.stream().filter(h -> !h.isPassenger()).toList());
                 all.sort(Comparator.comparingDouble(h -> -mid(h).subtract(p.getEyePosition()).normalize().dot(p.getLookAngle())));
-                friends(p, me, 24).stream().filter(f -> f instanceof ServerPlayer).forEach(all::add);
+                // What the catalyst called or the player tamed counts as well.
+                friends(p, me, 24).stream().filter(f -> f instanceof ServerPlayer || f instanceof net.minecraft.world.entity.OwnableEntity o && p.getUUID().equals(o.getOwnerUUID()) && !s.helpers.contains(f)).forEach(all::add);
                 if (all.isEmpty()) {
                     say(p, "Nobody to trade places with.");
                     return FAIL;

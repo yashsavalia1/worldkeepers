@@ -255,7 +255,7 @@ mob('gimbal', 'Gimbal', hits=5, speed=1.0, move='float', voice='bell', gesture='
 mob('unlit', 'The Unlit', hits=6, speed=.9, voice='paper', gesture='throw', size=1.1,
     body=person('#e8e4d8', '#e8e4d8', '#efe9dc', '#dcd6c6', style='apron') + [P('lamp', (7, 8, -7), [B((-3, -6, -3), (6, 1, 6), '#2f5d8c', 'chalk'), B((-3, 0, -3), (6, 1, 6), '#2f5d8c', 'chalk'), B((-3, -5, -3), (1, 5, 1), '#2f5d8c', 'plain'), B((2, -5, -3), (1, 5, 1), '#2f5d8c', 'plain'), B((-3, -5, 2), (1, 5, 1), '#2f5d8c', 'plain'), B((2, -5, 2), (1, 5, 1), '#2f5d8c', 'plain')], role='sway')],
     traits=['blanks', 'invisible_far'], attacks=[atk('melee', windup=20, cooldown=50, range=2.8, tell='...', gauge=-12, color='#2f5d8c'), atk('zone', windup=26, cooldown=130, range=9, radius=3, ticks=60, every=15, look='white_ash', power=.4, gauge=-6, color='#efe9dc')],
-    drops=[('ink_sac', 1, 2, .8), ('paper', 0, 2, .4)], text='A drawing of a furnace keeper, holding up a lamp nobody drew the light for. Your gauge goes blank beside it.')
+    drops=[('ink_sac', 1, 2, .8), ('minecraft:paper', 0, 2, .4)], text='A drawing of a furnace keeper, holding up a lamp nobody drew the light for. Your gauge goes blank beside it.')
 
 mob('slagback', 'Slagback', mood='neutral', hits=9, speed=.45, voice='growl', gesture='shell',
     body=[P('body', (0, 8, 0), [B((-9, -2, -10), (18, 5, 20), '#5a4a42', 'skin'), B((-11, 3, -12), (22, 6, 24), SLAG, 'stone'), B((-9, 9, -9), (18, 5, 18), '#2e272a', 'stone'), B((-5, 14, -5), (10, 3, 10), SLAG, 'stone'), B((-11.3, 5, -8), (22.6, 1, 16), EMBER, 'glow', True)], role='body'),

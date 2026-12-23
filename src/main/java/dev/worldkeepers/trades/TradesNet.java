@@ -9,7 +9,7 @@ import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.world.phys.Vec3;
 
 public final class TradesNet {
-    public static final int SHIVER = 1, RUN = 2, HEAVE = 4, BIG = 8, HELD = 16;
+    public static final int SHIVER = 1, RUN = 2, HEAVE = 4, BIG = 8, HELD = 16, TOW = 32;
 
     private TradesNet() {}
 

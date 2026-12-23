@@ -172,6 +172,7 @@ final class Fight {
         ServerLevel level = level();
         began = level.getGameTime();
         ease = mob.hard();
+        mob.measure(present());
         blows.clear();
         hurtAt = mob.tickCount;
         mob.setHealth(mob.getMaxHealth());

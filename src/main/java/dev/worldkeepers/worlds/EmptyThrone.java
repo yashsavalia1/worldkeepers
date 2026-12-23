@@ -4,6 +4,7 @@ import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import dev.worldkeepers.Worldkeepers;
+import dev.worldkeepers.combat.CombatSystem;
 import dev.worldkeepers.core.*;
 import dev.worldkeepers.mob.Danger;
 import dev.worldkeepers.mob.Difficulty;
@@ -17,6 +18,8 @@ import net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents;
 import net.fabricmc.fabric.api.entity.event.v1.ServerPlayerEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
+import net.fabricmc.fabric.api.event.player.AttackBlockCallback;
+import net.fabricmc.fabric.api.event.player.AttackEntityCallback;
 import net.fabricmc.fabric.api.event.player.UseEntityCallback;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
 import net.minecraft.ChatFormatting;
@@ -200,6 +203,17 @@ public final class EmptyThrone {
         Facts.onChange((server, key, old, now) -> {
             if (key.equals(NS + ":ending") && !now.equals(Facts.UNKNOWN)) Facts.set(server, NS + ":scene", now);
         });
+        CombatSystem.ANSWERS.addAll(List.of(NS + ":tiny_house*", NS + ":post_door_*", NS + ":ward_bed_awake", NS + ":plain_chair", NS + ":white_door", NS + ":three_pegs", NS + ":page_stand"));
+        AttackBlockCallback.EVENT.register((player, level, hand, pos, side) -> {
+            // Arrows and bolts arrive here from any distance.
+            String hook = player instanceof ServerPlayer && Worldkeepers.ns(level).equals(NS) && pos.closerThan(player.blockPosition(), 7) ? leftClick(BuiltInRegistries.BLOCK.getKey(level.getBlockState(pos).getBlock()).getPath()) : "";
+            if (!hook.isEmpty()) Hooks.USES.get(NS + ":" + hook).use((ServerPlayer) player, (ServerLevel) level, pos, player.getItemInHand(hand));
+            return InteractionResult.PASS;
+        });
+        AttackEntityCallback.EVENT.register((player, level, hand, target, hit) -> {
+            if (player instanceof ServerPlayer p && target instanceof WkNpc npc && npc.contentId().startsWith(NS + ":guest_") && letGo(p.serverLevel())) bar(p, "Not with a blow. Right click them, and they take a knot.", 0xEFE9DC);
+            return InteractionResult.PASS;
+        });
         UseEntityCallback.EVENT.register((player, level, hand, target, hit) -> {
             if (!(player instanceof ServerPlayer p) || !Worldkeepers.ns(level).equals(NS)) return InteractionResult.PASS;
             if (target instanceof WkNpc npc && letGo(p.serverLevel()) && npc.contentId().startsWith(NS + ":guest_")) return hand == net.minecraft.world.InteractionHand.MAIN_HAND ? handTo(p, npc) : InteractionResult.SUCCESS;
@@ -275,6 +289,18 @@ public final class EmptyThrone {
             rest = 0;
             asked = false;
         });
+    }
+
+    /** What people hit as well as click. The hook that answers, or "". */
+    private static String leftClick(String block) {
+        return switch (block) {
+            case "plain_chair" -> "chair";
+            case "white_door" -> "door";
+            case "three_pegs" -> "pegs";
+            case "page_stand" -> "page_stand";
+            case "ward_bed_awake" -> "sleeper";
+            default -> block.startsWith("tiny_house") || block.startsWith("post_door_") ? "work" : "";
+        };
     }
 
     // --- small helpers ------------------------------------------------------------------------------------------------
@@ -379,7 +405,7 @@ public final class EmptyThrone {
     /** Every knot that was won belongs to somebody who is here. */
     private static void assign(ServerLevel l) {
         MinecraftServer s = l.getServer();
-        if (known(s, "ending") && !ended(s, "inherit")) return;
+        if (known(s, "ending") && (!ended(s, "inherit") || known(s, "keeper"))) return;
         List<ServerPlayer> here = l.getPlayers(p -> !p.isSpectator() && Keeper.of(p).flag(NS + ":cord"));
         if (here.isEmpty()) return;
         for (Duty d : DUTIES.values()) {
@@ -399,7 +425,7 @@ public final class EmptyThrone {
         } else if (Keeper.of(friend).flag(NS + ":cord")) {
             Facts.set(p.server, NS + ":held_" + k, friend.getStringUUID());
             Fx.popup(p.serverLevel(), friend.getEyePosition().add(0, .6, 0), title(k).toUpperCase() + "!", DUTIES.get(k).color, 1.1f);
-            bar(friend, p.getScoreboardName() + " gives you " + title(k) + ": " + DUTIES.get(k).power + ". " + DUTIES.get(k).price + ".", DUTIES.get(k).color);
+            say(friend, p.getScoreboardName() + " gives you " + title(k) + ". Power: " + DUTIES.get(k).power + ". Price: " + DUTIES.get(k).price + ".");
         }
         return InteractionResult.SUCCESS;
     }
@@ -747,8 +773,21 @@ public final class EmptyThrone {
         if (s.getTickCount() % 20 != 0) return;
         assign(l);
         for (String court : COURTS.keySet()) court(l, court);
+        lisle(l);
         mend(l);
         hall(l);
+    }
+
+    /** One Lisle at a time: the one who talks, or the one who fights. */
+    private static void lisle(ServerLevel l) {
+        String boss = NS + ":lisle", man = NS + ":lisle_steward";
+        WkMob m = MobSystem.find(l, boss);
+        boolean fights = m != null && m.isAlive() && m.state() != WkMob.State.SLEEP;
+        if (!fights && MobSystem.home(l.getServer(), boss) != null) MobSystem.remove(l.getServer(), boss);
+        BlockPos home = WorldSystem.find(l.getServer(), "npc:" + man);
+        if (fights == (MobSystem.home(l.getServer(), man) == null) || home == null) return;
+        if (fights) MobSystem.remove(l.getServer(), man);
+        else MobSystem.place(l, man, home);
     }
 
     /** Puts right what a stop of the server left half done in the courts. */
@@ -824,7 +863,8 @@ public final class EmptyThrone {
         });
         Sched.in(30, () -> {
             List<ServerPlayer> here = players(level, at.getCenter(), 64);
-            if (!here.isEmpty()) MobSystem.wake(here.contains(p) ? p : here.getFirst(), boss(RULERS.get(court).getFirst()));
+            // Ringing for one who already kneels would put that one back to full health.
+            if (!here.isEmpty() && RULERS.get(court).stream().noneMatch(r -> awake(MobSystem.find(level, boss(r))))) MobSystem.wake(here.contains(p) ? p : here.getFirst(), boss(RULERS.get(court).getFirst()));
         });
     }
 
@@ -906,7 +946,8 @@ public final class EmptyThrone {
                 Duty duty = DUTIES.get(d);
                 Sched.in(t, () -> {
                     hum(p, new ArrayList<>(DUTIES.keySet()).indexOf(d) + 1);
-                    Fx.title(p, Component.literal(title(d)).withColor(duty.color), Component.literal("a knot on your belt"), 5, 40, 15);
+                    ServerPlayer holder = s.getPlayerList().getPlayers().stream().filter(o -> o.getStringUUID().equals(Facts.get(s, NS + ":held_" + d))).findFirst().orElse(p);
+                    Fx.title(p, Component.literal(title(d)).withColor(duty.color), Component.literal(holder == p ? "a knot on your belt" : "a knot on the belt of " + holder.getScoreboardName()), 5, 40, 15);
                     p.sendSystemMessage(Component.literal(title(d) + ". ").withColor(duty.color).append(Component.literal("Power: " + duty.power + ". Price: " + duty.price + ".").withStyle(ChatFormatting.GRAY)));
                 });
                 t += 80;
@@ -922,24 +963,37 @@ public final class EmptyThrone {
 
     private static void startWork(ServerPlayer p, String court) {
         Cord c = cord(p);
-        if (c.work != null || CORDS.values().stream().anyMatch(o -> o.work != null && o.work.court.equals(court))) return;
+        if (c.work != null) return;
+        for (ServerPlayer o : p.serverLevel().players()) if (cord(o).work != null && cord(o).work.court.equals(court)) {
+            bar(p, o.getScoreboardName() + " is at it already. Lend a hand: " + task(court) + ".", 0xB79A5B);
+            return;
+        }
         Work w = new Work(court);
         for (int i = 0; i < 12; i++) if ((w.at[i] = point(p.server, WORK.get(court)[0] + i)) == null) return;
         w.names.addAll(STREETS);
         c.work = w;
         quiet(p, c);
-        Fx.title(p, Component.literal("An hour of their work"), Component.literal(switch (court) {
-            case "sky" -> "Click what goes cold or comes loose";
-            case "night" -> "Tuck in whoever wakes";
-            default -> "Find the right door. Five letters";
-        }), 5, 50, 10);
+        for (ServerPlayer o : crew(p.serverLevel(), w)) Fx.title(o, Component.literal("An hour of their work"), Component.literal(Character.toUpperCase(task(court).charAt(0)) + task(court).substring(1)), 5, 70, 10);
         if (court.equals("roads")) letters(p, w);
+    }
+
+    private static String task(String court) {
+        return switch (court) {
+            case "sky" -> "right click the houses that go cold or come loose";
+            case "night" -> "right click the beds where somebody wakes";
+            default -> "right click the door with the name on the letter. Five letters";
+        };
+    }
+
+    /** Everybody close enough to help with it. */
+    private static List<ServerPlayer> crew(ServerLevel l, Work w) {
+        return players(l, mid(w.at[0]), 50);
     }
 
     private static void letters(ServerPlayer p, Work w) {
         Collections.shuffle(w.names);
         w.letter = p.getRandom().nextInt(12);
-        bar(p, "Letter " + (w.done + 1) + " of 5, for: " + w.names.get(w.letter), 0xEFE9DC);
+        crew(p.serverLevel(), w).forEach(o -> bar(o, "Letter " + (w.done + 1) + " of 5, for: " + w.names.get(w.letter), 0xEFE9DC));
     }
 
     private static void work(ServerPlayer p, Cord c) {
@@ -954,7 +1008,7 @@ public final class EmptyThrone {
         if (w.court.equals("roads")) {
             if (w.tick % 35 == 1) {
                 for (int i = 0; i < 12; i++) Fx.popup(l, mid(w.at[i]).add(0, 2.4, 0), w.names.get(i), 0xEFE9DC, .8f);
-                bar(p, "Letter " + (w.done + 1) + " of 5, for: " + w.names.get(w.letter), 0xEFE9DC);
+                crew(l, w).forEach(o -> bar(o, "Letter " + (w.done + 1) + " of 5, for: " + w.names.get(w.letter), 0xEFE9DC));
             }
         } else {
             int every = Math.max(18, 60 - w.tick / 28);
@@ -980,9 +1034,11 @@ public final class EmptyThrone {
     }
 
     private static boolean clicked(ServerPlayer p, BlockPos pos) {
-        Work w = cord(p).work;
-        if (w == null) return false;
         ServerLevel l = p.serverLevel();
+        // Friends help with the hour of whoever began it.
+        ServerPlayer worker = l.players().stream().filter(o -> cord(o).work != null && List.of(cord(o).work.at).contains(pos)).findFirst().orElse(null);
+        if (worker == null) return false;
+        Work w = cord(worker).work;
         for (int i = 0; i < 12; i++) {
             if (!w.at[i].equals(pos)) continue;
             if (w.court.equals("roads")) {
@@ -994,7 +1050,7 @@ public final class EmptyThrone {
                     Vec3 to = mid(other).lerp(mid(mid), .25);
                     p.teleportTo(to.x, other.getY(), to.z);
                 }
-                letters(p, w);
+                letters(worker, w);
             } else if (w.trouble[i] > 0) {
                 w.trouble[i] = 0;
                 w.done++;
@@ -1017,13 +1073,15 @@ public final class EmptyThrone {
         ServerLevel l = Worldkeepers.level(p.server, NS);
         if (l != null && !w.court.equals("roads")) for (int i = 0; i < 12; i++) if (w.trouble[i] != 0) turn(l, w.at[i], WORK.get(w.court)[1]);
         if (!whole) return;
-        Hooks.run(p, List.of("flag:" + NS + ":hour_" + w.court, "give:" + NS + ":waiting_tea", "xp:80"));
         int lost = Math.max(2, w.lost);
-        say(p, switch (w.court) {
-            case "sky" -> "You lost " + lost + " of twelve. \"So do we,\" says Edmund. \"Every night.\"";
-            case "night" -> "One of them lies awake. \"It is usually the innkeeper,\" Ruth whispers. \"He never complains.\"";
-            default -> w.done + " of five. The horn goes. \"Nobody has ever done all five,\" says Abel. \"I tell everybody that.\"";
-        });
+        for (ServerPlayer o : crew(p.serverLevel(), w)) {
+            Hooks.run(o, List.of("flag:" + NS + ":hour_" + w.court, "give:" + NS + ":waiting_tea", "xp:80"));
+            say(o, switch (w.court) {
+                case "sky" -> "You lost " + lost + " of twelve. \"So do we,\" says Edmund. \"Every night.\"";
+                case "night" -> "One of them lies awake. \"It is usually the innkeeper,\" Ruth whispers. \"He never complains.\"";
+                default -> w.done + " of five. The horn goes. \"Nobody has ever done all five,\" says Abel. \"I tell everybody that.\"";
+            } + " Talk to one of them again when you are ready.");
+        }
     }
 
     /** In the shaft every door leads somewhere, and in a fight it leads to him. */
@@ -1149,8 +1207,8 @@ public final class EmptyThrone {
             });
             return true;
         });
-        String[][] four = {{"chair", "The chair. You carry all nine. Everyone is safe tonight. You will wear out."}, {"door", "A white door, still locked. The Hands begin again. Everyone you have done something for comes with you. This cannot be undone."},
-                {"pegs", "Three wooden pegs. Nobody carries anything for anybody. Worlds you Kept cannot stand alone."}, {"page_stand", ""}};
+        String[][] four = {{"chair", "The chair. You carry all nine. You will wear out."}, {"door", "A white door, still locked. The Hands begin again. This cannot be undone."},
+                {"pegs", "Three wooden pegs. Nobody carries anything for anybody."}, {"page_stand", ""}};
         for (String[] f : four) Hooks.use(NS + ":" + f[0], (p, l, pos, stack) -> {
             int n = signed(p.server);
             String how = Facts.get(p.server, NS + ":ending");
@@ -1160,7 +1218,7 @@ public final class EmptyThrone {
                 Hooks.run(p, List.of("vote:" + NS + ":ending"));
             } else if ((how.equals("inherit") || how.equals("destroy")) && n == 9) Facts.set(p.server, NS + ":ending", "complete");
             else if (how.equals("inherit") || how.equals("destroy")) bar(p, "The Page is still good. You have " + n + " of nine names.", 0xEFE9DC);
-            else bar(p, "It is a kitchen chair, worn on one arm.", 0xA67C52);
+            else bar(p, f[0].equals("chair") ? "It is a kitchen chair, worn on one arm." : how.equals(Facts.UNKNOWN) ? "Not yet. Listen first." : "That is decided. It cannot be changed now.", 0xA67C52);
             return true;
         });
     }
@@ -1652,11 +1710,11 @@ public final class EmptyThrone {
         if (!letGo(l)) asked = false;
         else {
             d.sit(Integer.MAX_VALUE);
-            if (!asked) near.forEach(p -> Fx.title(p, Component.literal("Let go"), Component.literal("Put the weapon away. Click the people who came with you"), 10, 100, 20));
+            if (!asked) near.forEach(p -> Fx.title(p, Component.literal("Let go"), Component.literal("Put the weapon away. Right click the people who came with you"), 10, 100, 20));
             asked = true;
             for (String g : guests(s)) if (DUTIES.keySet().stream().noneMatch(k -> Facts.get(s, NS + ":held_" + k).equals(g)) && MobSystem.find(l, NS + ":" + g) instanceof WkMob m) m.addEffect(new MobEffectInstance(MobEffects.GLOWING, 40, 0, true, false));
             long out = DUTIES.keySet().stream().filter(k -> !given(s, l, k)).count();
-            for (ServerPlayer p : near) if (s.getTickCount() % 100 == 0) say(p, "You cannot win this by hitting. Put the weapon away. Give your knots to the people who came with you: click them. " + out + " to go.");
+            for (ServerPlayer p : near) if (s.getTickCount() % 100 == 0) say(p, "You cannot win this by hitting. Put the weapon away. Give your knots to the people who came with you: right click them. " + out + " to go.");
             if (out == 0) finale(l, near);
         }
         if (Facts.get(s, NS + ":draft").equals("held") && playing.isEmpty()) script(l, "tolly");
@@ -1729,6 +1787,8 @@ public final class EmptyThrone {
         MinecraftServer s = p.server;
         String g = npc.contentId().substring(NS.length() + 1);
         List<String> mine = DUTIES.keySet().stream().filter(k -> known(s, "court_" + DUTIES.get(k).court) && Facts.get(s, NS + ":held_" + k).equals(p.getStringUUID())).toList();
+        // Or a friend who has gone away with several knots would keep everybody here for ever.
+        if (mine.isEmpty()) mine = DUTIES.keySet().stream().filter(k -> !given(s, p.serverLevel(), k)).toList();
         if (mine.isEmpty()) return InteractionResult.SUCCESS;
         Set<String> holding = new HashSet<>();
         DUTIES.keySet().forEach(k -> holding.add(Facts.get(s, NS + ":held_" + k)));

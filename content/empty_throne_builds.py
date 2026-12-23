@@ -17,6 +17,13 @@ CRACKED = mix(('cold_hearthstone', 5), ('cracked_stone_bricks', 3), ('andesite',
 SHEETS = mix(('ward_wall', 6), ('blue_terracotta', 1), ('gray_terracotta', 1))
 PATH = mix(('ledger_brick', 4), ('smooth_sandstone', 2), ('packed_mud', 1))
 CANDLES = 'candle[candles=3,lit=true]'
+MEANT = [('*', (0, 38, 0, 0, 38, 0), 'hangs:chain', 'the big lamps hang from the seat of the chair'),
+         ('*', (1, 15, 0, 1, 15, 0), 'loose:hall_light', 'the light inside the glass of a big lamp'),
+         ('*', (-7, 15, -7, 7, 36, 7), 'loose:shroomlight loose:stained_glass', 'a freed lamp has burst'),
+         ('court_roads', None, 'hangs:post_door', 'doors in the wall of the shaft, and none of them leads where one wants to go'),
+         ('dead_letters', None, 'loose:letter_peat', 'post flies out of the roof'),
+         ('court_roads', (-14, 4, 59, 14, 4, 59), 'loose:gilt_moulding', 'lies on a sorting door, which is two blocks high'),
+         ('surveyors_camp', None, 'hangs:grid_post', 'thin posts, each stands on the one below')]
 N, S_, E_, W_ = 'north', 'south', 'east', 'west'
 toward = lambda dx, dz: ('east' if dx > 0 else 'west') if abs(dx) > abs(dz) else ('south' if dz > 0 else 'north')
 face = lambda id, f: f'{id}[facing={f}]'
@@ -29,7 +36,7 @@ def sconce(g, x, y, z, f):
 
 def candelabra(g, x, y, z, h=3):
     g.box(x, y, z, x, y + h - 1, z, 'gilt_moulding_wall'); g.set(x, y + h, z, 'hall_light')
-    for a, b in ((1, 0), (-1, 0), (0, 1), (0, -1)): g.soft(x + a, y + h, z + b, CANDLES)
+    for a, b in ((1, 0), (-1, 0), (0, 1), (0, -1)): g.soft(x + a, y + h - 1, z + b, 'gilt_moulding_wall'); g.soft(x + a, y + h, z + b, CANDLES)
 
 
 def cabinet(g, x, y, z, f, h=3, w=3):
@@ -143,7 +150,7 @@ def coronation(g):
 
 @build('gate_lodge', size=(17, 17, 13))
 def gate_lodge(g):
-    for x in (2, 14): g.tube(x, 0, 6, 2.4, 11, BRICK); g.cone(x, 11, 6, 3.4, 5, 'night_tile'); g.set(x, 8, 9, 'lantern'); g.arch(x, 1, 8, 1, 2, None); g.light(x, 3, 6, 12)
+    for x in (2, 14): g.tube(x, 0, 6, 2.4, 11, BRICK); g.cone(x, 11, 6, 3.4, 5, 'night_tile'); g.set(x, 9, 9, 'gilt_moulding_wall'); g.set(x, 8, 9, 'lantern[hanging=true]'); g.arch(x, 1, 8, 1, 2, None); g.light(x, 3, 6, 12)
     g.box(5, 6, 5, 11, 8, 7, BRICK); g.box(5, 9, 5, 11, 9, 7, 'gilt_moulding'); g.arch(8, 1, 7, 5, 6, 'gilt_moulding', S_, 3); g.box(5, 0, 0, 11, 0, 12, PATH); g.set(8, 7, 8, 'gilt_moulding'); g.mark('mob:doorward', 8, 1, 6); g.mark('chest:waiting_room', 4, 1, 10)
 
 
@@ -152,7 +159,7 @@ def lost_property(g):
     g.house(1, 0, 1, 15, 12, 5, BRICK, 'dark_oak_log', 'brass_tile', 'cold_hearthstone', 'waxed_parquet', S_, furnish=False, smoke=False)
     for z in (3, 5, 7): g.shelf(3, 1, z, 3, 3, S_, mix(('barrel[facing=south]', 3), ('bookshelf', 1), ('wine_cloth', 1)))
     for z in (3, 5): g.shelf(13, 1, z, 3, 3, S_, mix(('barrel[facing=south]', 3), ('green_baize', 1), ('chiseled_bookshelf[facing=south]', 1)))
-    g.box(6, 1, 8, 10, 1, 8, 'waxed_parquet'); g.set(8, 2, 8, 'desk_bell'); g.set(12, 1, 9, 'hat_stand'); g.set(4, 1, 10, 'practice_dummy'); g.hanging_lamp(8, 5, 6, 1, 'hall_light')
+    g.box(6, 1, 8, 10, 1, 8, 'waxed_parquet'); g.set(8, 2, 8, 'desk_bell'); g.set(12, 1, 9, 'hat_stand'); g.set(4, 1, 10, 'practice_dummy'); g.box(2, 7, 6, 14, 7, 6, 'dark_oak_log[axis=x]'); g.hanging_lamp(8, 6, 6, 2, 'hall_light')
     g.mark('sign:Lost property. If it is a person, please ask twice.', 8, 3, 9); g.mark('chest:lost_property', 8, 1, 3); g.mark('point:lost_petition', 13, 1, 9); g.mark('mob:errand', 6, 1, 5)
 
 
@@ -273,6 +280,7 @@ def chair_hall(g):
         for s in (-1, 1): g.box(cx + s * (half + 1), G, Z, cx + s * (half + 3), top + 2, Z, CREAM); g.box(cx + s * (half + 1), top + 3, Z, cx + s * (half + 3), top + 3, Z, 'gilt_moulding'); k % 8 == 4 and [g.box(cx + s * (half + 2), top + 4, Z, cx + s * (half + 2), top + 6, Z, 'gilt_moulding_wall'), g.set(cx + s * (half + 2), top + 7, Z, 'hall_light')]
     g.box(cx - half, S + 1, 98, cx + half, S + 8, 112, 'air')
     for z in (11, 109): g.where(cx - 84, S + 1, z, cx + 84, S + 1, z, lambda X, Y, Z: (abs(X - cx) > half) | (Z < 50), 'gilt_moulding_wall')
+    for x in (cx - 84, cx + 84): g.box(x, S + 1, 11, x, S + 1, 109, 'gilt_moulding_wall')
     # its arms. The right one is worn smooth
     for s in (-1, 1):
         a, b = sorted((cx + s * 60, cx + s * 82)); g.box(a - 1, S + 28, 14, b + 1, S + 40, 106, STATE); skin(g, a - 1, S + 28, 14, b + 1, S + 40, 106, bay=9, storey=12, lit=.6, seed=30 + s, **wood)
@@ -437,7 +445,7 @@ def gatehouse(g):
         x = c + s * 40; g.bridge((x, G, 13), (x, G, 2), 'ledger_brick', 3, 'gilt_moulding_wall', sag=-1)
     # the stone where travellers arrive, and the stair home
     g.cyl(c, G, 78, 7, 1, 'cold_hearthstone'); g.ring(c, G, 78, 7, 'gilt_moulding'); g.ring(c, G, 78, 3, 'gilt_moulding'); g.mark('spawn', c, G + 1, 84)
-    g.box(c - 8, G, 101, c + 8, G + 1, 112, OLD); g.stairs(c, G + 1, 100, 1, 'ledger_brick', S_, 9); g.box(c - 9, G + 2, 104, c + 9, G + 22, 112, CREAM); skin(g, c - 9, G + 2, 104, c + 9, G + 22, 112, bay=6, storey=7, lit=.8, seed=4); g.box(c - 2, G + 2, 103, c + 2, G + 9, 107, 'air'); g.arch(c, G + 2, 104, 5, 8, 'gilt_moulding', N, 3); g.box(c - 2, G + 2, 107, c + 2, G + 9, 107, 'margin_paper'); g.gable(c - 9, G + 23, 104, c + 9, 112, 'brass_tile', 'x'); g.mark('gate:workshop', c, G + 2, 106); [g.set(c + s * 5, G + 5, 102, 'hall_light') for s in (-1, 1)]
+    g.box(c - 8, G, 101, c + 8, G + 1, 112, OLD); g.stairs(c, G + 1, 100, 1, 'ledger_brick', S_, 9); g.box(c - 9, G + 2, 104, c + 9, G + 22, 112, CREAM); skin(g, c - 9, G + 2, 104, c + 9, G + 22, 112, bay=6, storey=7, lit=.8, seed=4); g.box(c - 2, G + 2, 103, c + 2, G + 9, 107, 'air'); g.arch(c, G + 2, 104, 5, 8, 'gilt_moulding', N, 3); g.box(c - 2, G + 2, 107, c + 2, G + 9, 107, 'margin_paper'); g.gable(c - 9, G + 23, 104, c + 9, 112, 'brass_tile', 'x'); g.mark('gate:workshop', c, G + 2, 106); [g.set(c + s * 5, G + 5, 103, 'hall_light') for s in (-1, 1)]
     queue(g, G); yard(g, G)
     # two wings of the palace close the court behind the traveller. In the eastern one Lisle receives
     for x0, x1, seed in ((26, 66, 61), (114, 154, 62)):
@@ -529,7 +537,7 @@ def court_sky(g):
             if h == 27: g.set(x, G + 27, z, 'gilt_moulding')
     for x in range(50, 86, 8):
         for z, f in ((10, N), (88, S_)): g.window(x, G + 9 if x > 60 else G + 4, z if f == N else 88, 3, 9 if x > 60 else 5, f, 'ward_glass', 'gilt_moulding', 2)
-    g.arch(72, G + 1, 88, 7, 9, 'gilt_moulding', S_, 2); g.box(66, G, 89, 78, G, 105, PATH); g.arch(34, G + 1, 50, 5, 6, None, W_, 1); g.box(35, G - 2, 40, 35, G + 9, 60, OLD); g.arch(35, G - 1, 50, 5, 6, 'gilt_moulding', E_, 2)
+    g.arch(72, G + 1, 88, 7, 9, 'gilt_moulding', S_, 2); g.box(66, G, 89, 78, G, 105, PATH); g.arch(34, G + 1, 50, 5, 6, None, W_, 1); g.box(35, G - 2, 40, 35, G + 9, 60, OLD); [g.soft(35, y, z, 'cold_hearthstone') for y in (G - 3, G - 2) for z in range(12, 87)]; g.arch(35, G - 1, 50, 5, 6, 'gilt_moulding', E_, 2)
     g.rug(71, G + 1, 14, 75, 86, 'wine_carpet', 'green_carpet')
     for i, z in enumerate((20, 34, 48, 62, 76)):   # ten cold fireplaces
         g.box(83, G + 1, z - 2, 84, G + 12, z + 2, STONE); g.box(84, G + 13, z - 1, 86, G + 36, z + 1, BRICK); g.box(83, G + 37, z - 2, 87, G + 37, z + 2, 'gilt_moulding'); g.box(83, G + 1, z - 1, 83, G + 3, z + 1, 'air'); g.box(84, G + 1, z - 1, 84, G + 3, z + 1, STONE); g.set(83, G + 1, z, face('cold_fire', W_)); g.mark(f'point:fire_{i}', 82, G + 1, z)
@@ -579,7 +587,7 @@ def court_night(g):
         for z, f in ((14, N), (47, S_)): g.box(x - 2, F + 17, min(z, z + (6 if f == N else -6)), x + 2, F + 21, max(z, z + (6 if f == N else -6)), SHEETS); g.box(x - 1, F + 18, z, x + 1, F + 20, z, 'yellow_stained_glass'); g.box(x - 1, F + 18, z + (1 if f == N else -1), x + 1, F + 20, z + (1 if f == N else -1), 'hall_light'); g.box(x - 3, F + 22, z - 1, x + 3, F + 22, z + 1, 'night_tile'); g.box(x - 2, F + 23, min(z, z + (5 if f == N else -5)), x + 2, F + 23, max(z, z + (5 if f == N else -5)), 'night_tile')
     g.where(x0, F + 1, z0, x1, F + 29, z1, lambda X, Y, Z: (((Z - mid) / 11.5) ** 2 + (np.maximum(Y - F - 9, 0) / 14.7) ** 2 <= 1), 'air')
     for i, x in enumerate(range(20, 100, 9)):   # nine lamps, from the door to the window
-        if i < 9: g.box(x, F + 8, 30, x, F + 23, 30, 'chain'); g.set(x, F + 7, 30, 'hall_light'); g.mark(f'point:ward_lamp_{i}', x, F + 1, 30)
+        if i < 9: g.box(x, F + 8, 30, x, F + 24, 30, 'chain'); g.set(x, F + 7, 30, 'hall_light'); g.mark(f'point:ward_lamp_{i}', x, F + 1, 30)
     beds = 0
     for x in range(18, 98, 4):
         g.set(x, F + 1, 20, face('ward_bed' if x % 3 else 'ward_bed_b', S_)); g.set(x, F + 1, 41, face('ward_bed_b' if x % 3 else 'ward_bed', N)); beds += 2
@@ -597,7 +605,7 @@ def court_night(g):
     g.box(2, G, 25, 12, G, 36, PATH); g.hollow(3, F, 22, 14, G + 7, 39, SHEETS, floor='waxed_parquet', roof='night_tile', t=1); g.hip(3, G + 8, 22, 14, 39, 'night_tile'); g.arch(3, G + 1, 30, 3, 5, 'gilt_moulding', W_, 1); g.box(0, G, 26, 2, G, 34, PATH)
     g.box(4, F + 1, 23, 13, G, 38, 'air'); g.box(4, G, 28, 5, G, 32, 'ledger_brick'); g.box(4, F + 1, 28, 5, G - 1, 32, SHEETS)
     for k in range(8): g.box(6 + k if k < 7 else 13, F + 1, 28, 6 + k if k < 7 else 13, max(F, G - 1 - k), 32, 'ledger_brick'); [g.set(6 + k, G - k, z, 'ledger_brick_stairs[facing=west]') if k < 8 and G - k > F else None for z in range(28, 33)]
-    g.arch(14, F + 1, 30, 5, 6, 'gilt_moulding', W_, 3); g.box(13, F + 1, 28, 16, F + 5, 32, 'air'); g.hanging_lamp(9, G + 6, 30, 2, 'hall_light'); g.set(5, F + 1, 25, 'soul_lantern'); g.set(12, F + 1, 24, face('cold_fire', S_)); g.mark('chest:cloakroom', 5, F + 1, 24); [g.set(x, F + 1, 37, 'hat_stand') for x in (5, 7, 9, 11)]
+    g.arch(14, F + 1, 30, 5, 6, 'gilt_moulding', W_, 3); g.box(13, F + 1, 28, 16, F + 5, 32, 'air'); g.box(13, F + 1, 28, 13, F + 1, 32, 'ledger_brick_stairs[facing=west]'); g.hanging_lamp(9, G + 6, 30, 2, 'hall_light'); g.set(5, F + 1, 25, 'soul_lantern'); g.set(12, F + 1, 24, face('cold_fire', S_)); g.mark('chest:cloakroom', 5, F + 1, 24); [g.set(x, F + 1, 37, 'hat_stand') for x in (5, 7, 9, 11)]
     # the small ward: twelve beds and eleven blankets
     g.hollow(18, F, 46, 58, F + 8, 66, SHEETS, floor='waxed_parquet', roof='waxed_parquet'); g.hip(18, F + 9, 46, 58, 66, 'night_tile', top=F + 15); g.arch(24, F + 1, 46, 3, 4, 'gilt_moulding', N, 3); g.box(23, F + 1, 43, 25, F + 4, 47, 'air'); g.box(23, F, 43, 25, F, 47, 'waxed_parquet')
     for i in range(12): x, z, f = 27 + (i % 6) * 5, (49, 63)[i // 6], (S_, N)[i // 6]; g.set(x, F + 1, z, face('ward_bed' if i % 2 else 'ward_bed_b', f)); g.mark(f'point:bed_{i}', x, F + 1, z); g.set(x + 2, F + 1, 47 if i < 6 else 65, 'dark_oak_planks'); g.set(x + 2, F + 2, 47 if i < 6 else 65, CANDLES)
@@ -640,7 +648,7 @@ def court_roads(g):
         g.bridge(p, q, 'ledger_brick', 5, None); g.box(ex - 2, G + dy + 1, ez - 2, ex + 2, G + dy + 4, ez + 2, 'air')
         if k: g.set(round(cx + dx * (R + 3.4)), G + dy + 1, round(cz + dz * (R + 3.4)), face(f'post_door_{k % 4}', toward(-dx, -dz))); g.set(round(cx + dx * (R + 3)), G + dy + 4, round(cz + dz * (R + 3)), 'hall_light')
         g.mark(f'point:shaft_door_{k}', round(cx + dx * (R + 1)), G + dy + 1, round(cz + dz * (R + 1)))
-        for t in (16, 24): g.set(cx + dx * t - dz * 2, G + round(dy * (t - 12) / (R - 11)) + 1, cz + dz * t + dx * 2, 'lantern')
+        for t in (16, 24): g.set(cx + dx * t - dz * 2, G + round(dy * (t - 12) / (R - 11)) + 1, cz + dz * t + dx * 2, 'lantern'); g.soft(cx + dx * t - dz * 2, G + round(dy * (t - 12) / (R - 11)), cz + dz * t + dx * 2, 'gilt_moulding')
     for i, (x, z) in enumerate(((cx - 8, cz), (cx + 8, cz - 3), (cx, cz - 8))): g.set(x, G + 1, z, face('visitor_chair', (E_, W_, S_)[i])); g.mark(f'point:shaft_chair_{i}', x, G + 1, z)
     for a in range(0, 360, 45): r = math.radians(a + 20); candelabra(g, round(cx + 11 * math.cos(r)), G + 1, round(cz + 11 * math.sin(r)), 2)
     g.mark('boss:ruler_abel', cx - 4, G + 1, cz - 3); g.mark('boss:ruler_dinah', cx + 4, G + 1, cz - 3); g.mark('point:roads_hall', cx, G + 1, cz); g.mark('rematch:ruler_abel', cx - 6, G + 1, cz + 9); g.mark('rematch:ruler_dinah', cx + 6, G + 1, cz + 9)
@@ -654,7 +662,7 @@ def court_roads(g):
     g.hollow(44, G, 96, 84, G + 11, 122, BRICK, floor='waxed_parquet', roof='waxed_parquet', t=2); g.hip(44, G + 12, 96, 84, 122, 'brass_tile', top=G + 19); g.walls(44, G + 11, 96, 84, G + 11, 122, 'gilt_moulding'); g.arch(64, G + 1, 122, 5, 7, 'gilt_moulding', S_, 2); g.box(60, G, 123, 68, G, 130, PATH)
     g.box(62, G + 1, 88, 66, G + 5, 98, 'air'); g.box(62, G, 88, 66, G, 98, 'ledger_brick'); g.arch(64, G + 1, 97, 5, 6, 'gilt_moulding', S_, 2); g.set(61, G + 4, 93, 'hall_light'); g.set(67, G + 4, 93, 'hall_light')
     spots = [(x, 98, S_) for x in (48, 53, 58, 70, 75, 80)] + [(x, 119, N) for x in (50, 57, 71, 78)] + [(46, 109, E_), (82, 109, W_)]
-    for i, (x, z, f) in enumerate(spots): g.set(x, G + 1, z, face(f'post_door_{i % 4}', f)); g.set(x, G + 4, z, 'lantern'); g.set(x, G + 3, z, 'gilt_moulding_slab[type=top]'); g.mark(f'point:post_{i}', x, G + 1, z)
+    for i, (x, z, f) in enumerate(spots): g.set(x, G + 1, z, face(f'post_door_{i % 4}', f)); g.set(x, G + 4, z, 'lantern'); g.set(x, G + 3, z, 'gilt_moulding'); g.mark(f'point:post_{i}', x, G + 1, z)
     for x, z in ((52, 106), (76, 106), (52, 113), (76, 113), (64, 110)): g.hanging_lamp(x, G + 10, z, 3, 'hall_light')
     for x, z in ((60, 104), (61, 104), (66, 112), (54, 110), (70, 104), (72, 112), (57, 114)): g.set(x, G + 1, z, 'petition_heap')
     g.table(61, G + 1, 107, 6, 2, 'dark_oak'); g.mark('npc:abel', 58, G + 1, 107); g.mark('npc:dinah', 70, G + 1, 108); g.mark('point:work_roads', 64, G + 1, 111); g.mark('chest:cloakroom', 47, G + 1, 116); g.mark('chest:palace', 82, G + 1, 116); g.mark('point:roads_petition', 47, G + 1, 101); g.mark('sign:"Dear all, I have arrived safely." There are 611 sheets like it, and none of them goes on.', 64, G + 3, 104)
@@ -700,7 +708,7 @@ def lamp_house(g):
     for k in range(8): a = k * math.pi / 4 + .39; [g.box(round(c + 6 * math.cos(a)), y, round(c + 6 * math.sin(a)), round(c + 6 * math.cos(a)), y + 2, round(c + 6 * math.sin(a)), 'yellow_stained_glass') for y in (19, 30, 41)]
     g.cyl(c, 49, c, 11, 1, 'waxed_parquet'); g.cyl(c, 48, c, 10, 1, 'gilt_moulding'); g.cyl(c, 47, c, 8, 1, 'gilt_moulding'); g.cyl(c, 50, c, 11, 1, 'gilt_moulding_wall', t=1); g.tube(c, 50, c, 9, 9, 'lamp_glass'); g.cyl(c, 59, c, 10, 1, 'gilt_moulding'); g.cone(c, 60, c, 11, 10, 'brass_tile'); g.box(c, 70, c, c, 74, c, 'gilt_moulding_wall'); g.set(c, 75, c, 'hall_light')
     for k in range(8): a = k * math.pi / 4; g.box(round(c + 9 * math.cos(a)), 50, round(c + 9 * math.sin(a)), round(c + 9 * math.cos(a)), 58, round(c + 9 * math.sin(a)), 'gilt_moulding')
-    g.spiral(c, 0, c, 4, 49, 'waxed_parquet', 'gilt_moulding'); [g.set(c + 5, y, c, 'lantern') for y in range(6, 48, 6)]; g.ladder(c, 1, c - 5, 49, S_); g.box(c, 50, c - 5, c, 52, c - 5, 'air')
+    g.spiral(c, 0, c, 4, 49, 'waxed_parquet', 'gilt_moulding'); [(g.set(c + 5, y + 1, c, 'gilt_moulding_wall'), g.set(c + 5, y, c, 'lantern[hanging=true]')) for y in range(6, 48, 6)]; g.ladder(c, 1, c - 5, 49, S_); g.box(c, 50, c - 5, c, 52, c - 5, 'air')
     for k in range(10):   # one glass for every world
         a = math.radians(k * 36 + 18); x, z = round(c + 7.2 * math.cos(a)), round(c + 7.2 * math.sin(a)); g.set(x, 50, z, face('lamp_eye', toward(math.cos(a), math.sin(a)))); g.mark(f'point:lamp_eye_{k}', x, 50, z)
     g.hanging_lamp(c + 3, 58, c + 3, 2, 'hall_light'); g.hanging_lamp(c - 3, 58, c - 3, 2, 'hall_light')
@@ -752,7 +760,7 @@ def coach_house(g):
     for x in (8, 16, 26, 34): g.hanging_lamp(x, 10, 26, 2, 'hall_light')
     g.hanging_lamp(21, 10, 12, 2, 'hall_light'); [g.box(x, 1, 5, x + 2, 2, 6, 'hay_block') for x in (16, 23)]; g.mark('boss:sedan', 21, 1, 20); g.mark('rematch:sedan', 21, 1, 40); g.mark('point:coach_petition', 5, 1, 34); g.mark('chest:palace', 37, 1, 6); g.mark('mob:footstool:2', 30, 1, 30); g.shelf(21, 1, 5, 4, 3, S_, 'barrel[facing=south]')
     # a clock tower that shows when the coach was expected
-    g.box(17, 12, 14, 25, 34, 22, BRICK); skin(g, 17, 13, 14, 25, 33, 22, bay=9, storey=7, lit=.8, seed=12); g.hip(16, 35, 13, 26, 23, 'brass_tile', pitch=1.6); g.set(21, 46, 18, 'hall_light')
+    g.box(17, 12, 14, 25, 34, 22, BRICK); skin(g, 17, 13, 14, 25, 33, 22, bay=9, storey=7, lit=.8, seed=12); g.hip(16, 35, 13, 26, 23, 'brass_tile', pitch=1.6); g.box(21, 43, 18, 21, 45, 18, 'gilt_moulding'); g.set(21, 46, 18, 'hall_light')
     g.where(18, 26, 23, 24, 32, 23, lambda X, Y, Z: (X - 21) ** 2 + (Y - 29) ** 2 <= 11, 'hall_light'); g.box(21, 29, 24, 21, 31, 24, 'blackstone'); g.box(21, 29, 24, 23, 29, 24, 'blackstone')
     for x in (4, 38): g.chimney(x, 12, 8, 14, 'bricks')
 
@@ -891,7 +899,7 @@ def cloakroom_vault(g):
 
 @build('forgotten_ward', size=(29, 26, 21), base=(14, 12, 10))
 def forgotten_ward(g):
-    G = 12; g.cyl(14, G, 10, 6, 1, 'cold_hearthstone'); g.cyl(14, G + 1, 10, 4, 7, SHEETS); g.cyl(14, G + 1, 10, 3, 7, 'air'); g.spire(14, G + 8, 10, 5, 6, 'night_tile'); g.arch(14, G + 1, 14, 3, 4, 'gilt_moulding', S_, 2); g.set(14, G + 7, 11, 'soul_lantern[hanging=true]')
+    G = 12; g.cyl(14, G, 10, 6, 1, 'cold_hearthstone'); g.cyl(14, G + 1, 10, 4, 7, SHEETS); g.cyl(14, G + 1, 10, 3, 7, 'air'); g.spire(14, G + 8, 10, 5, 6, 'night_tile'); g.arch(14, G + 1, 14, 3, 4, 'gilt_moulding', S_, 2); g.box(14, G + 8, 11, 14, G + 11, 11, 'chain'); g.set(14, G + 7, 11, 'soul_lantern[hanging=true]')
     rooms(g, 2, SHEETS, 'waxed_parquet', (3, 3, 11, 16, 6), (15, 3, 25, 9, 5), (15, 13, 25, 17, 5), lamp='soul_lantern'); g.box(12, 2, 5, 14, 4, 7, 'air'); g.box(12, 1, 5, 14, 1, 7, 'waxed_parquet'); g.box(20, 2, 10, 21, 4, 12, 'air'); g.box(20, 1, 10, 21, 1, 12, 'waxed_parquet')
     g.box(11, 2, 10, 12, 4, 10, 'air'); g.box(12, 2, 10, 12, G, 10, 'air'); g.box(12, 1, 10, 12, 1, 10, 'waxed_parquet'); g.box(12, 2, 9, 12, G + 1, 9, SHEETS); g.ladder(12, 2, 10, G, S_); g.set(12, G + 3, 10, 'gilt_moulding'); g.set(12, G + 2, 9, SHEETS); g.set(12, G + 3, 9, 'gilt_moulding')
     for z in (4, 7, 13, 15): g.set(4, 2, z, face('ward_bed_empty', E_))
@@ -925,7 +933,7 @@ def mowers_grave(g):
 @build('lookout', size=(15, 34, 15))
 def lookout(g):
     g.cyl(7, 0, 7, 5, 1, 'cold_hearthstone'); g.spiral(7, 1, 7, 4, 22, 'ledger_brick', 'gilt_moulding'); [g.box(7 + a, 1, 7 + b, 7 + a, 22, 7 + b, 'gilt_moulding_wall') for a, b in ((5, 0), (-5, 0), (0, 5), (0, -5))]
-    g.cyl(7, 23, 7, 6, 1, 'waxed_parquet'); g.spiral(7, 19, 7, 4, 4, 'ledger_brick', 'gilt_moulding'); g.cyl(7, 24, 7, 6, 1, 'gilt_moulding_wall', t=1); [g.box(7 + a, 24, 7 + b, 7 + a, 27, 7 + b, 'gilt_moulding_wall') for a, b in ((4, 4), (-4, 4), (4, -4), (-4, -4))]; g.spire(7, 28, 7, 6, 5, 'brass_tile', tip=None); g.set(7, 27, 7, 'hall_light')
+    g.cyl(7, 23, 7, 6, 1, 'waxed_parquet'); g.spiral(7, 19, 7, 4, 4, 'ledger_brick', 'gilt_moulding'); g.cyl(7, 24, 7, 6, 1, 'gilt_moulding_wall', t=1); [g.box(7 + a, 24, 7 + b, 7 + a, 27, 7 + b, 'gilt_moulding_wall') for a, b in ((4, 4), (-4, 4), (4, -4), (-4, -4))]; g.spire(7, 28, 7, 6, 5, 'brass_tile', tip=None); g.box(7, 24, 7, 7, 26, 7, 'gilt_moulding_wall'); g.set(7, 27, 7, 'hall_light')
     g.set(10, 24, 4, face('visitor_chair', S_)); g.set(4, 24, 4, face('lamp_eye', N)); g.mark('chest:waiting_room', 3, 24, 7); g.mark('sign:From here one can see who is not sitting there.', 11, 25, 7)
 
 

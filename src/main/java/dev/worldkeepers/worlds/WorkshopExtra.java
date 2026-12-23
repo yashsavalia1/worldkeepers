@@ -485,7 +485,7 @@ public final class WorkshopExtra {
             }));
             lowering = false;
             for (ServerPlayer near : level.players()) {
-                Workshop.say(near, neat ? "Not a tile out of place. HALYARD has thrown down a bag of parts, and a hat." : "It is a whole house now. It fits, too. Nobody is more surprised than the house.");
+                Workshop.say(near, neat ? "Not a tile out of place. HALYARD has thrown down a bag of parts." : "It is a whole house now. It fits, too. Nobody is more surprised than the house.");
                 if (neat) Workshop.give(near, "workshop:last_part*4");
             }
         });
@@ -1201,6 +1201,10 @@ final class Desk {
         Hooks.use("workshop:trade", (p, level, pos, stack) -> trade(p));
         Hooks.use("workshop:wardrobe", (p, level, pos, stack) -> wardrobe(p));
         Hooks.use("workshop:pets", (p, level, pos, stack) -> pets(p, level, pos));
+        // A dead pet is in no world any more, so it is struck off the list when it dies.
+        ServerLivingEntityEvents.AFTER_DEATH.register((e, source) -> {
+            if (e instanceof TamableAnimal a && a.getOwner() instanceof ServerPlayer p) Keeper.of(p).tag().getList("workshop_pets", 8).removeIf(id -> id.getAsString().equals(a.getStringUUID()));
+        });
         for (String plan : List.of("shed", "well", "stall", "pergola", "watch", "fountain")) Hooks.use("workshop:plan_" + plan, (p, level, pos, stack) -> unfold(p, level, stack, plan));
     }
 

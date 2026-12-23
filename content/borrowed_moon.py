@@ -147,7 +147,7 @@ recipe('carp_pie', 1, 'cod*1', 'wheat*2', at='cook')
 recipe('level_tea', 1, 'heather*2', 'stilt_milk*1', at='cook')
 
 COMMON = [('stone_chit', 3, 9, .9), ('dust_potato', 1, 3, .5), ('loan_slips', 1, 1, .35)]
-loot('office', COMMON + [('paper', 2, 6, .7), ('staple_iron', 1, 3, .5), ('level_tea', 1, 2, .3)])
+loot('office', COMMON + [('minecraft:paper', 2, 6, .7), ('staple_iron', 1, 3, .5), ('level_tea', 1, 2, .3)])
 loot('farm', COMMON + [('wheat', 3, 9, .8), ('stilt_milk', 1, 2, .7), ('stilt_cheese', 1, 2, .4), ('apple', 1, 4, .5)])
 loot('engine', COMMON + [('staple_iron', 2, 5, .8), ('redstone', 2, 6, .4), ('true_weight', 1, 1, .2)])
 loot('boat', COMMON + [('cod', 1, 4, .7), ('fish_oil', 1, 3, .6), ('string', 2, 5, .5), ('carp_pie', 1, 1, .4)])
@@ -199,7 +199,7 @@ mob('cornerman', 'Cornerman', hits=5, speed=1.0, move='climb', size=1.15, box=(.
   P('face', (0, 36, -9), [B((-3, -4, -5), (6, 7, 5), '#d8cbb4', 'skin'), B((-3, -1, -5.6), (6, 2, 1), INK, 'eyes'), B((-4, 3, -6), (8, 1, 7), '#2b3040', 'cloth'), B((-3, 4, -5), (6, 3, 5), '#2b3040', 'cloth')], parent='neck', role='bob'),
   *[P(f'arm{i}', (s * 4, 33, 0), [B((-1, -20, -1), (2, 20, 2), '#2b3040', 'cloth'), B((-1, -24, -1), (2, 4, 2), '#d8cbb4', 'skin')], role='arm') for i, s in enumerate((-1, 1))], *legs2(2, 20, 2, '#1f2330', 'cloth')],
   traits=['climbs'], attacks=[atk('rain', windup=20, cooldown=80, range=14, count=3, radius=3, look='filing_drawer', tell='BELOW!', color='#8c9078')],
-  drops=[('paper', 1, 3, .6), ('stone_chit', 1, 4, .6)], text='Lives where the wall meets the ceiling and drops things. Give it a stone. It remembers where down is.')
+  drops=[('minecraft:paper', 1, 3, .6), ('stone_chit', 1, 4, .6)], text='Lives where the wall meets the ceiling and drops things. Give it a stone. It remembers where down is.')
 
 mob('slosh', 'Slosh', hits=5, speed=.95, move='hop', size=1.4, box=(1.3, 1.3), voice='slime', gesture='charge', body=[
   P('water', (0, 8, 0), [B((-8, -8, -8), (16, 16, 16), '#4d9fb8', 'glass'), B((-9, 6, -5), (18, 2, 10), '#bfe6ee', 'plain'), B((-6, 8, -8.5), (5, 2, 5), '#e8f7fa', 'plain')], role='body'),

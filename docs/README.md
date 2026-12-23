@@ -28,7 +28,7 @@ Every file in this folder is listed once.
 | [ENGINE.md](ENGINE.md) | The Java engine: content JSON, packages, land, checks |
 | [CONTENT.md](CONTENT.md) | How to write a world in Python |
 | [architecture.md](architecture.md) | One mod, packages, how content becomes game data, where saves live, and why |
-| [status.md](status.md) | What version 0.2.2 contains, with counts from the finished game data |
+| [status.md](status.md) | What version 0.2.3 contains, with counts from the finished game data |
 | [EFFECTS.md](EFFECTS.md) | Armour and accessory effects |
 | [SOUNDS.md](SOUNDS.md) | Sound names and how they are used |
 | [progression.md](progression.md) | Classes, levels, points, gear growth |

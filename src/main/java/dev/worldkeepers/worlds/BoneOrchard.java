@@ -57,7 +57,7 @@ final class BoneOrchard {
     private static final String NS = "bone_orchard", CAST = "bone_memory";
     private static final String[] STAGES = {"seed", "feet", "ears", "eyes"}, SEASONS = {"Spring", "Summer", "Autumn", "Winter"};
     private static final String[] MULCH = {"seed", "feet", "knees", "ribs", "a head", "open eyes"};
-    private static final double[] SEASON_SPEED = {1.5, 1, 1, .5};
+    private static final double[] SEASON_SPEED = {1.5, 1, 1, .75};
     private static final int SEASON = 600;
     static final int BONE = 0xE6DCC3;
     /** Each act of care takes this share off a stage, a glass roof takes GLASS off the rest. */
@@ -72,14 +72,15 @@ final class BoneOrchard {
     private record Giant(String name, int seconds, int top, String seed, String wants) {}
 
     private static final Map<String, Giant> GIANTS = new LinkedHashMap<>();
-    private static final Giant SMALL = new Giant("It", 180, 1, "minecraft:bone", "It wants a bone. Any bone.");
+    private static final Giant SMALL = new Giant("It", 180, 1, "minecraft:bone", "An empty bed. It wants a bone, any bone.");
 
+    // In winter and without any care: Bellwether 8 minutes, Marl and Mulch 10. Nobody is to stand about for longer.
     static {
-        GIANTS.put("pippin", new Giant("Pippin", 60, 1, id("jawbone"), "It wants a small dog."));
-        GIANTS.put("winnow", new Giant("Winnow", 240, 3, "", ""));
-        GIANTS.put("bellwether", new Giant("Bellwether", 360, 3, id("ear_bone"), "He cannot hear you. He wants his ear bone."));
-        GIANTS.put("mulch", new Giant("Mulch", 240, 5, id("small_pip"), "An enormous bed. It wants a small pip."));
-        GIANTS.put("marl", new Giant("Marl", 480, 3, "", "Nobody has asked you to wake him. Not yet."));
+        GIANTS.put("pippin", new Giant("Pippin", 60, 1, id("jawbone"), "An empty bed. It wants Pippin's Jawbone. Medlar has it, in the bean rows."));
+        GIANTS.put("winnow", new Giant("Winnow", 80, 3, "", ""));
+        GIANTS.put("bellwether", new Giant("Bellwether", 120, 3, id("ear_bone"), "Bellwether's bed. It wants his Ear Bone."));
+        GIANTS.put("mulch", new Giant("Mulch", 90, 5, id("small_pip"), "An enormous bed. It wants the Small Pip that lay in Pippin's bed."));
+        GIANTS.put("marl", new Giant("Marl", 150, 3, "", "Nobody has asked you to wake him. Not yet."));
     }
 
     private BoneOrchard() {}
@@ -213,7 +214,7 @@ final class BoneOrchard {
     }
 
     private static void use(ServerPlayer p, ItemStack stack) {
-        if (!p.isCreative()) stack.shrink(1);
+        stack.consume(1, p);
     }
 
     static void tell(ServerPlayer p, String text) {
@@ -250,9 +251,13 @@ final class BoneOrchard {
     private static String bedKey(ServerLevel level, BlockPos pos) {
         if (Worldkeepers.ns(level).equals(NS)) for (String k : GIANTS.keySet()) {
             Vec3 at = point(level.getServer(), "bed_" + k);
-            if (at != null && at.distanceToSqr(Vec3.atCenterOf(pos)) < 100) return k;
+            if (at != null && at.distanceToSqr(Vec3.atCenterOf(pos)) < 36) return k;
         }
         return level.dimension().location() + "|" + pos.toShortString();
+    }
+
+    static boolean giants(ServerLevel level, BlockPos bed) {
+        return GIANTS.containsKey(bedKey(level, bed));
     }
 
     private static String part(Giant g, int stage) {
@@ -287,19 +292,47 @@ final class BoneOrchard {
         Bed b = garden.beds.get(key);
         Giant g = giant(key);
         if (b == null || b.stage < 0) return g.wants.isEmpty() ? g.name + " is asleep. Water him." : g.wants;
-        if (b.stage >= g.top) return g.name + (g == SMALL ? " has grown. Touch the bone." : " has " + part(g, b.stage) + (g.top == 5 ? ". There is a bell at his foot." : ". Touch the bone with an empty hand and go in."));
+        if (b.stage >= g.top) return g.name + (g == SMALL ? " has grown. Right-click it." : " has " + part(g, b.stage) + (g.top == 5 ? ". There is a bell at his foot." : ". Right-click the bone to go in."));
         if (b.stage == 4 && g.top == 5) return "Mulch has a head. His eyes are shut. He is waiting to hear what you decide about the others.";
         int left = (int) ((need(b, g) - b.grown) / SEASON_SPEED[season(garden)]);
-        List<String> wants = new ArrayList<>(List.of("water", "feeding", "pruning", "a stake", "company"));
-        wants.removeAll(b.care);
-        return g.name + ": " + part(g, b.stage + 1) + " in " + Math.max(0, left / 60) + ":" + String.format("%02d", Math.max(0, left % 60)) + (wants.isEmpty() ? ". Wants nothing. Very content." : ". Would like " + String.join(", ", wants) + ".");
+        return g.name + ": " + part(g, b.stage + 1) + " in " + Math.max(0, left / 60) + ":" + String.format("%02d", Math.max(0, left % 60)) + ". " + faster(b);
+    }
+
+    private static final Map<String, String> CARES = new LinkedHashMap<>();
+
+    static {
+        CARES.put("water", "water");
+        CARES.put("feeding", "bone meal");
+        CARES.put("pruning", "shears");
+        CARES.put("a stake", "a stick");
+        CARES.put("company", "crouching by him");
+    }
+
+    private static String faster(Bed b) {
+        List<String> left = CARES.keySet().stream().filter(c -> !b.care.contains(c)).map(CARES::get).toList();
+        return left.isEmpty() ? "He has had all the care there is." : "Faster: " + String.join(", ", left) + ".";
+    }
+
+    /** Behind the quest step that waits for a stage: how long it still takes, what makes it faster, what to do until then. Short: beside a second open step the tracker shows five lines. */
+    private static void waits(String quest, String step, String key, int stage, String until) {
+        Hooks.STEPS.put(id(quest) + " " + step, p -> {
+            Garden garden = Garden.of(p.server);
+            Bed b = garden.beds.get(key);
+            if (b == null || b.stage < 0 || b.stage >= stage) return "";
+            Giant g = giant(key);
+            int minutes = (int) Math.ceil((need(b, g) - b.grown + (stage - 1 - b.stage) * g.seconds) / SEASON_SPEED[season(garden)] / 60);
+            // Barley's quest runs beside the market.
+            boolean barley = key.equals("winnow") && !Facts.questState.apply(p, id("digs_at_night")).equals("done");
+            return "(" + (minutes > 1 ? "About " + minutes + " minutes" : "Less than a minute") + ". " + faster(b) + (barley ? " Until then Barley needs you at the Heap Pit." : until.isEmpty() ? "" : " Until then: " + until) + ")";
+        });
     }
 
     private static int season(Garden g) {
         return (int) (g.clock / SEASON % 4);
     }
 
-    private static void care(ServerPlayer p, ServerLevel level, BlockPos pos, String key, String act) {
+    /** False when he has had that already. It still counts as company for the story, and costs nothing. */
+    private static boolean care(ServerPlayer p, ServerLevel level, BlockPos pos, String key, String act) {
         Garden garden = Garden.of(p.server);
         Bed b = garden.beds.computeIfAbsent(key, k -> new Bed());
         if (b.stage < 0) {
@@ -325,6 +358,7 @@ final class BoneOrchard {
         Hooks.signal(p, id("tended"));
         Keeper.of(p).tag().putString("bone_bed", key);
         tell(p, status(garden, key));
+        return fresh;
     }
 
     private static boolean bed(ServerPlayer p, ServerLevel level, BlockPos pos, ItemStack stack) {
@@ -341,11 +375,14 @@ final class BoneOrchard {
             }
         }
         if (b.stage < 0 && !g.seed.isEmpty()) {
-            if (!BuiltInRegistries.ITEM.getKey(stack.getItem()).toString().equals(g.seed)) {
+            // People come with a weapon in the hand and the bone in the bag.
+            ItemStack seed = p.getInventory().items.stream().filter(i -> BuiltInRegistries.ITEM.getKey(i.getItem()).toString().equals(g.seed)).findFirst().orElse(p.getOffhandItem());
+            if (!BuiltInRegistries.ITEM.getKey(seed.getItem()).toString().equals(g.seed)) {
+                sound(level, Vec3.atCenterOf(pos), "sfx.deny", 1, 1);
                 tell(p, g.wants);
                 return true;
             }
-            use(p, stack);
+            use(p, seed);
             b.stage = 0;
             garden.setDirty();
             Facts.set(server, id("stage_" + key), g == SMALL ? null : "seed");
@@ -356,7 +393,10 @@ final class BoneOrchard {
             tell(p, g.wants);
             return true;
         }
-        if (b.stage >= 0) Hooks.signal(p, id("planted_" + (g == SMALL ? "small" : key)));
+        if (b.stage >= 0) {
+            Keeper.of(p).tag().putString("bone_bed", key);
+            Hooks.signal(p, id("planted_" + (g == SMALL ? "small" : key)));
+        }
         String act = switch (item) {
             case "watering_can", "minecraft:water_bucket", "minecraft:potion" -> "water";
             case "minecraft:bone_meal", "minecraft:rotten_flesh", "black_loam" -> "feeding";
@@ -365,8 +405,7 @@ final class BoneOrchard {
             default -> null;
         };
         if (act != null) {
-            care(p, level, pos, key, act);
-            if (act.equals("feeding") || act.equals("a stake")) use(p, stack);
+            if (care(p, level, pos, key, act) && (act.equals("feeding") || act.equals("a stake"))) use(p, stack);
         } else if (KEEPSAKES.contains(item) && g != SMALL) {
             if (b.kept.size() >= 3) tell(p, "Three is as much as he can keep in mind.");
             else {
@@ -547,11 +586,12 @@ final class BoneOrchard {
         final List<String> kept;
         final Map<UUID, Float> hold = new HashMap<>();
         final Map<UUID, Integer> looks = new HashMap<>();
-        final Set<UUID> strayed = new HashSet<>();
+        final Set<UUID> strayed = new HashSet<>(), arrived = new HashSet<>();
+        final WorldSystem.Site site;
         final Map<String, Vec3> points = new HashMap<>();
         final List<Walker> walkers = new ArrayList<>();
         final List<Entity> cast = new ArrayList<>();
-        int t = -1, count, holdTint;
+        int t = -1, count, holdTint, fight;
         boolean over;
 
         Show(ServerLevel level, String key, int stage, List<String> kept) {
@@ -560,6 +600,7 @@ final class BoneOrchard {
             this.id = PLACE.get(key);
             this.stage = stage;
             this.kept = kept;
+            site = WorldSystem.site(level.getServer(), BoneOrchard.id(id.equals("cross") ? "mem_crossroads" : id.equals("hold") ? "mem_holding" : "mem_" + id));
             hue = switch (id) {
                 case "cross" -> "slate";
                 case "hold" -> "rust";
@@ -569,6 +610,7 @@ final class BoneOrchard {
 
         void join(ServerPlayer p) {
             hold.put(p.getUUID(), 100f);
+            arrived.remove(p.getUUID());
             Fx.flash(p, 0xFF000000 | (id.equals("cross") ? 0x5B7F9C : id.equals("hold") ? 0xA84A34 : 0xD99A3C), 40);
             WorldSystem.warp(p, id(id.equals("hold") && t > 1000 ? "hold_shoulder" : id + "_in"));
             Fx.title(p, Component.literal(switch (id) {
@@ -776,7 +818,12 @@ final class BoneOrchard {
                 return;
             }
             t++;
+            here = here.stream().filter(this::stays).toList();
             if (t < 40) return;
+            if (id.equals("market") && level.getGameTime() % 10 == 0) {
+                WkMob foe = MobSystem.find(level, BoneOrchard.id("unnamed"));
+                fight = foe != null && foe.isAlive() && !foe.resting() && here.stream().anyMatch(p -> foe.distanceTo(p) < 40) ? 200 : Math.max(0, fight - 10);
+            }
             switch (id) {
                 case "kitchen" -> kitchen();
                 case "market" -> market();
@@ -795,6 +842,22 @@ final class BoneOrchard {
             if (!over) for (ServerPlayer p : here) attend(p);
         }
 
+        /** False for those on the way in, and for those who are no longer here: the dead and the called away stay where they are now, whoever fell off the edge goes back to the bed. */
+        boolean stays(ServerPlayer p) {
+            if (site == null) return true;
+            UUID u = p.getUUID();
+            if (p.isAlive() && site.box().inflatedBy(6).isInside(p.blockPosition())) return arrived.add(u) || true;
+            if (p.isAlive() && !arrived.contains(u)) return false;
+            if (p.isAlive() && site.box().inflatedBy(30).isInside(p.blockPosition())) leave(p);
+            else {
+                hold.remove(u);
+                Fx.tint(p, 0);
+                Fx.gauge(p, 0, "");
+                p.removeEffect(MobEffects.SLOW_FALLING);
+            }
+            return false;
+        }
+
         // --- attention
         void attend(ServerPlayer p) {
             p.resetFallDistance();
@@ -806,7 +869,7 @@ final class BoneOrchard {
                 }
                 return;
             }
-            boolean in = inside(p.position());
+            boolean in = fight > 0 || inside(p.position());
             float h = hold.get(p.getUUID()), was = h;
             boolean winter = season(Garden.of(p.server)) == 3;
             h = Mth.clamp(h + (in ? 1.2f : winter ? -.125f : -.25f), 0, 100);
@@ -913,6 +976,11 @@ final class BoneOrchard {
 
         void market() {
             lights();
+            // A column of light over whoever Teasel's drawing and pan are for.
+            if (t % 10 == 0) for (ServerPlayer p : players()) for (int i = 0; i < 2; i++) if (Facts.questState.apply(p, BoneOrchard.id("market_day")).contains(i == 0 ? "step:linnet" : "step:ash")) {
+                Vec3 v = at("market_folk" + i);
+                level.sendParticles(p, ParticleTypes.END_ROD, true, v.x, v.y + 6, v.z, 14, .1, 2, .1, 0);
+            }
             if (from(2, 70, 46)) {
                 walk("folk", path("market_w0_", 5), .1, 0);
                 walk(t % 92 == 0 ? "child" : "folk", path("market_w1_", 5), t % 92 == 0 ? .24 : .11, 0);
@@ -1135,7 +1203,10 @@ final class BoneOrchard {
         }
 
         void finishAt(int seconds) {
-            if (t == seconds * 20) end(true);
+            if (t != seconds * 20) return;
+            // Nobody is carried out of a fight, or away from what it dropped.
+            if (fight > 0) t--;
+            else end(true);
         }
 
         void leave(ServerPlayer p) {
@@ -1148,6 +1219,7 @@ final class BoneOrchard {
             if (over) return;
             over = true;
             for (ServerPlayer p : players()) {
+                if (!stays(p)) continue;
                 boolean steady = !strayed.contains(p.getUUID());
                 Fx.flash(p, 0xFFF5EFDF, 40);
                 leave(p);
@@ -1169,7 +1241,6 @@ final class BoneOrchard {
             cast.clear();
             walkers.clear();
             Garden g = Garden.of(level.getServer());
-            WorldSystem.Site site = WorldSystem.site(level.getServer(), BoneOrchard.id(id.equals("cross") ? "mem_crossroads" : id.equals("hold") ? "mem_holding" : "mem_" + id));
             if (site == null) return;
             Map<String, Temp> mine = new LinkedHashMap<>(g.temps);
             mine.values().removeIf(x -> x.dim != level.dimension() || !site.box().isInside(x.pos));
@@ -1181,6 +1252,10 @@ final class BoneOrchard {
     private static final Map<UUID, Integer> SIT = new HashMap<>();
 
     private static void tick(ServerPlayer p) {
+        if (p.fallDistance > 6 && WorldSystem.site(p.server, id("mem_square")) instanceof WorldSystem.Site s && p.getY() < s.box().minY() && s.box().inflatedBy(6).isInside(p.blockPosition().atY(s.box().minY()))) {
+            p.resetFallDistance();
+            WorldSystem.warp(p, id("square_in"));
+        }
         String memory = p.tickCount % 20 == 0 ? inMemory(p) : null;
         Show show = SHOWS.values().stream().filter(s -> s.hold.containsKey(p.getUUID())).findFirst().orElse(null);
         if (memory != null && show == null && p.isAlive()) {
@@ -1211,7 +1286,9 @@ final class BoneOrchard {
         if (b == null || b.stage < 0) Fx.gauge(p, 0, SEASONS[season(g)]);
         else {
             double part = b.stage >= giant.top ? 0 : b.grown / Math.max(1, need(b, giant));
-            Fx.gauge(p, (float) ((b.stage + part) / giant.top * 100), SEASONS[season(g)] + (b.stage >= giant.top ? ", " + giant.name + " is up" : ", " + giant.name + " is growing"));
+            int left = (int) Math.max(0, (need(b, giant) - b.grown) / SEASON_SPEED[season(g)]);
+            boolean waits = giant.top == 5 && b.stage == 4;
+            Fx.gauge(p, (float) ((b.stage + part) / giant.top * 100), SEASONS[season(g)] + ", " + giant.name + (b.stage >= giant.top ? " is up" : waits ? " is waiting" : ": " + part(giant, b.stage + 1) + " in " + left / 60 + ":" + String.format("%02d", left % 60)));
         }
         feedSexton(p);
     }
@@ -1227,7 +1304,10 @@ final class BoneOrchard {
         BlockPos bed = BlockPos.findClosestMatch(p.blockPosition(), 4, 3, c -> p.level().getBlockState(c).is(block("bone_bed").getBlock())).orElse(null);
         if (bed == null) return;
         Bed b = Garden.of(p.server).beds.get(bedKey(p.serverLevel(), bed));
-        if (b == null || b.stage < 0) return;
+        if (b == null || b.stage < 0) {
+            if (n == 20) tell(p, status(Garden.of(p.server), bedKey(p.serverLevel(), bed)));
+            return;
+        }
         if (n <= 120) {
             sound(p.serverLevel(), p.position(), "sfx.hum_" + n / 20, .8f, 1);
             Fx.popup(p.serverLevel(), p.getEyePosition().add(0, .5, 0), "hm", BONE, .8f);
@@ -1321,12 +1401,17 @@ final class BoneOrchard {
     }
 
     private static boolean ring(ServerPlayer p, ServerLevel level, BlockPos pos, ItemStack stack) {
-        if (p.getCooldowns().isOnCooldown(stack.getItem())) return true;
-        if (!stack.isEmpty()) p.getCooldowns().addCooldown(stack.getItem(), 300);
+        // The hanging one is rung with whatever is in the hand, so the bell itself cools down.
+        var bell = BuiltInRegistries.ITEM.get(ResourceLocation.parse(id("lead_bell")));
+        if (p.getCooldowns().isOnCooldown(bell)) {
+            tell(p, "It is still humming from the last time.");
+            return true;
+        }
+        p.getCooldowns().addCooldown(bell, 300);
         sound(level, p.position(), "sfx.bell", 2, .6f);
         Fx.popup(level, p.getEyePosition().add(0, 1, 0), "DONG", 0x8D9299, 1.8f);
         WkMob b = Worldkeepers.ns(level).equals(NS) ? MobSystem.find(level, id("bellwether")) : null;
-        if (b != null && b.isAlive() && b.distanceTo(p) < 60 && b.phase() > 0) {
+        if (b != null && b.isAlive() && b.distanceTo(p) < 60 && b.phase() > 0) {  // he has no ears before the second part
             b.stagger(70);
             b.say("...this way?");
         }
@@ -1864,6 +1949,17 @@ final class BoneOrchard {
 
     static void init() {
         Hooks.use(id("bed"), BoneOrchard::bed);
+        waits("heel", "go_in", "pippin", 1, "");
+        waits("market_day", "feet", "winnow", 1, "");
+        waits("market_day", "ears", "winnow", 2, "");
+        String plaster = "make grave plaster out of marl and bone meal. Frost will want four.";
+        waits("still_walking", "feet", "bellwether", 1, plaster);
+        waits("still_walking", "ears", "bellwether", 2, plaster);
+        waits("still_walking", "eyes", "bellwether", 3, "");
+        waits("anniversary", "evening", "marl", 3, "the Workshop's forge makes armour out of Giantiron.");
+        waits("mulch", "knee", "mulch", 2, "go and see something else. He grows without you.");
+        waits("mulch", "ribs", "mulch", 3, "go and see something else. He grows without you.");
+        waits("mulch", "crown", "mulch", 4, "go and see something else. He grows without you.");
         Hooks.use(id("label"), (p, level, pos, stack) -> {
             BlockPos bed = pos == null ? null : BlockPos.findClosestMatch(pos, 6, 3, c -> level.getBlockState(c).is(block("bone_bed").getBlock())).orElse(null);
             tell(p, bed == null ? "Nothing planted here." : status(Garden.of(p.server), bedKey(level, bed)));

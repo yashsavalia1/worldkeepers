@@ -76,6 +76,7 @@ final class Museum {
         final UUID owner;
         final List<Frame> frames;
         int at;
+        boolean pulled;
 
         Echo(WkMob body, WkMob boss, UUID owner, List<Frame> frames) {
             this.body = body;
@@ -276,7 +277,8 @@ final class Museum {
 
     static boolean send(ServerLevel level, ServerPlayer p, WkMob boss) {
         List<Frame> frames = new ArrayList<>(track(p).frames);
-        if (frames.isEmpty()) return false;
+        // One copy at a time: the empty bench can be pressed again and again.
+        if (frames.isEmpty() || boss == null && ECHOES.stream().anyMatch(e -> e.boss == null && e.owner.equals(p.getUUID()))) return false;
         WkMob body = MobSystem.spawn(level, NS + "echo", BlockPos.containing(frames.getFirst().pos));
         if (body == null) return false;
         body.addTag("museum_echo");
@@ -296,6 +298,9 @@ final class Museum {
             level.sendParticles(ParticleTypes.POOF, e.body.getX(), e.body.getY() + 1, e.body.getZ(), 12, .3, .6, .3, .02);
             e.body.discard();
             if (e.boss == null) BOOST.put(e.owner, level.getGameTime() + 160);
+            ServerPlayer by = server.getPlayerList().getPlayer(e.owner);
+            if (e.boss == null && by != null && Facts.questState.apply(by, NS + "mind_the_rope").contains("step:ropes"))
+                tell(by, e.pulled ? "Your copy pulled its bell alone. Pull the other one in the same moment." : "Your copy pulled nothing. Pull one bell first, then use the ticket at the other.");
             return false;
         }
         Frame f = e.frames.get(e.at++);
@@ -318,7 +323,10 @@ final class Museum {
         if (f.used != null && level.isLoaded(f.used)) {
             BlockState s = level.getBlockState(f.used);
             if (s.getBlock() instanceof LeverBlock || s.getBlock() instanceof ButtonBlock) s.useWithoutItem(level, owner, new BlockHitResult(f.used.getCenter(), Direction.UP, f.used, false));
-            else pull(level, f.used, owner);
+            else {
+                pull(level, f.used, owner);
+                e.pulled = true;
+            }
         }
         return true;
     }
@@ -329,7 +337,13 @@ final class Museum {
         ServerLevel level = p.serverLevel();
         step(level, p.blockPosition(), p);
         MuseumExtra.tick(p);
-        if (p.tickCount % 20 == 0) uninvited(p, NS + "attendant", "");
+        if (p.tickCount % 20 == 0) {
+            uninvited(p, NS + "attendant", "");
+            // A visit counts from long before the quest. These two are what the story is about, so they count when it asks.
+            String now = Facts.questState.apply(p, NS + "mind_the_rope");
+            if (now.contains("step:last") && near(p, "last_exhibit", 10)) Hooks.signal(p, "museum:saw_last");
+            if (now.contains("step:bay_ten") && near(p, "bay_10", 10)) Hooks.signal(p, "museum:saw_bay_ten");
+        }
         if (p.tickCount % 10 == 0) {
             long left = waiting(p);
             Fx.gauge(p, left > 0 ? 10 - left / 20f : Math.min(10, track(p).frames.size() / 20f), left > 0 ? "Punched" : "Again");
@@ -465,16 +479,17 @@ final class Museum {
     }
 
     private static boolean dig(ServerPlayer p, ServerLevel level, BlockPos pos, ItemStack stack) {
-        if (nearest(level, DIGS, pos, 1.2) == null) return deny(p, "Too heavy. The hoist wants both mats at once.");
+        // Not handled, so a wrong heap does not count.
+        if (nearest(level, DIGS, pos, 1.2) == null) return !deny(p, "Too heavy. The hoist wants both mats at once.");
         level.removeBlock(pos, false);
         level.sendParticles(ParticleTypes.CAMPFIRE_COSY_SMOKE, pos.getX() + .5, pos.getY() + .5, pos.getZ() + .5, 8, .4, .3, .4, .01);
         Fx.popup(level, pos.getCenter().add(0, 1, 0), "HEAVE", GOLD);
         sound(level, pos.getCenter(), "sfx.collapse", 1.3f);
-        Hooks.signal(p, "museum:dig");
         return true;
     }
 
     private static boolean crate(ServerPlayer p, ServerLevel level, BlockPos pos, ItemStack stack) {
+        if (Facts.get(p.server, NS + "lid").equals("open")) return deny(p, "The lid is off. It still smells of a garden.");
         if (!Facts.questState.apply(p, NS + "bay_eleven").contains("step:lid")) return deny(p, "Nailed shut. There is light between the slats. It is warm.");
         inside(level, pos).forEach(q -> Fx.flash(q, 0xFFFFFFFF, 40));
         Fx.popup(level, pos.getCenter().add(0, 2, 0), "CREEEAK", WHITE, 1.4f);

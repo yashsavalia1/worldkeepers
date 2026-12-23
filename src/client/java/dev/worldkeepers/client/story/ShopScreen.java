@@ -77,8 +77,7 @@ final class ShopScreen extends ZoomScreen {
     protected void draw(GuiGraphics g, int mx, int my, float partial) {
         g.fill(0, 0, width + 1, height + 1, 0x50000000);
         Paper.panel(g, x(), y(), WIDTH, rows * ROW + 58);
-        float wide = Paper.letters(g, title.getString(), x() + 12, y() + 11, 9, Paper.INK);
-        g.drawString(font, job, x() + 20 + (int) wide, y() + 12, Paper.BLUE, false);
+        Paper.named(g, title.getString(), job, x() + 12, y() + 11, WIDTH - 24);
         String more = trades.size() > rows ? "Scroll for more. Shift: a whole stack" : "Shift: a whole stack";
         g.drawString(font, more, x() + 12, y() + 39 + rows * ROW, Paper.FAINT, false);
         for (int i = 0; i < rows; i++) buttons.get(i).active = cool == 0 && i + scroll < trades.size() && owned(trades.get(i + scroll).pay) >= trades.get(i + scroll).pay.getCount();
@@ -93,7 +92,7 @@ final class ShopScreen extends ZoomScreen {
             g.drawString(font, "you have " + have, x + 22, y + 6, have >= t.pay.getCount() ? 0xFF5F5A52 : Paper.RED, false);
             g.drawString(font, ">", x + 92, y + 6, Paper.BLUE, false);
             item(g, t.get, x + 104, y + 2);
-            g.drawString(font, font.plainSubstrByWidth(t.get.getHoverName().getString(), Math.max(20, WIDTH - 198)), x + 126, y + 6, Paper.INK, false);
+            Paper.line(g, t.get.getHoverName().getString(), x + 126, y + 6, WIDTH - 208, Paper.INK);
             if (my >= y + 2 && my < y + 18) tip = mx >= x && mx < x + 16 ? t.pay : mx >= x + 104 && mx < x + 120 ? t.get : tip;
         }
         if (!tip.isEmpty()) g.renderTooltip(font, tip, mx, my);

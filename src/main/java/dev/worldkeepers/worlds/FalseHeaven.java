@@ -2,16 +2,21 @@ package dev.worldkeepers.worlds;
 
 import com.google.gson.JsonObject;
 import dev.worldkeepers.Worldkeepers;
+import dev.worldkeepers.combat.CombatSystem;
+import dev.worldkeepers.combat.Weapon;
 import dev.worldkeepers.core.*;
 import dev.worldkeepers.mob.MobSystem;
 import dev.worldkeepers.mob.WkMob;
 import dev.worldkeepers.mob.WkNpc;
 import dev.worldkeepers.skills.SkillSystem;
+import dev.worldkeepers.story.Rescue;
 import dev.worldkeepers.world.WorldSystem;
 import net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
+import net.fabricmc.fabric.api.event.player.AttackBlockCallback;
 import net.fabricmc.fabric.api.event.player.PlayerBlockBreakEvents;
+import net.fabricmc.fabric.api.event.player.UseItemCallback;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.HolderLookup;
@@ -22,10 +27,13 @@ import net.minecraft.core.registries.Registries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.NbtUtils;
+import net.minecraft.network.chat.Component;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.tags.DamageTypeTags;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.world.InteractionResultHolder;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
@@ -57,12 +65,14 @@ final class FalseHeaven {
             "26You opened a good many roads that I had closed. I wrote them all down. I was glad of it.", "38The soup. You will tell him? No hurry. No, that is wrong. A small hurry.", "50Oh. There is a star. Is that..."};
 
     /** True while waiting harm is being paid out, so that it does not wait again. */
+    /** How much of what waits lands. */
+    static final float LANDS = 1.1f;
     private static boolean landing;
     private static final Map<Entity, Float> BEFORE = new IdentityHashMap<>();
     /** What waits on creatures, and how many hits it came in. */
     private static final Map<UUID, Float> CRACKS = new HashMap<>();
     private static final Map<UUID, Integer> HITS = new HashMap<>(), RINGS = new HashMap<>(), TURN = new HashMap<>(), CLAMPED = new HashMap<>();
-    private static final Map<UUID, Long> TOAST = new HashMap<>(), SURE = new HashMap<>();
+    private static final Map<UUID, Long> TOAST = new HashMap<>(), SURE = new HashMap<>(), TRIED = new HashMap<>(), STRUCK = new HashMap<>();
     private static final Map<UUID, Integer> FELT = new HashMap<>(), ATE = new HashMap<>(), TUNED = new HashMap<>(), BENCHED = new HashMap<>(), QUIET = new HashMap<>();
     private static final Set<UUID> BELL_FIGHT = new HashSet<>();
     private static final Map<UUID, Float> LAST = new HashMap<>();
@@ -84,8 +94,9 @@ final class FalseHeaven {
                 add(p, 4);
                 Fx.popup(p.serverLevel(), p.getEyePosition(), "OW! ...", PALE);
                 Hooks.run(p, List.of("give:false_heaven:ever_bread*2"));
-                if (p.getInventory().countItem(item("handbell")) == 0) Hooks.run(p, List.of("give:false_heaven:handbell*1"));
+                bell(p);
             }
+            if (id.equals("false_heaven:bell") && !bell(p)) tell(p, "You still have your bell. Look in your bag.");
             if (id.equals("false_heaven:stopped_one")) SkillSystem.addPoint(p, "boss", "false_heaven:stopped");
             if (id.equals("fight:false_heaven:bellkeeper") && here(p.level())) {
                 WkMob b = MobSystem.find(p.serverLevel(), "false_heaven:bellkeeper");
@@ -93,7 +104,8 @@ final class FalseHeaven {
             }
             if (id.equals("boss:false_heaven:bellkeeper") && here(p.level())) {
                 WkMob b = MobSystem.find(p.serverLevel(), "false_heaven:bellkeeper");
-                if (b == null || RINGS.getOrDefault(b.getUUID(), 0) <= 1) Hooks.signal(p, "false_heaven:one_ring");
+                // A ring never lands past the end of a phase, and he has three.
+                if (b == null || RINGS.getOrDefault(b.getUUID(), 0) <= 3) Hooks.signal(p, "false_heaven:one_ring");
             }
         });
         Facts.onChange((server, key, old, now) -> {
@@ -107,9 +119,10 @@ final class FalseHeaven {
             for (ServerPlayer p : level.players()) nearby(level, p);
         });
         ServerLifecycleEvents.SERVER_STOPPED.register(s -> {
-            List.of(BEFORE, CRACKS, HITS, RINGS, TURN, CLAMPED, TOAST, SURE, FELT, ATE, TUNED, BENCHED, QUIET, LAST, SAFE).forEach(Map::clear);
+            List.of(BEFORE, CRACKS, HITS, RINGS, TURN, CLAMPED, TOAST, SURE, TRIED, STRUCK, FELT, ATE, TUNED, BENCHED, QUIET, LAST, SAFE).forEach(Map::clear);
             BELL_FIGHT.clear();
         });
+        Rescue.add(NS, (p, quest, step) -> here(p.level()) && bell(p) ? "You have a handbell again. Nothing here ends without one." : null);
         PlayerBlockBreakEvents.BEFORE.register((level, player, pos, state, entity) -> {
             if (!state.is(block("bell_vein")) || player.isCreative() || !here(level)) return true;
             level.setBlockAndUpdate(pos, block("cracked_vein").defaultBlockState());
@@ -135,6 +148,18 @@ final class FalseHeaven {
 
     static Item item(String id) {
         return BuiltInRegistries.ITEM.get(net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(NS, id));
+    }
+
+    static void tell(ServerPlayer p, String text) {
+        p.displayClientMessage(Component.literal(text), true);
+    }
+
+    /** Nothing here can be beaten without a bell. False if the player has one. */
+    static boolean bell(ServerPlayer p) {
+        waiting(p).putBoolean("belled", true);
+        if (p.getInventory().countItem(item("handbell")) > 0) return false;
+        Hooks.run(p, List.of("give:false_heaven:handbell*1"));
+        return true;
     }
 
     static CompoundTag waiting(ServerPlayer p) {
@@ -230,10 +255,13 @@ final class FalseHeaven {
         int hits = HITS.merge(id, 1, Integer::sum);
         TURN.computeIfPresent(id, (k, v) -> v + 1);
         level.sendParticles(ParticleTypes.WAX_ON, m.getX(), m.getY(.6), m.getZ(), 6, m.getBbWidth() * .4, m.getBbHeight() * .3, m.getBbWidth() * .4, 0);
-        if (had < m.getHealth() && now >= m.getHealth()) {
-            Fx.popup(level, m.getEyePosition().add(0, .5, 0), "ENOUGH!", GOLD, 1.2f);
+        float enough = FalseHeavenExtra.enough(m);
+        if (had < enough && now >= enough) {
+            boolean boss = !m.kind().equals("mob");
+            Fx.popup(level, m.getEyePosition().add(0, .5, 0), boss ? "ENOUGH! RING!" : "ENOUGH!", GOLD, 1.2f);
             m.addEffect(new MobEffectInstance(MobEffects.GLOWING, 400, 0));
-            m.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 400, 1));
+            if (!boss) m.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 400, 1));
+            if (boss && source.getEntity() instanceof ServerPlayer p) tell(p, "More hits do nothing now. Ring your handbell within 12 steps.");
         }
         if (is(m, "tally_heron")) {
             Fx.popup(level, m.getEyePosition(), List.of("ONE", "TWO", "THREE", "FOUR", "FIVE", "SIX", "SEVEN!").get(Math.min(hits, 7) - 1), hits > 4 ? RED : PALE, .8f + hits * .1f);
@@ -263,6 +291,7 @@ final class FalseHeaven {
         if (harm >= p.getHealth() - .01f) {
             Fx.popup(p.serverLevel(), p.getEyePosition(), "ALL PALE!", RED, 1.4f);
             Fx.flash(p, 0x60F3ECDD, 12);
+            tell(p, "Every heart is pale. Eat before you ring. The next hit ends you.");
         }
     }
 
@@ -272,7 +301,7 @@ final class FalseHeaven {
         DIRTY.add(p.getUUID());
     }
 
-    private static float owed(ServerPlayer p) {
+    static float owed(ServerPlayer p) {
         CompoundTag w = waiting(p);
         return w.getBoolean("sewn") ? 0 : w.getFloat("harm") - w.getFloat("mend");
     }
@@ -363,13 +392,12 @@ final class FalseHeaven {
             m.stagger(100);
             waits *= 1.6f;
         }
-        return lose(m, waits * 1.1f, by);
+        return lose(m, waits * LANDS, by);
     }
 
     static boolean lose(WkMob m, float amount, ServerPlayer by) {
         ServerLevel level = (ServerLevel) m.level();
-        List<JsonObject> phases = Content.objects(m.json(), "phases");
-        float floor = m.phase() + 1 < phases.size() ? (float) Content.num(phases.get(m.phase() + 1), "at", 0) * m.getMaxHealth() : 0, left = Math.max(floor, m.getHealth() - amount);
+        float floor = FalseHeavenExtra.phaseFloor(m), left = Math.max(floor, m.getHealth() - amount);
         level.sendParticles(ParticleTypes.CRIT, m.getX(), m.getY(.5), m.getZ(), 24, m.getBbWidth() * .4, m.getBbHeight() * .3, m.getBbWidth() * .4, .4);
         Fx.sound(level, m.position(), Sounds.get("sfx.crack"), 1.2f, .8f);
         landing = true;
@@ -589,7 +617,10 @@ final class FalseHeaven {
             BlockPos q = BlockPos.containing(a.position().add(a.getLookAngle().scale(.3)));
             for (BlockPos b : BlockPos.betweenClosed(q.offset(-1, -1, -1), q.offset(1, 1, 1))) if (level.getBlockState(b).is(block("bell_stand"))) {
                 a.addTag("rung");
-                ring(level, b.getCenter(), 16, a.getOwner() instanceof ServerPlayer s ? s : null);
+                ServerPlayer by = a.getOwner() instanceof ServerPlayer s ? s : null;
+                // A shot of a weapon has already struck it.
+                if (by != null && Objects.requireNonNullElse(STRUCK.put(by.getUUID(), time + 20), 0L) > time) break;
+                ring(level, b.getCenter(), 16, by);
                 break;
             }
         }
@@ -607,6 +638,7 @@ final class FalseHeaven {
         public void enter(ServerPlayer p) {
             LAST.put(p.getUUID(), p.getHealth());
             DIRTY.add(p.getUUID());
+            SAFE.remove(p.getUUID());
             if (Facts.questState.apply(p, "false_heaven:ever_well").equals("new")) Hooks.run(p, List.of("start:false_heaven:ever_well"));
         }
 
@@ -633,7 +665,12 @@ final class FalseHeaven {
             // Nothing here finishes falling, so nobody lands hard.
             if (p.fallDistance > 2.5f) p.resetFallDistance();
             if (p.isInWater() && !p.isShiftKeyDown() && p.getY() < 168 && Direction.Plane.HORIZONTAL.stream().anyMatch(d -> p.level().getBlockState(p.blockPosition().relative(d)).is(block("chapel_glass")))) Fx.launch(p, new Vec3(0, .75, 0));
-            if (p.onGround() && p.tickCount % 20 == 0 && !p.level().getBlockState(p.getOnPos()).is(block("loose_stone")) && !p.level().getBlockState(p.getOnPos()).is(block("tower_floor"))) SAFE.put(id, p.position());
+            if (p.onGround() && p.tickCount % 20 == 0 && !p.level().getBlockState(p.getOnPos()).is(block("loose_stone")) && !p.level().getBlockState(p.getOnPos()).is(block("tower_floor"))) {
+                Vec3 was = SAFE.put(id, p.position());
+                BlockPos palm = was == null || was.y - p.getY() < 40 ? null : point(p.serverLevel(), "the_palm");
+                if (palm != null && p.getY() < palm.getY() + 40 && Math.hypot(palm.getX() - p.getX(), palm.getZ() - p.getZ()) < 110) p.sendSystemMessage(Component.literal("Nothing broken. The water in the glass shaft, under the middle of the city, carries you back up to Quorum House."));
+            }
+            if (p.tickCount % 20 == 0 && !w.getBoolean("belled")) late(p);
             if (p.getY() < 24) {
                 Vec3 s = SAFE.get(id);
                 p.resetFallDistance();
@@ -646,9 +683,17 @@ final class FalseHeaven {
             FalseHeavenExtra.tick(p);
             if (p.tickCount % 5 != 0) return;
             float owed = owed(p);
-            String note = w.getBoolean("sewn") ? "Sewn shut: ring twice" : harm <= 0 ? "" : owed >= hp - .01f ? "Don't ring!" : owed <= 0 ? "Made good. Ring" : hearts(harm) + " wait" + (w.getFloat("mend") > 0 ? ", " + hearts(w.getFloat("mend")) + " mend" : "");
+            String note = w.getBoolean("sewn") ? "Sewn shut: ring twice" : harm <= 0 ? "" : owed >= hp - .01f ? "Eat before you ring!" : owed <= 0 ? "Made good. Ring" : hearts(harm) + " wait" + (w.getFloat("mend") > 0 ? ", " + hearts(w.getFloat("mend")) + " mend" : "");
             Fx.gauge(p, Math.clamp(owed / Math.max(1, hp) * 100, 0, 100), note);
             if (DIRTY.remove(id)) Keeper.of(p).sync();
+        }
+
+        /** Patience hands her bell to one player. Whoever comes later or stood beside it gets one too. */
+        private static void late(ServerPlayer p) {
+            String quest = Facts.questState.apply(p, "false_heaven:ever_well");
+            if (quest.equals("new") || quest.equals("step:gardener") || !bell(p)) return;
+            Hooks.run(p, List.of("give:false_heaven:ever_bread*2"));
+            p.sendSystemMessage(Component.literal("Patience Orme lends you a handbell. Whatever is hit here only waits, you too. Hit often, then hold the bell and right click. Eat first if your hearts are pale."));
         }
 
         private static String hearts(float hp) {
@@ -691,20 +736,46 @@ final class FalseHeaven {
 
     // --- things to use ------------------------------------------------------------------------------------------------
 
+    /** The first try at a deadly ring only warns. A key held down is not a second try. */
+    static boolean warned(ServerLevel level, ServerPlayer p, Vec3 at, double r) {
+        long now = level.getGameTime(), before = Objects.requireNonNullElse(TRIED.put(p.getUUID(), now), 0L);
+        for (ServerPlayer o : players(level, at, r)) {
+            if (owed(o) < o.getHealth() - .01f || o == p && p.tickCount - FELT.getOrDefault(p.getUUID(), -100) < 40) continue;
+            boolean known = SURE.getOrDefault(p.getUUID(), 0L) > now;
+            if (known && now - before > 8) continue;
+            if (known) return true;
+            SURE.put(p.getUUID(), now + 80);
+            Fx.popup(level, o.getEyePosition(), o == p ? "THAT WOULD END YOU" : "THAT WOULD END " + o.getScoreboardName().toUpperCase(Locale.ROOT), RED, 1.3f);
+            tell(p, (o == p ? "Every heart is pale. Eat first" : "Every heart of " + o.getScoreboardName() + " is pale. Let them eat first") + ", or ring again to do it anyway.");
+            return true;
+        }
+        return false;
+    }
+
     private static void uses() {
+        // A bell is there to be struck, so the left button does what the right one does.
+        List<String> bells = List.of("bell_stand", "street_bell", "great_bell");
+        for (String b : bells) CombatSystem.ANSWERS.add(NS + ":" + b);
+        AttackBlockCallback.EVENT.register((player, level, hand, pos, side) -> {
+            if (player instanceof ServerPlayer p && !p.isCreative()) for (String b : bells) if (level.getBlockState(pos).is(block(b))) Hooks.USES.get(NS + ":" + b).use(p, p.serverLevel(), pos, ItemStack.EMPTY);
+            return InteractionResult.PASS;
+        });
+        // The game itself drops a click on an item that is cooling down.
+        UseItemCallback.EVENT.register((player, level, hand) -> {
+            ItemStack stack = player.getItemInHand(hand);
+            if (player instanceof ServerPlayer p && stack.is(item("handbell")) && p.getCooldowns().isOnCooldown(stack.getItem())) {
+                long now = level.getGameTime();
+                if (now - Objects.requireNonNullElse(TRIED.put(p.getUUID(), now), 0L) > 8) tell(p, "The bell is still humming. Wait a moment.");
+            }
+            return InteractionResultHolder.pass(stack);
+        });
         Hooks.use("false_heaven:handbell", (p, level, pos, stack) -> {
             if (p.getCooldowns().isOnCooldown(stack.getItem())) return true;
             boolean home = here(level);
             if (home) {
-                boolean felt = p.tickCount - FELT.getOrDefault(p.getUUID(), -100) < 40;
-                for (ServerPlayer o : players(level, p.position(), 12)) {
-                    if (owed(o) < o.getHealth() - .01f || o == p && felt || SURE.getOrDefault(p.getUUID(), 0L) > level.getGameTime()) continue;
-                    SURE.put(p.getUUID(), level.getGameTime() + 60);
-                    Fx.popup(level, o.getEyePosition(), o == p ? "THAT WOULD END YOU" : "THAT WOULD END " + o.getScoreboardName().toUpperCase(Locale.ROOT), RED, 1.3f);
-                    p.displayClientMessage(net.minecraft.network.chat.Component.literal("Every heart is pale. Eat first, or ring again to do it anyway."), true);
-                    return true;
-                }
+                if (warned(level, p, p.position(), 12)) return true;
                 ring(level, p.position(), 12, p);
+                if (creatures(level, p.position(), 40).stream().anyMatch(m -> CRACKS.containsKey(m.getUUID()))) tell(p, "Too far. What you hit still waits. Ring within 12 steps of it.");
             } else {
                 Fx.sound(level, p.position(), Sounds.get("sfx.bell"), 1.4f, 1);
                 Fx.ring(level, ParticleTypes.END_ROD, p.position().add(0, .5, 0), 8, 40);
@@ -719,8 +790,8 @@ final class FalseHeaven {
             return true;
         });
         Hooks.use("false_heaven:bell_stand", (p, level, pos, stack) -> {
-            if (SURE.getOrDefault(p.getUUID(), 0L) > level.getGameTime()) return true;
-            SURE.put(p.getUUID(), level.getGameTime() + 20);
+            if (STRUCK.getOrDefault(p.getUUID(), 0L) > level.getGameTime() || here(level) && warned(level, p, pos.getCenter(), 16)) return true;
+            STRUCK.put(p.getUUID(), level.getGameTime() + 20);
             if (here(level)) ring(level, pos.getCenter(), 16, p);
             else Fx.sound(level, pos.getCenter(), Sounds.get("sfx.bell"), 1.4f, 1);
             return true;
@@ -749,7 +820,7 @@ final class FalseHeaven {
             // The clapper went to those who were there when the Bellkeeper knelt. Whoever came later, or whose friend left with it, gets one here.
             if (bell.equals("fetched") && p.getInventory().countItem(item("great_clapper")) == 0) {
                 if (p.getInventory().getFreeSlot() < 0) {
-                    p.displayClientMessage(net.minecraft.network.chat.Component.literal("The clapper needs a free place in your bag. It weighs four hundredweight."), true);
+                    p.displayClientMessage(Component.literal("The clapper needs a free place in your bag. It weighs four hundredweight."), true);
                     return false;
                 }
                 Hooks.run(p, List.of("give:false_heaven:great_clapper"));
@@ -860,9 +931,10 @@ final class FalseHeaven {
             ServerLevel level = (ServerLevel) m.level();
             for (ServerPlayer p : players(level, m.position(), 11)) {
                 m.strike(p, .7, a);
-                if (!p.getMainHandItem().isEmpty()) p.getCooldowns().addCooldown(p.getMainHandItem().getItem(), 80);
+                if (p.getMainHandItem().getItem() instanceof Weapon w) p.getCooldowns().addCooldown(w, 80);
                 p.getCooldowns().addCooldown(item("handbell"), 80);
                 Fx.popup(level, p.getEyePosition(), "REFUSED", RED, 1.5f);
+                tell(p, "Stamped. No bell and no weapon skill for 4 seconds. You can still hit.");
             }
             Fx.shake(level, m.position(), 20, 1.5f, 10);
             return true;
@@ -944,7 +1016,7 @@ final class FalseHeaven {
                 m.strike(p, 1.1, a);
                 Fx.push(p, flat(m.position().subtract(p.position())).scale(.9).add(0, .3, 0));
                 p.getCooldowns().addCooldown(item("handbell"), 240);
-                p.displayClientMessage(net.minecraft.network.chat.Component.literal("The walls came in. Your bell will not sound for a while."), true);
+                p.displayClientMessage(Component.literal("The walls came in. Your bell will not sound for a while."), true);
             }
             return true;
         });
@@ -964,7 +1036,7 @@ final class FalseHeaven {
             public void tick(ServerPlayer p) {
                 if (p.tickCount % 10 != 0 || !here(p.level())) return;
                 creatures(p.serverLevel(), p.position(), 14).stream().filter(m -> CRACKS.containsKey(m.getUUID())).min(Comparator.comparingDouble(p::distanceToSqr)).ifPresent(m ->
-                        p.displayClientMessage(net.minecraft.network.chat.Component.literal(m.getName().getString() + ": " + Math.round(CRACKS.get(m.getUUID()) / m.getHealth() * 100) + "% of what it can bear is waiting"), true));
+                        p.displayClientMessage(Component.literal(m.getName().getString() + ": " + Math.round(CRACKS.get(m.getUUID()) / m.getHealth() * 100) + "% of what it can bear is waiting"), true));
             }
         });
         Hooks.effect("false_heaven:road_seal", new Hooks.Effect() {

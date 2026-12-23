@@ -69,6 +69,11 @@ public final class BeginningTests implements FabricGameTest {
         there(t, Road::kinder);
     }
 
+    @GameTest(template = EMPTY_STRUCTURE, batch = "beginning_tidy")
+    public void tidy(GameTestHelper t) {
+        Road.tidy(t);
+    }
+
     @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 1200, batch = "beginning7")
     public void pony(GameTestHelper t) {
         there(t, Road::pony);

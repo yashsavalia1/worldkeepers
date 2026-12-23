@@ -234,45 +234,45 @@ npc('board', 'The Road Board', 'Road, load, pace', look=[P('board', (0, 0, 0), [
 # --- the main quest -----------------------------------------------------------------------------------------------------
 quest('seven_lamps', 'Seven Lamps', why='Seven lamps move along a ridge, in a row. There is a gap between the fifth and the sixth.', steps=[
     step('follow', 'Follow the lamps off the Heath to Kettle Ford', 'visit:kettle_ford', pin='kettle_ford'),
-    step('dob', 'Find the one who smells of bread', 'talk:dob', pin='dob'),
+    step('dob', 'Talk to Dob, the cook. Follow the smell of bread', 'talk:dob', pin='dob'),
     step('marl', "Walk beside Dob's mother, once round the fire. Slowly", 'signal:beside_marl', pin='marl', done=['say:Marl: "There. That was hardly slow at all."']),
-    step('board', 'Talk to the Linekeeper', 'talk:gerda', pin='gerda')], reward=['caravan_whistle', 'barley_flat*3', 'xp:80'], then='first_road')
+    step('board', 'Talk to Gerda, the Linekeeper, beside the drum stage', 'talk:gerda', pin='gerda')], reward=['caravan_whistle', 'barley_flat*3', 'xp:80'], then='first_road')
 quest('first_road', 'The Day After Tomorrow', why='A line that waits for one will lose all. So they say.', steps=[
-    step('load', 'Load three crates at the Road Board', 'fact:loaded=3', pin='board'),
-    step('go', 'Choose a road and beat the drum at the board', 'signal:departed', pin='board'),
+    step('load', 'Click the Road Board and load three crates', 'fact:loaded=3', pin='board'),
+    step('go', 'Click the Road Board again, choose a road and beat the drum', 'signal:departed', pin='board'),
     step('arrive', 'Walk with the line to the Toll Camp. The whistle brings you back to it', 'fact:reached_toll=yes', pin='toll_camp')], reward=['treadwool*4', 'walking_stew*2', 'xp:120'], then='holes')
 quest('holes', 'A Book With Holes', why='The book counts four hundred and twelve people and has names for three hundred.', steps=[
     step('house', 'Visit the Toll House, up the road from the camp', 'visit:toll_house', pin='toll_house'),
-    step('crane', 'Talk to the man who is adding up', 'talk:crane', pin='crane'),
+    step('crane', 'Talk to Auditor Crane, who is adding up in the Toll House', 'talk:crane', pin='crane'),
     step('cuttings', 'Find the names that were cut out. There is a cellar', 'have:cutting*3', pin='cellar'),
-    step('fit', 'Fit them into the Toll Book', 'signal:names_fitted', pin='toll_book'),
+    step('fit', 'Right-click the Toll Book in the Toll House. The names go back in', 'signal:names_fitted', pin='toll_book'),
     step('iddo', 'Show Iddo what the book says now', 'talk:iddo', pin='iddo')], reward=['treadwool*4', 'xp:150'], then='went_ahead')
 quest('went_ahead', 'Gone Ahead', why='Those who cannot keep up go ahead, to warm the beds. Nobody has ever seen a warm bed.', steps=[
     step('go', 'Beat the drum at the Road Board, then walk with the line to the Long Bend. The whistle brings you back to it', 'fact:reached_bend=yes', pin='long_bend'),
     step('marl', 'Marl has sat down. Talk to her', 'fact:marl=laydown', pin='marl'),
     step('laydown', 'Go where the lamps are turned low', 'visit:laydown', pin='laydown'),
-    step('wen', 'Talk to the woman who holds reins that are not there', 'talk:wen', pin='wen'),
-    step('gerda', 'Tell Gerda where you have been', 'talk:gerda', pin='gerda')], reward=['treadwool*4', 'kneeroot_tea*2', 'xp:180'], then='stop_her')
+    step('wen', 'Talk to Wen, who holds reins that are not there', 'talk:wen', pin='wen'),
+    step('gerda', 'Tell Gerda where you have been', 'talk:gerda', pin='gerda')], reward=['treadwool*4', 'kneeroot_tea*2', 'milestone*2', 'cutting', 'xp:180', 'say:Gerda has packed two Milestones and a Cutting. With eight Treadwool that is one good weapon at the forge in the Workshop. Your Gate Key takes you there.'], then='stop_her')
 quest('stop_her', 'Number Six', why='She thinks that stopping means losing somebody.', steps=[
     step('go', 'Beat the drum at the Road Board, then walk with the line to Heel Lake. The whistle brings you back to it', 'fact:reached_heel=yes', pin='heel_camp'),
     step('lake', 'Go down to the shore road', 'visit:heel_lake', pin='heel_lake'),
-    step('six', 'Stop Number Six', 'boss:number_six', pin='six_start', done=['set:six=home']),
-    step('maps', 'She kneels in the sixth place now. Climb into the Map House and look at the maps', 'signal:read_maps', pin='heel_camp')], reward=['treadwool*6', 'cutting*1', 'xp:220'], then='one_sentence')
+    step('six', 'Stop Number Six. She runs round the lake with a house on her back', 'boss:number_six', pin='six_start', done=['set:six=home']),
+    step('maps', 'Number Six kneels in the camp now. Climb her stairs into the Map House and right-click the table with the maps', 'signal:read_maps', pin='heel_maps')], reward=['treadwool*6', 'cutting*1', 'xp:220'], then='one_sentence')
 quest('one_sentence', 'One Sentence', why='Ninety maps by ninety hands, and all of them have the same hole in the middle.', steps=[
     step('mother', 'Yonder has heard her calf. Ask Rolf for a lift, then talk to Halla on her back', 'talk:halla', pin='halla'),
-    step('drive', 'Night drive: keep the four lashings tied until morning', 'signal:night_drive', pin='halla'),
+    step('drive', 'Ask Halla to drive on. Keep the four lashings tied until morning', 'signal:night_drive', pin='halla'),
     step('go', 'Beat the drum at the Road Board, then walk with the line to the Turn. The whistle brings you back to it', 'fact:reached_turn=yes', pin='the_turn'),
-    step('spoon', 'Look in the old fire ring', 'have:lost_spoon', pin='old_fire'),
+    step('spoon', 'Find the lost spoon in the old fire ring', 'have:lost_spoon', pin='old_fire'),
     step('dob', 'Give Dob his spoon. He lost it ahead of you', 'bring:lost_spoon>dob', pin='dob'),
     step('iddo', 'Read the roll call with Iddo', 'signal:roll_call', pin='iddo')], reward=['sorrel_soup*2', 'xp:200'], then='no_road')
 quest('no_road', 'No Road', why='The names are directions. They lead to the one place everybody walks around.', steps=[
     step('go', 'Tell the Road Board to turn the line inward', 'signal:inward', pin='board'),
     step('follower', 'The Follower stops following. Defeat it on the Heath', 'boss:follower', pin='bide'),
-    step('down', 'Run down through Bide. The names are the way. Touch the doorstep on the square', 'signal:told_name', pin='bide_square')], reward=['milestone*1', 'xp:300'], then='home')
+    step('down', 'Run down through Bide. The names are the way. Right-click the doorstep on the square', 'signal:told_name', pin='bide_square')], reward=['milestone*1', 'xp:300'], then='home')
 quest('home', 'Home', why='The camp was always pitched in the pattern of these streets.', steps=[
     step('hat', 'Something hangs on the edge of the crack. Look at it', 'visit:hat', pin='hat'),
     step('cut', 'Ask Ottoline about the part that is missing', 'talk:ottoline', pin='ottoline'),
-    step('vote', 'Go to Gerda. The town must decide', 'vote:bide', pin='gerda')], reward=['account', 'milestone*2', 'treadwool*8', 'xp:500', 'flag:ability_roadmaking', 'resident:ottoline'], then='eat_with_dob')
+    step('vote', 'Talk to Gerda. The town must decide', 'vote:bide', pin='gerda')], reward=['account', 'milestone*2', 'treadwool*8', 'xp:500', 'flag:ability_roadmaking', 'resident:ottoline'], then='eat_with_dob')
 vote('bide', 'What becomes of Overmorrow?',
      keep=choice('Walk on', 'They keep circling, and know why. In sixty years or so the crack will be closed. Laydown becomes a proper stop. The lamps stay bright.', 'Marl. She stood on the Bread Stair for one evening. Now she passes it once a lap.'),
      free=choice('Stay in Bide', 'The line ends. They move into two thirds of a town, light the ovens and leave the crack open.', 'Rolf and Wick, who love the road. Roads far away go slack. The scattered families will not find their way back.'),
@@ -284,7 +284,7 @@ quest('eat_with_dob', 'After', cat='world', giver='dob', why='He has waited all 
 quest('letters', 'Went Ahead', cat='world', giver='pim', why='Eleven letters to a grandmother who went ahead.', steps=[
     step('find', 'Find where "ahead" is', 'visit:laydown', pin='laydown'), step('give', "Give Tace her grandson's letters", 'bring:pims_letters>tace', pin='tace', done=['give:tace_answer']), step('tell', 'Tell Pim. You decide what', 'signal:told_truth', pin='pim', done=['take:tace_answer'])], reward=['spare_laces', 'coin*8', 'xp:140'])
 quest('news', 'News of the Line', cat='world', giver='iddo', why='Three families are missing from the list. Iddo has left their lines open.', steps=[
-    step('joss', 'Ask at the quarry', 'signal:found_joss', pin='quarry', any=True), step('perrin', 'Ask at Lost Property', 'signal:found_perrin', pin='lost_property', any=True), step('sib', 'Ask at the Short Bridge', 'signal:found_sib', pin='broken_bridge', any=True), step('back', 'Tell Iddo', 'talk:iddo', pin='iddo')], reward=['rolled_bridge', 'coin*12', 'xp:200'])
+    step('joss', 'Ask Joss at the Wheel Quarry', 'signal:found_joss', pin='joss', any=True), step('perrin', 'Ask Old Perrin at Lost Property', 'signal:found_perrin', pin='perrin', any=True), step('sib', 'Ask Sib at the Short Bridge', 'signal:found_sib', pin='sib', any=True), step('back', 'Tell Iddo', 'talk:iddo', pin='iddo')], reward=['rolled_bridge', 'coin*12', 'xp:200'])
 quest('straps', 'A Crate Is Only a Suggestion', cat='world', giver='ottoline', why='Without corners a crate is only a suggestion.', steps=[step('brass', 'Bring Ottoline six brass corners. Trunk crabs wear them', 'bring:brass_corner*6>ottoline', pin='ottoline')], reward=['runner_stone*8', 'coin*8', 'xp:110'])
 quest('still_floor', 'The Floor Is Too Still', cat='world', giver='pim', why='He has never slept on anything that did not walk.', steps=[step('wood', 'Bring Pim four oak planks for the runners', 'bring:oak_planks*4>pim', pin='pim'), step('wool', 'And three treadwool, so that it creaks properly', 'bring:treadwool*3>pim', pin='pim')], reward=['tail_lamp', 'xp:120'])
 quest('two_lamps', 'Count the Lamps', cat='world', giver='wick', why='There should be one lamp at the tail.', steps=[step('count', 'Find the second lamp on the Causeway, and put an end to it', 'boss:second_lamp', pin='lamp_causeway'), step('wick', 'Tell Wick', 'talk:wick', pin='wick')], reward=['amber_lamp*8', 'coin*10', 'xp:160'])

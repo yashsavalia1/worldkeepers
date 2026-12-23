@@ -1,6 +1,7 @@
 package dev.worldkeepers.skills;
 
 import dev.worldkeepers.core.*;
+import dev.worldkeepers.combat.Shot;
 import dev.worldkeepers.mob.WkMob;
 import dev.worldkeepers.skills.State.Zone;
 import net.minecraft.core.particles.ParticleTypes;
@@ -27,7 +28,7 @@ final class Archer extends Kit {
     private static final Map<Projectile, String> LOAD = new WeakHashMap<>();
     /** Projectiles of techniques hit with a share of the usual power instead of their own damage. */
     private static final Map<Projectile, Double> SHARE = new WeakHashMap<>();
-    private static final List<String> TRAPS = List.of("snare", "lure", "trip", "post");
+    static final List<String> TRAPS = List.of("snare", "lure", "trip", "post");
 
     @Override
     int cast(ServerPlayer p, State s, String id, boolean down) {
@@ -140,15 +141,25 @@ final class Archer extends Kit {
         sound(p.level(), from, SoundEvents.ARROW_SHOOT, .8f, 1.3f);
     }
 
+    /** Drawn to the end. */
+    private static boolean full(Projectile shot) {
+        return shot instanceof Shot a ? a.heavy : !(shot instanceof AbstractArrow b) || b.isCritArrow();
+    }
+
+    private static void straight(Projectile shot) {
+        shot.setNoGravity(true);
+        if (shot instanceof Shot a) a.gravity(0);
+    }
+
     @Override
     void shot(ServerPlayer p, State s, Projectile shot) {
         if (LOAD.containsKey(shot) || !armed(p)) return;
-        boolean full = !(shot instanceof AbstractArrow a) || a.isCritArrow();
+        boolean full = full(shot);
         if (s.on("one_ready")) {
             s.end("one_ready");
             Fx.send(p, new SkillNet.Bar("run", "one_arrow", 0));
             LOAD.put(shot, "one");
-            shot.setNoGravity(true);
+            straight(shot);
             sound(p.level(), p.position(), SoundEvents.TRIDENT_THUNDER.value(), .6f, 1.8f);
             Fx.shake(p.serverLevel(), p.position(), 6, 2, 8);
         } else if (!s.armed.isEmpty() && s.on("armed")) {
@@ -156,9 +167,10 @@ final class Archer extends Kit {
             if (s.armed.isEmpty()) Fx.send(p, new SkillNet.Bar("run", LOAD.get(shot).equals("trip") ? "tripline" : LOAD.get(shot), 0));
         }
         if (full && has(p, "long_breath")) {
-            shot.setNoGravity(true);
+            straight(shot);
             shot.setDeltaMovement(shot.getDeltaMovement().scale(1.3));
             later(p, 60, () -> shot.setNoGravity(false));
+            if (shot instanceof Shot a) a.pierce += 2;
             if (shot instanceof net.minecraft.world.entity.projectile.AbstractArrow a) ((dev.worldkeepers.mixin.skills.RidePierce) a).wk$pierce((byte) (a.getPierceLevel() + 2));
         }
         if (has(p, "three_steps") && (s.walked > 0 || s.air > 0) && s.every("steps", (int) tune(p, "three_steps.every", 3))) {
@@ -202,7 +214,7 @@ final class Archer extends Kit {
             }));
             break;
         }
-        if (!(shot instanceof AbstractArrow a) || a.isCritArrow()) fire(p, "full", t);
+        if (full(shot)) fire(p, "full", t);
         if (s.air > 2) fire(p, "air", t);
         if (s.air > 2 && has(p, "hang_time") && !load.equals("extra")) later(p, 1, () -> {
             Vec3 at = t.position();

@@ -135,7 +135,8 @@ public final class Screenplay {
         float size = Math.min(win ? 30 : 24, 30f * (w - 40) / Math.max(1, Paper.lettersWidth(card.title(), 30)));
         float y = h * (win ? .6f : .66f), wide = Paper.lettersWidth(card.title(), size), pop = win ? 1 + .25f * (1 - ease(t / 5)) : 1;
         // A dark band behind it, soft to both sides, so that it reads in snow as well.
-        float reach = Math.max(wide, 120) * .5f + 50;
+        var font = Minecraft.getInstance().font;
+        float reach = Math.max(Math.max(wide, 120), Math.max(font.width(card.line()), font.width(card.note()))) * .5f + 50;
         for (int i = 0; i < 24; i++) {
             float x0 = w / 2f - reach + i * reach / 12, soft = 1 - Math.abs(i - 11.5f) / 12;
             g.fill((int) x0, (int) y - 7, (int) (x0 + reach / 12), (int) (y + size + (card.note().isEmpty() ? 18 : 31)), (int) (a * 150 * Math.min(1, soft * 2)) << 24 | 0x0B0A0C);
@@ -148,7 +149,6 @@ public final class Screenplay {
         int line = (int) (wide * .5f * ease((t - 4) / 12));
         g.fill(w / 2 - line, (int) (y + size + 2), w / 2 + line, (int) (y + size + 3), alpha | color);
         if (alpha >>> 24 < 8) return;
-        var font = Minecraft.getInstance().font;
         g.drawCenteredString(font, card.line(), w / 2, (int) (y + size + 6), alpha | 0xF4EEDF);
         if (!card.note().isEmpty()) g.drawCenteredString(font, card.note(), w / 2, (int) (y + size + 18), alpha | 0xC9C2B2);
     }

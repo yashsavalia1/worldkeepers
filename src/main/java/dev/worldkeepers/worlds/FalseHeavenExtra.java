@@ -1,5 +1,6 @@
 package dev.worldkeepers.worlds;
 
+import com.google.gson.JsonObject;
 import dev.worldkeepers.combat.Vis;
 import dev.worldkeepers.core.*;
 import dev.worldkeepers.mob.Danger;
@@ -33,6 +34,21 @@ import static dev.worldkeepers.worlds.FalseHeaven.*;
 
 /** The toys, the people who cannot stop, the stroke of the Great Bell, and a ball game that has been four all since the founding. */
 public final class FalseHeavenExtra {
+    /** The health at which this phase of a boss ends. No ring reaches below it. */
+    static float phaseFloor(WkMob m) {
+        List<JsonObject> phases = Content.objects(m.json(), "phases");
+        return m.phase() + 1 < phases.size() ? (float) Content.num(phases.get(m.phase() + 1), "at", 0) * m.getMaxHealth() : 0;
+    }
+
+    /** What has to wait on a creature so that one ring does all it can. */
+    public static float enough(WkMob m) {
+        return (m.getHealth() - phaseFloor(m)) / LANDS;
+    }
+
+    public static boolean warned(ServerLevel level, ServerPlayer p) {
+        return FalseHeaven.warned(level, p, p.position(), 12);
+    }
+
     private static final String NS = "false_heaven:";
     private static final int GOLD = 0xE7B84A, PALE = 0xF3ECDD, RED = 0xB8433A, SKY = 0x8FD0F0;
     /** Who stands where and says what, over and over, and what they say once it may be over. Words go round, one speaker after the other. */

@@ -65,7 +65,8 @@ def near(word, words):
 
 
 class Ref(str):
-    """An id that is completed at the end. kinds: which registers may hold it."""
+    """An id that is completed at the end. kinds: which registers may hold it. look: only a picture, nobody ever holds it."""
+    look = False
     def __new__(c, id, *kinds):
         r = str.__new__(c, id); r.kinds, r.line = kinds, where(); return r
 
@@ -121,6 +122,7 @@ def particle(v):
     n = str(v).removeprefix('minecraft:'); return one(LIKE_PARTICLE.get(n, n), PARTICLES, 'particle')
 def hook(v): return None if v is None else full(v)
 def iref(v): return Ref(txt(v, 'item'), 'item', 'block')
+def look_ref(v): r = Ref(txt(v, 'look'), 'block', 'item'); r.look = True; return r
 def count(v, make):
     """'item*4' -> Join"""
     m = re.fullmatch(r'\s*([^*\s]+)\s*(?:\*\s*(\d+))?\s*', txt(v, 'entry'))
@@ -412,8 +414,7 @@ def atk(kind, windup=20, cooldown=60, range=3, power=1.0, tell=None, pose='raise
     for k, v in more.items():
         if k not in extra: err(f'atk({kind!r}) has no {k!r}{near(k, extra)}  [{" ".join(extra)}]')
         else: extra[k] = v
-    if kind == 'shoot' and extra['look']: extra['look'] = iref(extra['look'])
-    if kind == 'rain' and extra['look']: extra['look'] = Ref(extra['look'], 'block', 'item')
+    if kind in ('shoot', 'rain') and extra['look']: extra['look'] = look_ref(extra['look'])
     if kind == 'zone' and extra['look']: extra['look'] = particle(extra['look'])
     if kind == 'summon': extra['mob'] = Ref(extra['mob'] or '?', 'mob')
     if kind == 'custom':
@@ -692,10 +693,19 @@ def load(ns):
 KIND_OK = {'item': lambda id: id in vanilla()['items'] or id in vanilla()['blocks'], 'block': lambda id: id in vanilla()['blocks'] or id == 'light'}
 
 
+def twin(w, id):
+    """Our item or block that has the same name as one of the game, or None."""
+    if not KIND_OK['item'](id): return None
+    return next((f'{n}:{id}' for n in dict.fromkeys((w.ns, 'worldkeepers')) if n == w.ns or (CONTENT / f'{n}.py').exists() for k in ('item', 'block') if id in (w if n == w.ns else load(n)).ids.get(k, {})), None)
+
+
 def resolve(w, r):
-    """Full id of a Ref, or an error."""
+    """Full id of a Ref, or an error. Where an item is meant, a bare name that the game has too is the game's, and has to be written out."""
     name, state = split_state(str(r)); ns, colon, id = name.partition(':')
-    if not colon: tries, id = [w.ns, 'worldkeepers', 'minecraft'], ns
+    if not colon:
+        tries, id = [w.ns, 'worldkeepers', 'minecraft'], ns
+        if 'item' in r.kinds and not r.look and (ours := twin(w, id)):
+            err_at(w, r, f"item {id!r} can be two things, write 'minecraft:{id}' or '{ours}'"); return f'minecraft:{id}{str(r)[len(name):]}'
     elif ns not in ORDER and ns != 'minecraft': err_at(w, r, f'{r!s}: no world {ns!r}{near(ns, ORDER)}'); return str(r)
     else:
         tries = [ns]

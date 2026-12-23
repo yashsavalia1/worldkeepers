@@ -24,6 +24,6 @@ abstract class NaturalSpawnerMixin {
         if (category != MobCategory.MONSTER) return;
         WorldSystem.Site site = WorldSystem.siteAt(level, pos, 12);
         if (site != null && Content.flag(site.json(), "safe", false)) cir.setReturnValue(false);
-        else if (level.getBrightness(LightLayer.SKY, pos) > 7 && Spawner.newcomers(level)) cir.setReturnValue(false);
+        else if ((level.getBrightness(LightLayer.SKY, pos) > 7 || pos.getY() >= level.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.OCEAN_FLOOR, pos.getX(), pos.getZ())) && Spawner.newcomers(level)) cir.setReturnValue(false);
     }
 }

@@ -53,7 +53,8 @@ def raid_talk(way):
 npc('effie', 'Effie Loud', 'Town crier, has lost her voice', voice=1.7, look=person('#e0a884', '#b8562e', '#2f5d8a', '#4a3a30', style='uniform', hat='tall', hair_style='bun'),
     idle=['(A slip: GOOD MORNING.)', '(A slip: LOUD IS MY NAME. IT WAS ALSO MY JOB.)', '(A slip: I SHOUTED FOR FORTY YEARS. IT RAN OUT ON A TUESDAY.)', '(A slip: PLEASE TAKE ONE.)', '(She rings a very small bell.)'],
     talk=[*raid_talk('crier'),
-          node(when={NOW: 'fair'}, text=['The Nearly Fair is here! Look for the flags outside the wall.', 'They have never once finished setting up. It has not stopped them.'], ask=[opt('Where exactly?', do=['signal:events:where']), opt('I will go and look.'), opt('Ask them to move along.', do=['signal:events:fair_no'])]),
+          node(when={NOW: 'fair'}, text=['The Nearly Fair is here! Look for the flags outside the wall.', 'They have never once finished setting up. It has not stopped them.'], ask=[opt('Where exactly?', do=['signal:events:where']), opt('I will go and look.'), opt('Ask them to move along.', goto='fair_away')]),
+          node('fair_away', text=['Then the whole fair packs up, for everybody, and stays away for a good while.', 'Shall I really write that?'], ask=[opt('Yes. Send them on.', do=['signal:events:fair_no']), opt('No. Let them stay.')]),
           node(when={NOW: 'hunt'}, text=['Somebody is following those tracks, I hope. Is it you?', 'They grow cold, you know. So does your supper.'], ask=[opt('It is me.', do=['signal:events:where']), opt('Take the notice down again.', do=['signal:events:hunt_drop']), opt('On my way.')]),
           *[node(when={NOW: 'weather', 'events:weather': w}, text=t, ask=[opt('I will go and see.'), opt('Not today. Send it away.', do=['signal:events:weather_no'])]) for w, t in dict(
               firstmark=['Look up from the wall. There is a bow with nine colours in it.', 'I counted twice.'],

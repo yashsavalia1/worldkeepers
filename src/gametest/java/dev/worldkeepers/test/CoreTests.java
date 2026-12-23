@@ -1,6 +1,7 @@
 package dev.worldkeepers.test;
 
 import com.google.gson.JsonParser;
+import dev.worldkeepers.core.Content;
 import dev.worldkeepers.core.Facts;
 import dev.worldkeepers.core.Fx;
 import dev.worldkeepers.core.Net;
@@ -11,6 +12,7 @@ import net.minecraft.core.Registry;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.locale.Language;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
@@ -35,12 +37,36 @@ public final class CoreTests implements FabricGameTest {
         t.succeed();
     }
 
+    /** Most tests walk through these lists. Through an empty one they would walk in a second, and be green. */
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void thereIsSomethingToLookAt(GameTestHelper t) {
+        t.assertTrue(Content.namespaces().size() >= 18, Content.namespaces().size() + " worlds");
+        Map.of("items", 570, "blocks", 860, "builds", 860, "mobs", 400, "npcs", 380, "quests", 210, "recipes", 480, "gear", 200, "feats", 180, "families", 90)
+                .forEach((list, least) -> t.assertTrue(Content.all(list).size() >= least, "only " + Content.all(list).size() + " " + list));
+        t.succeed();
+    }
+
     /** A server tells a game its numbers by name. Two things with one name leave a number the game does not know, and it loses the connection at the first packet with it. */
     @GameTest(template = EMPTY_STRUCTURE)
     public void oneNameEach(GameTestHelper t) {
         List<String> bad = new ArrayList<>();
         BuiltInRegistries.REGISTRY.forEach(r -> doubles(r, bad));
         t.assertTrue(bad.isEmpty(), "registered twice: " + bad);
+        t.succeed();
+    }
+
+    /** What has no name shows its key to the player, in the hand, over a frame and in a death line. */
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void everythingHasAName(GameTestHelper t) {
+        var ours = Set.copyOf(Content.namespaces());
+        var text = Language.getInstance();
+        List<String> bad = new ArrayList<>();
+        // A person carries the name of whom it plays.
+        BuiltInRegistries.BLOCK.forEach(b -> { if (ours.contains(BuiltInRegistries.BLOCK.getKey(b).getNamespace()) && !text.has(b.getDescriptionId())) bad.add(b.getDescriptionId()); });
+        BuiltInRegistries.ITEM.forEach(i -> { if (ours.contains(BuiltInRegistries.ITEM.getKey(i).getNamespace()) && !text.has(i.getDescriptionId())) bad.add(i.getDescriptionId()); });
+        BuiltInRegistries.ENTITY_TYPE.forEach(e -> { if (ours.contains(BuiltInRegistries.ENTITY_TYPE.getKey(e).getNamespace()) && !e.getDescriptionId().equals("entity.worldkeepers.npc") && !text.has(e.getDescriptionId())) bad.add(e.getDescriptionId()); });
+        BuiltInRegistries.MOB_EFFECT.forEach(e -> { if (ours.contains(BuiltInRegistries.MOB_EFFECT.getKey(e).getNamespace()) && !text.has(e.getDescriptionId())) bad.add(e.getDescriptionId()); });
+        t.assertTrue(bad.isEmpty(), "no name: " + bad);
         t.succeed();
     }
 

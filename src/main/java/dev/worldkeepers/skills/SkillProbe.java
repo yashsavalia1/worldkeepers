@@ -67,6 +67,11 @@ public final class SkillProbe {
         t.hurt(p.damageSources().arrow(a, p), Fight.power(p) / Fight.factor(p));
     }
 
+    /** Traps of an archer that lie out there. */
+    public static long traps(ServerPlayer p) {
+        return Fight.state(p).zones.stream().filter(z -> Archer.TRAPS.contains(z.kind)).count();
+    }
+
     public static boolean on(ServerPlayer p, String key) {
         return Fight.state(p).on(key);
     }

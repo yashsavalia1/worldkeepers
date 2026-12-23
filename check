@@ -254,5 +254,10 @@ if __name__ == "__main__":
         if a[:1] == ["sync"]: sys.exit()
         dirs = build()
         push()
-        if a[:1] == ["test"]: test(*dirs, a[1:])
+        if a[:1] == ["test"]:
+            holes = subprocess.run([sys.executable, ROOT / "tools/holes.py", "--test"]).returncode  # hanging blocks and open edges in the buildings
+            light = subprocess.run([sys.executable, ROOT / "tools/light.py", "--test"]).returncode  # dark places in the buildings marked safe
+            test(*dirs, a[1:])
+            if holes: sys.exit("HOLES FAILED, see above")
+            if light: sys.exit("LIGHT FAILED, see above")
         if a[:1] == ["shots"]: shots(dirs[0], "" if len(a) < 2 or a[1] == "real" else a[1], "real" in a)

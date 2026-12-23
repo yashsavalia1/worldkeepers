@@ -28,7 +28,7 @@ item('punch_card', 'Punch Card', 'ticket', ['#d8c48a', '#3a4a86', INK], 'Use it 
 item('night_locker_key', 'Locker Key', 'key', [BRASS, BRASS2], 'Opens one of the lockers in the staff room, past the counter. Nobody came back for them.', kind='curio', use='night_shift:locker', stack=16)
 item('blank_corner', 'Corner of a Blank Page', 'letter', [SHEET, '#d8d2c0'], 'It is still warm, and there is nothing on it. Yet.', kind='curio', stack=16)
 food('staff_biscuit', 'Staff Biscuit', 'bread', ['#d9a85a', '#a8763a'], hunger=7, sat=.9, effects=[('regeneration', 6, 0)], lore='From the tin marked NOT YOURS.')
-recipe('punch_card', 1, 'paper*2', 'ink_sac*1', 'gold_nugget*1')
+recipe('punch_card', 1, 'minecraft:paper*2', 'ink_sac*1', 'gold_nugget*1')
 recipe('staff_biscuit', 4, 'wheat*3', 'sugar*1', 'egg*1')
 accessory('watchmans_whistle', "Watchman's Whistle", 'whistle', [BRASS, BRASS2], effect='night_shift:whistle', text='When you fall below a third of your health, everything within eight blocks is blown back. Once a minute. Worn by the night guard before last. The label says: "Whistle. Still warm. Dont know wich guard."')
 accessory('spare_minute', 'A Spare Minute', 'bottle', ['#bfe0ff', BRASS], effect='night_shift:minute', text='Every tenth hit freezes the target for two seconds. Somebody saved it for later, all their life.')
@@ -90,7 +90,7 @@ boss('blank_page', 'The Blank Page', title='The oldest Draft', body=page, hits=2
      phases=[phase(1.0, [atk('custom', hook='night_shift:papercut', windup=24, cooldown=60, range=40, power=1.0, tell='FOLD HERE', color='#1d1b26'), atk('custom', hook='night_shift:crumple', windup=26, cooldown=110, range=40, power=1.1, tell='CRUMPLE', color='#8a8a92'), atk('slam', windup=26, radius=7, rings=2, tell='TURN OVER', color='#1d1b26'), atk('custom', hook='night_shift:erase', windup=30, cooldown=160, range=40, power=.9, tell='NO.', color='#c8c4b8')]),
              phase(.75, [atk('custom', hook='night_shift:quote', windup=10, cooldown=10, range=60, power=1.0, tell='"', color='#7a1f2b')], say='(Words appear, in handwriting you know. They are about you.)'),
              phase(.5, [atk('custom', hook='night_shift:erase', windup=26, cooldown=70, range=60, power=1.0, tell='NO. NO.', color='#c8c4b8'), atk('custom', hook='night_shift:sketch', windup=26, cooldown=120, range=60, power=1.1, tell='LIKE THIS', color='#4a4a52'), atk('custom', hook='night_shift:quote', windup=10, cooldown=40, range=60, power=1.0, tell='"', color='#7a1f2b')], say='(It crosses out the floor. Then the walls.)'),
-             phase(.25, [atk('custom', hook='night_shift:sketch', windup=22, cooldown=60, range=60, power=1.1, tell='LIKE THIS', color='#4a4a52'), atk('custom', hook='night_shift:papercut', windup=22, cooldown=40, range=60, power=1.1, tell='FOLD FOLD FOLD', color='#1d1b26')], say='(Everything is rubbed out but you. There is ink on your boots.)')],
+             phase(.25, [atk('custom', hook='night_shift:sketch', windup=22, cooldown=60, range=60, power=1.1, tell='LIKE THIS', color='#4a4a52'), atk('custom', hook='night_shift:papercut', windup=22, cooldown=40, range=60, power=1.1, tell='FOLD FOLD FOLD', color='#1d1b26')], say='(Everything is rubbed out but you. There is ink on your boots, as long as you keep walking.)')],
      drops=[('overtime', 25, 40, 1), ('blank_corner', 1, 2, 1)], first=[('first_pencil', 1), ('blank_corner', 3)],
      encore=[atk('custom', hook='night_shift:crumple', windup=22, cooldown=50, range=60, power=1.3, tell='CRUMPLE CRUMPLE', color='#8a8a92')])
 

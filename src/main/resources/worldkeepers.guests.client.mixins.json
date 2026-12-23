@@ -1,0 +1,14 @@
+{
+  "required": false,
+  "package": "dev.worldkeepers.client.mixin.guests",
+  "compatibilityLevel": "JAVA_21",
+  "mixins": [],
+  "client": [
+    "JadeBox",
+    "JadeShown",
+    "XaeroMap"
+  ],
+  "injectors": {
+    "defaultRequire": 0
+  }
+}

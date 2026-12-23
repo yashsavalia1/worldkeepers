@@ -44,7 +44,7 @@ final class Hints {
     private Hints() {}
 
     static void init() {
-        add("talk", mc -> met() == 0 && near(mc, 6, e -> e instanceof WkNpc), "[%use] Talk to somebody. A ? above the head means they wait for you, an ! means they have something new.");
+        add("talk", mc -> met() == 0 && near(mc, 6, e -> e instanceof WkNpc), "[%use] Talk to somebody. A gold sign means your quest needs them, a blue one that they have something for you.");
         add("now", mc -> played > 500 && UiClient.tracked() != null, "[%now] What now? Shows the next step and lights the way.");
         add("danger", mc -> near(mc, 11, e -> e instanceof WkMob m && !(e instanceof WkNpc) && Content.str(m.json(), "mood", "hostile").equals("hostile")), "Coloured ground means: be somewhere else when it turns white.");
         add("dodge", mc -> UiOptions.now.told.contains("danger") && near(mc, 9, e -> e instanceof WkMob m && !(e instanceof WkNpc) && Content.str(m.json(), "mood", "hostile").equals("hostile")), "[%dodge] Roll out of the way. Tapping A, S or D twice does it too.");
@@ -183,6 +183,10 @@ final class Hints {
     }
 
     /** x, y: top left corner. Returns where the next thing may begin. */
+    static boolean showing() {
+        return !showing.isEmpty();
+    }
+
     static int render(GuiGraphics g, Minecraft mc, int x, int y, int room) {
         if (showing.isEmpty()) return y;
         return note(g, mc, showing, x, y, room, Mth.clamp(Math.min(age / 6f, (LIFE - age) / 14f), 0, 1));

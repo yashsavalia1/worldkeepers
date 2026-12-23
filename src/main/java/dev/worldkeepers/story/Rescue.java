@@ -8,6 +8,7 @@ import dev.worldkeepers.combat.Accessories;
 import dev.worldkeepers.core.Facts;
 import dev.worldkeepers.core.Hooks;
 import dev.worldkeepers.core.Keeper;
+import dev.worldkeepers.core.Sched;
 import dev.worldkeepers.mob.MobSystem;
 import dev.worldkeepers.world.WorldSystem;
 import net.fabricmc.fabric.api.entity.event.v1.ServerPlayerEvents;
@@ -23,6 +24,7 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.GameRules;
 
 import java.io.IOException;
 import java.io.InputStreamReader;
@@ -65,7 +67,14 @@ public final class Rescue {
 
     static void init() {
         Hooks.doer("lost", (p, arg) -> lost(p));
-        ServerPlayerEvents.AFTER_RESPAWN.register((old, now, alive) -> restore(now));
+        ServerPlayerEvents.AFTER_RESPAWN.register((old, now, alive) -> {
+            restore(now);
+            // By then the way to the arrival of a world is done.
+            if (!alive) Sched.in(60, () -> {
+                String text = now.isAlive() && !now.hasDisconnected() ? fell(now) : "";
+                if (!text.isEmpty()) StorySystem.toast(now, "late", "Up again", text, List.of());
+            });
+        });
     }
 
     static void index() {
@@ -323,8 +332,12 @@ public final class Rescue {
     /** "Stoke, 120 blocks north-east" or the world it lies in. */
     private static String way(ServerPlayer p, String id) {
         GlobalPos at = Quests.where(p.server, id);
-        if (at == null) return "";
-        if (at.dimension() != p.level().dimension()) return "It is in " + str(world(Worldkeepers.ns(p.server.getLevel(at.dimension()))), "name", "another world") + ".";
+        return at == null ? "" : way(p, at);
+    }
+
+    private static String way(ServerPlayer p, GlobalPos at) {
+        ServerLevel there = p.server.getLevel(at.dimension());
+        if (there != p.level()) return "It is in " + (there == null ? "another world" : str(world(Worldkeepers.ns(there)), "name", "another world")) + ".";
         BlockPos to = at.pos(), me = p.blockPosition();
         int dx = to.getX() - me.getX(), dz = to.getZ() - me.getZ(), dy = to.getY() - me.getY();
         // Where a world lies twice, side by side, the way is within the half in which the player is.
@@ -335,6 +348,14 @@ public final class Rescue {
         String dir = names[Math.floorMod(Math.round(Math.atan2(-dx, dz) / Math.PI * 4), 8)];
         String high = Math.abs(dy) < 8 ? "" : dy > 0 ? ", " + dy + " up" : ", " + -dy + " down";
         return far < 12 ? "It is right here" + high + "." : "It is " + far + " blocks " + dir + high + ".";
+    }
+
+    /** Where this player died last, seen from here. */
+    static String fell(ServerPlayer p) {
+        GlobalPos at = p.getLastDeathLocation().orElse(null);
+        if (at == null) return "";
+        boolean kept = p.level().getGameRules().getBoolean(GameRules.RULE_KEEPINVENTORY);
+        return (kept ? "You still have your things. This is where you fell: " : "What you carried lies where you fell. ") + way(p, at);
     }
 
     /** What the engine can repair by itself for one step. */

@@ -114,9 +114,16 @@ final class Travel {
         return at;
     }
 
+    /** The free ground next to somebody in a wall, rather than the top of that wall. */
+    static BlockPos beside(ServerLevel level, Entity e) {
+        BlockPos at = e.blockPosition();
+        return BlockPos.betweenClosedStream(at.offset(-3, -1, -3), at.offset(3, 2, 3)).map(BlockPos::immutable).sorted(java.util.Comparator.comparingDouble(at::distSqr))
+                .filter(p -> level.hasChunkAt(p) && stands(level, e, p)).findFirst().orElseGet(() -> safe(level, e, at));
+    }
+
     /** Out of a wall that has just grown around somebody. */
     static void free(ServerPlayer p) {
-        BlockPos to = safe(p.serverLevel(), p, p.blockPosition());
+        BlockPos to = beside(p.serverLevel(), p);
         p.teleportTo(to.getX() + .5, to.getY(), to.getZ() + .5);
         p.resetFallDistance();
     }

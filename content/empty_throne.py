@@ -176,7 +176,7 @@ accessory('edmunds_plumb', 'Edmund\'s plumb line', 'charm', ['#8d9299', GILT], e
 accessory('noras_corner', 'Nora\'s sheet corner', 'cloth', ['#e8e4d8', '#54709a'], effect='empty_throne:noras_corner', text='When something heals you, a friend nearby gets half of it as well.')
 
 recipe('gilt_lead', 1, 'gold_ingot*1', 'iron_ingot*2', 'candle_wax*1')
-recipe('thank_you_note', 1, 'dock_leaf*2', 'paper*1', 'livery_cloth*1')
+recipe('thank_you_note', 1, 'dock_leaf*2', 'minecraft:paper*1', 'livery_cloth*1')
 recipe('dock_leaf', 2, 'patience_dock*1')
 recipe('waiting_tea', 2, 'dock_leaf*1', 'glass_bottle*1', 'honeycomb*1', at='cook')
 recipe('dock_soup', 1, 'dock_leaf*2', 'bowl*1', 'potato*1', at='cook')

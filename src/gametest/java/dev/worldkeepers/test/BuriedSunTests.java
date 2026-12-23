@@ -338,4 +338,162 @@ public final class BuriedSunTests implements FabricGameTest {
         Content.objects(Content.file("buried_sun"), "mobs").stream().filter(m -> Content.str(m, "kind", "").matches("boss|miniboss")).forEach(m -> t.assertTrue(Content.objects(m, "encore").size() > 1, Content.str(m, "id", "") + " has nothing new for an encore"));
         t.succeed();
     }
+
+    /** The sign asks for a Vent, so a Vent has to do it, for its normal price. And whoever rides sits on something. */
+    @GameTest(template = EMPTY_STRUCTURE, batch = "sun_seats", timeoutTicks = 1200)
+    public void aVentStartsTheEngineAndRidersSit(GameTestHelper t) {
+        ServerPlayer p = at(t, "engine");
+        use(p, "vent");
+        float left = Keeper.of(p).sub("buried_sun").getFloat("heat");
+        t.assertTrue(left > 45 && left < 55, "one Vent left " + left + " heat of 90");
+        t.runAtTickTime(150, () -> {
+            t.assertTrue(p.isPassenger(), "a Vent beside the engine cup starts nothing");
+            benches(t, p, "Shift Nine");
+            quit(p);
+            BlockPos b = WorldSystem.find(p.server, NS + "station_stoke");
+            p.teleportTo(p.serverLevel(), b.getX() + .5, b.getY(), b.getZ() + .5, 0, 0);
+            use(p, "ticket");
+        });
+        t.runAtTickTime(200, () -> {
+            t.assertTrue(p.isPassenger(), "no ride on the Kettle Line");
+            benches(t, p, "the Kettle Line");
+            quit(p);
+            p.server.getPlayerList().remove(p);
+            t.succeed();
+        });
+    }
+
+    private static void quit(ServerPlayer p) {
+        net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents.DISCONNECT.invoker().onPlayDisconnect(p.connection, p.server);
+    }
+
+    /** Under every seat a part of the train ends at the height one sits on. */
+    @SuppressWarnings("unchecked")
+    private static void benches(GameTestHelper t, ServerPlayer p, String what) {
+        try {
+            Object train = field(field(Class.forName("dev.worldkeepers.worlds.BuriedSunExtra"), null, "TRIPS") instanceof Map<?, ?> m ? m.get(p.getUUID()) : null, "train");
+            Vec3 dir = (Vec3) field(train, "dir"), left = (Vec3) field(train, "left");
+            for (Vec3 seat : (List<Vec3>) field(train, "chairs")) {
+                boolean held = false;
+                for (var part : (List<net.minecraft.world.entity.Entity>) field(train, "parts")) {
+                    var look = part.saveWithoutId(new net.minecraft.nbt.CompoundTag()).getCompound("transformation");
+                    var c = look.getList("translation", 5);
+                    var size = look.getList("scale", 5);
+                    Vec3 d = seat.subtract(c.getFloat(0), c.getFloat(1), c.getFloat(2));
+                    double x = d.dot(left), z = d.dot(dir);
+                    held |= x > 0 && x < size.getFloat(0) && z > 0 && z < size.getFloat(2) && Math.abs(d.y - size.getFloat(1)) < .1;
+                }
+                t.assertTrue(held, "nothing to sit on at " + seat + " on " + what);
+            }
+        } catch (ReflectiveOperationException e) {
+            throw new IllegalStateException(e);
+        }
+    }
+
+    private static Object field(Object of, String name) throws ReflectiveOperationException {
+        return field(of.getClass(), of, name);
+    }
+
+    private static Object field(Class<?> type, Object of, String name) throws ReflectiveOperationException {
+        for (Class<?> c = type; c != null; c = c.getSuperclass()) for (var f : c.getDeclaredFields()) {
+            if (!f.getName().equals(name)) continue;
+            f.setAccessible(true);
+            return f.get(of);
+        }
+        throw new NoSuchFieldException(name);
+    }
+
+    /** Everything that is used and never hit says so to whoever hits it with a weapon. */
+    @GameTest(template = EMPTY_STRUCTURE, batch = "sun_words")
+    public void whatIsUsedAnswersABlow(GameTestHelper t) {
+        for (var b : Content.objects(Content.file("buried_sun"), "blocks")) {
+            String id = Content.str(b, "id", "");
+            if (Content.str(b, "use", "").isEmpty()) continue;
+            t.assertTrue(dev.worldkeepers.combat.CombatSystem.ANSWERS.contains(id), id + " keeps quiet when somebody hits it");
+        }
+        t.succeed();
+    }
+
+    /** A turned mirror no longer has the light, the next one has. */
+    @GameTest(template = EMPTY_STRUCTURE, batch = "sun_mirrors")
+    public void theLightLeavesATurnedMirror(GameTestHelper t) {
+        ServerPlayer p = at(t, "mirror_1");
+        dev.worldkeepers.story.Quests.start(p, NS + "just_before_noon");
+        for (int i = 1; i <= 4; i++) {
+            BlockPos b = WorldSystem.find(p.server, NS + "mirror_" + i);
+            p.teleportTo(p.serverLevel(), b.getX() + .5, b.getY(), b.getZ() + .5, 0, 0);
+            Hooks.USES.get(NS + "mirror").use(p, p.serverLevel(), b, new ItemStack(net.minecraft.world.item.Items.DIAMOND_SWORD));
+            t.assertTrue(Facts.get(p.server, NS + "mirror_" + i).equals("turned"), "mirror " + i + " does not turn");
+        }
+        t.succeedWhen(() -> {
+            String now = dev.worldkeepers.story.Quests.state(p, NS + "just_before_noon");
+            t.assertTrue(now.equals("step:nan"), "all four are turned and the quest is at " + now);
+            p.server.getPlayerList().remove(p);
+        });
+        var steps = Content.objects(Content.get("quests", NS + "just_before_noon"), "steps");
+        for (int i = 1; i <= 4; i++) t.assertTrue(Content.str(steps.get(i - 1), "pin", "").endsWith("mirror_" + i), "step " + i + " points at " + Content.str(steps.get(i - 1), "pin", ""));
+    }
+
+    /** The only way down from the four eggs is the shaft with the geyser. */
+    @GameTest(template = EMPTY_STRUCTURE, batch = "sun_geyser", timeoutTicks = 400)
+    public void aGeyserShaftIsAWayDown(GameTestHelper t) {
+        ServerPlayer p = at(t, "temple_court");
+        p.hasChangedDimension();
+        BlockPos c = WorldSystem.site(p.server, NS + "sunkeepers_temple").center(), found = null;
+        for (BlockPos b : BlockPos.betweenClosed(c.offset(34, -4, 34), c.offset(46, 4, 46))) if (p.level().getBlockState(b).getBlock().getDescriptionId().endsWith("geyser")) found = b.immutable();
+        t.assertTrue(found != null, "no geyser under the south-east egg of " + c);
+        p.teleportTo(p.serverLevel(), found.getX() + 2.5, found.getY() + 1, found.getZ() + .5, 0, 0);
+        t.runAtTickTime(80, () -> {
+            float before = p.getHealth();
+            p.hurt(p.damageSources().fall(), 12);
+            t.assertTrue(p.getHealth() == before, "falling down the shaft hurts");
+            t.succeed();
+            p.server.getPlayerList().remove(p);
+        });
+    }
+
+    /** The first boss is measured with a Rare weapon of this world, so the way there has to hand out one. */
+    @GameTest(template = EMPTY_STRUCTURE, batch = "sun_words")
+    public void aRareWeaponIsPaidForBeforeTheBehemoth(GameTestHelper t) {
+        List<String> gifts = Content.strings(Content.get("quests", NS + "cold_line"), "reward");
+        for (var need : Map.of("solar_core", 2, "embersteel", 8, "living_flame", 1).entrySet()) {
+            int n = gifts.stream().map(g -> g.replace(NS, "").split("\\*")).filter(g -> g[0].equals(need.getKey())).mapToInt(g -> g.length > 1 ? Integer.parseInt(g[1]) : 1).sum();
+            t.assertTrue(n >= need.getValue(), "The Cold Line gives " + n + " " + need.getKey() + ", the forge asks for " + need.getValue());
+        }
+        t.succeed();
+    }
+
+    /** No lamp without a hook, nothing standing on air, no table without legs. */
+    @GameTest(template = EMPTY_STRUCTURE, batch = "sun_words")
+    public void nothingHangsInTheAir(GameTestHelper t) {
+        for (var b : Content.objects(Content.file("buried_sun"), "builds")) {
+            String id = Content.str(b, "id", "");
+            // Drawn over another build.
+            if (id.matches("buried_sun:(stoke|hall|temple|yard|gorge)_.*")) continue;
+            try (var in = new java.io.DataInputStream(new java.io.BufferedInputStream(new java.util.zip.GZIPInputStream(Content.build(id))))) {
+                var head = JsonParser.parseString(new String(in.readNBytes(in.readInt()), java.nio.charset.StandardCharsets.UTF_8)).getAsJsonObject();
+                int[] n = new int[3];
+                for (int i = 0; i < 3; i++) n[i] = head.getAsJsonArray("size").get(i).getAsInt();
+                int ground = head.getAsJsonArray("base").get(1).getAsInt();
+                List<String> names = Content.strings(head, "palette");
+                byte[] a = in.readAllBytes();
+                java.util.function.Function<BlockPos, String> at = q -> {
+                    if (q.getX() < 0 || q.getY() < 0 || q.getZ() < 0 || q.getX() >= n[0] || q.getY() >= n[1] || q.getZ() >= n[2]) return "edge";
+                    int k = 2 * ((q.getY() * n[2] + q.getZ()) * n[0] + q.getX()), v = (a[k] & 255) | (a[k + 1] & 255) << 8;
+                    String name = v == 0 ? q.getY() <= ground ? "ground" : "" : names.get(v - 1).replaceFirst("^.*?:(?=[a-z])", "");
+                    return name.equals("air") || name.startsWith("light[") ? "" : name;
+                };
+                for (BlockPos q : BlockPos.betweenClosed(0, 0, 0, n[0] - 1, n[1] - 1, n[2] - 1)) {
+                    String s = at.apply(q);
+                    if (s.isEmpty() || s.equals("ground")) continue;
+                    if (s.matches("(barrel|decorated_pot).*")) t.assertTrue(!at.apply(q.below()).isEmpty(), id + ": " + s + " on nothing at " + q);
+                    else if (s.contains("lantern")) t.assertTrue(BlockPos.betweenClosedStream(q.offset(-1, -1, -1), q.offset(1, 1, 1)).anyMatch(o -> !o.equals(q) && !at.apply(o).isEmpty()), id + ": " + s + " holds on to nothing at " + q);
+                    else if (s.startsWith("spruce_slab[type=top")) t.assertTrue(at.apply(q.below()).isEmpty() || net.minecraft.core.Direction.Plane.HORIZONTAL.stream().anyMatch(d -> !at.apply(q.relative(d)).isEmpty() && !at.apply(q.relative(d)).contains("chair")), id + ": a table without legs at " + q);
+                }
+            } catch (IOException e) {
+                throw new IllegalStateException(e);
+            }
+        }
+        t.succeed();
+    }
 }

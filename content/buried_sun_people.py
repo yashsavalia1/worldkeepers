@@ -111,7 +111,7 @@ npc('tam', 'Tam Gall', 'Archivist, Second Street', look=person('#e0b898', '#8a80
                ["I have had to start a new shelf. 'Things that visit.' It has one entry and nine drawings of its feet.", "Pell did the drawings. The feet are very good."]) + [
         node(when={'quest:two_leads': 'active', 'item:heartbeat_charts': 1}, text=["You went. You have them under your arm. I can see the corner.", "My grandfather locked that library, and I have had the key for thirty years. I told people it was for the biscuit tin."], ask=[opt('Why did you say nothing?', goto='nothing'), opt('Take these to Oda with me.', goto='nothing')]),
         node('nothing', text=["Because then it would have been my turn to do something about it."], ask=[opt('It is everybody\'s turn now.')]),
-        node(when={'quest:two_leads': 'active'}, text=["I can't tell you what is in there. I can tell you I have never slept well about it.", "I am going to look at this wall for a moment. The key is on the desk. The wood is in the east. I am looking at the wall."],
+        node(when={'quest:two_leads': 'active'}, text=["I can't tell you what is in there. I can tell you I have never slept well about it.", "I am going to look at this wall for a moment. I unlocked the library this morning. The wood is in the east. I am looking at the wall."],
              ask=[opt('Thank you for the wall.', goto='wall'), opt('Is it guarded?', goto='guard')]),
         node('wall', text=["It is a good wall."], ask=[opt('Goodbye, Tam.')]),
         node('guard', text=["By the filing system.", "I mean that. Do not go near the shelves when you glow. It hates that, and it has drawers."], ask=[opt('Noted.')]),
@@ -282,14 +282,14 @@ for i, (n, job, line, more, look) in enumerate((
 
 # --- the main quest ---------------------------------------------------------------------------------------------------
 quest('cold_line', 'The Cold Line', cat='main', giver='oda', why='The west side of Stoke has been dark for six weeks, and a child there sleeps in her coat.',
-    steps=[step('meet', 'Talk to the woman at the lift', 'signal:heatglass_given', pin='oda'),
-           step('lift', 'Warm up at the lift boiler, then Vent into the brass cup', 'signal:lift_started', pin='lift_engine', done=['set:lift=running', 'sound:sfx.rumble', 'say:The lift shudders, coughs, and remembers how.']),
+    steps=[step('meet', 'Talk to Oda, the woman at the lift', 'signal:heatglass_given', pin='oda'),
+           step('lift', 'Get hot at the lift boiler, then Vent at its cup (crouch twice)', 'signal:lift_started', pin='lift_engine', done=['set:lift=running', 'sound:sfx.rumble', 'say:The lift shudders, coughs, and remembers how.']),
            step('down', 'Go down to the west furnace on Fifth Street', 'visit:west_furnace', pin='west_furnace'),
-           step('pilot', 'Carry heat from the warm stones to the pilot light', 'signal:pilot_lit', pin='pilot'),
+           step('pilot', 'Right-click a warm stone for heat, then Vent at the pilot light', 'signal:pilot_lit', pin='pilot'),
            step('valve', 'Craft a relief valve: 3 embersteel, 1 slag shard', 'craft:relief_valve', pin='west_seam'),
-           step('fit', 'Fit the valve to the broken line above the west side', 'signal:valve_fitted', pin='west_break', done=['say:The gauge jumps. Then it drops. Then it jumps. Like breathing. No. Like knocking.']),
+           step('fit', 'Right-click the broken pipe above the west side to fit the valve', 'signal:valve_fitted', pin='west_break', done=['say:The gauge jumps. Then it drops. Then it jumps. Like breathing. No. Like knocking.']),
            step('knock', 'Show Oda what the gauge is doing', 'signal:heard_knock', pin='oda')],
-    reward=['embersteel*6', 'warm_stone*2', 'xp:250'], then='two_leads')
+    reward=['solar_core*2', 'living_flame', 'embersteel*8', 'warm_stone*2', 'xp:250', 'say:Oda has packed two Solar Cores, a Living Flame and eight Embersteel. That is one good weapon at the forge in the Workshop. Your Gate Key takes you there.'], then='two_leads')
 
 quest('two_leads', 'Two Leads', cat='main', giver='oda', why='The line knocks. Either the pump is broken or something is alive, and Oda would like it to be the pump.',
     steps=[step('pump', 'North-west: find out what stopped the pump in the royal mines', 'boss:molten_behemoth', pin='royal_mines', any=True, done=['set:pump=running', 'say:Hob Lodd throws the lever. Far away, street by street, the west side of Stoke lights up.']),
@@ -300,7 +300,7 @@ quest('two_leads', 'Two Leads', cat='main', giver='oda', why='The line knocks. E
 quest('the_lamp', 'The Lamp', cat='main', giver='oda', why='Somebody has been holding the other end of that chain for two hundred and fifty years.',
     steps=[step('temple', 'Go south and take the seventh lift', 'visit:sunkeepers_temple', pin='sunkeepers_temple'),
            step('keeper', 'Get past the Sunkeeper', 'boss:sunkeeper', pin='sunkeepers_temple', done=['set:sunkeeper=resting']),
-           step('page', 'Talk to the woman who is left', 'signal:bet_told', pin='cradle'),
+           step('page', 'Talk to Bet, the woman who is left', 'signal:bet_told', pin='cradle'),
            step('ask_tove', 'Ask Tove, who counts everybody', 'signal:asked_tove', pin='tove', any=True),
            step('ask_dell', 'Ask Dell, who was right', 'signal:asked_dell', pin='dell', any=True),
            step('ask_pell', 'Ask Pell, who knocks', 'signal:asked_pell', pin='pell', any=True),
@@ -316,7 +316,8 @@ vote('egg', 'What happens to the egg?',
 
 # --- side quests ------------------------------------------------------------------------------------------------------
 quest('just_before_noon', 'Just Before Noon', cat='world', giver='nan', why='Sixth Street gets the back of the light. It used to get the front.',
-    steps=[step('mirrors', 'Turn the four old mirrors on First Street', 'signal:mirror_turned*4', pin='mirror_1', done=['set:mirrors=turned']), step('nan', 'Go down and see Nan\'s face', 'signal:nan_told', pin='nan')],
+    steps=[*[step(f'mirror_{i}', f'Right-click the {n} old mirror on First Street', f'signal:mirror_{i}', pin=f'mirror_{i}', any=True) for i, n in enumerate(('first', 'second', 'third', 'fourth'), 1)],
+           step('mirrors', 'Turn the four old mirrors on First Street', 'signal:mirror_turned*4', pin='mirror_1', done=['set:mirrors=turned']), step('nan', 'Go down and see Nan\'s face', 'signal:nan_told', pin='nan')],
     reward=['embersteel*4', 'cooling_flask', 'xp:150'])
 quest('supper', 'Supper for Forty', cat='world', giver='marn', why='Forty people, one pot, and nothing in it.',
     steps=[step('caps', 'Bring Marn 8 sootcaps. They grow outside, in the ash', 'bring:sootcap_cap*8>marn', pin='hollow', any=True), step('wort', 'Bring Marn 6 ears of sunwort. It grows in the Lampwood', 'bring:sunwort*6>marn', pin='lampwood', any=True)],
@@ -341,7 +342,7 @@ quest('not_our_thread', 'Not Our Thread', cat='discovery', giver='tove', why="A 
     reward=['embersteel*4', 'heat_socket*2', 'xp:240'])
 quest('one_breath', 'One Breath', cat='mastery', giver='wim', why='Little Anni says you would not dare.', needs={'quest:tried_the_door': 'done'},
     steps=[step('climb', 'Climb the stair, foot to door, without gaining any heat on the way', 'signal:one_breath', pin='stair_foot')],
-    reward=['blue_dye', 'embersteel*6', 'xp:350'])
+    reward=['buried_sun:blue_dye', 'embersteel*6', 'xp:350'])
 
 # --- people of the bridge, the Crown and the garden -------------------------------------------------------------------
 npc('nils', 'Nils Arend', 'Toll on the bridge, waived', look=person('#d8a888', '#c89a4a', '#c4573a', '#3a3040', style='uniform', hat=('cap', '#c89a4a'), hair_style='beard'), voice=.85,
@@ -389,11 +390,11 @@ collect('coat_button', 'Coat Button', [
 change({'egg': 'answered'}, [put('stoke', 'stoke_open')])
 change({'breach': 'open'}, [put('stoke', 'stoke_breach')])
 change({'lift': 'running'}, [move('oda', 'point:oda_home')])
-change({'pump': 'running'}, [swap('stoke', {'cold_window': 'warm_window'}), stop_spawn('unlit')])
+change({'pump': 'running'}, [swap('stoke', {'cold_window': 'warm_window', 'dead_lantern': 'stoke_lantern'}), stop_spawn('unlit')])
 change({'mirrors': 'turned'}, [swap('stoke', {'dark_window': 'warm_window'})])
 change({'sunkeeper': 'resting'}, [spawn('bet', 'point:cradle')])
 change({'king': ['struck', 'released']}, [swap('kings_stair', {'shut_door': 'air'}), move('wim', 'point:upstairs')])
 change(KEEP, [put('stoke', 'stoke_keep'), swap('stoke', {'cold_window': 'warm_window', 'dark_window': 'warm_window'}), skylook(sky(time=6000, fog='#6a3f24', sky='#1e1a1d', light=.28, sun=False, fog_near=140, fog_far=460))])
-change(FREE, [swap('stoke', {'warm_window': 'dark_window', 'cold_window': 'dark_window', 'stoke_lantern': 'dead_lantern'}), put('stoke', 'stoke_free'), gone('bet'), move('nan', 'point:kettle_corner'), move('dell', 'point:coal_stairs'),
-              skylook(sky(time=6000, fog='#3a4654', sky='#6a8296', light=.14, sun=False, fog_near=100, fog_far=380)), add_spawn('hollow', sp('rime_crab', 8, (1, 3))), add_spawn('hollow', sp('hatchling', 3, 1)), add_spawn('lampwood', sp('hatchling', 3, 1)), add_spawn('shells', sp('hatchling', 3, 1))])
-change(SHARE, [add_spawn('hollow', sp('hatchling', 3, 1)), add_spawn('lampwood', sp('hatchling', 2, 1)), put('stoke', 'stoke_share'), spawn('small_noon', 'point:nest_rail'), swap('stoke', {'cold_window': 'warm_window', 'dark_window': 'warm_window'}), skylook(sky(time=6000, fog='#4a3a34', sky='#2a2a34', light=.2, sun=False, fog_near=130, fog_far=440))])
+change(FREE, [swap('stoke', {'warm_window': 'dark_window', 'cold_window': 'dark_window'}), put('stoke', 'stoke_free'), gone('bet'), move('nan', 'point:kettle_corner'), move('dell', 'point:coal_stairs'),
+              skylook(sky(time=6000, fog='#3a4654', sky='#6a8296', light=.22, sun=False, fog_near=100, fog_far=380)), add_spawn('hollow', sp('rime_crab', 8, (1, 3))), add_spawn('hollow', sp('hatchling', 3, 1)), add_spawn('lampwood', sp('hatchling', 3, 1)), add_spawn('shells', sp('hatchling', 3, 1))])
+change(SHARE, [add_spawn('hollow', sp('hatchling', 3, 1)), add_spawn('lampwood', sp('hatchling', 2, 1)), put('stoke', 'stoke_share'), spawn('small_noon', 'point:nest_rail'), swap('stoke', {'cold_window': 'warm_window', 'dark_window': 'warm_window'}), skylook(sky(time=6000, fog='#4a3a34', sky='#2a2a34', light=.22, sun=False, fog_near=130, fog_far=440))])

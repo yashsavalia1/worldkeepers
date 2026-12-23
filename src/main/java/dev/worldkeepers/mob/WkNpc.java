@@ -1,5 +1,11 @@
 package dev.worldkeepers.mob;
 
+import net.minecraft.world.level.pathfinder.Path;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.StairBlock;
+import net.minecraft.world.level.block.SlabBlock;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.tags.BlockTags;
 import dev.worldkeepers.core.Content;
 import dev.worldkeepers.core.Fx;
 import dev.worldkeepers.core.Sched;
@@ -117,8 +123,21 @@ public class WkNpc extends WkMob {
             teleportTo(home.getX() + .5, home.getY(), home.getZ() + .5);
         } else if (getNavigation().isDone() && (d > 25 || near == null && random.nextInt(130) == 0 || near != null && random.nextInt(400) == 0)) {
             Vec3 p = d > 25 ? home.getBottomCenter() : home.getBottomCenter().add(random.nextInt(7) - 3, 0, random.nextInt(7) - 3);
-            getNavigation().moveTo(p.x, p.y, p.z, .7);
+            Path way = getNavigation().createPath(p.x, p.y, p.z, 0);
+            if (way != null && tidy(level(), blockPosition(), way)) getNavigation().moveTo(way, .7);
         }
+    }
+
+    /** People climb stairs and hills, not anvils, tables and counters. */
+    static boolean tidy(Level level, BlockPos from, Path way) {
+        int y = from.getY();
+        for (int i = 0; i < way.getNodeCount(); i++) {
+            BlockPos at = way.getNodePos(i);
+            BlockState under = level.getBlockState(at.below());
+            if (at.getY() > y && !(under.getBlock() instanceof StairBlock || under.getBlock() instanceof SlabBlock || under.is(BlockTags.DIRT) || under.is(Blocks.DIRT_PATH) || under.is(BlockTags.BASE_STONE_OVERWORLD))) return false;
+            y = at.getY();
+        }
+        return true;
     }
 
     /** One of the idle lines, not the same twice. */

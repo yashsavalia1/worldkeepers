@@ -139,7 +139,7 @@ public final class MuseumExtra {
                 Fx.popup(level, pos.getCenter().add(0, 1, 0), "POSTED. YESTERDAY.", GOLD);
                 Hooks.signal(p, NS + "posted");
                 Feats.earn(p, NS + "nobodys_key");
-            } else return Museum.deny(p, "Empty. It was emptied yesterday.");
+            } else return Museum.deny(p, q.equals("step:post") ? "It waits for the key. You do not have it on you." : "Empty. It was emptied yesterday.");
             Museum.sound(level, pos.getCenter(), "sfx.page", .8f);
             return true;
         });

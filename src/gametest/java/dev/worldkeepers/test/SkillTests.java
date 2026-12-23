@@ -1,6 +1,7 @@
 package dev.worldkeepers.test;
 
 import dev.worldkeepers.core.Keeper;
+import dev.worldkeepers.skills.Helper;
 import dev.worldkeepers.skills.SkillProbe;
 import dev.worldkeepers.skills.SkillSystem;
 import dev.worldkeepers.skills.Tree;
@@ -83,9 +84,8 @@ public final class SkillTests implements FabricGameTest {
         SkillSystem.addPoint(p, "boss", "a");
         for (int i = 0; i < 30; i++) SkillSystem.addPoint(p, "story", "s" + i);
         t.assertTrue(Tree.points(k, "boss") == 1 && Tree.points(k, "story") == 10, "each key once, never above the limit");
-        float health = p.getMaxHealth();
         SkillSystem.addXp(p, 1_000_000);
-        t.assertTrue(Keeper.of(p).level() == 40 && p.getMaxHealth() == health + 20, "level 40 has 20 hearts, is " + p.getMaxHealth());
+        t.assertTrue(Keeper.of(p).level() == 40 && p.getMaxHealth() == 40, "level 40 has 20 hearts, is " + p.getMaxHealth());
         int before = Tree.free(k);
         t.assertTrue(SkillProbe.buy(p, "basic") && SkillProbe.buy(p, "perfect_parry") && !SkillProbe.buy(p, "riposte"), "order of the tree");
         t.assertTrue(Tree.free(k) == before - 4, "paid");
@@ -152,6 +152,16 @@ public final class SkillTests implements FabricGameTest {
                 p.setHealth(p.getMaxHealth());
                 Vec3 at = t.absoluteVec(new Vec3(4, 2, 2));
                 p.teleportTo(t.getLevel(), at.x, at.y, at.z, 0, 0);
+                if (id.equals("places")) {
+                    // A helper thrown against the wall leaves the player no room there, and the technique rightly refuses.
+                    var helpers = t.getLevel().getEntitiesOfClass(Helper.class, p.getBoundingBox().inflate(40), h -> p.getUUID().equals(h.getOwnerUUID()));
+                    t.assertTrue(!helpers.isEmpty(), "somebody to trade places with");
+                    for (int n = 0; n < helpers.size(); n++) {
+                        Vec3 v = t.absoluteVec(new Vec3(2.5 + n % 3 * 1.5, 2, 3.8));
+                        helpers.get(n).setDeltaMovement(Vec3.ZERO);
+                        helpers.get(n).teleportTo(v.x, v.y, v.z);
+                    }
+                }
                 t.assertTrue(SkillProbe.cast(p, id, true), id + " can be cast");
                 SkillProbe.arrow(p, a);
                 p.attack(b);
@@ -240,6 +250,96 @@ public final class SkillTests implements FabricGameTest {
             t.assertTrue(awake <= 2, "the limit holds as soon as it is awake: " + awake);
             SkillProbe.leave(p);
             SkillProbe.leave(friend);
+            t.succeed();
+        });
+    }
+
+    private static void hold(ServerPlayer p, String weapon) {
+        p.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, new ItemStack(net.minecraft.core.registries.BuiltInRegistries.ITEM.get(net.minecraft.resources.ResourceLocation.parse("worldkeepers:keeper_" + weapon))));
+    }
+
+    /** One arrow of our own bow. */
+    private static dev.worldkeepers.combat.Shot loose(ServerPlayer p, float down, boolean full) {
+        p.setXRot(down);
+        ItemStack bow = p.getMainHandItem();
+        bow.getItem().releaseUsing(bow, p.level(), p, bow.getUseDuration(p) - (full ? 60 : 6));
+        // Another one may have left in the same tick, the newest has the highest number.
+        return p.level().getEntitiesOfClass(dev.worldkeepers.combat.Shot.class, p.getBoundingBox().inflate(6), a -> a.getOwner() == p && a.tickCount == 0).stream().max(java.util.Comparator.comparingInt(net.minecraft.world.entity.Entity::getId)).orElse(null);
+    }
+
+    /** The first technique of every class works with the weapon the class begins with. */
+    @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 200, batch = "s11")
+    public void firstWeapons(GameTestHelper t) {
+        java.util.Map.of("swordsman", "sword", "archer", "bow", "mage", "staff", "assassin", "daggers", "guardian", "hammer", "summoner", "catalyst").forEach((clazz, weapon) -> {
+            ServerPlayer p = player(t, clazz);
+            hold(p, weapon);
+            all(p);
+            String type = SkillProbe.type(p.getMainHandItem());
+            t.assertTrue(Tree.CLASSES.get(clazz).weapons().contains(type), clazz + " begins with " + type);
+            for (Tree.Node n : Tree.CLASSES.get(clazz).all()) t.assertTrue(!n.fx().contains(">arrow:"), n.name() + " hands out arrows that our bows do not use");
+            SkillProbe.leave(p);
+        });
+        t.succeed();
+    }
+
+    /** An arrow of our own bow is a trap where it lands, and Long Breath needs it drawn to the end. */
+    @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 200, batch = "s12")
+    public void ownBow(GameTestHelper t) {
+        ServerPlayer p = player(t, "archer");
+        hold(p, "bow");
+        SkillProbe.give(p, "basic", "snare", "tripline");
+        t.assertTrue(SkillProbe.press(p, "snare", true), "the snare can be readied");
+        t.assertTrue(loose(p, 80, true) != null, "the bow shoots");
+        t.runAfterDelay(20, () -> {
+            t.assertTrue(SkillProbe.traps(p) == 1, "traps on the ground: " + SkillProbe.traps(p));
+            SkillProbe.give(p, "long_breath");
+            var tap = loose(p, -20, false);
+            var full = loose(p, -20, true);
+            t.assertTrue(tap != null && tap.pierce == 0, "a short draw goes through nobody");
+            t.assertTrue(full != null && full.pierce == 2, "a full one through two");
+            double up = full.getDeltaMovement().y;
+            t.runAfterDelay(3, () -> {
+                t.assertTrue(full.isRemoved() || Math.abs(full.getDeltaMovement().y - up) < 1e-4, "it flies straight");
+                SkillProbe.leave(p);
+                t.succeed();
+            });
+        });
+    }
+
+    private record Blow(String weapon, int nodes, double far, boolean lands) {}
+
+    /** Reach and Longer Still lengthen both weapons of a guardian. */
+    @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 300, batch = "s13")
+    public void reach(GameTestHelper t) {
+        SkillProbe.leave(player(t, "guardian"));
+        // The mock player of the game counts as creative, and creative mode has a longer arm of its own.
+        ServerPlayer p = dev.worldkeepers.mob.Dummy.join(t.getLevel(), "reach" + t.getLevel().random.nextInt(100000));
+        SkillProbe.choose(p, "guardian");
+        String longer = Tree.CLASSES.get("guardian").all().stream().filter(n -> n.name().equals("Longer Still")).findFirst().orElseThrow().id();
+        List<Blow> all = List.of(new Blow("shield", 0, 4.4, false), new Blow("shield", 1, 4.4, true), new Blow("shield", 1, 5.4, false), new Blow("shield", 2, 5.4, true),
+                new Blow("hammer", 0, 5.5, false), new Blow("hammer", 1, 5.5, true), new Blow("hammer", 1, 6.8, false), new Blow("hammer", 2, 6.8, true));
+        for (int i = 0; i < all.size(); i++) {
+            Blow b = all.get(i);
+            var z = new net.minecraft.world.entity.LivingEntity[1];
+            t.runAfterDelay(2 + i * 20L, () -> {
+                Vec3 at = t.absoluteVec(new Vec3(4, 2, .6));
+                p.teleportTo(t.getLevel(), at.x, at.y, at.z, 0, 0);
+                hold(p, b.weapon);
+                Keeper.of(p).tag().remove("tree");
+                SkillProbe.give(p, List.of("basic", "reach", longer).subList(0, b.nodes + 1).toArray(String[]::new));
+                z[0] = dev.worldkeepers.combat.Probe.zombie(t, p, b.far);
+                // It stands in the sun.
+                z[0].addEffect(new net.minecraft.world.effect.MobEffectInstance(net.minecraft.world.effect.MobEffects.FIRE_RESISTANCE, 400));
+            });
+            t.runAfterDelay(6 + i * 20L, () -> dev.worldkeepers.combat.Probe.swing(p, p.getMainHandItem()));
+            t.runAfterDelay(18 + i * 20L, () -> {
+                boolean hit = z[0].getHealth() < 1000;
+                z[0].discard();
+                t.assertTrue(hit == b.lands, b.weapon + " with " + b.nodes + " of the two nodes " + (hit ? "hits" : "does not hit") + " somebody " + b.far + " blocks away: " + z[0].getLastDamageSource());
+            });
+        }
+        t.runAfterDelay(4 + all.size() * 20L, () -> {
+            SkillProbe.leave(p);
             t.succeed();
         });
     }

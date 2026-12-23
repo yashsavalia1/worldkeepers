@@ -9,15 +9,15 @@ final class Tuning {
 
     static {
         for (String line : """
-                bone_orchard:anniversary 1.24 1.30 1.00
-                bone_orchard:bellwether 1.15 0.80 1.50
+                bone_orchard:anniversary 1.12 1.30 1.00
+                bone_orchard:bellwether 1.03 0.80 1.50
                 bone_orchard:little_finger 1.66 1.63 1.00
                 bone_orchard:old_sow 1.30 1.00 1.00
-                bone_orchard:sexton 1.11 1.18 1.00
+                bone_orchard:sexton 1.20 1.18 1.00
                 bone_orchard:toothache 1.97 1.25 1.00
                 bone_orchard:unnamed 1.30 1.35 1.00
                 borrowed_moon:bailiff 1.31 1.61 1.00
-                borrowed_moon:borrower 1.26 1.32 1.00
+                borrowed_moon:borrower 1.06 1.32 1.00
                 borrowed_moon:fathom 0.90 1.10 1.00
                 borrowed_moon:hale 3.02 1.26 0.65
                 borrowed_moon:kettle 1.92 1.36 1.00
@@ -25,12 +25,12 @@ final class Tuning {
                 borrowed_moon:seamwright 2.70 1.38 0.65
                 borrowed_moon:waymark 2.06 1.15 0.65
                 buried_sun:king_upstairs 2.83 1.44 1.00
-                buried_sun:molten_behemoth 0.64 1.75 1.50
+                buried_sun:molten_behemoth 0.66 1.75 1.50
                 buried_sun:mother_soot 1.84 1.26 1.00
                 buried_sun:old_forty 3.10 1.82 0.85
                 buried_sun:old_grist 2.60 3.00 0.65
                 buried_sun:shut_off_man 1.65 1.72 0.85
-                buried_sun:sunkeeper 1.19 1.30 1.00
+                buried_sun:sunkeeper 1.13 1.15 1.00
                 buried_sun:the_index 1.22 1.81 1.00
                 buried_sun:the_lodger 0.93 1.61 1.00
                 empty_throne:arrears 2.65 1.15 1.00
@@ -43,15 +43,15 @@ final class Tuning {
                 empty_throne:eleventh 1.85 2.33 0.65
                 empty_throne:first_draft 0.99 1.35 2.00
                 empty_throne:lisle 1.76 1.98 0.65
-                empty_throne:ruler_abel 0.31 1.48 1.50
-                empty_throne:ruler_dinah 0.52 1.40 1.20
+                empty_throne:ruler_abel 0.27 1.48 1.50
+                empty_throne:ruler_dinah 0.46 1.40 1.20
                 empty_throne:ruler_edmund 0.72 1.14 2.20
                 empty_throne:ruler_hanne 0.56 1.10 2.20
                 empty_throne:ruler_ruth 0.98 1.00 1.20
                 empty_throne:ruler_walter 1.02 1.00 1.20
                 empty_throne:sedan 2.70 1.81 0.65
                 empty_throne:understudy 2.26 2.01 0.65
-                false_heaven:bellkeeper 0.80 1.52 1.25
+                false_heaven:bellkeeper 0.95 1.52 1.25
                 false_heaven:clapper 1.09 1.35 1.00
                 false_heaven:hand_of_renewal 1.38 1.32 1.00
                 false_heaven:host 2.59 1.50 1.00
@@ -72,10 +72,10 @@ final class Tuning {
                 firstmark:turnpike 0.67 1.90 1.50
                 last_migration:cartbreaker 0.99 1.45 1.00
                 last_migration:drover 1.42 1.45 1.00
-                last_migration:follower 1.09 1.05 1.00
+                last_migration:follower 1.04 1.05 1.00
                 last_migration:left_luggage 0.77 1.55 1.00
                 last_migration:loose_nell 1.35 2.02 0.85
-                last_migration:number_six 0.92 1.00 1.00
+                last_migration:number_six 0.95 1.00 1.00
                 last_migration:second_lamp 1.86 1.98 0.85
                 last_migration:turnpike 2.26 2.21 1.00
                 museum:attendant 2.08 1.53 1.00
@@ -87,8 +87,8 @@ final class Tuning {
                 museum:quarter_to 0.94 1.28 1.00
                 museum:sunkeeper_devoured 0.68 1.33 1.25
                 seventh_expedition:any_other_business 1.25 1.85 1.00
-                seventh_expedition:argument 0.90 1.18 1.25
-                seventh_expedition:dummy 0.78 1.64 1.00
+                seventh_expedition:argument 0.73 1.18 1.25
+                seventh_expedition:dummy 0.49 1.64 1.00
                 seventh_expedition:eighth_fault 1.29 0.89 1.25
                 seventh_expedition:footnote 1.54 1.40 0.85
                 seventh_expedition:ilse 1.22 1.10 1.00
@@ -98,13 +98,13 @@ final class Tuning {
                 seventh_expedition:standing_order 1.45 1.39 1.00
                 sleeping_kingdom:commodores_pike 1.60 1.13 1.00
                 sleeping_kingdom:head_of_table 1.58 1.55 1.00
-                sleeping_kingdom:knocker_up 1.04 1.68 1.00
-                sleeping_kingdom:long_queue 0.88 1.35 1.00
-                sleeping_kingdom:osbert 0.74 1.10 1.00
+                sleeping_kingdom:knocker_up 0.88 1.68 1.00
+                sleeping_kingdom:long_queue 0.66 1.35 1.00
+                sleeping_kingdom:osbert 0.67 1.10 1.00
                 sleeping_kingdom:under_bed_nine 0.99 1.60 1.00
                 sleeping_kingdom:waltzing_smith 0.99 1.40 1.00
                 workshop:do_not_wind 0.89 1.76 1.00
-                workshop:nearly 3.18 1.58 0.80
+                workshop:nearly 2.55 1.58 0.80
                 workshop:overdone 2.12 1.33 1.00
                 workshop:wet_paint 0.55 0.72 1.25
                 workshop:wrong_way_up 1.30 1.88 1.00

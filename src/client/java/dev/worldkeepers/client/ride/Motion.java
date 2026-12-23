@@ -12,6 +12,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.network.chat.Component;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
@@ -178,7 +179,10 @@ final class Motion {
         }
         if (!press && down) RideClient.letGo(RideClient.HOOK);
         if (!press || !free(p) || cooldown > 12) return;
-        if (Keeper.local.getCompound("ride").getInt("hook") < 1) return;
+        if (Keeper.local.getCompound("ride").getInt("hook") < 1) {
+            p.displayClientMessage(Component.literal("No hook yet. Make one from three iron and five string, or reach level 10."), true);
+            return;
+        }
         throwIt(p);
     }
 
@@ -199,6 +203,7 @@ final class Motion {
         }
         if (hit == null) {
             sound(p, "sfx.deny", .4f, 1.4f);
+            p.displayClientMessage(Component.literal("Nothing to hold on to within " + (int) Ride.REACH + " blocks."), true);
             return;
         }
         attach(p, hit.getLocation(), 0);

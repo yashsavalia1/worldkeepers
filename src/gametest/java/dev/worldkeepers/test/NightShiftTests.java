@@ -10,10 +10,16 @@ import dev.worldkeepers.mob.WkMob;
 import dev.worldkeepers.worlds.NightShift;
 import net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents;
 import net.fabricmc.fabric.api.gametest.v1.FabricGameTest;
+import net.fabricmc.fabric.api.event.player.AttackBlockCallback;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.InteractionHand;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.damagesource.DamageTypes;
 import net.minecraft.world.entity.MoverType;
@@ -56,7 +62,7 @@ public class NightShiftTests implements FabricGameTest {
     private static void safe(GameTestHelper t, ServerPlayer p, Vec3 from, String where) {
         t.assertTrue(p.position().distanceTo(from) < 3, where + ": not back where they clocked in, but at " + p.position() + " instead of " + from);
         t.assertTrue(p.getInventory().countItem(Items.DIAMOND) == 7, where + ": lost something on the way, " + p.getScoreboardName() + " has " + p.getInventory().countItem(Items.DIAMOND) + " diamonds of 7, free places " + p.getInventory().items.stream().filter(ItemStack::isEmpty).count() + ", waiting " + Keeper.of(p).sub("night").getList("later", 10));
-        t.assertTrue(p.isAlive() && p.getHealth() > 0 && Math.abs(p.getScale() - 1) < .01 && !p.isInvisible(), where + ": came back changed, " + p.getHealth() + " health, size " + p.getScale());
+        t.assertTrue(p.isAlive() && p.getHealth() > 0 && Math.abs(p.getScale() - 1) < .01 && !p.isInvisible() && !p.isNoGravity(), where + ": came back changed, " + p.getHealth() + " health, size " + p.getScale());
     }
 
     private static void fall(ServerPlayer p) {
@@ -360,6 +366,152 @@ public class NightShiftTests implements FabricGameTest {
             NightShift.quit(a);
             NightShift.quit(b);
         });
+    }
+
+    /** One runs to the door while the other still reads the notes. */
+    @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 2000, batch = "night")
+    public void theDoorWaitsForTheOther(GameTestHelper t) {
+        if (skip(t)) return;
+        ServerPlayer a = player(t), b = player(t);
+        NightShift.play(List.of(a, b), 1, false);
+        boolean[] in = {false};
+        int[] stood = {0}, round = {0}, went = {0};
+        t.onEachTick(() -> {
+            if (went[0] > 0 || !NightShift.working(a) || NightShift.status(a).equals("building") && stood[0] == 0) return;
+            if (!in[0]) {
+                in[0] = true;
+                NightShift.jump(a, "REST", "", "");
+                return;
+            }
+            if (stood[0] == 0) {
+                if (!NightShift.status(a).contains(" done")) return;
+                round[0] = NightShift.round(a);
+            } else if (NightShift.round(a) > round[0]) {
+                went[0] = stood[0];
+                return;
+            }
+            stood[0]++;
+            Vec3 door = NightShift.spot(a, "door_1");
+            a.teleportTo(door.x, door.y, door.z);
+        });
+        t.succeedWhen(() -> {
+            t.assertTrue(went[0] > 0, "still at the door after " + stood[0] + " ticks");
+            NightShift.quit(a);
+            NightShift.quit(b);
+            t.assertTrue(went[0] > 150 && went[0] < 260, "the door took both along after " + went[0] + " ticks");
+        });
+    }
+
+    /** Alone in its batch: the clock takes along whoever stands near it. */
+    @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 200, batch = "night_clock")
+    public void theLeftHandPunchesTheClock(GameTestHelper t) {
+        if (skip(t)) return;
+        ServerPlayer p = player(t);
+        BlockPos at = t.absolutePos(new BlockPos(2, 2, 2));
+        p.serverLevel().setBlockAndUpdate(at, BuiltInRegistries.BLOCK.get(ResourceLocation.parse("night_shift:time_clock")).defaultBlockState());
+        AttackBlockCallback.EVENT.invoker().interact(p, p.serverLevel(), InteractionHand.MAIN_HAND, at, Direction.SOUTH);
+        boolean works = NightShift.working(p);
+        List.copyOf(p.serverLevel().players()).forEach(NightShift::quit);
+        t.assertTrue(works, "Punching the clock does nothing");
+        t.assertTrue(CombatSystem.ANSWERS.containsAll(List.of("night_shift:time_clock", "night_shift:note_stand", "night_shift:empty_frame")), "With a weapon in hand they stay silent");
+        t.succeed();
+    }
+
+    /** In every hall: nobody comes up inside the furniture, and all stands are on the floor. */
+    @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 12000, batch = "night")
+    public void everyHallHasRoom(GameTestHelper t) {
+        if (skip(t)) return;
+        ServerPlayer p = player(t);
+        t.assertTrue(NightShift.play(List.of(p), 1, false), "Did not begin");
+        List<String> halls = NightShift.halls(), bad = new ArrayList<>();
+        int[] n = {-1};
+        t.onEachTick(() -> {
+            if (!NightShift.working(p) || NightShift.status(p).equals("building")) return;
+            p.setHealth(p.getMaxHealth());
+            if (n[0] >= 0) {
+                List<WkMob> foes = NightShift.foes(p);
+                if (foes.isEmpty()) return;
+                String hall = halls.get(n[0]);
+                for (WkMob m : foes) if (m.tickCount < 3 && p.serverLevel().getBlockState(m.blockPosition()).isSuffocating(p.serverLevel(), m.blockPosition())) bad.add(hall + ": " + m.contentId() + " inside " + p.serverLevel().getBlockState(m.blockPosition()));
+                NightShift.win(p);
+                double floor = NightShift.spot(p, "prize").y;
+                for (BlockPos b : NightShift.stands(p)) if (b.getY() != (int) floor || p.serverLevel().getBlockState(b.below()).getCollisionShape(p.serverLevel(), b.below()).isEmpty()) bad.add(hall + ": a stand at " + b + ", the floor is at " + floor);
+            }
+            if (++n[0] < halls.size()) NightShift.jump(p, "FIGHT", halls.get(n[0]), "");
+            else NightShift.quit(p);
+        });
+        t.succeedWhen(() -> {
+            t.assertTrue(n[0] >= halls.size(), "Only seen " + n[0] + " halls, now " + NightShift.status(p));
+            t.assertTrue(bad.isEmpty(), String.join("; ", bad));
+        });
+    }
+
+    /** Hops on every lamp before stepping off it. That is still one step. */
+    @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 2000, batch = "night")
+    public void aHopOnALampIsOneStep(GameTestHelper t) {
+        if (skip(t)) return;
+        ServerPlayer p = player(t);
+        NightShift.play(List.of(p), 1, false);
+        int[] n = {0};
+        String[] at = {""};
+        t.onEachTick(() -> {
+            if (!NightShift.working(p) || NightShift.status(p).equals("building")) return;
+            if (n[0] == 0) {
+                n[0]++;
+                NightShift.jump(p, "PUZZLE", "", "");
+                return;
+            }
+            at[0] = NightShift.status(p);
+            if (at[0].contains(" done")) return;
+            switch (n[0]++ % 4) {
+                case 0 -> NightShift.tend(p);
+                case 1 -> {
+                    p.teleportTo(p.getX(), p.getY() + 1, p.getZ());
+                    p.setOnGround(false);
+                }
+                case 2 -> {
+                    p.teleportTo(p.getX(), Math.floor(p.getY() - .5), p.getZ());
+                    p.setOnGround(true);
+                }
+                default -> {}
+            }
+        });
+        t.succeedWhen(() -> {
+            t.assertTrue(at[0].contains("PUZZLE") && at[0].contains(" done"), "Not solved: " + at[0]);
+            t.assertTrue(p.getHealth() == p.getMaxHealth(), "A hop counted as a wrong step");
+            NightShift.quit(p);
+        });
+    }
+
+    /** Too tall for the doorway, so touching it has to be enough. */
+    @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 1200, batch = "night")
+    public void aGiantGetsThroughTheDoor(GameTestHelper t) {
+        if (skip(t)) return;
+        ServerPlayer p = player(t);
+        NightShift.play(List.of(p), 1, false);
+        int[] round = {0};
+        boolean[] in = {false}, through = {false};
+        t.onEachTick(() -> {
+            if (through[0] || !NightShift.working(p)) return;
+            if (round[0] > 0 && NightShift.round(p) > round[0]) {
+                through[0] = true;
+                p.getAttribute(Attributes.SCALE).setBaseValue(1);
+                NightShift.quit(p);
+                return;
+            }
+            if (NightShift.status(p).equals("building")) return;
+            if (!in[0]) {
+                in[0] = true;
+                p.getAttribute(Attributes.SCALE).setBaseValue(2.3);
+                NightShift.jump(p, "REST", "", "");
+                return;
+            }
+            if (!NightShift.status(p).contains(" done")) return;
+            round[0] = NightShift.round(p);
+            Vec3 door = NightShift.spot(p, "door_2");
+            p.teleportTo(door.x, door.y, door.z + .52 + p.getBbWidth() / 2);
+        });
+        t.succeedWhen(() -> t.assertTrue(through[0], "Stands before the door and does not fit"));
     }
 
     @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 1200, batch = "night")

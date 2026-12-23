@@ -192,7 +192,7 @@ recipe('struck_map', 1, 'map_quarter*4')
 loot('picnic_basket', [('ever_bread', 1, 3, .8), ('waitfruit', 1, 4, .8), ('damask_napkin', 1, 2, .5), ('standing_rain', 1, 2, .3), ('small_sock', 1, 1, .1), ('bell_metal_scrap', 2, 5, .5)])
 loot('town_cupboard', [('bell_metal_scrap', 3, 8, .8), ('gold_thread', 1, 3, .5), ('ever_bread', 1, 2, .5), ('stillwool', 1, 3, .5), ('founders_pie', 1, 1, .25), ('halo_wire', 1, 2, .3), ('morning_lamp', 1, 2, .3)])
 loot('fallen_trunk', [('bell_metal', 2, 5, .9), ('hanging_stone', 4, 12, .7), ('gold_thread', 2, 4, .6), ('held_breath', 1, 1, .15), ('diamond', 1, 2, .3), ('experience_bottle', 3, 6, .5)])
-loot('audit_files', [('ledger_quill', 1, 3, .8), ('paper', 3, 9, .8), ('marble_dust', 2, 6, .6), ('road_seal', 1, 1, .12), ('bell_metal', 1, 3, .5), ('halo_wire', 1, 2, .4)])
+loot('audit_files', [('ledger_quill', 1, 3, .8), ('minecraft:paper', 3, 9, .8), ('marble_dust', 2, 6, .6), ('road_seal', 1, 1, .12), ('bell_metal', 1, 3, .5), ('halo_wire', 1, 2, .4)])
 loot('founders_chest', [('bell_metal', 3, 7, 1), ('held_breath', 1, 1, .35), ('gold_ingot', 2, 6, .6), ('midwifes_watch', 1, 1, .2), ('last_note', 1, 1, .15), ('founders_pie', 1, 2, .4)])
 loot('quiet_room', [('stillwool', 2, 6, .8), ('standing_rain', 1, 3, .5), ('waitfruit', 2, 5, .6), ('small_sock', 1, 1, .3), ('gold_thread', 1, 2, .4), ('experience_bottle', 1, 4, .4)])
 loot('masons_box', [('everwell_marble', 8, 24, .9), ('hanging_stone', 3, 8, .6), ('bell_metal', 2, 4, .6), ('iron_ingot', 3, 8, .5), ('pocket_steps', 1, 1, .12)])
@@ -293,7 +293,7 @@ mob('strikeout', 'Strikeout', hits=5, speed=.8, voice='paper', gesture='grab', b
     body=[P('bar', (0, 2, 0), [B((-24, 0, -4), (48, 4, 8), INK, 'chalk'), B((-26, 1, -3), (3, 2, 5), '#3a3340', 'chalk'), B((23, 1, -2), (4, 2, 4), '#3a3340', 'chalk')], role='body'),
           P('mark', (10, 6, 0), [B((-7, 0, -5), (14, 1, 1), RED, 'chalk'), B((-1, 0, -5), (1, 1, 10), RED, 'chalk')], role='bob')],
     attacks=[atk('lines', windup=20, cooldown=70, range=8, count=1, length=10, width=3, tell='STRUCK', color=INK), atk('dark', windup=20, cooldown=180, range=6, ticks=60, tell='N/A', color=INK)],
-    drops=[('ink_sac', 1, 3, .8), ('paper', 1, 3, .5)])
+    drops=[('ink_sac', 1, 3, .8), ('minecraft:paper', 1, 3, .5)])
 
 mob('still_lamb', 'Still Lamb', quad('#fbf7f0', '#e8d6c4', length=11, height=9, leg=5, head='goat', tail='#fbf7f0'), hits=2, mood='shy', speed=.8, voice='sheep', drops=[('stillwool', 1, 2, 1)], text='Has been a lamb for 600 years, and is not tired of it.')
 mob('long_dove', 'Long Dove', bird('#fbfaf6', '#ffffff', size=5, beak='#e8a58a'), hits=1, mood='shy', move='fly', voice='bird', drops=[('feather', 1, 2, .8)], text='Circles, and never lands.')
@@ -448,7 +448,7 @@ feat('allowed_to_be_over', 'It Is Allowed to Be Over', 'Hear the Great Bell of E
 feat('ninety_one_steps', 'He Owes You a Drink', 'Reach the crown of the Everwell. There are more than ninety-one steps')
 feat('long_way_down', 'The Long Way Down', 'Fall from the crown of the tower to the hands under the city, in one go', title='the Unlanded')
 feat('eight_at_one_stroke', 'Eight at One Stroke', 'Let one ring end eight enemies')
-feat('once_is_enough', 'Once Is Enough', 'Beat the Bellkeeper with a single ring', title='who Rang Once')
+feat('once_is_enough', 'Three Is Enough', 'Beat the Bellkeeper with three rings, one for each phase', title='who Rang Thrice')
 feat('all_square', 'All Square', 'Ring once, finish three enemies, and owe nothing')
 feat('nineteen_and_one', 'Nineteen and One', 'Stop Prudence Arkwright, and leave her alive')
 feat('good_dog', 'He Was a Good Dog', 'Ring for somebody who has been nearly asleep for a long time', secret=True)

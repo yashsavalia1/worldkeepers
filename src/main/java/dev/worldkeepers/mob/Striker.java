@@ -144,7 +144,7 @@ final class Striker {
             boolean ok = switch (a.kind) {
                 case "heal" -> mob.getHealth() < mob.getMaxHealth() * .7f;
                 // More only come when most of the last ones are gone.
-                case "summon" -> minions(a) * 2 <= a.integer("count", 3) * (mob.hard().crowd - 1);
+                case "summon" -> minions(a) * 2 <= a.integer("count", 3) * (mob.hard().crowd - 1) && room() > 0;
                 case "blink" -> dist > 4 || mob.fight != null;
                 case "charge", "leap" -> sees && dist > 1.5;
                 case "guard" -> dist < 8;
@@ -257,7 +257,7 @@ final class Striker {
             }
             case "summon" -> {
                 List<Vec3> s = new ArrayList<>();
-                int n = a.integer("count", 3);
+                int n = Math.min(a.integer("count", 3), Math.max(1, room()));
                 double off = random.nextDouble() * 360;
                 for (int i = 0; i < n; i++) s.add(floor(mob.position().add(polar(off + i * 360. / n, mob.getBbWidth() / 2 + 2.5))));
                 spots = s;
@@ -269,6 +269,11 @@ final class Striker {
             }
             default -> {}
         }
+    }
+
+    /** How many more may come when one of the open country calls: no more than the Spawner would let near this player. */
+    private int room() {
+        return (mob.natural || !mob.den.isEmpty()) && mob.getTarget() instanceof ServerPlayer p ? Spawner.most(p.serverLevel()) - Spawner.foes(p).size() : 99;
     }
 
     private static Vec3 polar(double degrees, double r) {

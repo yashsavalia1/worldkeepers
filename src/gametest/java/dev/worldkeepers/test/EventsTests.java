@@ -37,6 +37,30 @@ public final class EventsTests implements FabricGameTest {
         t.succeed();
     }
 
+    /** Before the first boss is beaten the hour does not even begin, and Effie sends nobody after a beast. */
+    @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 200, batch = "events_early")
+    public void nothingBeforeTheFirstBoss(GameTestHelper t) {
+        ServerPlayer p = CombatTests.player(t);
+        MinecraftServer s = p.server;
+        alone(p);
+        quiet(s);
+        String gate = Facts.get(s, "museum:gate");
+        Facts.set(s, "museum:gate", null);
+        EventsSystem.peek(s).putLong("clock", 5);
+        Hooks.signal(p, "events:hunt_yes");
+        t.runAfterDelay(10, () -> {
+            t.assertTrue(EventsSystem.what(s).isEmpty(), "a hunt begins before the first boss");
+            t.assertTrue(EventsSystem.peek(s).getLong("clock") == 5, "the hour runs before the first boss");
+            Facts.set(s, "museum:gate", "open");
+            t.runAfterDelay(10, () -> {
+                long clock = EventsSystem.peek(s).getLong("clock");
+                Facts.set(s, "museum:gate", Facts.UNKNOWN.equals(gate) ? null : gate);
+                t.assertTrue(clock > 5, "the hour does not begin with the open road");
+                away(t, p);
+            });
+        });
+    }
+
     @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 400, batch = "events_rules")
     public void onlyOneThingAtATimeAndOnlyWhenWanted(GameTestHelper t) {
         ServerPlayer p = CombatTests.player(t);

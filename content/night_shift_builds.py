@@ -226,14 +226,14 @@ def _(g):
 @build('room_clockwork', **HALL)
 def _(g):
     br, dk = 'museum:brass', 'polished_blackstone_bricks'; g.tube(C, F - 3, C, 20, 21, dk, t=2); g.disc(C, F - 1, C, 19, 'blackstone'); g.disc(C, F, C, 18, 'museum:marble'); g.ring(C, F, C, 18, br, t=2); g.ring(C, F, C, 11, br); g.disc(C, F, C, 2, br)
-    for k in range(12): a = k * math.pi / 6; X, Z = C + 14.5 * math.cos(a), C + 14.5 * math.sin(a); g.line((round(X - 1.5 * math.cos(a)), F, round(Z - 1.5 * math.sin(a))), (round(X + 1.5 * math.cos(a)), F, round(Z + 1.5 * math.sin(a))), 'black_concrete', 1 if k % 3 == 0 else 0)
+    for k in range(12): a = k * math.pi / 6; X, Z = C + 14.5 * math.cos(a), C + 14.5 * math.sin(a); [g.line((round(X - 1.5 * math.cos(a) - o * math.sin(a)), F, round(Z - 1.5 * math.sin(a) + o * math.cos(a))), (round(X + 1.5 * math.cos(a) - o * math.sin(a)), F, round(Z + 1.5 * math.sin(a) + o * math.cos(a))), 'black_concrete') for o in ((-1, 0, 1) if k % 3 == 0 else (0,))]
     def gear(x, y, z, r, m, axis):
         g.ring(x, y, z, r, m, t=2, axis=axis); g.ring(x, y, z, 1, m, t=2, axis=axis)
         for k in range(8):
             a = k * math.pi / 4; u, v = math.cos(a), math.sin(a); p = lambda q: (round(x + u * q), round(y + v * q), z) if axis == 'z' else (x, round(y + v * q), round(z + u * q)); g.line(p(1), p(r + 1.4), m, 0)
     gear(C - 9, F + 13, 4, 5, 'copper_block', 'z'); gear(C + 8, F + 14, 4, 4, br, 'z'); gear(4, F + 11, 16, 5, br, 'x'); gear(38, F + 11, 24, 6, 'copper_block', 'x'); gear(4, F + 9, 28, 4, 'cut_copper', 'x'); gear(38, F + 12, 12, 4, br, 'x'); gear(C, F + 11, 38, 6, 'cut_copper', 'z')
     g.box(C, F + 9, C, C, 23, C, 'chain'); g.sphere(C, F + 8, C, 2, br); g.set(C, F + 6, C, 'museum:gallery_lamp')
-    for k in range(6): a = k * math.pi / 3 + .5; x, z = C + round(16 * math.cos(a)), C + round(16 * math.sin(a)); g.box(x, F + 1, z, x, F + 3, z, 'polished_blackstone_wall'); g.set(x, F + 4, z, 'lantern')
+    for k in range(6): a = k * math.pi / 3 + .5; x, z = C + round(16 * math.cos(a)), C + round(16 * math.sin(a)); z < 35 and (g.box(x, F + 1, z, x, F + 3, z, 'polished_blackstone_wall'), g.set(x, F + 4, z, 'lantern'))
     for x, z in ((14, 16), (28, 16), (14, 27), (28, 27)): g.cyl(x, F + 1, z, 1, 2, br); g.set(x, F + 3, z, 'cut_copper_slab[type=bottom]')
     foes(g, (21, 11), (30, 14), (12, 14), (31, 21), (11, 21), (30, 29), (12, 29), (17, 17), (25, 17)); tricks(g, (C, C)); exits(g, dk, z=6, xs=(C - 8, C, C + 8)); enter(g, z=36); prize(g, C, 27)
 
@@ -364,7 +364,7 @@ def _(g):
     for z, d in ((14, 'east'), (28, 'west')):
         g.box(6, F, z - 1, 36, F, z + 1, f'belt_{d}'); g.box(6, F, z - 2, 36, F, z - 2, 'iron_block'); g.box(6, F, z + 2, 36, F, z + 2, 'iron_block')
         for x in (6, 36): g.box(x, F + 1, z - 2, x, F + 4, z + 2, 'borrowed_moon:staple_iron_plate'); g.box(x, F + 1, z - 1, x, F + 3, z + 1, 'black_concrete')
-    for x, z, h in ((13, 21, 4), (30, 22, 5), (12, 35, 3), (31, 8, 3)): g.cone(x, F + 1, z, 3.4, h, pile, r2=.8)
+    for x, z, h in ((13, 21, 4), (30, 22, 5), (12, 35, 3), (26, 8, 3)): g.cone(x, F + 1, z, 3.4, h, pile, r2=.8)
     for x, z, c in ((22, 19, 'red'), (18, 24, 'blue'), (26, 33, 'yellow')): g.box(x, F + 1, z, x, F + 3, z, 'dark_oak_fence'); g.cone(x, F + 4, z, 2.4, 2, f'{c}_wool', r2=.6)
     for z in (10, 21, 32): g.hanging_lamp(C, F + 16, z, 6); g.hanging_lamp(13, F + 16, z, 5); g.hanging_lamp(29, F + 16, z, 5)
     foes(g, (21, 10), (13, 10), (27, 18), (17, 18), (21, 21), (9, 24), (33, 18), (21, 33), (27, 25)); tricks(g, (C, 14), (C, 28)); exits(g, 'stripped_dark_oak_wood', z=3); enter(g); prize(g, C, 23)
@@ -500,7 +500,7 @@ def _(g):
         if z < 31 and z > 10: g.sphere(x, F + 1, z, 2, mix(('gold_block', 4), ('raw_gold_block', 2), ('yellow_concrete_powder', 1)), squash=.8); g.set(x, F + 3, z, 'lantern')
     for a in (.8, 2.3, 3.9, 5.4): x, z = C + round(9 * math.cos(a)), C + round(9 * math.sin(a)); g.column(x, F + 1, z, 11, 'gilded_blackstone', cap='polished_blackstone')
     g.cyl(C, F + 1, 20, 3, 1, 'museum:marble'); g.box(C, F + 12, C, C, F + 18, C, 'chain'); g.sphere(C, F + 11, C, 1.6, 'shroomlight'); g.mark('point:chest', C, F + 2, 20)
-    stands(g, (16, 25), (21, 26), (26, 25)); exits(g, w, z=7, xs=(C - 6, C, C + 6)); enter(g, z=38); prize(g, C, 25)
+    stands(g, (16, 25), (21, 26), (26, 25)); g.box(C - 7, F + 1, 8, C + 7, F + 5, 10, 'air'); g.box(C - 7, F, 8, C + 7, F, 10, 'polished_blackstone'); exits(g, w, z=7, xs=(C - 6, C, C + 6)); enter(g, z=38); prize(g, C, 25)
 
 
 @build('room_coin', **HALL)
@@ -611,15 +611,15 @@ def _(g):
 
 
 # --- the staff room ---------------------------------------------------------------------------------------------------
-@build('punch_clock', size=(67, 44, 67), front='south', base=(33, 12, 33))
+@build('punch_clock', size=(67, 44, 67), front='north', base=(33, 12, 33))
 def punch_clock(g):
     """A clock face that hangs in the dark, doors all round it, and a corner with a kettle."""
     c, f = 33, 12; br = 'museum:brass'; g.cone(c, 2, c, 6, 9, 'deepslate_bricks', r2=19); g.disc(c, f - 1, c, 22, 'dark_oak_planks'); g.disc(c, f, c, 21, 'museum:parquet'); g.ring(c, f, c, 23, br, t=2); g.ring(c, f, c, 13, br); g.disc(c, f, c, 9, 'white_concrete'); g.ring(c, f, c, 9, br)
     for k in range(12): a = k * math.pi / 6; g.line((round(c + 6.6 * math.cos(a)), f, round(c + 6.6 * math.sin(a))), (round(c + 8 * math.cos(a)), f, round(c + 8 * math.sin(a))), 'black_concrete')
     g.line((c, f, c), (c, f, c - 6), 'black_concrete'); g.line((c, f, c), (c + 4, f, c - 2), 'black_concrete')
-    for k in range(44):
-        a = k * math.pi / 22; x, z = c + round(22 * math.cos(a)), c + round(22 * math.sin(a))
-        if not (abs(x - c) < 4 and z > c): g.soft(x, f + 1, z, 'museum:brass_rail')
+    deck = g.a[:, f, :] > 1; edge = deck & ~np.all([np.roll(deck, (i, k), (0, 1)) for i in (-1, 0, 1) for k in (-1, 0, 1)], axis=0)  # corners too, so that no gap is left between two posts
+    for x, z in np.argwhere(edge):
+        if not (abs(x - c) < 3 and z > c): g.soft(x, f + 1, z, 'museum:brass_rail')
     # the big punch clock in the north
     g.box(c - 5, f + 1, 11, c + 5, f + 15, 15, 'dark_oak_planks'); g.box(c - 6, f + 1, 10, c + 6, f + 2, 16, 'dark_oak_log'); g.box(c - 6, f + 15, 10, c + 6, f + 16, 16, 'dark_oak_log'); g.pyramid(c, f + 17, 13, 6, 4, 'dark_oak_planks')
     for y in range(f + 7, f + 16): g.where(c - 4, y, 16, c + 4, y, 16, lambda X, Y, Z: np.hypot(X - c, Y - (f + 11)) <= 4.3, 'pearlescent_froglight')

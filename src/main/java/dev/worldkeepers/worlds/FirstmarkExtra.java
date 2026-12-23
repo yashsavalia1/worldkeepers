@@ -3,6 +3,7 @@ package dev.worldkeepers.worlds;
 import com.mojang.math.Transformation;
 import dev.worldkeepers.core.*;
 import dev.worldkeepers.mob.MobSystem;
+import dev.worldkeepers.mob.Spawner;
 import dev.worldkeepers.mob.WkMob;
 import dev.worldkeepers.ui.Feats;
 import dev.worldkeepers.world.WorldSystem;
@@ -62,6 +63,7 @@ public final class FirstmarkExtra {
         uses();
         folk();
         Turnpike.init();
+        RoadLamps.init();
         // Shown things are never kept: after a crash they would hang in the air for ever.
         ServerEntityEvents.ENTITY_LOAD.register((e, level) -> {
             if (e.getTags().contains(TAG) && !SHOWN.contains(e.getUUID())) level.getServer().execute(e::discard);
@@ -949,6 +951,8 @@ public final class FirstmarkExtra {
                 if (city == null || city.center().closerThan(p.blockPosition(), 135)) continue;
                 Spot spot = road(s, p.position());
                 if (spot == null || spot.far > 12) continue;
+                // Nobody is held up in the middle of another fight.
+                if (!s.overworld().getEntitiesOfClass(WkMob.class, p.getBoundingBox().inflate(32), m -> m.getTarget() == p).isEmpty()) continue;
                 NEXT.put(p.getUUID(), now + 1600 + p.getRandom().nextInt(1600));
                 begin(p, spot, new String[]{"watch", "trader", "ambush", "ambush", "company", "race"}[p.getRandom().nextInt(6)]);
             }
@@ -984,7 +988,7 @@ public final class FirstmarkExtra {
                 }
                 case "ambush" -> {
                     s.good.add(guest(level, "firstmark:traveller", at));
-                    for (int i = 0; i < 3; i++) s.bad.add(guest(level, i == 2 ? "firstmark:bandit_archer" : "firstmark:bandit", at.add(Math.cos(i * 2.1) * 4, 0, Math.sin(i * 2.1) * 4)));
+                    for (int i = 0; i < (Spawner.newcomers(level) ? 1 : 3); i++) s.bad.add(guest(level, i == 2 ? "firstmark:bandit_archer" : "firstmark:bandit", at.add(Math.cos(i * 2.1) * 4, 0, Math.sin(i * 2.1) * 4)));
                     Fx.popup(level, at.add(0, 3, 0), "HELP!", 0xFFD27A, 2.2f);
                     Fx.sound(level, at, Sounds.get("sfx.whistle"), 2, 1);
                 }
@@ -1105,7 +1109,7 @@ public final class FirstmarkExtra {
                 level.sendParticles(ParticleTypes.WAX_ON, s.goal.x, s.goal.y + 1.5, s.goal.z, 8, .4, 1.4, .4, 0);
             }
             if (s.bad.isEmpty() && t.position().distanceTo(s.goal) < 34 && t.distanceTo(s.p) < 20) {
-                for (int i = 0; i < 2; i++) s.bad.add(guest(level, "firstmark:footpad", s.goal.add(i * 3 - 1.5, 0, 2)));
+                for (int i = 0; i < (Spawner.newcomers(level) ? 1 : 2); i++) s.bad.add(guest(level, "firstmark:footpad", s.goal.add(i * 3 - 1.5, 0, 2)));
                 s.bad.removeIf(Objects::isNull);
                 s.bad.forEach(m -> m.setTarget(s.p));
                 talk(t, "I said so. I said I did not like the bend.");

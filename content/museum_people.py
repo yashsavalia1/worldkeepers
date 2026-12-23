@@ -63,7 +63,7 @@ npc('curator', 'The Curator', 'Runs the museum', look=person('#e2bd9a', '#c9c2b6
         node(when=at_step(MTR, 'curator'), text=['Mind the rope. It happens in the winter.', 'You have the look of somebody who has brought back a peg.'], ask=[opt('What is this place?', goto='place'), opt('What happens in the winter?', goto='winter')]),
         node(when=at_step(MTR, 'ferry'), text=['The Ferry is on the south lawn. On its side.', 'You may change one thing. One. Go in through the turnstile and look for the brass numbers.'], ask=[opt('And if I pick the wrong one?', goto='wrong'), bye]),
         node(when=at_step(MTR, 'nine'), text=['It worked, then. I can tell. I have just walked into this room and I do not know why.', 'Go and see how Visitor Nine is taking it. She sits by the boat.']),
-        node(when=at_step(MTR, 'last'), text=['Twelve o\'clock. Straight across the hall.', 'I will wait here, if it is all the same to you.']),
+        node(when=at_step(MTR, 'last'), text=['The north end. Straight across the hall.', 'I will wait here, if it is all the same to you.']),
         node(when=at_step(MTR, 'told'), text=['You have seen it.', 'White to the edge. And one doorway.'], ask=[opt('That was my door.', goto='your_door'), opt('Can I change one thing in there?', goto='too_large')]),
         node(when=at_step(MTR, 'wing'), text=['North-east, across the snow. The Closed Wing.', 'He wants item three put back. He is not a bad man. He has only ever had things to look after.']),
         node(when=at_step(MTR, 'bay_ten'), text=['He has hung up his cap. Good. He was so tired.', 'Now. Bay ten. The workbench. Look at what is missing from it.']),
@@ -257,22 +257,22 @@ quest('mind_the_rope', 'Mind the Rope', why='One building is on a map and in nob
     step('coat', 'Hand in your coat at the Cloakroom', 'signal:coat', pin='cloakroom', done=['xp:20']),
     step('ropes', 'Pull one bell, go to the other, use the ticket and pull as your copy pulls', 'signal:hall', pin='hall_bell_a', done=['xp:40']),
     step('curator', 'Talk to the Curator, who is straightening the labels in the hall below', 'signal:met_curator', pin='curator'),
-    step('ferry', 'Go into the Ferry on the south lawn and use one of the three brass numbers. One is good', 'signal:saved_ferry', pin='ferry', done=['set:ferry=saved', 'give:punched_ticket', 'xp:80']),
+    step('ferry', 'Go through the turnstile of the Ferry on the south lawn. Inside, use one of the three brass numbers', 'signal:saved_ferry', pin='ferry', done=['set:ferry=saved', 'give:punched_ticket', 'xp:80']),
     step('nine', 'Talk to Visitor Nine, by the boat, and see how she is taking it', 'signal:nine_left', pin='visitor_nine', done=['set:nine=gone', 'xp:30']),
-    step('last', 'Look at the last exhibit, at twelve o\'clock', 'visit:last_exhibit', pin='last_exhibit', done=['xp:40', 'say:White to the horizon. Two things have colour. One of them is a door you know.']),
+    step('last', 'Look at the last exhibit, at the north end of the hall', 'signal:saw_last', pin='last_exhibit', done=['xp:40', 'say:White to the horizon. Two things have colour. One of them is a door you know.']),
     step('told', 'Tell the Curator what you saw', 'signal:last_told', pin='curator'),
-    step('wing', 'The Attendant wants item three back. Face him in the Closed Wing', 'boss:attendant', pin='closed_wing', done=['set:attendant=done', 'xp:200', 'say:Your ticket is punched for the Cloakroom. Sneak and use it, and save yourself the snow.']),
-    step('bay_ten', 'Look into bay ten, back in the Rotunda. The ticket knows the way: sneak and use', 'visit:bay_10', pin='bay_10', done=['set:workshop:gate=open', 'say:Somebody made a great many worlds, and left in a hurry. The door on the north-west lawn is only missing a panel.']),
-    step('door', 'Find the Unfinished Door, north-west, where the fog begins, and walk through it', 'visit:unfinished_door', pin='unfinished_door', done=['say:The Unfinished Door lacks one panel, and the gap is just your size. Walk through it.']),
+    step('wing', 'The Attendant wants the Ferry put back, it is item three. Face him in the Closed Wing, north-east', 'boss:attendant', pin='closed_wing', done=['set:attendant=done', 'xp:200', 'say:Your ticket is punched for the Cloakroom. Sneak and use it, and save yourself the snow.']),
+    step('bay_ten', 'Look into bay ten in the Rotunda. Sneak and use the ticket to get back inside', 'signal:saw_bay_ten', pin='bay_10', done=['set:workshop:gate=open', 'say:Somebody made a great many worlds, and left in a hurry. The door on the north-west lawn is only missing a panel.']),
+    step('door', 'Find the Unfinished Door, north-west, where the fog begins, and walk through it', 'signal:through_door', pin='unfinished_door'),
 ], reward=['afterbrass*8', 'xp:150', 'winter_pear*4'], then='two_accounts')
 quest('two_accounts', 'Read Across, Not Down', why='Two worlds, two old books, one table long enough for both.', act=1, needs={'worldkeepers:resolved_act1': ['2', '3']}, steps=[
     step('curator', 'Show the Curator the two Accounts', 'signal:accounts_seen', pin='curator', done=['xp:60']),
     step('table', 'Lay both Accounts on the drafting table in the workshop, and hear what SPARE makes of them', 'fact:act2=open', pin='workshop:drafting'),
 ], reward=['afterbrass*6', 'punched_ticket*1', 'xp:250'], then='nobody_opened')
 quest('nobody_opened', 'The Crate Nobody Opened', why='She signed for it on Tuesday and forgot. It came down this morning.', act=2, needs={'worldkeepers:resolved_act2': ['2', '3']}, steps=[
-    step('porter', 'Talk to the Night Porter. He is in the Packing Yards, east, and he is upset', 'signal:porter_told', pin='night_porter'),
-    step('dig', 'Go in through the turnstile and dig', 'signal:dig*6', pin='in_school', done=['popup:SHE\'S HERE', 'xp:60']),
-    step('beam', 'Hold both brass mats down at once to lift the beam', 'signal:beam', pin='beam_a', done=['xp:80']),
+    step('porter', 'Talk to the Night Porter. He is in the Stores, in the Packing Yards, east', 'signal:porter_told', pin='night_porter'),
+    step('dig', 'Go in through the turnstile and dig: use the six loose heaps', 'signal:dig*6', pin='in_school', done=['popup:SHE\'S HERE', 'xp:60']),
+    step('beam', 'Stand on one brass mat, then on the other while your copy stands on the first. That lifts the beam', 'signal:beam', pin='beam_a', done=['xp:80']),
     step('nettie', 'Get Nettie out', 'signal:nettie_carried', pin='nettie_hurt', done=['set:wrist=broken']),
     step('bram', 'Take her to her father', 'signal:bram_has_her', pin='bram_here'),
     step('curator', 'Go back to the Curator', 'signal:wrist_seen', pin='curator', done=['xp:100']),
@@ -285,18 +285,18 @@ quest('bay_eleven', 'Bay Eleven', why='A crate, nailed shut, with light through 
 ], reward=['punched_ticket*2', 'stopped_minute*1', 'xp:500'])
 
 quest('one_change', 'One Change', cat='world', giver='conservator', why='Each has one good number, one odd one and one worse.', steps=[
-    step('oven', 'The oven: catch it before it catches', 'signal:saved_oven', pin='in_oven', any=True, done=['xp:60']),
-    step('pond', 'The pond: Alfie is not even near the middle', 'signal:saved_pond', pin='in_pond', any=True, done=['xp:60']),
-    step('bees', 'The bees: that is the other hum', 'signal:saved_bees', pin='in_bees', any=True, done=['xp:60']),
+    step('oven', 'Go into the Oven and use a brass number that saves it', 'signal:saved_oven', pin='in_oven', any=True, done=['xp:60']),
+    step('pond', 'Go into the Pond and use a brass number that saves Alfie', 'signal:saved_pond', pin='in_pond', any=True, done=['xp:60']),
+    step('bees', 'Go into the Bees and use a brass number that saves the keeper', 'signal:saved_bees', pin='in_bees', any=True, done=['xp:60']),
     step('tell', 'Tell the Conservator she has three more empty stands', 'talk:conservator', pin='conservator'),
 ], reward=['punched_ticket*2', 'afterbrass*6', 'xp:180', 'resident:conservator'])
 quest('whose_coat', 'Whose Coat?', cat='discovery', giver='cloakroom', why='It has hung there since the Curator came. One button is missing.', steps=[
     step('find', 'Look for an orange button. Somebody sat on a doorstep once, in the last exhibit', 'have:small_button', pin='last_exhibit'),
-    step('back', 'Try it on the small coat', 'signal:coat_button', pin='cloakroom'),
+    step('back', 'Ask at the Cloakroom to try it on the small coat', 'signal:coat_button', pin='cloakroom'),
     step('ask', 'Ask the Curator about the coat', 'talk:curator', pin='curator', done=['say:"That one isn\'t for visitors," says the Curator. She buttons it up all the same, to the top.']),
 ], reward=['cloakroom_stub*1', 'velvet_drape*16', 'xp:120'])
 quest('visitors_none', 'Visitors: None', cat='discovery', giver='cataloguer', why='Six pages of the old catalogue lie where the things ended up.', steps=[
-    *[step(f'entry_{i}', t, f'have:entry_{i}', pin=p, any=True) for i, (t, p) in enumerate((('Entry I: in the Avenue of Plinths', 'avenue'), ('Entry II: in the Closed Wing', 'closed_wing'), ('Entry III: with the shuttered armour', 'gallery_88'), ('Entry IV: at the top of the Drowned Lighthouse', 'lighthouse'), ('Entry V: in the Stores', 'stores'), ('Entry VI: by the Unfinished Door', 'unfinished_door')), 1)],
+    *[step(f'entry_{i}', t, f'have:entry_{i}', pin=p, any=True) for i, (t, p) in enumerate((('Entry I: in the Avenue of Plinths', 'avenue'), ('Entry II: in the Closed Wing', 'closed_wing'), ('Entry III: with the shuttered armour', 'gallery_88'), ('Entry IV: at the top of the Drowned Lighthouse, behind its shutter', 'lighthouse'), ('Entry V: in the Stores', 'stores'), ('Entry VI: by the Unfinished Door', 'unfinished_door')), 1)],
     step('hand_in', 'Bring all six to the Cataloguer', 'signal:six_dates', pin='cataloguer'),
 ], reward=['opera_glasses*1', 'stopped_minute*1', 'xp:250'])
 quest('against_yourself', 'Against Yourself', cat='class', giver='conservator', why='The other side has seen everything you do. It was there.', steps=[
@@ -304,14 +304,14 @@ quest('against_yourself', 'Against Yourself', cat='class', giver='conservator', 
     step('second', 'Beat yourself, thirty seconds ago', 'kill:yourself_older', pin='conservator', done=['popup:AND AGAIN', 'xp:120']),
 ], reward=['punched_ticket*1', 'stopped_minute*1', 'xp:150'])
 quest('keep_the_lamp', 'A Lamp That Looks', cat='world', giver='tea_lady', why='It turns, and there is no water, and nobody has told him.', steps=[
-    step('door', 'Open the lighthouse. It has two mats and one of you', 'signal:lighthouse', pin='lighthouse'),
-    step('man', 'Relieve the Light Man', 'boss:light_man', pin='lighthouse'), step('tea', 'Tell Winnie she can open her curtains', 'talk:tea_lady', pin='tea_lady'),
+    step('door', 'Open the lighthouse. It has two brass mats and one of you', 'signal:lighthouse', pin='lighthouse'),
+    step('man', 'Beat the Light Man, at the top', 'boss:light_man', pin='lighthouse'), step('tea', 'Tell Winnie she can open her curtains', 'talk:tea_lady', pin='tea_lady'),
 ], reward=['afterbrass*8', 'thyme_tea*4', 'xp:200'])
 quest('wind_it', 'Later Than It Was', cat='world', giver='night_porter', why='It has been a quarter to since he started, and now it has begun to go past.', steps=[
-    step('gate', 'Get into the back of the Stores', 'signal:stores', pin='stores'), step('clock', 'Stop Quarter To', 'boss:quarter_to', pin='stores'), step('back', 'Tell the porter what time it is', 'talk:night_porter', pin='night_porter'),
+    step('gate', 'Open the shutter at the back of the Stores. It has two brass mats and one of you', 'signal:stores', pin='stores'), step('clock', 'Beat Quarter To', 'boss:quarter_to', pin='stores'), step('back', 'Tell the porter what time it is', 'talk:night_porter', pin='night_porter'),
 ], reward=['clock_spring*8', 'stopped_minute*1', 'xp:200'])
 quest('exhibit_88', 'Exhibit 88', cat='mastery', why='An empty suit of armour. It fights with whatever beat its last visitor.', steps=[step('beat', 'Beat Exhibit 88 in the shuttered gallery', 'boss:exhibit_88', pin='gallery_88')], needs={'attendant': 'done'}, reward=['white_gloves*1', 'afterbrass*8', 'xp:200'])
-quest('crate_ninety', 'Delivery Ninety', cat='mastery', giver='night_porter', why='He put it out in the fog. It followed the cart.', steps=[step('beat', 'Find Crate Ninety in the fog, and decide it', 'boss:crate_ninety', pin='ninety'), step('back', 'Get a signature', 'talk:night_porter', pin='night_porter')], reward=['stopped_minute*2', 'packing_crate*32', 'xp:250'])
+quest('crate_ninety', 'Delivery Ninety', cat='mastery', giver='night_porter', why='He put it out in the fog. It followed the cart.', steps=[step('beat', 'Find Crate Ninety in the fog, and beat it', 'boss:crate_ninety', pin='ninety'), step('back', 'Get the Night Porter\'s signature', 'talk:night_porter', pin='night_porter')], reward=['stopped_minute*2', 'packing_crate*32', 'xp:250'])
 
 # --- the staff of the big hall ----------------------------------------------------------------------------------------
 npc('lost_property', 'Mr Ollerton', 'Lost Property', look=person('#d8b08a', '#b9b2a4', '#6b5a3a', '#3a3a30', style='uniform', hair_style='bald', hat=('cap', GREEN), age='old'), voice=.85,
@@ -340,8 +340,8 @@ npc('polisher', 'Dora Finch', 'Polishes the brass', look=person('#8f5a3a', '#1f1
 npc('winder', 'Septimus Twelvetrees', 'Winds the clocks', look=person('#e2bd9a', '#d8d4cc', '#4a3f5a', '#2b2a2e', style='coat', hair_style='beard', hat=('tall', '#2b2a2e'), age='old', face='old'), voice=.8,
     idle=['Two hundred and eleven clocks. One of them is right. I am not allowed to say which.', 'Tick. ... Yes. There it is.', 'I have never once been late. I have been early by a week.', 'My knees are on the hour. My back is at half past.', 'I am not staff. I come with the clocks. Hence the name.'],
     talk=[
-        node(when={'flag:closing_time': True}, text=['You again! And behind you, you again.', 'The hand starts when you touch the brass post. Be in the lantern before it is round and I will take off my hat.'], ask=[opt('What is it for?', goto='why'), bye]),
-        node(text=['I run it every evening. From the hall floor to the lantern, before the clock has struck twelve.', 'Up the stairs, over the bridges, round the inside of the sky. Touch the brass post and it starts.'], ask=[opt('I will try.', do=['flag:closing_time']), opt('What is it for?', goto='why'), bye]),
+        node(when={'flag:closing_time': True}, text=['You again! And behind you, you again.', 'The hand starts when you use the Starting Post. Be in the lantern before it is round and I will take off my hat.'], ask=[opt('What is it for?', goto='why'), bye]),
+        node(text=['I run it every evening. From the hall floor to the lantern, before the clock has struck twelve.', 'Up the stairs, over the bridges, round the inside of the sky. Use the Starting Post and it starts.'], ask=[opt('I will try.', do=['flag:closing_time']), opt('What is it for?', goto='why'), bye]),
         node('why', text=['Somebody has to be the last one out. It ought to be somebody quick.', 'Under three minutes is a pin. Under two minutes twenty is something better. Under one minute fifty-five, I do not believe.'], ask=[bye]),
     ])
 npc('tour_guide', 'Miss Pym', 'Guided tours, daily', look=person('#e6c0a0', '#b5653a', ROPE, '#4a4a50', style='uniform', hair_style='bun', hat=('brim', GREEN), extra=[P('flag', (6, 6, -7), [B((-.5, 0, -.5), (1, 28, 1), '#b08d4c', 'wood'), B((.5, 22, -.3), (7, 5, .6), '#f4f1e8', 'cloth')], role='sway')]), voice=1.3,

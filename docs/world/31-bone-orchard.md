@@ -207,7 +207,7 @@ If he reaches the wall, he stops, kneels, and the fight starts again from his be
 ## 8. Main quest
 
 1. **A Heel in the Beans.** *Nursery.* Medlar wants the heel out or up. You learn Quickbone, tending and noticing with the dog Pippin.
-2. **Since Sunday.** *Overwinter.* Teasel asks you to fetch the grown-ups out of the market. Winnow only lets in those who tend him. He is old wood: prune and feed him, and he grows a stage every ten minutes.
+2. **Since Sunday.** *Overwinter.* Teasel asks you to fetch the grown-ups out of the market. Winnow only lets in those who tend him. He is old wood: prune and feed him, and he grows a stage every minute or two.
 3. **Market Day.** *Winnow's memory.* Learn the hour by its footprints, then by its voices. Find the parents. Hold up things from today: a drawing, a burnt pan. Some come with you. Candlemas does not. *Learned: the giants carried towns, and the dead are at the market.*
 4. **What Digs at Night.** *Heap.* Someone buries the seedbeds. Face the Sexton. *Learned: something here was meant to end.*
 5. **The One in Front.** *Bellwether's Bed.* Plant him, choose three keepsakes, build glass if you like. While he grows: the Split, side quests, or another world.
@@ -216,7 +216,7 @@ If he reaches the wall, he stops, kneels, and the fight starts again from his be
 8. **The Anniversary.** *Marl's Arm.* Grow Marl. Go in with everyone who will come. Stay to the end. *Learned: they got down, all of them.* With Marl's count, Frost can finish the Tread Cast, this world's **Testimony**.
 9. **What to Do with the Bones.** The village meets at the Short Table. You decide, eat supper, and come back later.
 
-**Pacing.** Bellwether gets up once his ribs stand: about 80 minutes, or 40 with care and glass. Marl needs 3 hours 20, or 1 hour 40. In step 7 Medlar tells you to go and see something else for a while.
+**Pacing.** Bellwether gets up once his ribs stand: 6 minutes, 8 in winter. Marl needs 7 and a half, 10 in winter. Care makes both clearly shorter. The tracker says how long it still takes, what makes it faster and what to do until then.
 
 ### What the giants saw
 
@@ -363,7 +363,7 @@ After any ending, players can sense ancient skeletons underground.
 - **Headstone Snail,** a snail with a gravestone for a shell. **Long Tom** is a person you talk to and ride in.
 - **W.** left the ninety-first ending beside a wheelbarrow at the Long Room, where two cups are laid every evening.
 - **Buttons are money** on the breastbone market. Pickbones started it.
-- **Playing times.** One stage takes 4 (Winnow), 6 (Bellwether) or 8 minutes (Marl) of play, each act of care takes 15 percent off, glass another 25. Seasons last 10 minutes; winter halves growth and doubles how long you hold out in the fog. The numbers stand at the top of `BoneOrchard.java`.
+- **Playing times.** One stage takes 80 (Winnow), 90 (Mulch), 120 (Bellwether) or 150 seconds (Marl) of play, each act of care takes 15 percent off, glass another 25. Seasons last 10 minutes; winter slows growth to three quarters and doubles how long you hold out in the fog. The numbers stand at the top of `BoneOrchard.java`.
 - **Hooks for `links`:** items `boot_heel`, `heel_lake`, `giants_seed`, `second_cup`, `old_twine`; points `bed_marl`, `bed_bellwether`, `palm`, `wheelbarrow`, `two_cups`.
 
 ## Round two

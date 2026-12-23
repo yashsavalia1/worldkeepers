@@ -74,7 +74,7 @@ block('letter_slot', 'Letterbox', 'metal', [WHITE, '#1c1d1f', '#cfc6ae'], use='l
 block('bet_slate', 'Betting Slate', 'chalk', ['#3b444a', '#e9e4d4', '#2f373c'], use='slate')
 block('empty_pole', 'Empty Flagpole', 'planks', [WHITE], shape='prop', use='pole', hard=-1, drops=None, model=[B((7, 0, 7), (2, 16, 2), WHITE, 'wood'), B((5, 0, 5), (6, 3, 6), CAST, 'stone')])
 block('note_bell', 'Tuning Bell', 'gold', [BRASS], shape='prop', use='bells', model=[
-    B((1, 14, 7), (14, 2, 2), WOOD, 'wood'), B((5, 6, 5), (6, 7, 6), BRASS, 'metal'), B((4, 4, 4), (8, 2, 8), '#b98a35', 'metal'), B((7, 2, 7), (2, 2, 2), SOOT, 'metal')])
+    B((1, 0, 7), (2, 14, 2), WOOD, 'wood'), B((13, 0, 7), (2, 14, 2), WOOD, 'wood'), B((1, 14, 7), (14, 2, 2), WOOD, 'wood'), B((5, 6, 5), (6, 7, 6), BRASS, 'metal'), B((4, 4, 4), (8, 2, 8), '#b98a35', 'metal'), B((7, 2, 7), (2, 2, 2), SOOT, 'metal')])
 block('handwheel', 'Handwheel', 'metal', ['#74787a'], shape='prop', use='hold', model=[
     B((7, 0, 7), (2, 9, 2), '#4b4d50', 'metal'), B((1, 8, 1), (14, 2, 2), IRON, 'metal'), B((1, 8, 13), (14, 2, 2), IRON, 'metal'), B((1, 8, 3), (2, 2, 10), IRON, 'metal'), B((13, 8, 3), (2, 2, 10), IRON, 'metal'), B((3, 8, 7), (10, 2, 2), '#74787a', 'metal')])
 block('hat_pile', 'Pile of Hats', 'cloth', [SOOT], shape='prop', sound='wool', tool=None, text='Nobody hits a bare head. All six peoples keep to that.', model=[
@@ -158,7 +158,7 @@ recipe('wheel_7', 1, 'proofsteel*4', 'line_rivet*4')
 recipe('waitwheat_bread', 1, 'waitwheat*3')
 recipe('canteen_soup', 1, 'waitwheat', 'blotroot', 'bowl')
 recipe('fort_biscuit', 2, 'waitwheat*2', 'trial_berry')
-recipe('citation', 1, 'paper', 'blotroot')
+recipe('citation', 1, 'minecraft:paper', 'blotroot')
 recipe('everymans_pouch', 1, 'drumskin*2', 'split_scale', 'slate_ear')
 recipe('line_hook', 1, 'proofsteel', 'long_sinew*2')
 recipe('practice_post', 1, 'stick*3', 'waitwheat*2')

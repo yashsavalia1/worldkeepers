@@ -57,12 +57,17 @@ final class Plan extends SavedData {
     private List<Repeat> repeats = List.of();
     private volatile Roads roads;
     private final Map<Long, Optional<Place>> cells = new ConcurrentHashMap<>();
-    private final Map<Long, List<Place>> byChunk = new ConcurrentHashMap<>();
+    final Map<Long, List<Place>> byChunk = new ConcurrentHashMap<>();
 
     private final Map<String, int[]> spots = new LinkedHashMap<>();
     private volatile List<int[]> ways = List.of();
     final Set<String> done = new HashSet<>();
     final Set<String> on = new HashSet<>();
+    /** Repairs of buildings this world has or never needed: "site|build#state", "*" for the small places in the wild. */
+    final Set<String> mended = new HashSet<>();
+    /** Set when a small place in the wild has repairs this world did not get when it was made, and the chunks where they are done or not needed. */
+    boolean worn;
+    final LongOpenHashSet looked = new LongOpenHashSet();
     final LongOpenHashSet placed = new LongOpenHashSet();
     final Map<String, List<Step>> logs = new LinkedHashMap<>();
     final Map<String, Long2IntOpenHashMap> applied = new HashMap<>();
@@ -147,6 +152,41 @@ final class Plan extends SavedData {
             r.add(new Repeat(e, b, Build.get(Content.str(e, "mirror", "")), size, Content.num(e, "chance", .6), e.has("zones") && e.get("zones").isJsonArray() ? new HashSet<>(Content.strings(e, "zones")) : null));
         }
         repeats = List.copyOf(r);
+        if (!flat) repairs(known.keySet());
+    }
+
+    /** Buildings that were repaired since this world was made get another layer. old: the sites this world had before today. */
+    void repairs(Set<String> old) {
+        for (Place p : places) {
+            String site = p.site.id();
+            boolean late = old.contains(site);
+            repair(site, "", p.build, late);
+            repair(site, "~", p.mirror, late);
+            for (Step s : List.copyOf(logs.getOrDefault(site, List.of()))) if (s.kind.equals("put")) repair(site, "", Build.get(s.arg), late);
+        }
+        for (Repeat r : repeats) for (Build b : new Build[]{r.build, r.mirror}) if (b != null) {
+            String now = "#" + Mend.hash(b.id);
+            applied.keySet().removeIf(k -> k.startsWith(b.id + "#") && !k.startsWith(b.id + now + "@"));
+            if (now.length() < 2) continue;
+            if (old.isEmpty()) mended.add("*|" + b.id + now);
+            worn |= !mended.contains("*|" + b.id + now);
+        }
+    }
+
+    private void repair(String site, String half, Build b, boolean late) {
+        if (b == null) return;
+        String hash = Mend.hash(b.id), name = half + b.id + "#";
+        mended.removeIf(m -> m.startsWith(site + "|" + name) && !m.equals(site + "|" + name + hash));
+        List<Step> log = logs.get(site);
+        if (log != null && log.removeIf(s -> s.kind.equals("mend") && s.arg.startsWith(name) && !s.arg.equals(name + hash)) && log.isEmpty()) logs.remove(site);
+        if (hash.isEmpty() || !mended.add(site + "|" + name + hash) || !late) return;
+        Mend m = Mend.get(b.id);
+        if (m == null) return;
+        BlockPos c = place(site).site.center().east(half.isEmpty() ? 0 : ((Terrain) land).mirror);
+        Rotation r = place(site).site.rotation();
+        // Whatever a mark brought into the world stays where it is.
+        for (Map.Entry<String, BlockPos[]> e : m.moved) if (done.contains(e.getKey() + "@" + c.offset(Build.turn(e.getValue()[0].getX(), e.getValue()[0].getY(), e.getValue()[0].getZ(), r)).asLong())) done.add(e.getKey() + "@" + c.offset(Build.turn(e.getValue()[1].getX(), e.getValue()[1].getY(), e.getValue()[1].getZ(), r)).asLong());
+        add(site, "mend", name + hash);
     }
 
     Roads roads() {
@@ -355,6 +395,7 @@ final class Plan extends SavedData {
         int seq = log.stream().mapToInt(Step::seq).max().orElse(0) + 1;
         log.removeIf(s -> s.kind.equals(kind) && s.arg.equals(arg));
         log.add(new Step(seq, kind, arg));
+        if (kind.equals("put") && !Mend.hash(arg).isEmpty()) mended.add(site + "|" + arg + "#" + Mend.hash(arg));
         redraw = true;
         setDirty();
     }
@@ -371,12 +412,13 @@ final class Plan extends SavedData {
 
     // ------------------------------------------------------------ saving
 
-    private static Plan read(CompoundTag tag, HolderLookup.Provider lookup) {
+    static Plan read(CompoundTag tag, HolderLookup.Provider lookup) {
         Plan p = new Plan();
         CompoundTag spots = tag.getCompound("sites");
         for (String id : spots.getAllKeys()) p.spots.put(id, spots.getIntArray(id));
         for (Tag t : tag.getList("done", Tag.TAG_STRING)) p.done.add(t.getAsString());
         for (Tag t : tag.getList("on", Tag.TAG_STRING)) p.on.add(t.getAsString());
+        for (Tag t : tag.getList("mended", Tag.TAG_STRING)) p.mended.add(t.getAsString());
         for (long l : tag.getLongArray("placed")) p.placed.add(l);
         p.ways = tag.getList("roads", Tag.TAG_INT_ARRAY).stream().map(t -> ((IntArrayTag) t).getAsIntArray()).toList();
         CompoundTag logs = tag.getCompound("logs");
@@ -439,6 +481,7 @@ final class Plan extends SavedData {
         tag.put("sites", sites);
         tag.put("done", strings(done));
         tag.put("on", strings(on));
+        tag.put("mended", strings(mended));
         tag.putLongArray("placed", placed.toLongArray());
         tag.put("logs", steps);
         tag.put("applied", chunks);

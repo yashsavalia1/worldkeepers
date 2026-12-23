@@ -1,11 +1,16 @@
 package dev.worldkeepers.test;
 
 import dev.worldkeepers.Worldkeepers;
+import dev.worldkeepers.block.BlockSystem;
 import dev.worldkeepers.core.Content;
 import dev.worldkeepers.core.Hooks;
 import dev.worldkeepers.core.Keeper;
 import dev.worldkeepers.mob.WkMob;
 import net.fabricmc.fabric.api.gametest.v1.FabricGameTest;
+import net.fabricmc.fabric.api.event.player.AttackBlockCallback;
+import net.fabricmc.fabric.api.event.player.UseBlockCallback;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.InteractionResult;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -445,6 +450,132 @@ public final class WorkshopTests implements FabricGameTest {
             if (Content.str(op, "site", "").equals("workshop:home")) steps++;
         }
         t.assertTrue(steps >= 12, "home grows in " + steps + " steps");
+        t.succeed();
+    }
+
+    /** Jot once stood on the player's own block and took every use meant for something else. */
+    @GameTest(template = EMPTY_STRUCTURE, batch = "workshop")
+    public void jotKeepsOutOfTheWay(GameTestHelper t) throws ReflectiveOperationException {
+        Method behind = Class.forName("dev.worldkeepers.worlds.Workshop").getDeclaredMethod("behind", ServerPlayer.class);
+        behind.setAccessible(true);
+        ServerPlayer p = player(t);
+        for (int x = 0; x < 8; x++) for (int z = 0; z < 8; z++) t.setBlock(x, 1, z, net.minecraft.world.level.block.Blocks.STONE);
+        Vec3 at = t.absoluteVec(new Vec3(4, 2, 4));
+        for (int yaw = -180; yaw < 180; yaw += 30) {
+            p.moveTo(at.x, at.y, at.z, yaw, 0);
+            BlockPos b = (BlockPos) behind.invoke(null, p);
+            t.assertTrue(b != null, "no place at yaw " + yaw);
+            Vec3 way = b.getBottomCenter().subtract(at);
+            t.assertTrue(way.horizontalDistance() > 1.9, "too near at yaw " + yaw + ": " + way);
+            t.assertTrue(way.normalize().dot(Vec3.directionFromRotation(0, yaw)) < .2, "in the picture at yaw " + yaw + ": " + way);
+        }
+        BlockPos first = (BlockPos) behind.invoke(null, p);
+        ServerPlayer friend = player(t);
+        friend.moveTo(first.getX() + .5, first.getY(), first.getZ() + .5, 0, 0);
+        BlockPos next = (BlockPos) behind.invoke(null, p);
+        t.assertTrue(next != null && next.getBottomCenter().distanceTo(friend.position()) >= 1.5, "stands on the friend who walks behind: " + next);
+        CombatTests.leave(friend);
+        p.moveTo(at.x, at.y + 20, at.z, 0, 0);
+        t.assertTrue(behind.invoke(null, p) == null, "a place without a floor");
+        CombatTests.leave(p);
+        t.succeed();
+    }
+
+    private static InteractionResult click(ServerPlayer p, BlockPos at) {
+        return UseBlockCallback.EVENT.invoker().interact(p, p.level(), InteractionHand.MAIN_HAND, new BlockHitResult(Vec3.atCenterOf(at), Direction.UP, at, false));
+    }
+
+    /** What a gap wants may lie in the bag, and a plank in the hand is handed over, not placed. */
+    @GameTest(template = EMPTY_STRUCTURE, batch = "workshop")
+    public void aGapTakesThePartFromTheBag(GameTestHelper t) {
+        ServerPlayer p = player(t);
+        BlockPos at = t.absolutePos(new BlockPos(2, 2, 2));
+        t.setBlock(2, 2, 2, BuiltInRegistries.BLOCK.get(ResourceLocation.parse("workshop:gap_handle")));
+        p.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.IRON_SWORD));
+        click(p, at);
+        t.assertTrue(BuiltInRegistries.BLOCK.getKey(p.level().getBlockState(at).getBlock()).getPath().equals("gap_handle"), "finished without a handle");
+        p.getInventory().setItem(20, new ItemStack(item("workshop:pump_handle")));
+        click(p, at);
+        t.assertTrue(BuiltInRegistries.BLOCK.getKey(p.level().getBlockState(at).getBlock()).getPath().equals("pump_done"), "the handle in the bag was not found");
+        t.assertTrue(p.getInventory().countItem(item("workshop:pump_handle")) == 0, "the handle is still there");
+        p.setShiftKeyDown(true);
+        t.setBlock(2, 2, 2, BuiltInRegistries.BLOCK.get(ResourceLocation.parse("workshop:gap_plank")));
+        p.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.STONE));
+        t.assertTrue(click(p, at) == InteractionResult.PASS, "a stone can be placed while sneaking");
+        p.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.OAK_PLANKS, 2));
+        t.assertTrue(click(p, at) == InteractionResult.SUCCESS && p.getMainHandItem().getCount() == 1, "a plank is handed over while sneaking");
+        CombatTests.leave(p);
+        t.succeed();
+    }
+
+    /** A name cut out of a book is called a cutting too. */
+    @GameTest(template = EMPTY_STRUCTURE, batch = "workshop")
+    public void onlyPlantsStartAnIsle(GameTestHelper t) throws ReflectiveOperationException {
+        Method starts = Class.forName("dev.worldkeepers.worlds.Workshop").getDeclaredMethod("starts", ItemStack.class);
+        starts.setAccessible(true);
+        for (String id : List.of("workshop:cutting", "firstmark:tollys_cutting", "minecraft:poppy", "minecraft:oak_sapling")) t.assertTrue((boolean) starts.invoke(null, new ItemStack(item(id))), id + " starts nothing");
+        for (String id : List.of("last_migration:cutting", "minecraft:stone")) t.assertTrue(!(boolean) starts.invoke(null, new ItemStack(item(id))), id + " is no plant");
+        t.succeed();
+    }
+
+    /** Who a crouched click belongs to: a blade uses our blocks, but at a forge it is the smith's work and never the forge's page. */
+    @GameTest(template = EMPTY_STRUCTURE, batch = "workshop")
+    public void crouchedClicksGoToTheRightOne(GameTestHelper t) {
+        ServerPlayer p = player(t);
+        int[] pages = {0};
+        Hooks.onSignal((who, id, n) -> {
+            if (who == p && id.equals("worldkeepers:forge")) pages[0]++;
+        });
+        BlockPos at = t.absolutePos(new BlockPos(2, 2, 2));
+        for (String forge : List.of("worldkeepers:forge", "trades:folding_forge")) {
+            t.setBlock(2, 2, 2, BuiltInRegistries.BLOCK.get(ResourceLocation.parse(forge)));
+            for (var held : List.of(Items.IRON_SWORD, Items.IRON_AXE, item("museum:do_not_touch"), Items.OAK_PLANKS)) {
+                p.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(held));
+                p.setShiftKeyDown(true);
+                pages[0] = 0;
+                click(p, at);
+                t.assertTrue(pages[0] == 0, "crouched with " + held + " opens the page of " + forge);
+                p.setShiftKeyDown(false);
+                click(p, at);
+                t.assertTrue(pages[0] == 1, "a plain click with " + held + " does not open " + forge);
+            }
+        }
+        t.setBlock(2, 2, 2, BuiltInRegistries.BLOCK.get(ResourceLocation.parse("workshop:gap_door")));
+        p.setShiftKeyDown(true);
+        for (var held : List.of(Items.IRON_SWORD, item("museum:do_not_touch"))) {
+            p.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(held));
+            t.assertTrue(click(p, at) == InteractionResult.SUCCESS, "crouched with " + held + " the gap says nothing");
+        }
+        p.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.IRON_AXE));
+        t.assertTrue(click(p, at) == InteractionResult.PASS, "an axe loses its crouched click");
+        CombatTests.leave(p);
+        t.succeed();
+    }
+
+    /** Hitting what wants to be used gets an answer, with an empty hand and with a weapon, once in three seconds, and stops nobody from breaking it. */
+    @GameTest(template = EMPTY_STRUCTURE, batch = "workshop")
+    public void aBlowAtThingsToUseIsAnswered(GameTestHelper t) throws ReflectiveOperationException {
+        ServerPlayer p = player(t);
+        p.lookAt(net.minecraft.commands.arguments.EntityAnchorArgument.Anchor.EYES, Vec3.atCenterOf(t.absolutePos(new BlockPos(3, 2, 4))));
+        BlockPos at = t.absolutePos(new BlockPos(3, 2, 4));
+        // A whole cube, one can look through between the legs of a table.
+        t.setBlock(3, 2, 4, BlockSystem.DEFS.entrySet().stream().filter(e -> !Content.str(e.getValue(), "text", "").isEmpty() && e.getKey().defaultBlockState().isCollisionShapeFullBlock(p.level(), at) && !BlockSystem.answers(e.getKey().defaultBlockState()))
+                .map(Map.Entry::getKey).min(java.util.Comparator.comparing(b -> BuiltInRegistries.BLOCK.getKey(b).toString())).orElseThrow());
+        Method swing = Class.forName("dev.worldkeepers.combat.Moves").getDeclaredMethod("swing", ServerPlayer.class);
+        swing.setAccessible(true);
+        Field struck = Class.forName("dev.worldkeepers.block.BlockSystem").getDeclaredField("STRUCK");
+        struck.setAccessible(true);
+        var told = (Map<?, ?>) struck.get(null);
+        for (int i = 0; i < 2; i++) t.assertTrue(AttackBlockCallback.EVENT.invoker().interact(p, p.level(), InteractionHand.MAIN_HAND, at, Direction.UP) == InteractionResult.PASS && told.containsKey(p), "an empty hand gets no answer, or cannot break it");
+        told.remove(p);
+        p.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(item("museum:do_not_touch")));
+        swing.invoke(null, p);
+        t.assertTrue(told.containsKey(p), "a weapon gets no answer");
+        told.remove(p);
+        t.setBlock(3, 2, 4, Blocks.TARGET);
+        AttackBlockCallback.EVENT.invoker().interact(p, p.level(), InteractionHand.MAIN_HAND, at, Direction.UP);
+        t.assertTrue(!told.containsKey(p), "a target answers by itself");
+        CombatTests.leave(p);
         t.succeed();
     }
 }

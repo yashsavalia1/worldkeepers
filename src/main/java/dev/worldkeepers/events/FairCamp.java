@@ -2,6 +2,9 @@ package dev.worldkeepers.events;
 
 import dev.worldkeepers.core.Fx;
 import dev.worldkeepers.core.Sounds;
+import dev.worldkeepers.mob.MobSystem;
+import dev.worldkeepers.mob.WkMob;
+import dev.worldkeepers.story.Talks;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.*;
@@ -169,6 +172,15 @@ final class FairCamp {
             box((blue ? Blocks.SOUL_LANTERN : Blocks.LANTERN).defaultBlockState().setValue(LanternBlock.HANGING, hangs), x, y, z, size, size, size, true);
         }
 
+        /** Whoever clicks the ducks or the bell means the one who keeps them. */
+        void ask(String who, double x, double y, double z, float height) {
+            Entity e = Stage.click(level, world(x, y, z), .9f, height, p -> {
+                WkMob keeper = MobSystem.find(level, who);
+                if (keeper != null && !Talks.busy(p)) Talks.open(p, who, keeper.getId());
+            });
+            if (e != null) all.add(e);
+        }
+
         /** Counter, four poles, a striped roof and two lamps. */
         void stall(String name, BlockState stripe) {
             BlockState wood = Blocks.SPRUCE_PLANKS.defaultBlockState(), pole = Blocks.STRIPPED_SPRUCE_LOG.defaultBlockState(), cream = Blocks.WHITE_WOOL.defaultBlockState();
@@ -213,6 +225,7 @@ final class FairCamp {
             Vec3 at = Vec3.atBottomCenterOf(Fair.stand(level, spot, st.u(), st.w()));
             Frame f = new Frame(level, at, middle);
             tops.add(f.world(0, 3, -.9));
+            for (int i = -1; i <= 1; i++) f.ask(st.who(), i, 0, 1.2, 1.1f);
             switch (st.who()) {
                 case "events:tarbuck" -> {
                     f.stall("PRIZES FOR TICKETS", gold);
@@ -222,6 +235,7 @@ final class FairCamp {
                 }
                 case "events:wendel" -> {
                     f.stall("TIN DUCKS", red);
+                    for (int i = -1; i <= 1; i++) f.ask(st.who(), i, .9, -1.1, 1.6f);
                     f.box(Blocks.DARK_OAK_PLANKS.defaultBlockState(), 0, 0, -1.1, 3, 2.3, .12);
                     for (int i = 0; i < 3; i++) {
                         f.thing("tin_duck", -.9 + i * .9, 1.5 + (i % 2) * .4, -.95, .65f);
@@ -230,6 +244,7 @@ final class FairCamp {
                 }
                 case "events:dorrit" -> {
                     f.stall("THE STRENGTH BELL", teal);
+                    f.ask(st.who(), 2.3, 0, 1.1, 5.4f);
                     f.box(Blocks.OAK_PLANKS.defaultBlockState(), 2.3, 0, .8, .3, 4.6, .15);
                     for (int i = 1; i < 9; i++) f.box((i > 6 ? Blocks.GOLD_BLOCK : Blocks.BLACK_WOOL).defaultBlockState(), 2.3, i * .5, .9, .45, .05, .05, i > 6);
                     f.box(Blocks.BELL.defaultBlockState(), 2.3, 4.6, .8, .9, .9, .9, true);
@@ -242,6 +257,7 @@ final class FairCamp {
                 }
                 case "events:abe" -> {
                     f.stall("HAT THROW", red);
+                    for (int i = -1; i <= 1; i++) f.ask(st.who(), i, .9, -1.1, 1.9f);
                     for (int i = -1; i <= 1; i++) {
                         double h = 1.5 + (i + 1) * .35;
                         f.box(Blocks.STRIPPED_OAK_LOG.defaultBlockState(), i * .9, 0, -.9, .12, h, .12);

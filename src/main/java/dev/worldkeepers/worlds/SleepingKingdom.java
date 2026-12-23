@@ -3,6 +3,7 @@ package dev.worldkeepers.worlds;
 import com.google.gson.JsonObject;
 import dev.worldkeepers.Worldkeepers;
 import dev.worldkeepers.combat.Vis;
+import dev.worldkeepers.combat.CombatSystem;
 import dev.worldkeepers.core.*;
 import dev.worldkeepers.mob.Danger;
 import dev.worldkeepers.mob.MobSystem;
@@ -14,11 +15,13 @@ import net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents;
 import net.fabricmc.fabric.api.entity.event.v1.ServerPlayerEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerEntityEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
+import net.fabricmc.fabric.api.event.player.AttackBlockCallback;
 import net.fabricmc.fabric.api.event.player.UseBlockCallback;
 import net.fabricmc.fabric.api.event.player.UseEntityCallback;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.GlobalPos;
 import net.minecraft.core.particles.ParticleOptions;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -130,10 +133,12 @@ final class SleepingKingdom {
         SleepingKingdomExtra.init();
         SleepingKingdomRelics.init();
         UseBlockCallback.EVENT.register((player, level, hand, hit) -> {
-            if (!(player instanceof ServerPlayer p) || !here(level) || p.isSecondaryUseActive() && !(p.getMainHandItem().isEmpty() && p.getOffhandItem().isEmpty()) || !(level.getBlockState(hit.getBlockPos()).getBlock() instanceof BedBlock)) return InteractionResult.PASS;
+            if (!(player instanceof ServerPlayer p) || !here(level) || p.isSecondaryUseActive() && (p.getMainHandItem().getItem() instanceof BlockItem || p.getOffhandItem().getItem() instanceof BlockItem) || !(level.getBlockState(hit.getBlockPos()).getBlock() instanceof BedBlock)) return InteractionResult.PASS;
             blink(p);
             return InteractionResult.SUCCESS;
         });
+        BLOWS.keySet().forEach(b -> CombatSystem.ANSWERS.add(NS + ":" + b));
+        AttackBlockCallback.EVENT.register((player, level, hand, pos, side) -> player instanceof ServerPlayer p && here(level) && struck(p, p.serverLevel(), pos) ? InteractionResult.SUCCESS : InteractionResult.PASS);
         UseEntityCallback.EVENT.register((player, level, hand, entity, hit) -> player instanceof ServerPlayer p && hand == InteractionHand.MAIN_HAND && here(level) && entity instanceof WkMob mob ? touch(p, mob) : InteractionResult.PASS);
         ServerLivingEntityEvents.ALLOW_DEATH.register((entity, source, amount) -> {
             if (!(entity instanceof ServerPlayer p) || !here(p.level()) || !asleep(p)) return true;
@@ -339,9 +344,11 @@ final class SleepingKingdom {
         BlockPos at = BlockPos.containing(s.getDouble("x"), s.getDouble("y") + .1, s.getDouble("z"));
         Keeper k = Keeper.of(p);
         long time = p.level().getGameTime();
-        if (p.isShiftKeyDown() && dream(p) && k.flag(NS + ":wake_where_you_stand") && time > s.getLong("stand")) {
-            s.putLong("stand", time + 12000);
-            at = awake(p.blockPosition());
+        if (p.isShiftKeyDown() && dream(p) && k.flag(NS + ":wake_where_you_stand")) {
+            if (time > s.getLong("stand")) {
+                s.putLong("stand", time + 12000);
+                at = awake(p.blockPosition());
+            } else tell(p, "Back in your body. You can wake where you stand again in " + ((s.getLong("stand") - time) / 1200 + 1) + " minutes.");
         }
         end(p);
         Vec3 from = p.position();
@@ -472,6 +479,7 @@ final class SleepingKingdom {
             footprints(level, p);
             thread(level, p, n);
         }
+        if (t % 80 == 40 && wrongSide(p) instanceof String hint) tell(p, hint);
         if (t % 20 == 0) {
             if (!asleep) tired(level, p);
             if (Math.abs(level.getGameTime() - looked) >= 20) bosses(level);
@@ -515,8 +523,8 @@ final class SleepingKingdom {
             rise(p);
             return;
         }
-        if (c >= 100 && n.room < 0) room(p, n, level);
         if (p.tickCount % 20 != 0) return;
+        if (c >= 100 && n.room < 0 && !busy(p)) room(p, n, level);
         if (near(p, p.blockPosition(), "far_side", 4)) Hooks.signal(p, NS + ":at_far_side");
         if (near(p, p.blockPosition(), "bins", 6)) Hooks.signal(p, NS + ":at_bins");
         if (near(p, p.blockPosition(), "noon_heart", 6)) Hooks.signal(p, NS + ":at_noon_heart");
@@ -531,6 +539,13 @@ final class SleepingKingdom {
         n.paw = !guarded && round.stream().anyMatch(b -> hostile(b) && b.distanceToSqr(Vec3.atCenterOf(mine)) < 7) ? n.paw + 1 : 0;
         if (n.paw == 2) tell(p, "Something is pawing at you, out there.");
         if (n.paw >= 5) rise(p);
+    }
+
+    /** Somebody in the middle of a boss fight, the tournament or the flight of the castle is not called away. A boss sleeps until its fight begins; it need not have a target, the player may be on the other side. */
+    static boolean busy(ServerPlayer p) {
+        if (SleepingKingdomExtra.playing(p)) return true;
+        for (int side : new int[]{0, dream(p) ? -m() : m()}) if (mobs(p.serverLevel(), p.position().add(side, 0, 0), 40).stream().anyMatch(b -> b.kind().endsWith("boss") && b.state() != WkMob.State.SLEEP && b.state() != WkMob.State.KNEEL)) return true;
+        return false;
     }
 
     private static boolean hostile(WkMob mob) {
@@ -557,7 +572,7 @@ final class SleepingKingdom {
         }
         Fx.flash(p, 0xFFFFF3D0, 20);
         move(p, zero.offset(new BlockPos(22, -8, -24).rotate(gate.rotation())));
-        Fx.title(p, Component.literal("There you are"), Component.literal("Your chair, your cake. One thing here is wrong. Point at it."), 10, 60, 20);
+        Fx.title(p, Component.literal("There you are"), Component.literal("Your chair, your cake. One thing here is wrong. Click it."), 10, 60, 20);
     }
 
     private static void whisper(ServerLevel level, ServerPlayer p, BlockPos pos, String what) {
@@ -744,6 +759,34 @@ final class SleepingKingdom {
         for (BlockPos q : BlockPos.betweenClosed(at.offset(-8, -2, -8), at.offset(8, 10, 8))) if (is(level, q, "hearsay")) level.setBlock(q, Blocks.AIR.defaultBlockState(), 3);
     }
 
+    /** A step has one light. Where several places would do, it goes on to the next that is open. */
+    static void aim(MinecraftServer s) {
+        aim(s, "whom_to_wake", "wake", false, "cuthbert", "millers_pillow", "enoch", "enoch_bed", "maud", "maud_bed", "winifred", "winifred_bed", "ambrose", "ambrose_bed");
+        aim(s, "kings_house", "inside", true, "cuthbert", "way_water", "ambrose", "way_cellar", "winifred", "way_back");
+    }
+
+    private static void aim(MinecraftServer s, String quest, String step, boolean up, String... places) {
+        for (int i = 0; i < places.length; i += 2) {
+            if (Facts.get(s, NS + ":" + places[i]).equals("awake") != up) continue;
+            for (JsonObject o : Content.objects(Content.get("quests", NS + ":" + quest), "steps")) if (Content.str(o, "id", "").equals(step)) o.addProperty("pin", NS + ":" + places[i + 1]);
+            return;
+        }
+    }
+
+    /** The light stands in both layers, the person only in one. */
+    static String wrongSide(ServerPlayer p) {
+        String tracked = Keeper.of(p).tag().getString("tracked");
+        for (JsonObject quest : Content.objects(Content.file(NS), "quests"))
+            if (tracked.isEmpty() || tracked.equals(Content.str(quest, "id", ""))) for (JsonObject o : Content.objects(quest, "steps")) {
+                String pin = Content.str(o, "pin", "");
+                GlobalPos home = MobSystem.home(p.server, pin);
+                if (home == null || home.dimension() != p.level().dimension() || dream(home.pos()) == dream(p) || !awake(home.pos()).closerThan(awake(p.blockPosition()), 7)) continue;
+                if (List.of(Facts.questState.apply(p, Content.str(quest, "id", "")).split("\\|")).contains("step:" + Content.str(o, "id", "")))
+                    return dream(p) ? "Nobody here on this side. Wake up first." : "Nobody here on this side. Go to sleep here.";
+            }
+        return null;
+    }
+
     /** One of the five gets up, and what they held lets go. */
     private static void getUp(ServerPlayer p, String who) {
         String fact = NS + ":" + who;
@@ -761,6 +804,23 @@ final class SleepingKingdom {
         });
     }
 
+    /** A blow at one of these does what a hand would do. */
+    private static final Map<String, String> BLOWS = Map.ofEntries(Map.entry("wrong_clock", "wrong"), Map.entry("wrong_vase", "wrong"), Map.entry("wrong_portrait", "wrong"),
+            Map.entry("mantel_clock", "not_wrong"), Map.entry("china_vase", "not_wrong"), Map.entry("portrait", "not_wrong"), Map.entry("gate_leaf", "gate"), Map.entry("bed_knob", "tuck"),
+            Map.entry("moon_knocker", "knock"), Map.entry("watch_bell", "bell"), Map.entry("dumb_bell", "dumb_bell"), Map.entry("teacup_bell", "tournament"));
+
+    /** True: the block stays whole. */
+    private static boolean struck(ServerPlayer p, ServerLevel level, BlockPos pos) {
+        ResourceLocation id = BuiltInRegistries.BLOCK.getKey(level.getBlockState(pos).getBlock());
+        String use = id.getNamespace().equals(NS) ? BLOWS.get(id.getPath()) : null;
+        if (use == null) return false;
+        boolean guess = use.endsWith("wrong");
+        // Arrows and bolts come from any distance. They may ring a bell, but not push a gate.
+        if (guess ? !asleep(p) || now(p).room < 0 : !use.endsWith("bell") && !pos.closerToCenterThan(p.position(), 7)) return false;
+        Hooks.USES.get(NS + ":" + use).use(p, level, pos, p.getMainHandItem());
+        return guess;
+    }
+
     // --- things to use ------------------------------------------------------------------------------------------------
 
     static void use(String id, Hooks.Use use) {
@@ -770,6 +830,19 @@ final class SleepingKingdom {
     private static boolean at(ServerPlayer p, BlockPos pos, Consumer<BlockPos> then) {
         if (pos != null) then.accept(pos);
         return true;
+    }
+
+    private static String path(ItemStack s) {
+        return BuiltInRegistries.ITEM.getKey(s.getItem()).getPath();
+    }
+
+    private static boolean has(ServerPlayer p, String item) {
+        return p.getInventory().hasAnyMatching(s -> path(s).equals(item));
+    }
+
+    /** At the miller's table, while the story waits for it, the minnow in the bag is meant, whatever the hand holds. */
+    private static boolean minnow(ServerPlayer p, BlockPos b) {
+        return has(p, "minnow_jar") && near(p, b, "millers_pillow", 6) && Facts.questState.apply(p, NS + ":the_minnow").equals("step:pillow");
     }
 
     private static void uses() {
@@ -784,17 +857,20 @@ final class SleepingKingdom {
             tell(p, "You let go of the thread.");
             return true;
         });
-        use("blanket", (p, level, pos, stack) -> true);
+        use("blanket", (p, level, pos, stack) -> {
+            tell(p, "Right-click one of the Overtired with it, or a Drape. Nobody else is overdue.");
+            return true;
+        });
         use("sleeper", (p, level, pos, stack) -> at(p, pos, b -> {
             Fx.popup(level, Vec3.atCenterOf(b).add(0, .9, 0), SNORES[p.getRandom().nextInt(SNORES.length)], DUSK, .8f);
             if (BuiltInRegistries.ITEM.getKey(stack.getItem()).getPath().equals("knockers_pole")) tell(p, "Not this one. Not without asking everybody.");
         }));
         use("bedside", (p, level, pos, stack) -> at(p, pos, b -> {
             if (!here(level)) tell(p, "A table by a bed. Sweet dreams.");
-            else if (dream(b)) tell(p, "Whatever is on it out there is in here already.");
-            else if (stack.isEmpty()) tell(p, "Hold something and set it down here. It goes into their dream, larger.");
+            else if (dream(b)) tell(p, "In here it is only a table. Wake up, and set your thing down out there.");
+            else if (stack.isEmpty() && !minnow(p, b)) tell(p, "Hold something and set it down here. It goes into their dream, larger.");
             else {
-                String what = BuiltInRegistries.ITEM.getKey(stack.getItem()).getPath();
+                String what = minnow(p, b) ? "minnow_jar" : path(stack);
                 WHISPERS.put(other(b), new Whisper(what, level.getGameTime() + 2400));
                 Fx.popup(level, Vec3.atCenterOf(b).add(0, 1, 0), "psst", BUTTER, 1);
                 level.sendParticles(ParticleTypes.ENCHANT, b.getX() + .5, b.getY() + 1.3, b.getZ() + .5, 30, .4, .3, .4, .2);
@@ -834,7 +910,7 @@ final class SleepingKingdom {
         }));
         use("bell", (p, level, pos, stack) -> at(p, pos, b -> bell(p, level, b)));
         use("dumb_bell", (p, level, pos, stack) -> at(p, pos, b -> {
-            if (!BuiltInRegistries.ITEM.getKey(stack.getItem()).getPath().equals("bell_clapper")) {
+            if (!has(p, "bell_clapper")) {
                 Fx.popup(level, Vec3.atCenterOf(b), "(nothing)", 0xA9A6A0, 1);
                 tell(p, "The seventh bell has no clapper. Somebody saw to that.");
                 return;
@@ -846,7 +922,7 @@ final class SleepingKingdom {
             else tell(p, "In the dream, that would fetch him.");
         }));
         use("cupboard", (p, level, pos, stack) -> at(p, pos, b -> {
-            if (dream(b)) tell(p, "Empty. He is standing behind you.");
+            if (dream(b)) tell(p, "Empty. He is standing behind you. Wake up: out there he is small, and still in it.");
             else if (knocker == null || knocker.phase() != 1) tell(p, "Something small is breathing in there. The note says: Not yet.");
             else {
                 calm = level.getGameTime() + 700;
@@ -897,6 +973,7 @@ final class SleepingKingdom {
             BlockHitResult hit = level.clip(new ClipContext(p.getEyePosition(), p.getEyePosition().add(p.getLookAngle().scale(12)), ClipContext.Block.OUTLINE, ClipContext.Fluid.NONE, p));
             if (hit.getType() == HitResult.Type.MISS) return true;
             if (is(level, hit.getBlockPos(), "watch_bell")) bell(p, level, hit.getBlockPos());
+            else if (is(level, hit.getBlockPos(), "dumb_bell")) Hooks.USES.get(NS + ":dumb_bell").use(p, level, hit.getBlockPos(), stack);
             else if (is(level, hit.getBlockPos(), "snuffed_candle")) level.setBlock(hit.getBlockPos(), block("standing_candle").defaultBlockState(), 3);
             else Fx.popup(level, hit.getLocation(), "tap", DUSK, .9f);
             return true;
@@ -907,7 +984,10 @@ final class SleepingKingdom {
         Fx.popup(level, Vec3.atCenterOf(b), "DONG", 0xFFCC00, 1.3f);
         Fx.sound(level, Vec3.atCenterOf(b), SoundEvents.BELL_BLOCK, 2, .8f);
         Ring old = RINGS.put(awake(b), new Ring(dream(b), level.getGameTime() + 260));
-        if (old == null || old.until < level.getGameTime() || old.dream == dream(b)) return;
+        if (old == null || old.until < level.getGameTime() || old.dream == dream(b)) {
+            tell(p, "The note hangs for 13 seconds. The same bell on the other side would answer it.");
+            return;
+        }
         Fx.popup(level, Vec3.atCenterOf(b).add(0, 1, 0), "BOTH", BUTTER, 1.8f);
         Hooks.signal(p, NS + ":both_bells");
     }
@@ -952,7 +1032,7 @@ final class SleepingKingdom {
             for (Direction d : List.of(a, c))
                 for (int up : new int[]{0, 1, -1, 2}) {
                     BlockPos q = at.relative(d).above(up), r = q.relative(f.getOpposite());
-                    if (level.getBlockState(q).canBeReplaced() && level.getBlockState(r).canBeReplaced() && level.getBlockState(q.below()).isFaceSturdy(level, q.below(), Direction.UP)) {
+                    if (level.getBlockState(q).canBeReplaced() && level.getBlockState(r).canBeReplaced() && (level.getBlockState(q.below()).isFaceSturdy(level, q.below(), Direction.UP) || !level.getFluidState(q.below()).isEmpty())) {
                         at = q;
                         break search;
                     }
@@ -1025,6 +1105,7 @@ final class SleepingKingdom {
 
     private static void bosses(ServerLevel level) {
         looked = level.getGameTime();
+        aim(level.getServer());
         knocker = awakeBoss(level, "knocker_up");
         WkMob q = awakeBoss(level, "long_queue"), o = awakeBoss(level, "osbert");
         if (q == null) gateSeen = false;
@@ -1061,10 +1142,9 @@ final class SleepingKingdom {
             boolean lit = false;
             for (BlockPos q : BlockPos.betweenClosed(p.blockPosition().offset(-6, -1, -6), p.blockPosition().offset(6, 4, 6))) lit |= is(level, q, "standing_candle") || is(level, q, "queens_lamp");
             n.dark = lit ? 0 : n.dark + 1;
-            if (n.dark == 2) tell(p, "It is very dark over here. And very soft.");
+            if (n.dark == 2) tell(p, "It is dark over here, and very soft. Stay near a candle, or you nod off.");
             if (n.dark >= 6) {
                 n.dark = 0;
-                p.addEffect(new MobEffectInstance(MobEffects.BLINDNESS, 40, 0));
                 p.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 30, 4));
                 Fx.popup(level, p.getEyePosition(), "zzz", DUSK, 1.4f);
             }
@@ -1224,7 +1304,6 @@ final class SleepingKingdom {
             for (ServerPlayer p : players(mob, 14)) {
                 Vec3 to = mob.getEyePosition().subtract(p.getEyePosition()).normalize();
                 if (p.getLookAngle().dot(to) < .55 || !p.hasLineOfSight(mob)) continue;
-                p.addEffect(new MobEffectInstance(MobEffects.BLINDNESS, 35, 0));
                 p.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 25, 5));
                 mob.strike(p, Content.num(json, "power", .3));
                 Fx.popup(p.serverLevel(), p.getEyePosition(), "zzz", DUSK, 1.2f);

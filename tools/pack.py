@@ -78,6 +78,10 @@ def overrides():
 
 
 def build():
+    # The jar takes src/main/generated as it is. After an edit in content/ or tools/ that is the state of before.
+    sys.path.insert(0, str(ROOT / "tools")); import gen
+    old = gen.stale()
+    if old: sys.exit(f"{', '.join(old)}: generated before the last change, run ./check first")
     subprocess.run([ROOT / "gradlew", "--offline", "--no-daemon", "--console=plain", "build"], cwd=ROOT, check=True, env={**os.environ, "JAVA_HOME": subprocess.check_output(["/usr/libexec/java_home", "-v", "21"], text=True).strip()} if sys.platform == "darwin" else None)
     return ROOT / "build/libs" / JAR
 

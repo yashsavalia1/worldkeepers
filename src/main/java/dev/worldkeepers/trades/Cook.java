@@ -30,6 +30,7 @@ import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.OwnableEntity;
+import net.minecraft.world.entity.animal.Animal;
 import net.minecraft.world.entity.animal.horse.AbstractHorse;
 import net.minecraft.world.entity.monster.Enemy;
 import net.minecraft.world.food.FoodProperties;
@@ -56,10 +57,19 @@ public final class Cook {
         for (var r : BlockSystem.recipes("cook")) if (r.ingredients().stream().anyMatch(s -> swims(TradesSystem.id(s)))) SWAM.add(TradesSystem.id(r.result()));
         for (JsonObject r : Content.objects(Content.file("trades"), "recipes")) if (Content.strings(r, "in").stream().anyMatch(s -> swims(s.replaceFirst("\\*\\d+$", "")))) SWAM.add(Content.str(r, "out", ""));
         UseEntityCallback.EVENT.register((player, level, hand, e, hit) -> {
-            if (hand != InteractionHand.MAIN_HAND || player.isSpectator() || !dish(player.getMainHandItem()) || !(e instanceof LivingEntity who) || !guest(player, who)) return InteractionResult.PASS;
+            if (hand != InteractionHand.MAIN_HAND || player.isSpectator() || !(e instanceof LivingEntity who)) return InteractionResult.PASS;
+            ItemStack held = player.getMainHandItem();
+            boolean dish = dish(held), knows = player instanceof ServerPlayer c ? TradesSystem.knows(c, "cook", 3) : Keeper.local.getCompound("trades").getInt("cook") >= 3;
+            if (!dish && knows && who instanceof ServerPlayer && player instanceof ServerPlayer p && kitchen(held.getItem(), TradesSystem.id(held))) TradesSystem.tell(p, "That is plain food. It has to be a dish with a name of its own.");
+            // Otherwise the cook would eat it.
+            if (dish && knows && who instanceof Animal && !guest(player, who)) {
+                if (player instanceof ServerPlayer p) TradesSystem.tell(p, "It does not know you. A friend, a tame animal or an enemy will eat.");
+                return InteractionResult.SUCCESS;
+            }
+            if (!dish || !guest(player, who)) return InteractionResult.PASS;
             // The client does not know the steps of the server, but it has its own copy of them.
-            if (!(player instanceof ServerPlayer p)) return Keeper.local.getCompound("trades").getInt("cook") >= 3 ? InteractionResult.SUCCESS : InteractionResult.PASS;
-            return TradesSystem.knows(p, "cook", 3) && feed(p, who, p.getMainHandItem()) ? InteractionResult.SUCCESS : InteractionResult.PASS;
+            if (!(player instanceof ServerPlayer p)) return knows ? InteractionResult.SUCCESS : InteractionResult.PASS;
+            return knows && feed(p, who, held) ? InteractionResult.SUCCESS : InteractionResult.PASS;
         });
         Hooks.use("trades:long_pot", Cook::pot);
         ServerPlayConnectionEvents.DISCONNECT.register((h, server) -> LAST.remove(h.player.getUUID()));
@@ -198,7 +208,7 @@ public final class Cook {
         Vec3 top = pos.getCenter().add(0, .9, 0);
         if (bowls == 0) {
             if (!dish(hand)) {
-                TradesSystem.tell(p, in.isEmpty() ? "Three different dishes go in. Hold one." : in.size() == 1 ? "Two more dishes, and not the same again." : "One more dish, and not the same again.");
+                TradesSystem.tell(p, hand.has(DataComponents.FOOD) ? "That is plain food. It has to be a dish with a name of its own." : in.isEmpty() ? "Three different dishes go in. Hold one." : in.size() == 1 ? "Two more dishes, and not the same again." : "One more dish, and not the same again.");
                 return true;
             }
             String id = TradesSystem.id(hand);

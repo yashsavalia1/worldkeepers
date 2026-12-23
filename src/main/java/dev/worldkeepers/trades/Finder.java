@@ -119,7 +119,10 @@ public final class Finder {
         long now = p.level().getGameTime();
         Knock k = KNOCKS.get(p.getUUID());
         if (k != null) {
-            if (k.level != p.level() || now > k.until || !p.isAlive()) KNOCKS.remove(p.getUUID());
+            if (k.level != p.level() || now > k.until || !p.isAlive()) {
+                KNOCKS.remove(p.getUUID());
+                if (p.isAlive()) TradesSystem.tell(p, "It has gone quiet. Crouch and listen again.");
+            }
             else if (now >= k.next) knock(p, k);
             return;
         }
@@ -325,8 +328,9 @@ public final class Finder {
         Vec3 to = nearest(p, like), eye = p.getEyePosition();
         if (to == null) {
             String where = Forge.where(id);
-            TradesSystem.tell(p, where.isEmpty() ? "The twig hangs down. None of that near here." : "None near here. The twig thinks: " + where + ".");
+            // The answer comes last, or the count would stand in front of it.
             if (!where.isEmpty()) TradesSystem.deed(p, "finder", 3, id);
+            TradesSystem.tell(p, where.isEmpty() ? "The twig hangs down. None of that near here. Show it something else." : "None near here. The twig thinks: " + where + ".");
             return true;
         }
         Vec3 way = to.subtract(eye);
@@ -335,8 +339,8 @@ public final class Finder {
         Vis.beam(p.serverLevel(), eye.add(0, -.4, 0).add(way.normalize().scale(.8)), eye.add(0, -.4, 0).add(way.normalize().scale(Math.min(way.length(), 9))), .05f, 0x7FAE4E, 40);
         Fx.line(p.serverLevel(), ParticleTypes.HAPPY_VILLAGER, eye.add(way.normalize()), eye.add(way.normalize().scale(Math.min(way.length(), 14))), .8);
         TradesSystem.sound(p, "sfx.string", 1, 1.2f);
-        TradesSystem.tell(p, like.getHoverName().getString() + ": " + (steps == 1 ? "one step" : steps + " steps") + (up < -3 ? ", below you" : up > 4 ? ", above you" : "") + ".");
         TradesSystem.deed(p, "finder", 3, id);
+        TradesSystem.tell(p, like.getHoverName().getString() + ": " + (steps == 1 ? "one step" : steps + " steps") + (up < -3 ? ", below you" : up > 4 ? ", above you" : "") + ".");
         return true;
     }
 

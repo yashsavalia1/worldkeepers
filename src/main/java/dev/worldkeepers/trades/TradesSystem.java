@@ -7,12 +7,16 @@ import dev.worldkeepers.combat.Blows;
 import dev.worldkeepers.core.*;
 import dev.worldkeepers.story.StorySystem;
 import dev.worldkeepers.ui.Feats;
+import dev.worldkeepers.Worldkeepers;
+import net.fabricmc.fabric.api.event.Event;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
+import net.fabricmc.fabric.api.event.player.UseBlockCallback;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -26,12 +30,15 @@ public final class TradesSystem {
     public static final List<String> TRADES = List.of("smith", "cook", "finder");
     private static final Map<String, String> TEACHER = Map.of("smith", "marta", "cook", "bram", "finder", "nettie");
     private static final int PATIENCE = 6000;
+    /** Clicks that a trade answers before the block itself does. A forge would open its own page first. */
+    static final ResourceLocation FIRST = Worldkeepers.id("trades_first");
     private static boolean told;
 
     private TradesSystem() {}
 
     public static void init() {
         TradesNet.init();
+        UseBlockCallback.EVENT.addPhaseOrdering(FIRST, Event.DEFAULT_PHASE);
         Smith.init();
         Cook.init();
         Finder.init();
@@ -81,11 +88,15 @@ public final class TradesSystem {
         CompoundTag seen = part(t, trade + "_seen");
         int need = Content.integer(next, "need", 1);
         String k = key.isEmpty() ? "n" + seen.size() : key;
-        if (seen.size() >= need || seen.contains(k)) return;
+        if (seen.size() >= need) return;
+        if (seen.contains(k)) {
+            tell(p, title(trade) + ": that one is counted already. " + Content.str(next, "deed", ""));
+            return;
+        }
         seen.putBoolean(k, true);
-        String name = Character.toUpperCase(trade.charAt(0)) + trade.substring(1);
         if (seen.size() < need) {
-            tell(p, name + ": " + seen.size() + " of " + need + ". " + Content.str(next, "deed", ""));
+            // In the chat: a chest is open in front of the other line, or it says something of its own.
+            p.sendSystemMessage(Component.literal(title(trade) + ": " + seen.size() + " of " + need + ". " + Content.str(next, "deed", "")).withColor(0xE8E4DA));
             Keeper.of(p).sync();
             return;
         }
@@ -93,6 +104,10 @@ public final class TradesSystem {
         Keeper.of(p).sync();
         p.sendSystemMessage(Component.literal(teacher(trade) + " in Firstmark should hear about this.").withColor(0xF2C14E));
         sound(p, "sfx.quest_step", .8f, 1);
+    }
+
+    private static String title(String trade) {
+        return Character.toUpperCase(trade.charAt(0)) + trade.substring(1);
     }
 
     /** Whoever cannot get to Firstmark gets a letter. No step hangs on a road that is closed. */
@@ -143,6 +158,11 @@ public final class TradesSystem {
 
     private static void heard(ServerPlayer p, String id, int count) {
         if (id.startsWith(NS + "learn_")) learn(p, id.substring(13), false);
+        else if (id.startsWith(NS + "errand_")) {
+            String trade = id.substring(14);
+            JsonObject next = lesson(trade, mine(p).getInt(trade) + 1);
+            if (next != null) p.sendSystemMessage(Component.literal(title(trade) + ": " + Content.str(next, "deed", "") + " Your journal (J) counts along, under Trades.").withColor(0xF2C14E));
+        }
         else if (id.equals("trades:rod")) {
             if (mine(p).getBoolean("rod")) return;
             mine(p).putBoolean("rod", true);
@@ -152,7 +172,6 @@ public final class TradesSystem {
             Smith.made(p, id.substring(6));
             Cook.made(p, id.substring(6), count);
         } else if (id.startsWith("kill:")) Smith.beat(p, id.substring(5));
-        else if (id.equals("worldkeepers:upgraded")) deed(p, "smith", 3, "up" + p.server.getTickCount());
     }
 
     /** Marta, Bram and Nettie get their lessons as one more answer in whatever they are talking about. */
@@ -165,7 +184,9 @@ public final class TradesSystem {
             JsonArray talk = Content.list(to, "talk"), ours = Content.list(Content.objects(from, "talk").getFirst(), "ask");
             for (JsonElement e : talk) {
                 JsonObject node = e.getAsJsonObject();
-                if (!Content.str(node, "name", "").isEmpty() || Content.obj(node, "when").toString().contains("\"step:")) continue;
+                String when = Content.obj(node, "when").toString();
+                // Where they hand something over for the first time, nothing may lead past it.
+                if (!Content.str(node, "name", "").isEmpty() || when.contains("\"step:") || when.matches(".*\"flag:[^\"]*\":false.*")) continue;
                 JsonArray old = Content.list(node, "ask"), all = new JsonArray();
                 if (!old.isEmpty()) all.add(old.get(0));
                 all.addAll(ours);
@@ -209,7 +230,10 @@ public final class TradesSystem {
         if (s.isEmpty()) return;
         if (p.isAlive()) p.getInventory().add(s);
         if (s.isEmpty()) return;
+        boolean first = Kept.of(p.server).waiting(p.getUUID()) == 0;
+        String name = s.getHoverName().getString();
         Kept.of(p.server).owe(p.server, p.getUUID(), s, "");
-        tell(p, "Your pockets are full. It is kept for you until there is room.");
+        if (first) p.sendSystemMessage(Component.literal("Your pockets are full. " + name + " is kept for you, and comes as soon as there is room.").withColor(0xF2C14E));
+        else tell(p, "Your pockets are full. That is kept for you as well.");
     }
 }

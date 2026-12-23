@@ -177,7 +177,7 @@ class Grid:
         """Upper half of a shell on y, h: height if it is not round."""
         s = (h or r) / r; d = lambda X, Y, Z: np.sqrt((X - x) ** 2 + ((Y - y) / s) ** 2 + (Z - z) ** 2); box = (x - r, y, z - r, x + r, y + r * s, z + r)
         if inside: g.where(*box, lambda *c: d(*c) <= r - t + .3, inside)
-        g.where(*box, lambda *c: ((q := d(*c)) <= r + .3) & (q > r - t + .3), m)
+        g.where(*box, lambda X, Y, Z: ((q := d(X, Y, Z)) <= r + .3) & ((q > r - t + .3) | (d(X, Y + 1, Z) > r + .3)), m)
     def cone(g, x, y, z, r, h, m, r2=0, t=0):
         """From radius r at y to r2 at the top."""
         R = lambda Y: r + (r2 - r) * (Y - y) / max(1, h - 1); q = max(r, r2); g.where(x - q, y, z - q, x + q, y + h - 1, z + q, lambda X, Y, Z: ((d := np.hypot(X - x, Z - z)) <= R(Y) + .3) & (d > R(Y) - t + .3 if t else True), m)
@@ -323,6 +323,17 @@ class Grid:
             for i in range(n + 1):
                 c = [round(a + (b - a) * i / max(1, n)) for a, b in zip(p, q)]; g.set(*c, m)
                 if post and i % every == 0: g.set(*c, post); g.soft(c[0], c[1] + 1, c[2], 'lantern')
+    def rail(g, x0, y0, z0, x1, y1, z1, m, beside=None, on='', deep=3):
+        """Closes the open edges of all floors in a box: where one could step off and fall deep blocks, m stands on the edge, or next to it on a block of its own (beside). on: only floors with this in their name."""
+        full = np.array([False, *[solid(n) for n in g.names]]); floor = np.array([False, *[solid(n) and on in n for n in g.names]]); a = g.a; out = set()
+        for x, y, z in np.argwhere(floor[a[x0:x1 + 1, y0:y1 + 1, z0:z1 + 1]]) + (x0, y0, z0):
+            if y + 2 >= g.size[1] or full[a[x, y + 1:y + 3, z]].any(): continue
+            for i, j in D4:
+                u, w = x + i, z + j
+                if 0 <= u < g.size[0] and 0 <= w < g.size[2] and y >= deep and not full[a[u, y - deep + 1:y + 3, w]].any(): out.add((u, y, w) if beside else (x, y, z))
+        for x, y, z in out:
+            if beside: g.set(x, y, z, beside)
+            g.set(x, y + 1, z, m)
     def chimney(g, x, y, z, h=5, m='bricks', smoke=True):
         """Stack with a cap and real smoke."""
         g.box(x, y, z, x, y + h - 1, z, m); st = fam(m, 'stairs')
@@ -346,7 +357,7 @@ class Grid:
         if top == 'cone':
             for X_, Z_ in zip(X[k], Z[k]):
                 post = (math.atan2(Z_ - z, X_ - x) * 8 / math.pi) % 2 < 1; g.set(X_, Y, Z_, trim); g.box(X_, Y + 1, Z_, X_, Y + 2, Z_, trim if post else 'air'); g.set(X_, Y + 3, Z_, trim)
-            g.spire(x, Y + 4, z, r + 2.4, round(r * 2.3), roof); g.set(x, Y + 3, z, 'lantern[hanging=true]')
+            g.spire(x, Y + 4, z, r + 2.4, round(r * 2.3), roof); g.hanging_lamp(x, Y + 3, z, 0)
         elif top == 'battlement':
             for X_, Z_ in zip(X[k], Z[k]):
                 g.set(X_, Y, Z_, m)
@@ -367,7 +378,10 @@ class Grid:
                 X, Z = (x0 + t, z1 if f == 'south' else z0) if f in ('north', 'south') else (x1 if f == 'east' else x0, z0 + t)
                 if abs(X - dx) + abs(Z - dz) < 3 and f == door: continue
                 g.window(X, y + 2, Z, 1, 2, f, glass, None, sill=False, shutters=wood); o = DIRS[f]; g.soft(X + o[0], y + 1, Z + o[1], f'{fam(wood, "trapdoor", "oak_trapdoor")}[facing={f},half=top,open=false]')
-        g.door(dx, y + 1, dz, wood, door, frame=ax('y')); o = DIRS[door]; st = fam(base, 'stairs'); st and g.soft(dx + o[0], y, dz + o[1], f'{st}[facing={OPP[door]}]'); g.soft(dx + o[0], y + 3, dz + o[1], f'lantern[hanging=true]')
+        g.door(dx, y + 1, dz, wood, door, frame=ax('y')); o = DIRS[door]; st = fam(base, 'stairs'); st and g.soft(dx + o[0], y, dz + o[1], f'{st}[facing={OPP[door]}]'); a, b = dx + o[0], dz + o[1]
+        if g.free(a, y + 3, b):
+            if g.free(a, y + 4, b) and g.free(a, y + 5, b): g.set(a, y + 4, b, ax('x' if o[0] else 'z'))
+            g.hanging_lamp(a, y + 3, b, 0)
         if smoke: X, Z = (x0 + 1, z0 + 1); g.box(X, y + 1, Z, X, top, Z, base); g.chimney(X, top + 1, Z, max(3, round((d if along == 'x' else w) / 2 * pitch) + 1), base)
         g.hanging_lamp(cx, top, cz, 1)
         if furnish and min(w, d) >= 5:
@@ -378,11 +392,11 @@ class Grid:
             qx, qz = inner(x0 + 1, z1 - 1) if door != 'north' else inner(x1 - 1, z1 - 1); g.crates(qx, y + 1, qz, 2, spread=0)
 
     # --- life ---
-    def table(g, x, y, z, w=2, d=1, m='oak', chairs=True, set_=True):
-        """w along x, d along z, with chairs and things on it."""
-        p = plank(m); sl = fam(m, 'slab', p); g.box(x, y, z, x + w - 1, y, z + d - 1, f'{sl}[type=top]' if sl != p else p)
-        for a in {x, x + w - 1}:
-            for b in {z, z + d - 1}: w * d > 2 and g.set(a, y, b, p) if False else None
+    def table(g, x, y, z, w=2, d=1, m='oak', chairs=True, set_=True, top=None):
+        """w along x, d along z, with chairs and things on it. top: a block with legs of its own."""
+        p = plank(m); sl = fam(m, 'slab', p); g.box(x, y, z, x + w - 1, y, z + d - 1, top or (f'{sl}[type=top]' if sl != p else p))
+        st = fam(m, 'stairs')                                                    # turned upside down they are the ends of a table and stand on the floor
+        for f, a, b, a1, b1 in ((('west', x, z, x, z + d - 1), ('east', x + w - 1, z, x + w - 1, z + d - 1)) if w >= d else (('north', x, z, x + w - 1, z), ('south', x, z + d - 1, x + w - 1, z + d - 1))): top or st and g.box(a, y, b, a1, y, b1, f'{st}[facing={f},half=top]')
         if chairs:
             for i in range(0, w, 2): g._chair(x + i, y, z - 1, 'south', m); g._chair(x + i, y, z + d, 'north', m)
         if set_:
@@ -414,7 +428,8 @@ class Grid:
     def hanging_lamp(g, x, y, z, drop=2, lamp='lantern', chain='chain'):
         """From the ceiling cell at y downwards."""
         for k in range(drop): g.set(x, y - k, z, chain)
-        g.set(x, y - drop, z, g._hang(lamp))
+        g.set(x, y - drop, z, g._hang(lamp)); up = next((k for k in range(1, 25) if not g.free(x, y + k, z)), 0)
+        if up > 1: g.box(x, y + 1, z, x, y + up - 1, z, chain)
     def crates(g, x, y, z, n=5, m=None, spread=1):
         """A loose pile."""
         m = m or mix(('barrel[facing=up]', 3), ('barrel[facing=south]', 2), ('barrel[facing=east]', 2), ('composter', 1)); spots = [(0, 0), (1, 0), (0, 1), (-1, 0), (0, -1), (1, 1), (-1, 1), (1, -1), (-1, -1)][:1 if not spread else 9]; k = 0
@@ -564,8 +579,43 @@ def kinds(g):
     return out
 
 
+def hang(g, reach=12):
+    """A lantern or chain with nothing right above it gets a chain up to the first block there, else an arm from the wall beside it. A lantern that stands on something stays."""
+    full = np.array([False, *[solid(n) and not re.search(r'slab\[.*type=top|_bed|leaves', n) for n in g.names]]); leaf = np.array([False, *['leaves' in n for n in g.names]]); lamp = np.array([False, *[bool(re.search(r'(^|:)(soul_)?lantern\b|(^|:)chain($|\[axis=y)', n)) for n in g.names]])
+    a = g.a; NX, ny, NZ = g.size; foot = full | np.array([False, *['_rail' in n for n in g.names]])
+    for x, y, z in np.argwhere(lamp[a]):
+        up = a[x, y + 1:y + 2 + reach, z]; n = g.names[a[x, y, z] - 1]; light = 'chain' not in n; bare_ = n.partition('[')[0]
+        if light and 'hanging=true' not in n and y and (foot[a[x, y - 1, z]] or a[x, y - 1, z] == 0 and y <= g.base[1] + 1) or not up.size: continue
+        if lamp[up[0]] or full[up[0]]:
+            if light: g.set(x, y, z, bare_ + '[hanging=true]')
+            continue
+        k = next((k for k, v in enumerate(up) if v > 1), None)
+        if k and (full[up[k]] or lamp[up[k]] or leaf[up[k]]): g.box(x, y + 1, z, x, y + k, z, 'chain[axis=y]')
+        elif light and g.free(x, y + 1, z) and any(0 <= x + i < NX and 0 <= z + j < NZ and full[a[x + i, y + 1, z + j]] for i, j in D4): g.set(x, y + 1, z, 'dark_oak_fence')
+        else: continue
+        if light: g.set(x, y, z, bare_ + '[hanging=true]')
+
+
+def legs(g):
+    """A board of top slabs that floats half a block over a floor, with nothing beside it that carries it, stands on its ends: stairs turned upside down."""
+    top = np.array([False, *['_slab[' in n and 'type=top' in n for n in g.names]]); full = np.array([False, *[solid(n) for n in g.names]]); a = g.a; todo = {(x, y, z) for x, y, z in map(tuple, np.argwhere(top[a]).tolist()) if y and full[a[x, y - 1, z]]}
+    while todo:
+        c = todo.pop(); group = [c]
+        for x, y, z in group:
+            for i, j in D4:
+                q = (x + i, y, z + j)
+                if q in todo: todo.remove(q); group.append(q)
+        beside = {(x + i, y, z + j) for x, y, z in group for i, j in D4} - set(group)
+        if len(group) > 60 or any(0 <= x < g.size[0] and 0 <= z < g.size[2] and full[a[x, y, z]] and not re.search(r'_stairs(\[(?!.*half=top)|$)', g.names[a[x, y, z] - 1]) for x, y, z in beside): continue
+        xs, zs = [q[0] for q in group], [q[2] for q in group]; k = 0 if max(xs) - min(xs) >= max(zs) - min(zs) else 2; lo, hi = min(q[k] for q in group), max(q[k] for q in group)
+        for q in group:
+            n = g.names[a[q] - 1].partition('[')[0].replace('_slab', '_stairs')
+            if q[k] in (lo, hi) and exists(n): g.set(*q, f"{n}[facing={('west', 'east') [q[k] == hi] if k == 0 else ('north', 'south')[q[k] == hi]},half=top]")
+
+
 def connect(g):
     """Joins fences, panes, walls and corner stairs the way the game would."""
+    legs(g); hang(g)
     K = kinds(g); a = np.pad(g.a, 1); kind = np.array([''] + [k[0] or '' for k in K]); full = np.array([False] + [k[1] for k in K]); of = lambda A: kind[A]
     for i, (k, _, leaf) in enumerate(K):
         if leaf and 'persistent' not in g.names[i]: s = g.names[i]; g.names[i] = s[:-1] + ',persistent=true]' if s.endswith(']') else s + '[persistent=true]'

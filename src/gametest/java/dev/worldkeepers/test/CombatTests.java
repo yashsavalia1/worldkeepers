@@ -282,6 +282,7 @@ public final class CombatTests implements FabricGameTest {
                 else Probe.swing(p, s);
                 Sched.in(12, () -> {
                     int heard = KNOCKS.getOrDefault(p.getUUID(), 0);
+                    if (type.equals("sword") && (Probe.digs(p) > 0) != (want == 0)) wrong.append("a sword that digs at ").append(far).append(want == 0 ? " on stone" : "").append(", ");
                     if (heard != (far == 7 && !shoots ? 0 : want)) wrong.append(type).append(" at ").append(far).append(want == 0 ? " on stone" : "").append(": ").append(heard).append(", ");
                 });
             });

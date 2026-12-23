@@ -145,6 +145,21 @@ public final class Guest implements ClientModInitializer {
         return names;
     }
 
+    /** A left click on the open screen, both numbers in dots of the interface away from its middle. */
+    static Object point(String[] a) {
+        var s = mc().screen;
+        if (s == null) return "";
+        double x = s.width / 2. + Double.parseDouble(a[0]), y = s.height / 2. + Double.parseDouble(a[1]);
+        boolean hit = s.mouseClicked(x, y, 0);
+        s.mouseReleased(x, y, 0);
+        return hit;
+    }
+
+    /** The check of all written words, see Texts. */
+    static Object texts(String[] a) {
+        return Texts.run(a);
+    }
+
     static Object quit(String[] a) {
         mc().stop();
         return "bye";

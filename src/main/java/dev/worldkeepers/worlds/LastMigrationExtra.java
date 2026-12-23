@@ -58,7 +58,7 @@ public final class LastMigrationExtra {
 
     static void init() {
         Hooks.use(P + "hoist", (p, level, pos, stack) -> {
-            if (pos == null || p.getCooldowns().isOnCooldown(stack.getItem()) && !stack.isEmpty()) return true;
+            if (pos == null) return true;
             Site s = WorldSystem.siteAt(level, pos, 2);
             if (s == null || !STOPS.contains(s.id().replace(P, ""))) {
                 Fx.popup(level, Vec3.atCenterOf(pos).add(0, 1, 0), "NOBODY PULLS", 0xEDE6D3, 1);
@@ -107,7 +107,7 @@ public final class LastMigrationExtra {
                 case "to_line" -> LastMigration.toLine(p);
                 case "race_ride" -> {
                     RIDERS.add(p.getUUID());
-                    p.displayClientMessage(Component.literal("You are in the race. Ring the bell."), true);
+                    tell(p, race == null ? "You are in the race. Ring the bell beside Bettany." : "You are in the next race. Ring the bell when this one is over.");
                 }
                 default -> {
                     if (what.startsWith("bet_")) bet(p, what.substring(4));
@@ -130,6 +130,10 @@ public final class LastMigrationExtra {
             // The server stopped in the middle of a night: she is still where she was.
             if (get(s, "drive").equals("on")) WorldSystem.put(s, P + STOPS.get((at(s) + 1) % 3), P + "yonder_rest");
             if (get(s, "homeward").equals("on")) WorldSystem.put(s, P + STOPS.getFirst(), P + "yonder_rest");
+            // Older worlds have Sib inside the tower of the Short Bridge.
+            BlockPos camp = WorldSystem.find(s, P + "sib_camp");
+            net.minecraft.core.GlobalPos sib = MobSystem.home(s, P + "sib");
+            if (camp != null && sib != null && !sib.pos().equals(camp)) MobSystem.place(s, P + "sib", P + "sib_camp");
             for (String f : List.of("homeward", "drive", "race", "storm", "hunt")) if (!get(s, f).equals(Facts.UNKNOWN)) set(s, f, "off");
         });
         ServerLifecycleEvents.SERVER_STOPPED.register(s -> {
@@ -363,6 +367,12 @@ public final class LastMigrationExtra {
         if (d.empty > 200 || d.t > LONGEST + 1200) {
             stopDrive(s, level, false);
             return;
+        }
+        for (ServerPlayer p : List.copyOf(TIES.getPlayers())) {
+            if (p.level() == level) continue;
+            TIES.removePlayer(p);
+            d.riders.remove(p.getUUID());
+            Fx.music(p, null);
         }
         if (on.isEmpty()) return;
         for (ServerPlayer p : on) {
@@ -955,7 +965,11 @@ public final class LastMigrationExtra {
     }
 
     private static void bet(ServerPlayer p, String who) {
-        if (race != null || !NAMES.contains(who)) return;
+        if (!NAMES.contains(who)) return;
+        if (race != null) {
+            tell(p, "Bettany: \"Too late for this one, dear. They are running.\"");
+            return;
+        }
         if (BETS.containsKey(p.getUUID())) {
             BETS.put(p.getUUID(), who);
             tell(p, "Bettany wipes the slate and writes again. No charge for changing your mind.");
@@ -972,7 +986,11 @@ public final class LastMigrationExtra {
     private static void bell(ServerPlayer p, ServerLevel level, BlockPos pos) {
         Fx.sound(level, p.position(), Sounds.get("sfx.bell"), 2, 1.3f);
         Site s = pos == null ? null : WorldSystem.siteAt(level, pos, 0);
-        if (s == null || !s.id().equals(P + "racecourse") || race != null) return;
+        if (s == null || !s.id().equals(P + "racecourse")) return;
+        if (race != null) {
+            tell(p, "They are still running. Ring again when all of them are in.");
+            return;
+        }
         List<Vec3> c = new ArrayList<>();
         for (int i = 0; i < POINTS; i++) {
             BlockPos b = WorldSystem.find(p.server, P + "race_" + (i + 6) % POINTS);
@@ -981,7 +999,13 @@ public final class LastMigrationExtra {
         }
         Race r = course(c);
         for (int i = 0; i < 5; i++) r.field.add(new Runner(NAMES.get(i), i * 1.9 - 4.8));
-        for (ServerPlayer q : level.players()) if (RIDERS.remove(q.getUUID()) && q.distanceTo(p) < 40 && r.field.size() < 11) {
+        for (ServerPlayer q : level.players()) {
+            if (!RIDERS.contains(q.getUUID())) continue;
+            if (q.distanceTo(p) >= 40 || r.field.size() >= 11) {
+                tell(q, "The race has started without you. Your place in the next one is kept.");
+                continue;
+            }
+            RIDERS.remove(q.getUUID());
             Runner x = new Runner("yours", 4.6 - (r.field.size() - 5));
             x.rider = q;
             r.field.add(x);

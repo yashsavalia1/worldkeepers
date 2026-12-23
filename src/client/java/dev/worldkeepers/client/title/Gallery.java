@@ -119,8 +119,7 @@ public final class Gallery extends Screen {
             boolean on = scroll.over(mx, my) && mx >= x && mx < x + cw && my >= y && my < y + ch;
             Paper.frame(g, x, y, cw - 6, ch - 16);
             Doll.draw(g, id, x + 5, y + 5, cw - 16, ch - 26, on ? System.currentTimeMillis() % 7200 / 20f : -22, false);
-            String name = Paper.cut(Doll.name(id), cw - 6);
-            g.drawString(font, name, x + (cw - 6 - font.width(name)) / 2, y + ch - 13, Paper.INK, false);
+            Paper.centered(g, Doll.name(id), x, y + ch - 12, cw - 6, Paper.INK);
         }
         scroll.end(g);
     }

@@ -128,11 +128,12 @@ public final class Beginning {
         t.assertTrue(Quests.mark(p, "firstmark:marta").equals("?"), "Marta has no sign above her head although her book is next");
         // Something else in the hand: it goes into the bag, the weapon into the hand.
         p.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.CLOCK));
+        int coins = count(p, "worldkeepers:coin");
         choose(p, "mage");
+        t.assertTrue(Keeper.of(p).level() >= 4, "level " + Keeper.of(p).level() + " is not enough for the first technique");
         t.assertTrue(hand(p).equals("worldkeepers:keeper_staff") && count(p, "minecraft:clock") == 1, "a mage holds " + hand(p) + " and has " + count(p, "minecraft:clock") + " clocks");
         is(t, p, "with a class", "tolly");
         t.assertTrue(tracked(p).equals(QUEST), "the light is on " + tracked(p));
-        int coins = count(p, "worldkeepers:coin");
         wages(p);
         wages(p);
         t.assertTrue(count(p, "worldkeepers:coin") == coins + 6 && count(p, "minecraft:cooked_beef") == 4, "the wages of the old side quest came " + (count(p, "worldkeepers:coin") - coins) / 6 + " times");

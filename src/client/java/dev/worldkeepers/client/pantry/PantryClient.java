@@ -101,7 +101,11 @@ public final class PantryClient {
         g.renderOutline(x - 2, y - 2, 20, 20, 0xC0F2C14E);
         g.renderItem(s, x, y);
         g.renderItemDecorations(mc.font, s, x, y);
-        g.drawString(mc.font, QUICK.getTranslatedKeyMessage().getString().toUpperCase(java.util.Locale.ROOT), x + 1, y - 10, 0xFFF2C14E);
+        // Inside its frame: the first technique can begin right beside it.
+        g.pose().pushPose();
+        g.pose().translate(0, 0, 200);
+        Paper.line(g, QUICK.getTranslatedKeyMessage().getString().toUpperCase(java.util.Locale.ROOT), x, y, 16, 0xFFF2C14E);
+        g.pose().popPose();
     }
 
     /** The middle square, 128 pixels wide, in the colours a map knows. What is lost at one pixel is passed on to the next. */

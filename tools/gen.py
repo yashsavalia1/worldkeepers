@@ -3,18 +3,20 @@
 gen.py --stale       only worlds whose content or tools changed
 gen.py <ns> look     also draw build/look/<ns>.png: buildings, creatures, items, blocks
 gen.py <ns> walk     also say which marks cannot be reached on foot
-gen.py help [word]   signatures of everything a content file can call"""
-import hashlib, json, os, re, subprocess, sys, time
+gen.py help [word]   signatures of everything a content file can call
+gen.py former <version> <jar>   remember the buildings of a version players have, so that their worlds get later repairs"""
+import gzip, hashlib, json, os, re, struct, subprocess, sys, time
 from pathlib import Path
+import numpy as np
 
-ROOT = Path(__file__).resolve().parent.parent; TOOLS = ROOT / 'tools'; CONTENT = ROOT / 'content'; GEN = ROOT / 'src/main/generated'
+ROOT = Path(__file__).resolve().parent.parent; TOOLS = ROOT / 'tools'; CONTENT = ROOT / 'content'; GEN = ROOT / 'src/main/generated'; FORMER = ROOT / 'dev/former'
 sys.path.insert(0, str(TOOLS)); sys.dont_write_bytecode = False
 from wk import ORDER  # noqa: E402
 TAGS = ['mineable/axe', 'mineable/hoe', 'mineable/pickaxe', 'mineable/shovel', 'needs_stone_tool', 'slabs', 'stairs', 'walls', 'fences', 'wooden_fences', 'leaves', 'climbable', 'doors', 'wooden_doors']
 
 
 def sha(files): h = hashlib.sha1(); [h.update(p.read_bytes()) for p in files if p.exists()]; return h.hexdigest()[:12]
-def stamp(ns): return sha(sorted(CONTENT.glob(f'{ns}*.py'))) + '-' + sha(TOOLS / f'{t}.py' for t in ('wk', 'wk_gear', 'gen', 'grid', 'model', 'paint'))
+def stamp(ns): return sha(sorted(CONTENT.glob(f'{ns}*.py'))) + '-' + sha(TOOLS / f'{t}.py' for t in ('wk', 'wk_gear', 'gen', 'grid', 'model', 'paint')) + ''.join(sorted(f'.{p.parent.name}' for p in FORMER.glob(f'*/{ns}')))
 
 
 def stale():
@@ -88,7 +90,10 @@ def generate(ns, look=False, walk=False):
     for n in dict.fromkeys(w.warnings): print(n)
     if w.errors:
         e = list(dict.fromkeys(w.errors)); print('\n'.join(e[:60])); print(f'{ns}: {len(e)} errors, nothing written'); return False
-    for b in d['builds']: files[f'wk/builds/{ns}/{b["id"].split(":")[1]}.wkb'] = grid.encode(grids[b['id']], names[b['id']], b['marks'], b['front'])
+    for b in d['builds']:
+        f = f'wk/builds/{ns}/{b["id"].split(":")[1]}'; files[f + '.wkb'] = grid.encode(grids[b['id']], names[b['id']], b['marks'], b['front'])
+        m = mend(ns, b['id'].split(':')[1], files[f + '.wkb'])
+        if m: files[f + '.mend'] = gzip.compress(m, 9, mtime=0); b['mend'] = hashlib.sha1(m).hexdigest()[:10]
     assets(w, d, files); data(w, d, files)
     for f, c in files.items(): write(GEN / f, c)
     for top in (f'wk/builds/{ns}', f'assets/{ns}', f'data/{ns}'):
@@ -105,6 +110,45 @@ def generate(ns, look=False, walk=False):
             bad, n = grid.walk(g, names[i]); print(f'{i}: {n} places to stand, ' + ('all marks reachable' if not bad else 'CANNOT REACH ' + '; '.join(bad)))
     if look: p, size = L.sheet(w, d, {i: (g.a, names[i]) for i, g in grids.items()}); print(f'{p.relative_to(ROOT)} {size[0]}x{size[1]} ({time.time() - t0:.1f} s)')
     return True
+
+
+# --- repairs of buildings that stand already ---------------------------------------------------------------------------
+def opened(data):
+    raw = gzip.decompress(data); n = struct.unpack('>i', raw[:4])[0]; head = json.loads(raw[4:4 + n]); x, y, z = head['size']; return head, np.frombuffer(raw[4 + n:], '<u2').reshape(y, z, x)
+
+
+def mend(ns, name, new):
+    """Every cell in which a former plan of this building differs, with what stood there and what belongs there now. None when players have no other. See Mend.java."""
+    if not FORMER.exists(): f = GEN / f'wk/builds/{ns}/{name}.mend'; return gzip.decompress(f.read_bytes()) if f.exists() else None
+    plans = [opened(d) for d in dict.fromkeys([new, *(p.read_bytes() for p in sorted(FORMER.glob(f'*/{ns}/{name}.wkb')))])]
+    if len(plans) < 2: return None
+    corner = lambda h: [-v for v in h['base']]; lo = np.min([corner(h) for h, _ in plans], 0); hi = np.max([np.add(corner(h), h['size']) for h, _ in plans], 0); ids = {}; rows = []
+    for h, a in plans:   # all on one grid around the base cell, blocks as numbers they share
+        full = np.zeros([hi[1] - lo[1], hi[2] - lo[2], hi[0] - lo[0]], np.uint16); x, y, z = np.subtract(corner(h), lo); full[y:y + a.shape[0], z:z + a.shape[1], x:x + a.shape[2]] = np.array([0, *(ids.setdefault(n, len(ids) + 1) for n in h['palette'])], np.uint16)[a]; rows.append(full)
+    differs = np.logical_or.reduce([r != rows[0] for r in rows[1:]]); cells = np.nonzero(differs); moved = []
+    at = lambda h: {(m['k'], *np.subtract(m['p'], h['base']).tolist()) for m in h['marks']}; now = at(plans[0][0])
+    for h, _ in plans[1:]:
+        gone, come = sorted(at(h) - now), sorted(now - at(h))
+        for k, *p in gone:
+            q = next((c for c in come if c[0] == k), None)
+            if q: come.remove(q); moved.append([k, p, list(q[1:])])
+    if not len(cells[0]) and not moved: return None
+    kinds, which = np.unique(np.sort(np.stack([r[cells] for r in rows[1:]]), 0).T, axis=0, return_inverse=True); to = rows[0][cells]; used = sorted({*kinds.ravel().tolist(), *to.tolist()} - {0}); short = np.zeros(len(ids) + 1, '<u2'); short[used] = np.arange(1, len(used) + 1); names = [None, *ids]
+    head = json.dumps(dict(palette=[names[i] for i in used], sets=[sorted({int(short[i]) for i in k}) for k in kinds], moved=moved, n=len(to))).encode(); y, z, x = (c + o for c, o in zip(cells, (lo[1], lo[2], lo[0])))
+    return struct.pack('>i', len(head)) + head + b''.join(np.asarray(c).astype(t).tobytes() for c, t in ((x, '<i2'), (y, '<i2'), (z, '<i2'), (which.ravel(), '<u2'), (short[to], '<u2')))
+
+
+def former(version, jar):
+    """Keeps the plans of a released version, only those no older version has as well."""
+    import zipfile
+    n = 0; (FORMER / version).mkdir(parents=True, exist_ok=True)
+    with zipfile.ZipFile(jar) as z:
+        for f in z.namelist():
+            m = re.fullmatch(r'wk/builds/(\w+)/(\w+)\.wkb', f)
+            if not m: continue
+            data = z.read(f)
+            if all(p.read_bytes() != data for p in FORMER.glob(f'*/{m[1]}/{m[2]}.wkb')): write(FORMER / version / m[1] / f'{m[2]}.wkb', data); n += 1
+    print(f'{version}: {n} buildings kept')
 
 
 # --- assets -----------------------------------------------------------------------------------------------------------
@@ -185,6 +229,8 @@ def assets(w, d, files):
         if m['kind'] != 'npc': js(f'models/item/{s}_spawn_egg', {'parent': 'minecraft:item/template_spawn_egg'}); lang[f'item.{ns}.{s}_spawn_egg'] = f'{m["name"]} Spawn Egg'
         if glow: tex(f'entity/{s}_glow', glow)
     if d['world']: lang[f'world.{ns}'] = d['world']['name']; lang.update({f'biome.{ns}.{short(z["id"])}': z['name'] for z in d['world']['zones']})
+    # Registered in Java, so no content file names them.
+    if ns == 'worldkeepers': lang.update({'block.worldkeepers.gate': 'Gateway', **{f'entity.worldkeepers.{k}': v for k, v in {'combat_shot': 'Shot', 'shot': 'Shot', 'knife': 'Thrown Knife', 'combat_helper': 'Helper', 'helper': 'Helper', 'mount': 'Mount'}.items()}})
     js('lang/en_us', lang)
 
 
@@ -259,7 +305,10 @@ def helptext(word=''):
 def selftest():
     """Typos must be found with their line, joins and corners must match the game."""
     import tempfile, grid, wk
-    wk.CONTENT = Path(tempfile.mkdtemp()); (wk.CONTENT / 'worldkeepers.py').write_text('from wk import *'); (wk.CONTENT / 'buried_sun.py').write_text('''from wk import *
+    global FORMER
+    wk.CONTENT = Path(tempfile.mkdtemp()); (wk.CONTENT / 'worldkeepers.py').write_text('''from wk import *
+block('paper', 'Blank Paper', 'paper', ['#efe9da'])
+'''); (wk.CONTENT / 'buried_sun.py').write_text('''from wk import *
 item('a', 'A', 'coin', ['red'])
 block('b', 'B', 'stone', ['#112233'], shap='set')
 mob('m', 'M', body=blob(), traits=['splits:q:2'], attacks=[atk('charge', arc=3)])
@@ -267,20 +316,30 @@ npc('n', 'N', look=person(), talk=[node(text=['x'], ask=[opt('y', do=['star:q'],
 zone('z', 'Z', None, 'stone', 'stone', particles='mist')
 zone('y', 'Y', None, 'stone', 'stone', particles='sparkels')
 quest('q', 'Q', steps=[step('s', 'S', 'bring:a*2>n'), step('t', 'T', 'kill:museum:x')], reward=['a*3', 'xp:5', 'flag:ability_vent', 'flag:met'], needs={'flag:ability_vent': True})
+recipe('a', 1, 'paper*2')
+recipe('a', 1, 'worldkeepers:paper')
+loot('l', [('minecraft:paper', 1, 1, 1)])
+mob('p', 'P', body=blob(), traits=['heals_in:paper'], attacks=[atk('shoot', look='paper')])
 ''')
-    w = wk.load('buried_sun'); wk.cur = w; q = wk.finish(w, w.data)['quests'][0]; e = '\n'.join(w.errors)
+    w = wk.load('buried_sun'); wk.cur = w; d = wk.finish(w, w.data); q = d['quests'][0]; e = '\n'.join(w.errors)
     for need in (':2: colors', "'shap', did you mean 'shape'", "no mob called 'q'", "has no 'arc'", "unknown verb 'star'", "goto 'z'", 'may name another world', "particle 'sparkels' is unknown"): assert need in e, (need, e)
     assert q['steps'][0]['goal'] == 'bring:buried_sun:a*2>buried_sun:n' and q['reward'] == ['buried_sun:a*3', 'xp:5', 'flag:ability_vent', 'flag:buried_sun:met'] and q['needs'] == {'flag:ability_vent': True}, q
+    p = d['mobs'][1]; assert [x for x in w.errors if 'can be two things' in x] == ["content/buried_sun.py:9: item 'paper' can be two things, write 'minecraft:paper' or 'worldkeepers:paper'"], e
+    assert [r['in'] for r in d['recipes']] == [['minecraft:paper*2'], ['worldkeepers:paper*1']] and d['loot']['buried_sun:l'][0][0] == 'minecraft:paper' and p['traits'] == ['heals_in:worldkeepers:paper'] and p['attacks'][0]['look'] == 'worldkeepers:paper', (d['recipes'], d['loot'], p)
     g = grid.Grid((7, 4, 7)); g.box(1, 0, 1, 3, 0, 1, 'oak_fence'); g.set(4, 0, 1, 'stone'); g.set(1, 0, 4, 'oak_stairs[facing=east]'); g.set(1, 0, 5, 'oak_stairs[facing=north]'); g.set(5, 0, 5, 'oak_stairs[facing=west]'); grid.connect(g)
     assert g.get(3, 0, 1) == 'oak_fence[north=false,east=true,south=false,west=true]' and g.get(1, 0, 1).startswith('oak_fence[north=false,east=true,south=false,west=false'), g.get(3, 0, 1)
     h = grid.Grid((3, 1, 3)); h.set(1, 0, 1, 'oak_stairs[facing=north]'); h.set(1, 0, 0, 'oak_stairs[facing=east]'); grid.connect(h); assert h.get(1, 0, 1).endswith('shape=outer_right]'), h.get(1, 0, 1)
     r = grid.Grid((3, 2, 5)); r.set(0, 0, 4, 'oak_stairs[facing=south]'); r = r.rotate(1); assert r.size == (5, 2, 3) and r.get(0, 0, 0) == 'oak_stairs[facing=west]', r.names
+    FORMER = Path(tempfile.mkdtemp()); a = grid.Grid((3, 2, 3)); a.box(0, 0, 0, 2, 0, 2, 'minecraft:stone'); old = grid.encode(a, a.names, [{'k': 'sign:x', 'p': [0, 1, 0]}], 'south'); write(FORMER / '1/t/a.wkb', old)
+    a = grid.Grid((5, 2, 3)); a.box(1, 0, 0, 3, 0, 2, 'minecraft:stone'); a.set(4, 0, 1, 'minecraft:dirt'); a.set(2, 0, 1, 'minecraft:glass'); assert mend('t', 'a', old) is None; m = mend('t', 'a', grid.encode(a, a.names, [{'k': 'sign:x', 'p': [2, 1, 1]}], 'south')); n = struct.unpack('>i', m[:4])[0]; h = json.loads(m[4:4 + n])
+    assert h['n'] == 2 and h['moved'] == [['sign:x', [-1, 1, -1], [0, 1, 0]]] and np.frombuffer(m[4 + n:4 + n + 4], '<i2').tolist() == [0, 2], h
     print('selftest ok')
 
 
 def main(a):
     if a[:1] == ['selftest']: return selftest()
     if a[:1] == ['help']: return helptext(*a[1:2])
+    if a[:1] == ['former']: return former(*a[1:3])
     extra = [x for x in a if x in ('look', 'walk')]; only = [x for x in a if x in ORDER]; bad = [x for x in a if x not in extra + only + ['--stale']]
     if bad: sys.exit(f'{bad[0]!r}: no such world. {__doc__}')
     todo = stale() if '--stale' in a else only or [ns for ns in ORDER if (CONTENT / f'{ns}.py').exists()]

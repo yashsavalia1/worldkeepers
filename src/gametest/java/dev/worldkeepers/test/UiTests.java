@@ -219,8 +219,10 @@ public final class UiTests implements FabricGameTest {
             {"pipe out south-east", "buried_sun:the_tap"}, {"pipe in the south-east", "buried_sun:the_tap"}, {"on the way east", "buried_sun:forbidden_archives"}, {"wood is in the east", "buried_sun:forbidden_archives"},
             {"west gate", "firstmark:gate_west"}, {"east arch", "firstmark:arch"}, {"noise on the east side", "firstmark:marta"}, {"smith on the east side", "firstmark:marta"},
             {"map shop on the west side", "firstmark:tolly"},
-            {"south lawn", "museum:ferry"}, {"north-west lawn", "museum:unfinished_door"}, {"north-east, across the snow", "museum:closed_wing"}, {"closed wing, north-east", "museum:closed_wing"},
+            {"south lawn", "museum:ferry"}, {"north end", "museum:last_exhibit"}, {"north-west lawn", "museum:unfinished_door"}, {"north-east, across the snow", "museum:closed_wing"}, {"closed wing, north-east", "museum:closed_wing"},
             {"window's to the west", "museum:lighthouse"}, {"third gallery, north side", "museum:whale_bell"}, {"biggest bed, east", "bone_orchard:mulch"}, {"shut gate is south-east", "sleeping_kingdom:shut_gate"},
+            {"miller sleeps in the south", "sleeping_kingdom:mill"}, {"lull in the north", "sleeping_kingdom:lull"}, {"maze in the east", "sleeping_kingdom:maze"},
+            {"pine in the north-east", "sleeping_kingdom:pine"}, {"viaduct far in the north", "sleeping_kingdom:viaduct"},
             {"footbridge to the west", "sleeping_kingdom:far_side@sleeping_kingdom:footbridge"}, {"south end of the yard", "borrowed_moon:loose@borrowed_moon:cutting_yard"},
             {"sky east", "empty_throne:court_sky@empty_throne:chair_hall"}, {"roads west", "empty_throne:court_roads@empty_throne:chair_hall"}};
     private static final Pattern WIND = Pattern.compile("\\b(north|south)(?:-?(east|west))?\\b|\\b(east|west)\\b", Pattern.CASE_INSENSITIVE);

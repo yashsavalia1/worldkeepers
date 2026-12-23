@@ -95,8 +95,8 @@ public final class UiOptions extends Screen {
     protected void init() {
         w = Math.min(430, width - 16);
         x = (width - w) / 2;
-        panel = Math.min(208, height - 4);
-        step = Math.max(8, Math.min(14, (panel - 69) / 9));
+        panel = Math.min(212, height - 4);
+        step = Math.max(8, Math.min(14, (panel - 73) / 9));
         y = Math.max(4, (height - panel) / 2);
         column = (w - 34) / 2;
         int left = x + 12, right = x + 22 + column;
@@ -133,7 +133,7 @@ public final class UiOptions extends Screen {
         toggle(right, 6, "Low health warning", now.lowHealth, "A red edge when it gets serious.", () -> now.lowHealth = !now.lowHealth);
         toggle(right, 7, "BONK!", now.words, "The big words in the world.", () -> now.words = !now.words);
         toggle(right, 8, "Far land", now.horizon, "Hills and towers beyond the view distance. Off saves some work on slow computers.", () -> now.horizon = !now.horizon);
-        int foot = y + 31 + 9 * step;
+        int foot = y + 35 + 9 * step;
         addRenderableWidget(Paper.button("Size: " + (now.size < 0 ? "small" : now.size > 0 ? "large" : "normal"), left, foot, column, 16, () -> set(() -> now.size = now.size > 0 ? -1 : now.size + 1)));
         if (minecraft.level != null) addRenderableWidget(Paper.button("sword", "Difficulty: " + DifficultyScreen.current().label, "How hard this world is, for everybody in it.", right, foot, column, 16, () -> minecraft.setScreen(new DifficultyScreen(this))));
         addRenderableWidget(Paper.button("Done", x + w / 2 - 45, foot + 24, 90, 18, this::onClose));

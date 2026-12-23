@@ -4,6 +4,7 @@ import dev.worldkeepers.combat.*;
 import dev.worldkeepers.core.Balance;
 import dev.worldkeepers.core.Content;
 import dev.worldkeepers.core.Hooks;
+import dev.worldkeepers.core.Keeper;
 import dev.worldkeepers.mob.MobDef.Atk;
 import io.netty.channel.embedded.EmbeddedChannel;
 import net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents;
@@ -72,6 +73,13 @@ public final class Human {
     private static double health(int act) {
         return 20 + LEVEL[Math.min(act, 5)] / 2;
     }
+
+    /** Fights the first boss, or with WK_KIT=newcomer everybody, with what the story has handed out by then and nothing else: the weapon from Marta's yard, her set, Bram's and Marta's food, level 5. */
+    private static boolean newcomer(MobDef d) {
+        return env("WK_KIT").isEmpty() ? d.id.equals("firstmark:lost_mile") : env("WK_KIT").equals("newcomer");
+    }
+
+    private static final String[] LUNCH = {"worldkeepers:long_table_stew", "minecraft:cooked_beef", "minecraft:cooked_beef", "minecraft:cooked_beef", "minecraft:cooked_beef", "firstmark:barley_loaf", "firstmark:barley_loaf", "firstmark:barley_loaf", "firstmark:barley_loaf"};
 
     /** group: the warning it belongs to, or -1 without one. lead: ticks between warning and hit. */
     private record Pain(int at, int phase, double damage, long group, int lead) {}
@@ -165,22 +173,40 @@ public final class Human {
             chewing = 0;
             meals = job.skill.meals;
             int act = job.def.act, tier = Balance.tier(act);
+            boolean fresh = newcomer(job.def);
+            if (fresh) {
+                tier = 0;
+                meals = LUNCH.length;
+            }
+            // WK_GEAR=<weapon tier>:<armour tier, or iron, diamond, none>:<worn things> is what somebody really owns by then.
+            String[] own = env("WK_GEAR").isEmpty() ? new String[]{"" + tier, "" + tier, "7"} : env("WK_GEAR").split(":");
+            tier = Integer.parseInt(own[0]);
+            boolean plain = !own[1].matches("\\d");
+            int grade = plain ? 0 : Integer.parseInt(own[1]), things = Integer.parseInt(own[2]);
+            // Whoever owns the gear of the act has beaten somebody for it. WK_WON=0 says otherwise.
+            record(p, act, env("WK_WON").isEmpty() ? (tier >= Balance.tier(act) ? 1 : 0) + (plain || grade < Balance.tier(act) ? 0 : 1) : Integer.parseInt(env("WK_WON")));
             p.getInventory().clearContent();
             for (int i = 0; i < Accessories.SLOTS; i++) CombatSystem.accessories(p).setItem(i, ItemStack.EMPTY);
-            for (String id : WORN[Math.min(act, 4)].split(" ")) {
+            if (!fresh) for (String id : java.util.Arrays.stream(WORN[Math.min(act, 4)].split(" ")).limit(things).toList()) {
                 p.getInventory().setItem(20, new ItemStack(Accessories.ALL.get("toolbox:" + id)));
                 CombatSystem.equip(p, 20, -1);
             }
             p.getInventory().clearContent();
             ItemStack sword = CombatSystem.WEAPONS.values().stream().filter(w -> w.type == Type.SWORD && (!env("WK_SWORD").equals("other") || !w.family.id.startsWith(job.def.ns))).min(Comparator.comparing(w -> !w.family.id.startsWith(job.def.ns))).map(ItemStack::new).orElseThrow();
+            if (fresh) sword = new ItemStack(net.minecraft.core.registries.BuiltInRegistries.ITEM.get(net.minecraft.resources.ResourceLocation.parse("worldkeepers:keeper_" + (env("WK_WEAPON").isEmpty() ? "sword" : env("WK_WEAPON")))));
             sword.set(CombatSystem.TIER, tier);
             p.setItemInHand(InteractionHand.MAIN_HAND, sword);
-            Armour.ALL.values().stream().filter(a -> a.weight == Armour.Weight.MEDIUM).limit(4).forEach(a -> {
+            for (net.minecraft.world.entity.EquipmentSlot e : net.minecraft.world.entity.EquipmentSlot.values()) if (e.isArmor()) p.setItemSlot(e, ItemStack.EMPTY);
+            if (plain && !own[1].equals("none")) for (String part : List.of("helmet", "chestplate", "leggings", "boots")) {
+                ItemStack s = new ItemStack(net.minecraft.core.registries.BuiltInRegistries.ITEM.get(net.minecraft.resources.ResourceLocation.parse(own[1] + "_" + part)));
+                p.setItemSlot(((net.minecraft.world.item.ArmorItem) s.getItem()).getEquipmentSlot(), s);
+            }
+            if (!plain && !env("WK_BARE").equals("1")) Armour.ALL.values().stream().filter(a -> a.weight == Armour.Weight.MEDIUM).limit(4).forEach(a -> {
                 ItemStack s = new ItemStack(a);
-                s.set(CombatSystem.TIER, tier);
+                s.set(CombatSystem.TIER, grade);
                 p.setItemSlot(a.getEquipmentSlot(), s);
             });
-            Objects.requireNonNull(p.getAttribute(Attributes.MAX_HEALTH)).setBaseValue(health(act));
+            Objects.requireNonNull(p.getAttribute(Attributes.MAX_HEALTH)).setBaseValue(fresh ? 22 : health(act));
             p.setHealth(p.getMaxHealth());
             p.getFoodData().setFoodLevel(20);
             p.getFoodData().setSaturation(12);
@@ -203,11 +229,13 @@ public final class Human {
             if (chewing > 0) {
                 p.zza *= .3f;
                 p.xxa *= .3f;
-                if (--chewing == 0) {
+                if (--chewing == 0 && newcomer(job.def)) {
+                    new ItemStack(net.minecraft.core.registries.BuiltInRegistries.ITEM.get(net.minecraft.resources.ResourceLocation.parse(LUNCH[LUNCH.length - 1 - meals]))).finishUsingItem(level, p);
+                } else if (chewing == 0) {
                     p.getFoodData().eat(8, .8f);
                     p.heal((float) Math.max(0, p.getMaxHealth() * MEAL - FED));
                 }
-            } else if (!danger && meals > 0 && p.getHealth() < p.getMaxHealth() * .45f) {
+            } else if (!danger && meals > 0 && (newcomer(job.def) ? p.canEat(false) && (p.getFoodData().getFoodLevel() < 18 || p.getHealth() < p.getMaxHealth() * .45f) : p.getHealth() < p.getMaxHealth() * .45f)) {
                 meals--;
                 chewing = CHEW;
             } else if (now >= nextSwing && Striker.gap(p, aim) <= 3) {
@@ -222,9 +250,25 @@ public final class Human {
             level.getEntitiesOfClass(WkMob.class, new AABB(at).inflate(110, 80, 110)).forEach(Entity::discard);
         }
 
+        /** WK_WILD=firstmark:candlesnipe:3 keeps that many of them around, as the open country did at night. */
+        private void wild() {
+            String[] s = env("WK_WILD").split(":");
+            if (s.length < 3 || age % 100 != 50) return;
+            String id = s[0] + ":" + s[1];
+            long here = level.getEntitiesOfClass(WkMob.class, new AABB(at).inflate(40, 20, 40), m -> m.isAlive() && m.contentId().equals(id)).size();
+            if (here >= Integer.parseInt(s[2])) return;
+            double a = level.random.nextDouble() * Math.PI * 2;
+            BlockPos b = BlockPos.containing(p.getX() + Math.cos(a) * 14, at.getY(), p.getZ() + Math.sin(a) * 14);
+            WkMob m = MobSystem.create(level, id, b);
+            m.trial = job.hard;
+            level.addFreshEntity(m);
+            m.setTarget(p);
+        }
+
         /** True when it is over. */
         boolean tick() {
             long now = level.getGameTime();
+            if (job.skill != null) wild();
             channel.outboundMessages().clear();
             // Nobody sends its steps to the server, so the chunks that run would stay where it began, and a boss that charges out of them stands still for ever.
             if (age % 10 == 0 && !env("WK_FLING").equals("old")) level.getChunkSource().move(p);
@@ -504,7 +548,7 @@ public final class Human {
     private Human() {}
 
     /** The left button. */
-    private static void strike(ServerPlayer p) {
+    static void strike(ServerPlayer p) {
         try {
             SWING_IT.invoke(null, p);
         } catch (ReflectiveOperationException e) {
@@ -524,12 +568,50 @@ public final class Human {
     private static final String PLAY = env("WK_PLAY");
     private static final Map<String, List<double[]>> PLAYED = new TreeMap<>();
 
+    /** So many bosses of that act beaten, and none of a later one. */
+    static void record(ServerPlayer p, int act, int won) {
+        Keeper.of(p).tag().remove("bosses");
+        MobDef.ALL.values().stream().filter(d -> d.kind.equals("boss") && d.act == act).limit(won).forEach(d -> Keeper.of(p).sub("bosses").putInt(d.id, 1));
+    }
+
+    /** Whole health and tuned damage of a boss that wakes up in front of somebody with that record. */
+    public static double[] strength(ServerPlayer p, String id, int act, int won) {
+        record(p, act, won);
+        WkMob m = MobSystem.create(p.serverLevel(), id, p.blockPosition());
+        m.trial = Difficulty.FAIR;
+        m.measure(List.of(p));
+        return new double[]{m.whole(), m.tuned()};
+    }
+
+    /** WK_TUNE="firstmark:lost_mile 1.2 1.6 1.0" tries other values than those in Tuning, without a build. */
+    @SuppressWarnings("unchecked")
+    private static void retune(String line) {
+        String[] a = line.trim().split(" ");
+        if (a.length < 4) return;
+        try {
+            float before = Tuning.health(a[0]);
+            String[] maps = {"DAMAGE", "HEALTH", "CALM"};
+            for (int i = 0; i < 3; i++) {
+                var f = Tuning.class.getDeclaredField(maps[i]);
+                f.setAccessible(true);
+                ((Map<String, Float>) f.get(null)).put(a[0], Float.parseFloat(a[i + 1]));
+            }
+            var health = MobDef.class.getDeclaredField("health");
+            health.setAccessible(true);
+            MobDef d = MobDef.of(a[0]);
+            health.set(d, (float) (((Number) health.get(d)).doubleValue() * Tuning.health(a[0]) / before));
+        } catch (ReflectiveOperationException e) {
+            throw new IllegalStateException(e);
+        }
+    }
+
     /** WK_HUMAN=1. WK_BOSS=museum,workshop:nearly leaves the others out. */
     public static void play(GameTestHelper t) {
         if (!wanted()) {
             t.succeed();
             return;
         }
+        retune(env("WK_TUNE"));
         String only = env("WK_BOSS");
         Set<String> pairs = new HashSet<>();
         for (MobDef d : MobDef.ALL.values()) {

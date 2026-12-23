@@ -62,6 +62,18 @@ public final class Road {
         t.succeed();
     }
 
+    /** People climb stairs and grass, not anvils and tables. */
+    public static void tidy(GameTestHelper t) {
+        BlockPos at = t.absolutePos(new BlockPos(2, 2, 2));
+        var level = t.getLevel();
+        for (var e : java.util.Map.of(Blocks.ANVIL, false, Blocks.CRAFTING_TABLE, false, Blocks.BARREL, false, Blocks.OAK_STAIRS, true, Blocks.OAK_SLAB, true, Blocks.GRASS_BLOCK, true).entrySet()) {
+            level.setBlockAndUpdate(at.east(), e.getKey().defaultBlockState());
+            var way = new net.minecraft.world.level.pathfinder.Path(java.util.List.of(new net.minecraft.world.level.pathfinder.Node(at.getX(), at.getY(), at.getZ()), new net.minecraft.world.level.pathfinder.Node(at.getX() + 1, at.getY() + 1, at.getZ())), at.east().above(), true);
+            t.assertTrue(WkNpc.tidy(level, at, way) == e.getValue(), e.getKey() + (e.getValue() ? " is refused" : " is climbed"));
+        }
+        t.succeed();
+    }
+
     /** The traveller sits on the back, turns with the pony, and stands when it is over. */
     public static void pony(GameTestHelper t, ServerPlayer p) {
         BlockPos at = t.absolutePos(new BlockPos(2, 2, 2));

@@ -1,5 +1,7 @@
 package dev.worldkeepers.worlds;
 
+import dev.worldkeepers.combat.CombatSystem;
+import net.minecraft.world.InteractionResult;
 import com.google.gson.JsonObject;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.level.block.Rotation;
@@ -79,6 +81,17 @@ final class BuriedSunExtra {
             BuriedSunEel.clear();
         });
         BuriedSunEel.init();
+        // Whoever hits it first, weapon in hand or not, reads how it is done.
+        Set<String> vents = Set.of("engine_cup", "heat_socket", "pilot_light", "chamber_gauge", "proving_target", "warm_stone"),
+                clicks = Set.of("ticket_bell", "mirror_plate", "west_line", "lift_up", "lift_down", "warm_stone_full", "heat_socket_full", "match_case");
+        for (String b : vents) CombatSystem.ANSWERS.add(NS + b);
+        for (String b : clicks) CombatSystem.ANSWERS.add(NS + b);
+        net.fabricmc.fabric.api.event.player.AttackBlockCallback.EVENT.register((p, l, hand, pos, side) -> {
+            String b = name(l.getBlockState(pos));
+            if (p instanceof ServerPlayer && l.getBlockState(pos).getBlock().getDescriptionId().contains("buried_sun") && (vents.contains(b) || clicks.contains(b)))
+                p.displayClientMessage(Component.literal(vents.contains(b) ? "Hitting does nothing. Get hot, then right-click it or Vent beside it" : "Hitting does nothing. Right-click it"), true);
+            return InteractionResult.PASS;
+        });
         net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents.DISCONNECT.register((h, s) -> {
             Trip t = TRIPS.get(h.player.getUUID());
             if (t != null) {
@@ -97,7 +110,9 @@ final class BuriedSunExtra {
             if (!(e instanceof ServerPlayer p) || !here(p)) return true;
             if (TRIPS.containsKey(p.getUUID())) return src.is(DamageTypes.GENERIC_KILL) || src.is(DamageTypes.FLY_INTO_WALL) || src.is(DamageTypeTags.BYPASSES_INVULNERABILITY);
             if (src.is(DamageTypes.FALL) && p.fallDistance > 7 && !p.isCreative() && place(p, p.serverLevel()).equals("stoke")) return false;
-            return !src.is(DamageTypeTags.IS_FALL) || now(p) - times(p).getOrDefault("thrown", -999L) > 240 && !name(p.level().getBlockState(p.getOnPos())).startsWith("sunstream");
+            return !src.is(DamageTypeTags.IS_FALL) || now(p) - times(p).getOrDefault("thrown", -999L) > 240 && !name(p.level().getBlockState(p.getOnPos())).startsWith("sunstream")
+                // The way up onto a geyser is also the way down.
+                && BlockPos.betweenClosedStream(p.blockPosition().offset(-4, -2, -4), p.blockPosition().offset(4, 1, 4)).noneMatch(b -> name(p.level().getBlockState(b)).equals("geyser"));
         });
     }
 
@@ -309,7 +324,9 @@ final class BuriedSunExtra {
             cars.computeIfAbsent(car, k -> new ArrayList<>()).add(e);
         }
 
-        void seat(double x, double y, double z) {
+        /** y: what one sits on. A bench fills the space down to the floor of the car. */
+        void seat(int car, double x, double y, double z, double floor) {
+            if (y > floor) box(car, "lampwood_planks", x - .45, floor, z - .35, .9, y - floor, .7);
             Vec3 o = left.scale(x).add(dir.scale(z)).add(0, y, 0);
             Entity e = display(l, TAG, "minecraft:air", at.add(o), Vec3.ZERO, new Vec3(1, 1, 1), 0);
             if (e == null) return;
@@ -382,10 +399,10 @@ final class BuriedSunExtra {
         Train train;
         int t;
 
-        Trip(ServerPlayer lead) {
+        Trip(ServerPlayer lead, double reach) {
             server = lead.server;
             l = lead.serverLevel();
-            for (ServerPlayer p : l.players()) if (riders.size() < 4 && (p == lead || p.distanceTo(lead) < 9 && p.isAlive() && !p.isSpectator()) && !TRIPS.containsKey(p.getUUID())) riders.add(p.getUUID());
+            for (ServerPlayer p : l.players()) if (riders.size() < 4 && (p == lead || p.distanceTo(lead) < reach && p.isAlive() && !p.isSpectator()) && !TRIPS.containsKey(p.getUUID())) riders.add(p.getUUID());
             Collections.swap(riders, 0, riders.indexOf(lead.getUUID()));
             riders.forEach(id -> TRIPS.put(id, this));
         }
@@ -522,7 +539,7 @@ final class BuriedSunExtra {
         double s, v = .1;
 
         Line(ServerPlayer p, String to, Vec3 a, Vec3 b) {
-            super(p);
+            super(p, 4);
             this.to = to;
             this.a = a;
             this.b = b;
@@ -542,7 +559,7 @@ final class BuriedSunExtra {
             train.box(0, "minecraft:cut_copper", -.35, 1.5, 2.7, .7, 1.4, .7);
             train.box(0, "lamp_core", -.4, .7, 3.6, .8, .5, .1);
             train.box(0, "embersteel_plate", -.2, 6, -60, .4, .4, 120);
-            for (int i = 0; i < 4; i++) train.seat(i % 2 == 0 ? -.6 : .6, 1.05, i < 2 ? .9 : -3.7);
+            for (int i = 0; i < 4; i++) train.seat(i / 2, i % 2 == 0 ? -.6 : .6, .7, i < 2 ? .9 : -3.7, .25);
             Sched.in(2, () -> {
                 if (train != null) board();
             });
@@ -607,12 +624,16 @@ final class BuriedSunExtra {
             word(p, "COLD. IT WANTS ONE GOOD VENT", ICE);
             return true;
         }
-        if (WorldSystem.find(p.server, NS + "drift_1") == null) return true;
+        if (start(p, l)) add(p, -NEED + 10);
+        return true;
+    }
+
+    static boolean start(ServerPlayer p, ServerLevel l) {
+        if (TRIPS.containsKey(p.getUUID()) || WorldSystem.find(p.server, NS + "drift_1") == null) return false;
         if (TRIPS.values().stream().anyMatch(t -> t instanceof Chase)) {
             word(p, "THE LINE IS TAKEN", ICE);
-            return true;
+            return false;
         }
-        add(p, -NEED + 10);
         Fx.sound(l, p.position(), Sounds.get("sfx.steam"), 1.4f, .6f);
         new Chase(p);
         return true;
@@ -628,7 +649,7 @@ final class BuriedSunExtra {
         int leg = -1, lane, cars = 3, run, stun, hop, pause, rockIn;
 
         Chase(ServerPlayer p) {
-            super(p);
+            super(p, 9);
             real = !fact(p, "pump").equals("running");
             for (int i = 0; i < 3; i++) {
                 int n = 3 - i;
@@ -675,10 +696,10 @@ final class BuriedSunExtra {
                 train.box(c, "embersteel_grate", -1.25, 0, z - 1, 2.5, .6, .6);
                 train.box(c, "embersteel_grate", -1.25, 0, z + .4, 2.5, .6, .6);
             }
-            train.seat(0, 1.1, .1);
-            train.seat(-.6, 1.1, -1.2);
-            train.seat(.6, 1.1, -1.2);
-            train.seat(0, 2, -4);
+            train.seat(0, 0, 1.05, .1, .6);
+            train.seat(0, -.6, 1.05, -1.2, .6);
+            train.seat(0, .6, 1.05, -1.2, .6);
+            train.seat(1, 0, 1.8, -4, 1.8);
             for (ServerPlayer p : people()) Fx.flash(p, 0xFF0A0809, 18);
             board();
             if (beast != null) {

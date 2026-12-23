@@ -231,7 +231,13 @@ public final class MapScreen extends Screen {
     /** Names step aside for names that are already there. */
     private void label(GuiGraphics g, String text, float px, float py, int color) {
         if (zoom < .2 || text.isEmpty()) return;
+        // A name at the edge moves in as far as its place is still on the sheet.
         int tw = font.width(text), lx = Math.round(px - tw / 2f), ly = Math.round(py);
+        if (px < x || px >= x + w || py < y || py >= y + h + 8) return;
+        lx = Mth.clamp(lx, x + 4, Math.max(x + 4, x + w - tw - 4));
+        ly = Math.min(ly, y + h - 11);
+        // The three buttons lie in the corner.
+        if (lx + tw > x + w - 24 && ly > y + h - 70) lx = x + w - 26 - tw;
         for (int[] r : labels) if (lx < r[0] + r[2] && lx + tw > r[0] && ly < r[1] + 9 && ly + 9 > r[1]) return;
         labels.add(new int[]{lx, ly, tw});
         g.fill(lx - 2, ly - 1, lx + tw + 1, ly + 9, 0xB8F5F0E4);

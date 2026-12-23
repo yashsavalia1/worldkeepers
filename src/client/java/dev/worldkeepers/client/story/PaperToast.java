@@ -1,6 +1,8 @@
 package dev.worldkeepers.client.story;
 
+import com.google.gson.JsonObject;
 import dev.worldkeepers.client.Paper;
+import dev.worldkeepers.core.Content;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
@@ -21,17 +23,31 @@ final class PaperToast implements Toast {
     private final String kind, title;
     private final List<FormattedCharSequence> lines = new ArrayList<>();
     private final List<ItemStack> items = new ArrayList<>();
+    private final List<String> parts = new ArrayList<>();
     private String xp = "";
 
     PaperToast(String kind, String title, String text, List<String> rewards) {
         this.kind = kind;
         this.title = title;
         Font font = Minecraft.getInstance().font;
-        if (!text.isEmpty()) for (String part : text.split("\n")) lines.addAll(font.split(Component.literal(part), WIDTH - 20));
+        if (!text.isEmpty()) for (String part : text.split("\n")) {
+            parts.add(part);
+            // Two steps are two things to do.
+            if (!lines.isEmpty() && text.length() < 200) lines.add(FormattedCharSequence.EMPTY);
+            lines.addAll(font.split(Component.literal(part), WIDTH - 20));
+        }
         for (String r : rewards) {
             if (r.startsWith("xp:")) xp = r.substring(3) + " XP";
             else if (r.matches("[a-z0-9_]+:[a-z0-9_/]+(\\*\\d+)?") && net.minecraft.core.registries.BuiltInRegistries.ITEM.containsKey(net.minecraft.resources.ResourceLocation.parse(r.split("\\*")[0]))) items.add(StoryClient.stack(r));
         }
+    }
+
+    /** What this note asks for has been done meanwhile. */
+    private boolean over() {
+        if (!kind.equals("step")) return false;
+        for (JsonObject q : Content.objects(StoryClient.state, "quests")) if (Content.str(q, "name", "").equals(title))
+            return Content.objects(q, "steps").stream().noneMatch(s -> Content.flag(s, "open", false) && !Content.flag(s, "done", false) && parts.stream().anyMatch(p -> Content.str(s, "text", "").startsWith(p)));
+        return false;
     }
 
     private String head() {
@@ -83,7 +99,7 @@ final class PaperToast implements Toast {
         boolean done = kind.equals("done") || kind.equals("late");
         g.drawString(font, head(), 10, 8, done ? Paper.RED : Paper.BLUE, false);
         if (kind.equals("collect") && !items.isEmpty()) g.renderItem(items.getFirst(), WIDTH - 27, 8);
-        g.drawString(font, font.plainSubstrByWidth(title, WIDTH - (kind.equals("collect") ? 40 : 20)), 10, 18, Paper.INK, false);
+        Paper.line(g, title, 10, 18, WIDTH - (kind.equals("collect") ? 40 : 20), Paper.INK);
         int y = 29;
         for (FormattedCharSequence l : lines) {
             g.drawString(font, l, 10, y, 0xFF5F5A52, false);
@@ -100,6 +116,6 @@ final class PaperToast implements Toast {
             g.drawString(font, xp, x + 2, y + 4, Paper.BLUE, false);
         }
         g.pose().popPose();
-        return time >= (4500 + lines.size() * 600L) * toasts.getNotificationDisplayTimeMultiplier() ? Visibility.HIDE : Visibility.SHOW;
+        return time > 1000 && over() || time >= (4500 + lines.size() * 600L) * toasts.getNotificationDisplayTimeMultiplier() ? Visibility.HIDE : Visibility.SHOW;
     }
 }

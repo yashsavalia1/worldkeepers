@@ -4,10 +4,13 @@
   "compatibilityLevel": "JAVA_21",
   "mixins": [],
   "client": [
+    "ActionLine",
     "BigTitle",
     "BossBars",
     "Chat",
     "EffectIcons",
+    "GoalColor",
+    "GoalGlow",
     "OneMusic",
     "Toasts"
   ],

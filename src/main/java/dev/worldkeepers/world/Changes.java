@@ -1,7 +1,6 @@
 package dev.worldkeepers.world;
 
 import com.google.gson.JsonObject;
-import com.google.gson.JsonParser;
 import dev.worldkeepers.Worldkeepers;
 import dev.worldkeepers.core.Content;
 import dev.worldkeepers.core.Facts;
@@ -21,7 +20,6 @@ import net.minecraft.world.Container;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.level.block.state.properties.Property;
 import net.minecraft.world.level.levelgen.structure.BoundingBox;
 
 import java.util.*;
@@ -32,7 +30,7 @@ import java.util.*;
  */
 final class Changes {
     /** No drops, no updates to neighbours. */
-    private static final int QUIET = Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE | Block.UPDATE_SUPPRESS_DROPS;
+    static final int QUIET = Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE | Block.UPDATE_SUPPRESS_DROPS;
 
     /** One layer growing outward from the middle while somebody watches. */
     private static final class Job {
@@ -48,7 +46,7 @@ final class Changes {
             this.step = step;
             this.place = place;
             this.whole = whole;
-            BoundingBox b = box(step, place);
+            BoundingBox b = box(null, step, place);
             double cx = (b.minX() + b.maxX()) / 2., cz = (b.minZ() + b.maxZ()) / 2.;
             List<int[]> all = new ArrayList<>();
             for (int x = b.minX(); x <= b.maxX(); x++) for (int z = b.minZ(); z <= b.maxZ(); z++) all.add(new int[]{x, z, (int) ((x - cx) * (x - cx) + (z - cz) * (z - cz))});
@@ -64,6 +62,7 @@ final class Changes {
 
     static void forget() {
         JOBS.clear();
+        Mend.forget();
     }
 
     // ------------------------------------------------------------ facts
@@ -117,8 +116,8 @@ final class Changes {
 
     // ------------------------------------------------------------ layers
 
-    private static BoundingBox box(Step s, Place p) {
-        return s.kind().equals("put") ? Build.get(s.arg()).box(p.site().center(), p.site().rotation()) : p.site().box();
+    private static BoundingBox box(Plan plan, Step s, Place p) {
+        return s.kind().equals("mend") ? Mend.box(plan, s, p) : s.kind().equals("put") ? Build.get(s.arg()).box(p.site().center(), p.site().rotation()) : p.site().box();
     }
 
     private static boolean covers(BoundingBox b, long chunk) {
@@ -126,9 +125,26 @@ final class Changes {
         return b.minX() <= x + 15 && b.maxX() >= x && b.minZ() <= z + 15 && b.maxZ() >= z;
     }
 
+    private static boolean known(Step s) {
+        return switch (s.kind()) {
+            case "put" -> Build.get(s.arg()) != null;
+            case "mend" -> Mend.get(Mend.build(s)) != null;
+            default -> true;
+        };
+    }
+
+    /** True while a layer has not reached this chunk yet. */
+    static boolean behind(Plan plan, Place place, List<Step> log, long chunk) {
+        int at = plan.applied(place.site().id(), chunk);
+        return log.stream().anyMatch(s -> s.seq() > at && known(s) && covers(box(plan, s, place), chunk));
+    }
+
     static void tick(Plan plan) {
-        if (plan.logs.isEmpty() || plan.flat) return;
+        if (plan.flat) return;
         ServerLevel level = plan.level;
+        Mend.tick(plan);
+        if (level.getGameTime() % 20 == 0) Mend.wild(plan);
+        if (plan.logs.isEmpty()) return;
         if (plan.redraw) level.players().forEach(WorldSystem::skyline);
         plan.redraw = false;
         for (Map.Entry<String, List<Step>> e : plan.logs.entrySet()) {
@@ -145,18 +161,19 @@ final class Changes {
         }
     }
 
-    private static void begin(Plan plan, Place place, List<Step> log) {
-        List<Step> known = log.stream().filter(s -> !s.kind().equals("put") || Build.get(s.arg()) != null).toList();
+    static void begin(Plan plan, Place place, List<Step> log) {
+        List<Step> known = log.stream().filter(Changes::known).toList();
         if (known.isEmpty()) return;
         String site = place.site().id();
         Map<Integer, BoundingBox> boxes = new HashMap<>();
         BoundingBox all = null;
         for (Step s : known) {
-            BoundingBox b = box(s, place);
+            BoundingBox b = box(plan, s, place);
             boxes.put(s.seq(), b);
             all = all == null ? new BoundingBox(b.minX(), b.minY(), b.minZ(), b.maxX(), b.maxY(), b.maxZ()) : all.encapsulate(b);
         }
         int newest = known.getLast().seq();
+        boolean free = !Mend.busy(plan);
         Map<Step, LongOpenHashSet> waiting = new LinkedHashMap<>();
         for (int x = all.minX() >> 4; x <= all.maxX() >> 4; x++) for (int z = all.minZ() >> 4; z <= all.maxZ() >> 4; z++) {
             long chunk = ChunkPos.asLong(x, z);
@@ -164,7 +181,10 @@ final class Changes {
             if (at >= newest || plan.level.getChunkSource().getChunkNow(x, z) == null) continue;
             Step next = known.stream().filter(s -> s.seq() > at && covers(boxes.get(s.seq()), chunk)).findFirst().orElse(null);
             if (next == null) plan.applied(site, chunk, newest);
-            else waiting.computeIfAbsent(next, k -> new LongOpenHashSet()).add(chunk);
+            else if (next.kind().equals("mend")) {
+                // A repair is quiet and takes its own time.
+                if (free) Mend.want(plan, place, next, chunk, known.stream().anyMatch(s -> s.seq() > next.seq() && !s.kind().equals("mend") && covers(boxes.get(s.seq()), chunk)));
+            } else waiting.computeIfAbsent(next, k -> new LongOpenHashSet()).add(chunk);
         }
         if (waiting.isEmpty()) return;
         Step first = waiting.keySet().stream().min(Comparator.comparingInt(Step::seq)).get();
@@ -224,7 +244,7 @@ final class Changes {
             });
             return top[0];
         }
-        Swap swap = SWAPS.computeIfAbsent(step.arg(), Swap::new);
+        Swap swap = swap(step.arg());
         for (int y = Math.max(level.getMinBuildHeight(), place.site().box().minY()); y <= Math.min(level.getMaxBuildHeight() - 1, place.site().box().maxY()); y++) {
             BlockState to = swap.of(level.getBlockState(at.set(x, y, z)));
             if (to != null && exchange(plan, at, to)) top[0] = y;
@@ -240,6 +260,10 @@ final class Changes {
 
     private static final Map<String, Swap> SWAPS = new HashMap<>();
 
+    static Swap swap(String json) {
+        return SWAPS.computeIfAbsent(json, Swap::new);
+    }
+
     static BlockState[] swapped(BlockState[] palette, List<String> swaps) {
         BlockState[] out = palette.clone();
         for (String json : swaps) {
@@ -250,31 +274,5 @@ final class Changes {
             }
         }
         return out;
-    }
-
-    /** Exchange list: a bare id matches every state of the block and keeps its direction. */
-    private static final class Swap {
-        final Map<Block, BlockState> blocks = new IdentityHashMap<>();
-        final Map<BlockState, BlockState> states = new IdentityHashMap<>();
-
-        Swap(String json) {
-            JsonParser.parseString(json).getAsJsonObject().entrySet().forEach(e -> {
-                BlockState from = Build.state(e.getKey()), to = Build.state(e.getValue().getAsString());
-                if (e.getKey().contains("[")) states.put(from, to);
-                else blocks.put(from.getBlock(), to);
-            });
-        }
-
-        BlockState of(BlockState is) {
-            BlockState to = states.get(is);
-            if (to != null) return to;
-            to = blocks.get(is.getBlock());
-            if (to != null) for (Property<?> p : is.getProperties()) to = copy(is, to, p);
-            return to;
-        }
-
-        private static <T extends Comparable<T>> BlockState copy(BlockState from, BlockState to, Property<T> p) {
-            return to.trySetValue(p, from.getValue(p));
-        }
     }
 }

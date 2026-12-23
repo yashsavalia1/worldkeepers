@@ -7,6 +7,8 @@ import dev.worldkeepers.core.Net;
 import io.netty.buffer.Unpooled;
 import net.fabricmc.fabric.api.gametest.v1.FabricGameTest;
 import net.fabricmc.loader.api.FabricLoader;
+import net.minecraft.core.Registry;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
@@ -31,6 +33,24 @@ public final class CoreTests implements FabricGameTest {
         t.assertTrue(Facts.test(when, server), "list match and unknown");
         Facts.set(server, "test:x", null);
         t.succeed();
+    }
+
+    /** A server tells a game its numbers by name. Two things with one name leave a number the game does not know, and it loses the connection at the first packet with it. */
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void oneNameEach(GameTestHelper t) {
+        List<String> bad = new ArrayList<>();
+        BuiltInRegistries.REGISTRY.forEach(r -> doubles(r, bad));
+        t.assertTrue(bad.isEmpty(), "registered twice: " + bad);
+        t.succeed();
+    }
+
+    private static <T> void doubles(Registry<T> all, List<String> bad) {
+        int number = 0;
+        for (T one : all) {
+            var name = all.getKey(one);
+            if (all.get(name) != one || all.getId(one) != number) bad.add(all.key().location() + " " + number + " " + name);
+            number++;
+        }
     }
 
     /** Every packet of the mod with nothing in it goes out and comes back whole. One that cannot be written stays here. */

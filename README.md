@@ -8,6 +8,8 @@ In a museum of disasters that have not happened yet, you find an exhibit of your
 
 **[Download](../../releases/latest)** · [Install](#install-in-three-steps) · [How to play](docs/how-to-play.md) · [What is new](CHANGELOG.md) · [Credits](CREDITS.md)
 
+> **Early version, not finished.** Expect rough edges, above all in the first hour and when playing together. [What is new](CHANGELOG.md) says what each version repairs.
+>
 > **Made with AI.** One person had the idea and made the decisions. The code, texts, buildings, models, pictures, music and sounds were made by AI (Claude, by Anthropic). The other mods in the pack are the work of the people named in the [credits](CREDITS.md).
 >
 > **Not an official Minecraft product. Not approved by or associated with Mojang or Microsoft.**

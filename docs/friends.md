@@ -52,7 +52,7 @@ The world saves itself every minute, and soon after anything that moves the stor
 | Long play | Four rounds through all worlds: 1 to 11 ms per step (50 is the limit), an automatic save takes about 15 ms, memory does not grow, the save is 85 MB |
 | Somebody new takes over | Ada fetches the clapper of the Great Bell and never comes back. Bo joins, hangs it, and the story goes on |
 
-The finished pack 2.0.0 was played the same way, with its own mods on the server: the whole story from the first quest to the last answer on 24 different routes, in every second one the player leaves for good again and again and somebody new goes on alone. Then the last fight, the ending and the credits for two, an evening, and every world for the first time. Again on another pack: `python3 tools/friends.py pack FILE.mrpack`. Xaero's Minimap is left out there, it only starts in Minecraft's own server.
+The finished pack 0.2.0 was played the same way, with its own mods on the server: the whole story from the first quest to the last answer on 24 different routes, in every second one the player leaves for good again and again and somebody new goes on alone. Then the last fight, the ending and the credits for two, an evening, and every world for the first time. Again on another pack: `python3 tools/friends.py pack FILE.mrpack`. Xaero's Minimap is left out there, it only starts in Minecraft's own server.
 
 In the pack your things lie in a grave when you die.
 

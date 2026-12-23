@@ -10,6 +10,8 @@ import dev.worldkeepers.ride.Kind;
 import dev.worldkeepers.ride.Ride;
 import dev.worldkeepers.mob.MobSystem;
 import dev.worldkeepers.mob.WkMob;
+import dev.worldkeepers.skills.SkillProbe;
+import dev.worldkeepers.skills.Tree;
 import dev.worldkeepers.story.Quests;
 import dev.worldkeepers.story.Talks;
 import dev.worldkeepers.story.Votes;
@@ -64,9 +66,12 @@ final class Verbs {
         }
     }
 
+    /** What Minecraft's own private fields are called in the released game. */
+    private static final List<String> NAMES = List.of(System.getProperty("friends.names", "").split(","));
+
     static Object field(Object of, String name) {
         try {
-            for (Class<?> c = of instanceof Class<?> k ? k : of.getClass(); c != null; c = c.getSuperclass()) for (Field f : c.getDeclaredFields()) if (f.getName().equals(name)) {
+            for (Class<?> c = of instanceof Class<?> k ? k : of.getClass(); c != null; c = c.getSuperclass()) for (Field f : c.getDeclaredFields()) if (f.getName().equals(name) || NAMES.contains(name + "=" + f.getName())) {
                 f.setAccessible(true);
                 return f.get(of instanceof Class<?> ? null : of);
             }
@@ -643,6 +648,77 @@ final class Verbs {
     static Object item(String[] a) {
         ServerPlayer p = p(a[0]);
         return p.gameMode.useItem(p, p.level(), p.getMainHandItem(), InteractionHand.MAIN_HAND).toString();
+    }
+
+    // --- numbers and names --------------------------------------------------------------------------------------------
+
+    /** Every registry and all block states in the order of their numbers. "" is a hole, "TWICE" something that has no name and number of its own. */
+    static Object numbers(String[] a) {
+        Map<String, Object> o = new TreeMap<>();
+        BuiltInRegistries.REGISTRY.forEach(r -> o.put(r.key().location().toString(), names(r)));
+        var states = net.minecraft.world.level.block.Block.BLOCK_STATE_REGISTRY;
+        List<String> all = new ArrayList<>();
+        for (int i = 0; i < states.size(); i++) all.add(states.byId(i) == null ? "" : Integer.toHexString(states.byId(i).toString().hashCode()));
+        o.put("block states", all);
+        return o;
+    }
+
+    private static <T> List<String> names(net.minecraft.core.Registry<T> all) {
+        List<String> out = new ArrayList<>();
+        for (int i = 0; i < all.size() + 64; i++) {
+            var h = all.getHolder(i).orElse(null);
+            out.add(h == null ? "" : h.key().location() + (all.get(h.key().location()) == h.value() && all.getId(h.value()) == i ? "" : " TWICE"));
+        }
+        while (!out.isEmpty() && out.getLast().isEmpty()) out.removeLast();
+        return out;
+    }
+
+    private static final List<Entity> SHOWN = new ArrayList<>();
+
+    /** One of each of these kinds of entity beside this player, by their numbers. Those of the last time go. Returns which entity is what, and what cannot be made. */
+    static Object every(String[] a) {
+        SHOWN.forEach(Entity::discard);
+        SHOWN.clear();
+        ServerPlayer p = p(a[0]);
+        Map<String, String> made = new LinkedHashMap<>(), not = new LinkedHashMap<>();
+        BuiltInRegistries.ENTITY_TYPE.stream().skip(Integer.parseInt(a[1])).limit(Integer.parseInt(a[2])).forEach(type -> {
+            String name = BuiltInRegistries.ENTITY_TYPE.getKey(type).toString();
+            if (type == net.minecraft.world.entity.EntityType.FISHING_BOBBER) {
+                not.put(name, "needs somebody who fishes");
+                return;
+            }
+            try {
+                Entity e = type.create(p.serverLevel());
+                if (e == null) not.put(name, "nothing");
+                else {
+                    e.moveTo(p.getX() + 4, p.getY() + 1, p.getZ() + SHOWN.size() - 4, 90, 0);
+                    SHOWN.add(e);
+                    if (p.serverLevel().addFreshEntity(e)) made.put(String.valueOf(e.getId()), name);
+                    else not.put(name, "not let in");
+                }
+            } catch (RuntimeException x) {
+                not.put(name, x.toString());
+            }
+        });
+        return Map.of("made", made, "not", not);
+    }
+
+    /** This player learns everything of a class. Returns what can be cast. */
+    static Object learn(String[] a) {
+        ServerPlayer p = p(a[0]);
+        var all = Tree.CLASSES.get(a[1]).all();
+        SkillProbe.choose(p, a[1]);
+        SkillProbe.give(p, all.stream().map(Tree.Node::id).toArray(String[]::new));
+        SkillProbe.refresh(p);
+        return all.stream().filter(Tree.Node::active).map(Tree.Node::id).toList();
+    }
+
+    static Object cast(String[] a) {
+        return SkillProbe.cast(p(a[0]), a[1], a[2].equals("down"));
+    }
+
+    static Object classes(String[] a) {
+        return List.copyOf(Tree.CLASSES.keySet());
     }
 
     // --- fights -------------------------------------------------------------------------------------------------------

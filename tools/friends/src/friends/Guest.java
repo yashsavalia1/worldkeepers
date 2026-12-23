@@ -5,6 +5,7 @@ import dev.worldkeepers.client.ClientFx;
 import dev.worldkeepers.core.Facts;
 import dev.worldkeepers.core.Keeper;
 import net.fabricmc.api.ClientModInitializer;
+import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientEntityEvents;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
@@ -35,9 +36,12 @@ public final class Guest implements ClientModInitializer {
     private static boolean ready;
     private static String aim, pressKey;
     private static int offset, press = -1, lastAct;
+    /** Everything that came into view since the game was started, by its number. */
+    private static final Map<Integer, String> CAME = new LinkedHashMap<>();
 
     @Override
     public void onInitializeClient() {
+        ClientEntityEvents.ENTITY_LOAD.register((e, level) -> CAME.put(e.getId(), BuiltInRegistries.ENTITY_TYPE.getKey(e.getType()).toString()));
         ClientTickEvents.END_CLIENT_TICK.register(mc -> {
             if (!ready && mc.getOverlay() == null && mc.screen != null) {
                 ready = true;
@@ -89,7 +93,8 @@ public final class Guest implements ClientModInitializer {
 
     static Object disconnect(String[] a) {
         if (mc().level != null) mc().level.disconnect();
-        mc().disconnect(new TitleScreen());
+        mc().disconnect();   // as the pause screen does it: the title comes when the world is closed
+        mc().setScreen(new TitleScreen());
         return "title";
     }
 
@@ -105,16 +110,38 @@ public final class Guest implements ClientModInitializer {
         return "loading";
     }
 
+    static Object numbers(String[] a) {
+        return Verbs.numbers(a);
+    }
+
+    static Object came(String[] a) {
+        var all = Map.copyOf(CAME);
+        CAME.clear();
+        return all;
+    }
+
     static Object statics(String[] a) {
         return Verbs.statics();
     }
 
-    /** Answers a question of the game before a world opens: without a copy, go on. */
-    static Object confirm(String[] a) {
+    static Object pause(String[] a) {
+        mc().setScreen(new net.minecraft.client.gui.screens.PauseScreen(true));
+        return "paused";
+    }
+
+    /** The screen a player makes a new world on. */
+    static Object make(String[] a) {
+        net.minecraft.client.gui.screens.worldselection.CreateWorldScreen.openFresh(mc(), new TitleScreen());
+        return "open";
+    }
+
+    /** Presses the first button with this label. Returns the title and all labels of the screen it was on. */
+    static Object press(String[] a) {
+        if (mc().screen == null) return "";
         List<net.minecraft.client.gui.components.Button> all = new ArrayList<>();
         for (var c : mc().screen.children()) if (c instanceof net.minecraft.client.gui.components.Button b) all.add(b);
         String names = mc().screen.getTitle().getString() + " " + all.stream().map(b -> b.getMessage().getString()).toList();
-        all.stream().filter(b -> b.getMessage().getString().matches("(?i)(yes|proceed|i know.*)")).findFirst().ifPresent(net.minecraft.client.gui.components.Button::onPress);
+        all.stream().filter(b -> b.getMessage().getString().matches(a[0])).findFirst().ifPresent(net.minecraft.client.gui.components.Button::onPress);
         return names;
     }
 

@@ -9,7 +9,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 PACK = ROOT / "pack"
 PROPS = dict(l.split("=", 1) for l in (ROOT / "gradle.properties").read_text().splitlines() if "=" in l) if (ROOT / "gradle.properties").exists() else {}
-MC, LOADER, VERSION = (PROPS.get(k, d).strip() for k, d in (("minecraft_version", "1.21.1"), ("loader_version", "0.20.1"), ("mod_version", "1.0.0")))
+MC, LOADER, VERSION = (PROPS.get(k, d).strip() for k, d in (("minecraft_version", "1.21.1"), ("loader_version", "0.20.1"), ("mod_version", "0.1.0")))
 NAME = "Worldkeepers"
 SUMMARY = "Who keeps the worlds alive? A story RPG across ten worlds."
 JAR = f"worldkeepers-{VERSION}.jar"
@@ -139,7 +139,7 @@ def server(jar, mods, files):
         if not rel.startswith("config/yosbr/"): write(f"server/{rel}", data)
     write("server/server.properties", PROPERTIES)
     write("server/start.sh", START)
-    write("server/get-mods.sh", '#!/bin/sh\n# Downloads the companion mods a server needs and checks them.\nset -e\ncd "$(dirname "$0")/mods"\n' + "".join(f"curl -fL -o {shlex.quote(m['file'])} {shlex.quote(m['url'])}\necho {shlex.quote(m['sha512'] + '  ' + m['file'])} | shasum -a 512 -c -\n" for m in need))
+    write("server/get-mods.sh", '#!/bin/sh\n# Downloads the companion mods a server needs and checks them.\nset -e\ncommand -v shasum >/dev/null || shasum() { shift 2; sha512sum "$@"; }\ncd "$(dirname "$0")/mods"\n' + "".join(f"curl -fL -o {shlex.quote(m['file'])} {shlex.quote(m['url'])}\necho {shlex.quote(m['sha512'] + '  ' + m['file'])} | shasum -a 512 -c -\n" for m in need))
     write("server/README.txt", f"""{NAME} {VERSION}, server
 
 1. Install Java 21.

@@ -542,7 +542,8 @@ def evening(games):
     # --- the fair
     ok("the fair comes", s.happen("fair", "Ada") is True); s.ticks(60)
     for p in both: s.camp(p)
-    s.ticks(60); e = s.event(); ok("everybody of the fair is there once", len(e["people"]) >= 7 and set(e["people"].values()) == {1}, e)
+    # They step out as the ground under their stalls gets loaded.
+    s.until("the people of the fair come", lambda: len(s.event()["people"]) >= 7, 600, 20); e = s.event(); ok("everybody of the fair is there once", len(e["people"]) >= 7 and set(e["people"].values()) == {1}, e)
     coins = s.bag("Bo")["worldkeepers:coin"]
     ok("both pay for a game", s.pay("Ada", "bell") and s.pay("Bo", "pots")); s.ticks(10)
     ok("Ada rings the bell", s.win("Ada", "bell") is True); s.ticks(5); ok("and gets three tickets", s.bag("Ada").get("events:fair_ticket") == 3, s.bag("Ada"))
@@ -661,6 +662,23 @@ def stops(games):
     s.stop()
 
 
+def asked(c, when):
+    """The game must open a world without a warning first."""
+    time.sleep(3); q = c.state()["screen"]
+    ok(f"{when} a world asks nothing first", q not in ("BackupConfirmScreen", "ConfirmScreen"), q)
+    if q in ("BackupConfirmScreen", "ConfirmScreen"): print("     it asks:", c.press("I know what I'm doing!|Proceed|Yes"))
+
+
+@scene(real=1, server=False)
+def question(games):
+    """As a player does it: a new world on Minecraft's own screen, back to the title, and in again."""
+    c = Client("Ada"); games.append(c); c.make(); c.until("the screen for a new world", lambda s: s["screen"] == "CreateWorldScreen", 60); time.sleep(1)
+    print("     pressed on:", c.press("Create New World")); asked(c, "making"); c.wait("server", 120); inside = lambda s: s.get("pos") and s["screen"] == ""
+    c.until("is in the new world", inside, 120); time.sleep(3); was = c.s_who("Ada")["pos"]; c.s_cmd("", "give Ada emerald 3")
+    c.pause(); time.sleep(1); print("     pressed on:", c.press("Save and Quit to Title")); c.wait("stopped", 60); time.sleep(4); c.shot("question_title"); time.sleep(1); c.load("New World"); asked(c, "loading"); c.wait("server", 60); c.until("is back", inside, 60); time.sleep(2)
+    ok("everything is there", c.s_bag("Ada").get("minecraft:emerald") == 3 and max(abs(a - b) for a, b in zip(c.s_who("Ada")["pos"], was)) < 3, (c.s_who("Ada"), was)); c.stop()
+
+
 @scene(real=1, server=False)
 def home(games):
     """Alone in one's own world: flies into new land, fills a chest, sets blocks, and saves and quits to the title while the land is being made. Three times."""
@@ -676,9 +694,7 @@ def home(games):
         try: c.ask("c:disconnect", seconds=45); c.wait("stopped", 45)
         except RuntimeError as e: ok(f"quit {i} is over in under thirty seconds", False, e); return
         t = time.time() - t; ok(f"quit {i} is over in under thirty seconds: {t:.1f} s", t < 30); time.sleep(1)
-        c.load("land"); time.sleep(3); q = c.state()["screen"]
-        if q in ("BackupConfirmScreen", "ConfirmScreen"): print("     the game asks first:", q, c.confirm())
-        c.wait("server", 60); c.until("is back", inside, 60); time.sleep(1.5)
+        c.load("land"); asked(c, "loading"); c.wait("server", 60); c.until("is back", inside, 60); time.sleep(1.5)
         w, there = c.s_who("Ada"), str(c.s_cmd("", f"data get block {x + 1} 200 0 Items")); gold = [str(c.s_cmd("", f"execute if block {x} 200 {z} gold_block")) for z in (-1, 1)]
         ok(f"quit {i}: chest, bag, place and the last blocks are there", f"count: {i}," in there and c.s_bag("Ada").get("minecraft:emerald") == i and max(abs(a - b) for a, b in zip(w["pos"], was)) < 2 and all("passed" in g for g in gold), (there, c.s_bag("Ada"), was, w["pos"], gold))
     odd = [l[:200] for l in c.log.read_text(errors="replace").splitlines() if re.search(r"wrong location|failed to load|missing", l, re.I) and "Missing sound for event: minecraft:" not in l]
@@ -909,3 +925,94 @@ def windows(games):
     ok("Bo is back in the fight", x["bars"] != [] and x["camera"] == "" and x["tint"] == 0, x); b.photo("windows_8_back")
     for g in (a, b): print("    ", g.name, "fps", g.state()["fps"])
     a.stop(); b.stop(); s.stop()
+
+
+def alike(s, a, when):
+    """Every number of the server has to mean the same thing in the game."""
+    mine, there, bad = a.numbers(), s.numbers(), []
+    for r, names in there.items():
+        here = mine.get(r, []); bad += [f"{r} {i}: {n or 'a hole'} is {(here[i:i + 1] or ['nothing'])[0] or 'a hole'}" for i, n in enumerate(names) if here[i:i + 1] != [n]]
+    ok(f"the numbers of {len(there)} registries are the server's {when}", not bad, (len(bad), bad[:6]))
+
+
+def button(c, label="Disconnect"):
+    """Leaves as a player does it: Esc, then the button."""
+    c.pause(); time.sleep(.5); c.press(label)
+
+
+def every(s, a):
+    """One of every kind of entity next to the player."""
+    a.came(); total, made, cannot = len(s.numbers()["minecraft:entity_type"]), {}, {}
+    for i in range(0, total + 9, 9):
+        x = s.every("Ada", i, 9); made |= x["made"]; cannot |= x["not"]; s.ticks(4)
+    time.sleep(2); came = a.came(); bad = {n: came.get(i, "never came") for i, n in made.items() if came.get(i) != n}
+    print(f"     {len(set(made.values()))} of {total} kinds of entity shown, not possible: {cannot}")
+    ok("each of them is the same in the game", not bad and len(made) > 100, bad)
+
+
+@scene(real=1)
+def leave(games):
+    """A real game joins a server and leaves by the button, three times, then is thrown out, plays alone, and loses the server and the line. The numbers of all registries are the server's while it is there and its own again afterwards."""
+    def host(fresh, name):
+        s = Server(fresh, name); games.append(s); s.view(6, 6); s.pace("on"); s.gate = free_port(); s.port(s.gate); return s
+
+    def inside(when):
+        ok(f"gets in {when}", a.join(s.gate)); s.cmd("", "gamemode creative Ada"); time.sleep(2); alike(s, a, when)
+
+    def outside(when):
+        a.until(f"is out {when}", lambda x: "pos" not in x, 60); now = a.numbers()
+        ok(f"has its own numbers again {when}", now == own, [(r, i, x, y) for r in own for i, (x, y) in enumerate(zip(own[r], now[r])) if x != y][:6])
+
+    s = host(True, "server"); a = Client("Ada"); games.append(a); own = a.numbers()
+    for who, n in (("on the server", s.numbers()), ("in the game", own)):
+        bad = [f"{r} {i} {x}" for r in n for i, x in enumerate(n[r]) if not x or x.endswith("TWICE")]; ok(f"one name for each number {who}", not bad, bad[:9])
+    for i in (1, 2, 3):
+        inside(f"for the {i}. time")
+        if i == 1: every(s, a)
+        button(a); outside(f"after the {i}. time")
+    inside("before being thrown out"); s.cmd("", "kick Ada Enough for today"); outside("after being thrown out"); ok("is told why", "Enough" in a.state().get("why", ""), a.state())
+    a.create("one", "real"); a.wait("server", 120); a.until("is in a world of its own", lambda x: x.get("pos") and x["screen"] == "", 120); time.sleep(3)
+    ok("has its own numbers there", a.numbers() == own); button(a, "Save and Quit to Title"); a.wait("stopped", 60); outside("after playing alone")
+    inside("after playing alone"); s.stop(); outside("after the server stopped")
+    s = host(False, "server2"); inside("on the server that is back")
+    s.p.send_signal(signal.SIGSTOP); outside("after the line was silent"); s.p.send_signal(signal.SIGCONT)
+    inside("after that"); button(a); outside("in the end"); a.stop(); s.stop()
+
+
+@scene(real=1)
+def sights(games):
+    """A real game on a server sees everything that is shot, thrown and called: each weapon, the whole pantry, every technique, monsters that shoot. It never loses the connection."""
+    s, a = meet(games); s.leave("Bo"); s.at("Ada", "firstmark:marta"); time.sleep(3); seen = {}; a.came()
+    s.cmd("", "gamerule doMobSpawning false"); start = s.who("Ada")["pos"]
+
+    def after(what):
+        x = a.state()
+        if not x.get("pos"): ok(f"is still there after {what}", False, x); return False
+        if x["hp"] <= 0: a.respawn(); time.sleep(1.5)
+        if x["screen"]: a.screen()
+        for n in a.came().values(): seen.setdefault(n, what)
+        if x["ns"] != "firstmark" or max(abs(p - q) for p, q in zip(x["pos"], start)) > 30: s.at("Ada", "firstmark:marta"); time.sleep(1)
+        return True
+
+    def hand(i): s.cmd("", f"item replace entity Ada weapon.mainhand with {i}"); time.sleep(.15)
+
+    def play():
+        for i in s.pantry():
+            hand(f"pantry:{i} 2"); a.look(0, 20); a.hold("use", 36); time.sleep(2)
+            if not after(i): return
+        for n, w in enumerate(s.weapons()):
+            if n % 6 == 0: s.cmd("", "execute at Ada rotated 0 0 run summon husk ^ ^ ^4 {Health:6f}")
+            hand(w); a.look(0, 5); a.hold("attack", 3); time.sleep(.5); a.hold("use", 25); time.sleep(1.9)
+            if not after(w): return
+        for c in s.classes():
+            for t in s.learn("Ada", c):
+                s.cast("Ada", t, "down"); s.ticks(12); s.cast("Ada", t, "up"); s.ticks(8)
+                if not after(f"{c} {t}"): return
+        for m in ("workshop:gluepot", "empty_throne:backlog", "empty_throne:draft_youth"):
+            s.cmd("", f"execute at Ada run summon {m} ~5 ~ ~"); time.sleep(8)
+            if not after(m): return
+        ok("saw every kind of shot and helper of ours", {f"worldkeepers:{x}" for x in ("combat_shot", "combat_helper", "shot", "helper", "knife")} <= set(seen), seen)
+
+    play(); print("     first seen with:", {k: v for k, v in seen.items() if k.startswith("worldkeepers:")})
+    if a.state().get("pos"): alike(s, a, "after all that"); button(a); a.until("is out", lambda x: "pos" not in x, 20)
+    a.stop(); s.stop()

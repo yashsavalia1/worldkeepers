@@ -1,8 +1,16 @@
 # What is new
 
-## 2.0.0
+Everything so far is an early version. 0.2.0 was first published as 2.0.0.
 
-The same story, in worlds you have to look up at. Make a new world for this version: worlds from 1.0.0 miss the new places.
+## 0.2.1
+
+- **Playing on a server or in a friend's world no longer cuts you off.** Weapon shots, weapon helpers and some foods lost the connection and crashed the game, and leaving a server crashed it every time.
+- The script that fetches the mods for a server works on Linux systems without `shasum`.
+- Everyone who plays together needs 0.2.1, the server too. Worlds from 0.2.0 go on as they are.
+
+## 0.2.0
+
+The same story, in worlds you have to look up at. Make a new world for this version: worlds from 0.1.0 miss the new places.
 
 **The worlds**
 
@@ -79,7 +87,7 @@ The same story, in worlds you have to look up at. Make a new world for this vers
 
 ### Known limits
 
-- **Worlds from 1.0.0 are not supported.** Make a new one.
+- **Worlds from 0.1.0 are not supported.** Make a new one.
 - **Nobody has played the story from beginning to end by hand.** Scripted players have, on 24 routes and to all four endings. They cannot say whether it is fun.
 - **Difficulty was measured with scripted players.** In the last round they won 78 percent of the boss fights on Fair and 41 percent on Cruel. On Gentle they won 37 of 38, but only half of the minibosses were played there. Merciless is meant to be very hard: a good scripted player won 10 of 38 boss fights, an average one 4 of 38.
 - **Groups** were tested with two scripted players on a server, not with people, not with two real game windows side by side and not on a slow line.
@@ -91,7 +99,7 @@ The same story, in worlds you have to look up at. Make a new world for this vers
 - If the game itself crashes while new land is being made, saving afterwards can still hang, as in Minecraft without this pack.
 - A server takes up to a minute to stop after a journey through many new worlds, because it writes all the new land first. Wait for it.
 
-## 1.0.0
+## 0.1.0
 
 The first complete version. It was never published.
 

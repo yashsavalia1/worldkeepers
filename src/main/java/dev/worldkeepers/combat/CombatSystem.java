@@ -76,10 +76,10 @@ public final class CombatSystem {
     /** Item ids of the materials in the seats. */
     public static final DataComponentType<List<String>> SEATS = component("seats", Codec.STRING.listOf(), ByteBufCodecs.STRING_UTF8.apply(ByteBufCodecs.list()));
 
-    public static final EntityType<Shot> SHOT = Registry.register(BuiltInRegistries.ENTITY_TYPE, Worldkeepers.id("shot"),
-            EntityType.Builder.<Shot>of(Shot::new, MobCategory.MISC).sized(.35f, .35f).clientTrackingRange(8).updateInterval(10).noSave().build("shot"));
-    public static final EntityType<Helper> HELPER = Registry.register(BuiltInRegistries.ENTITY_TYPE, Worldkeepers.id("helper"),
-            EntityType.Builder.<Helper>of(Helper::new, MobCategory.MISC).sized(.7f, 1.3f).clientTrackingRange(8).noSave().noSummon().build("helper"));
+    public static final EntityType<Shot> SHOT = Registry.register(BuiltInRegistries.ENTITY_TYPE, Worldkeepers.id("combat_shot"),
+            EntityType.Builder.<Shot>of(Shot::new, MobCategory.MISC).sized(.35f, .35f).clientTrackingRange(8).updateInterval(10).noSave().build("combat_shot"));
+    public static final EntityType<Helper> HELPER = Registry.register(BuiltInRegistries.ENTITY_TYPE, Worldkeepers.id("combat_helper"),
+            EntityType.Builder.<Helper>of(Helper::new, MobCategory.MISC).sized(.7f, 1.3f).clientTrackingRange(8).noSave().noSummon().build("combat_helper"));
 
     /** By full family id, "buried_sun:solheart". */
     public static final Map<String, Family> FAMILIES = new LinkedHashMap<>();

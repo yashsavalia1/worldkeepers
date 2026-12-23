@@ -4,7 +4,7 @@ tools/friends.py [scene ...]       play with friends: a dedicated server with sc
 tools/friends.py list              all scenes
 tools/friends.py pack FILE.mrpack [scene ...]   the same on the finished pack: its own jars, the names of the released game. Without names: PACKED
                                    "now" before the scenes: the pack's mods with our code of this moment
-Without names: every scene that needs no real game. Logs, saves and pictures: build/friends.
+Without names: every scene that needs no real game. Logs, saves and pictures: build/friends, or build/$WK_OUT for a second run beside it.
 
 The server is Minecraft's own game-test server in a dedicated environment. It needs no eula.txt, so nobody agrees to anything here.
 It listens on 127.0.0.1 only."""
@@ -16,13 +16,15 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 sys.dont_write_bytecode = True
 check = SourceFileLoader("check", str(ROOT / "check")).load_module()
-OUT = ROOT / "build/friends"
+OUT = ROOT / "build" / os.environ.get("WK_OUT", "friends")   # another folder: a second run beside the first
 check.OUT = OUT / "dev"
 SRC = ROOT / "tools/friends"
 MAIN, TESTS, MINE = OUT / "dev/main", OUT / "dev/gametest", OUT / "dev/friends"
 SCENES, BAD = {}, []
 PACK = []   # the jars of the finished pack, when that is played
-PACKED = ["story", "stops", "chest", "heir", "finale", "ending", "evening", "house", "fresh"]
+FRONT = []  # the same for a player's game, with the pack file first
+NAMES, FIELDS = {}, []   # readable names of classes, and of the few private fields the harness reads
+PACKED = ["leave", "sights", "finale", "evening", "story", "question", "heir", "ending", "stops", "chest", "house", "fresh"]
 GRADLE = Path.home() / ".gradle/caches"
 
 
@@ -103,11 +105,11 @@ class Game:
         self.p.wait()
 
     def errors(self):
-        """Without the note about beds, bells and the like that Minecraft writes while it repairs its own index after a crash."""
+        """Without the note about beds, bells and the like that Minecraft writes while it repairs its own index after a crash, and without what Controlify says about itself in the pack."""
         seen = []
         for l in self.log.read_text(errors="replace").splitlines():
             k = re.sub(r"^\[[^]]*\]", "", l)[:240]
-            if re.search(r"/ERROR|/FATAL|Exception|Caused by|at dev\.worldkeepers", l) and not check.NOISE.search(l) and "POI data mismatch" not in l and "WARN]: Error loading class" not in l and k not in seen: seen.append(k)
+            if re.search(r"/ERROR|/FATAL|Exception|Caused by|at dev\.worldkeepers", l) and not check.NOISE.search(l) and "POI data mismatch" not in l and "WARN]: Error loading class" not in l and not (FRONT and re.search(r"controlify|SteamDeckUtil|SodiumVideoOptionsScreen|remappable @Shadow", l)) and k not in seen: seen.append(k)
         return seen
 
 
@@ -118,7 +120,14 @@ def java(*extra):
 def unpack(file, now):
     """Every jar the pack puts on a server, and ours out of it. Then the harness, translated to the names of the released game."""
     z = zipfile.ZipFile(file); have = check.MAIN / "build/companions"; own = OUT / "pack"; own.mkdir(parents=True, exist_ok=True)
+    FRONT.append(Path(file))
+    want, inside = {"BossHealthOverlay": "events", "KeyMapping": "key", "ChatComponent": "allMessages", "DisconnectedScreen": "details"}, ""
+    for l in next(GRADLE.glob("fabric-loom/1.21.1/loom.mappings*/mappings.tiny")).read_text().splitlines():
+        p = l.split("\t")
+        if p[0] == "c": inside = re.split(r"[/$]", p[3])[-1]; NAMES[re.split(r"[/$]", p[2])[-1]] = inside
+        elif p[1:2] == ["f"] and p[-1] == want.get(inside): FIELDS.append(f"{p[-1]}={p[-2]}")
     for f in json.loads(z.read("modrinth.index.json"))["files"]:
+        if f.get("env", {}).get("client") != "unsupported" and f["path"].endswith((".jar", ".zip")): FRONT.append(have / f["path"].split("/")[-1])
         if f.get("env", {}).get("server") != "required" or not f["path"].endswith(".jar"): continue
         jar = have / f["path"].split("/")[-1]
         if "xaero" in jar.name: print(f"left out: {jar.name}, it only gets ready in Minecraft's own server start, which asks for the EULA"); continue
@@ -141,7 +150,8 @@ def unpack(file, now):
                 for i in z.infolist():
                     if (i.filename.startswith("dev/") or i.filename.endswith(".mixins.json")) == mine and not i.is_dir(): out.writestr(i, z.read(i))
         PACK[ours] = jar
-    print(f"{file}: {len(PACK)} jars on the server{', our code of this moment' if now else ''}")
+    FRONT.append(PACK[next(i for i, j in enumerate(PACK) if j.parent == own)])
+    print(f"{file}: {len(FRONT) - 1} files in the game, {len(PACK)} jars on the server{', our code of this moment' if now else ''}")
 
 
 def server(mod, memory="1100m"):
@@ -214,10 +224,32 @@ class Client(Game):
         if fresh: shutil.rmtree(run, ignore_errors=True); (OUT / f"{NOW}_{user}.log").unlink(missing_ok=True)
         run.mkdir(parents=True, exist_ok=True)
         (run / "options.txt").write_text("onboardAccessibility:false\npauseOnLostFocus:false\ntutorialStep:none\nsoundCategory_master:0.0\nenableVsync:false\nmaxFps:60\nrenderDistance:7\nsimulationDistance:6\nguiScale:2\nskipMultiplayerWarning:true\njoinedFirstServer:true\n")
-        jar = re.search(r"fabric\.gameJarPath\.client=(.+)", (check.MAIN / ".gradle/loom-cache/launch.cfg").read_text()).group(1)
-        super().__init__(user, [check.JAVA / "java", "-XstartOnFirstThread", *java(f"-Xmx{memory}m", f"-Dfabric.gameJarPath.client={jar}", f"-Dharness.out={OUT}")[1:], "-cp", ":".join(map(str, [MAIN, MINE, *check.cp("clientRuntime")])),
-                         "net.fabricmc.loader.impl.launch.knot.KnotClient", "--username", user, "--version", "1.21.1", "--accessToken", "0", "--assetIndex", "1.21.1-17", "--assetsDir", Path.home() / ".gradle/caches/fabric-loom/assets", "--gameDir", run, "--width", "1280", "--height", "720"], run)
+        game = ["net.fabricmc.loader.impl.launch.knot.KnotClient", "--username", user, "--version", "1.21.1", "--accessToken", "0", "--assetIndex", "1.21.1-17", "--assetsDir", Path.home() / ".gradle/caches/fabric-loom/assets", "--gameDir", run, "--width", "1280", "--height", "720"]
+        if FRONT: start = self.packed(run)
+        else:
+            jar = re.search(r"fabric\.gameJarPath\.client=(.+)", (check.MAIN / ".gradle/loom-cache/launch.cfg").read_text()).group(1)
+            start = [*java(f"-Xmx{memory}m", f"-Dfabric.gameJarPath.client={jar}")[1:], "-cp", ":".join(map(str, [MAIN, MINE, *check.cp("clientRuntime")]))]
+        super().__init__(user, [check.JAVA / "java", "-XstartOnFirstThread", f"-Dharness.out={OUT}", *start, *game], run)
         self.wait("ready", 180)
+
+    def state(self):
+        """With readable names of the screens, also in the released game."""
+        s = self.ask("c:state"); s["screen"] = NAMES.get(s["screen"], s["screen"])
+        return s
+
+    def packed(self, run):
+        """All mods and settings of the pack, but without sound and never idle."""
+        z = zipfile.ZipFile(FRONT[0]); quiet = dict(l.split(":", 1) for l in (run / "options.txt").read_text().splitlines()); (run / "options.txt").unlink()
+        for n in z.namelist():
+            if n.startswith("client-overrides/") and not n.endswith("/"): f = run / n.split("/", 1)[1]; f.parent.mkdir(parents=True, exist_ok=True); f.write_bytes(z.read(n))
+        f = run / "config/yosbr/options.txt"; f.write_text("\n".join([l for l in f.read_text().splitlines() if l.split(":")[0] not in quiet] + [f"{k}:{v}" for k, v in quiet.items()]) + "\n")
+        (run / "config/dynamic_fps.json").write_text('{"enabled": false}')
+        (run / "shaderpacks").mkdir(exist_ok=True)
+        for f in FRONT[1:]:
+            if f.suffix == ".zip": shutil.copy(f, run / "shaderpacks")
+        libs = [c for c in map(str, check.cp("clientRuntime")) if not re.search(r"/loom-cache/|loom.mappings|dev-launch-injector|/net.fabricmc.fabric-api/|minecraftMaven", c)]
+        libs += [GRADLE / "fabric-loom/1.21.1/minecraft-client.jar", next(GRADLE.glob("modules-2/files-2.1/net.fabricmc/intermediary/1.21.1/*/intermediary-1.21.1-v2.jar"))]
+        return ["-Xmx2500m", "-XX:+UseSerialGC", "-Dfriends.names=" + ",".join(FIELDS), "-Dfabric.addMods=" + ":".join(map(str, [*(f for f in FRONT[1:] if f.suffix == ".jar"), OUT / "pack/friends.jar"])), "-cp", ":".join(map(str, libs))]
 
     def until(self, what, test, seconds=60):
         end = time.time() + seconds
@@ -312,6 +344,14 @@ def compile_all():
     m["entrypoints"]["fabric-gametest"] = ["dev.worldkeepers.test.CampaignTests"]; f.write_text(json.dumps(m))
 
 
+class Shared(check.Slot):
+    """A place everybody queues for. The lane of this copy belongs to the first run."""
+    @property
+    def paths(self):
+        self.own = False
+        return [check.LOCKS / f"{self.name}.{i}" for i in range(min(self.count, json.loads((check.SHARED / "limits.json").read_text())[self.name]))]
+
+
 def play(n):
     global NOW
     NOW, f, games, began = n, SCENES[n][0], [], time.time()
@@ -339,7 +379,7 @@ def main(names):
     pack = Path(names[1]).resolve() if names[:1] == ["pack"] else None
     now = names[2:3] == ["now"]
     if pack: names = names[2 + now:] or PACKED
-    with check.Slot("checkout-friends-tool", 1):
+    with check.Slot(f"checkout-{OUT.name}-tool", 1):
         OUT.mkdir(parents=True, exist_ok=True)
         compile_all()
         if pack: unpack(pack, now)
@@ -358,7 +398,7 @@ def main(names):
                 print("waiting for a place", flush=True)
                 with ExitStack() as slots:
                     # The game before the client, as everybody does. After eight minutes it is somebody else's turn.
-                    if server: slots.enter_context(check.Slot("game", 2))
+                    if server: slots.enter_context(check.Slot("game", 2) if OUT.name == "friends" else Shared("game", 3))
                     for _ in range(real): slots.enter_context(check.Slot("client", 3))
                     end = time.time() + 480
                     while mine and time.time() < end: play(mine.pop(0))

@@ -43,17 +43,31 @@ public final class Talks {
         if (npc == null) return null;
         close(p);
         Keeper.of(p).sub("met").putBoolean(npcId, true);
+        // A page about something the player brings comes before the hands are empty.
+        JsonObject brought = first(p, npc);
+        if (brought != null && !obj(brought, "when").toString().contains("\"item:")) brought = null;
         Quests.deliver(p, npcId);
         Session s = new Session(npcId, entity, Quests.waiting(p.server, npcId));
         TALK.put(p.getUUID(), s);
         StorySystem.dirty();
-        JsonObject node = first(p, npc);
-        s.needs = node == null ? List.of() : List.of(obj(node, "when"));
+        JsonObject node = brought == null ? first(p, npc) : brought;
+        s.needs = node == null || !Facts.test(obj(node, "when"), p) ? List.of() : List.of(obj(node, "when"));
         return show(p, s, npc, node);
     }
 
-    /** The first unnamed node whose condition holds. Only talk about how a world or the story ended gives way to a later node that offers something or that an open quest waits for. */
+    /** The first unnamed node whose condition holds. Only talk about how a world or the story ended, or about a quest that is over, gives way to a later node that offers something or that an open quest waits for. */
     static JsonObject first(ServerPlayer p, JsonObject npc) {
+        for (var e : Save.of(p.server).quests.entrySet()) for (JsonObject s : Quests.open(get("quests", e.getKey()), e.getValue())) {
+            var g = Quests.goal(s);
+            String who = str(npc, "id", "");
+            boolean brings = g.kind().equals("bring") && g.extra().equals(who) && StorySystem.count(p, g.id()) >= g.n();
+            if (!s.has("words") || !brings && !g.signal().equals("talk:" + who)) continue;
+            JsonObject own = new JsonObject(), has = new JsonObject();
+            if (brings) has.addProperty("item:" + g.id(), g.n());
+            own.add("when", has);
+            own.add("text", s.get("words"));
+            return own;
+        }
         JsonObject found = null;
         for (JsonObject n : objects(npc, "talk")) {
             if (!str(n, "name", "").isEmpty() || !Facts.test(obj(n, "when"), p)) continue;
@@ -72,7 +86,7 @@ public final class Talks {
     }
 
     private static boolean ended(JsonObject node) {
-        return obj(node, "when").toString().matches("\\{\"[a-z_]+:(resolution|ending)\":(\\[[^]]*]|[^,{]*)}");
+        return obj(node, "when").toString().matches("\\{\"([a-z_]+:(resolution|ending)\":(\\[[^]]*]|[^,{]*)|quest:[a-z0-9_:]+\":\"done\")}");
     }
 
     /** True when an open have or bring still wants an item this person can hand over. */
@@ -193,13 +207,15 @@ public final class Talks {
         Session s = TALK.remove(p.getUUID());
         if (s == null) return;
         StoryNet.send(p, "talkend", new JsonObject());
-        if (s.shown.stream().noneMatch(o -> matters(s, o))) Quests.talked(p, s.waiting);
+        if (s.shown.stream().noneMatch(o -> matters(s, o, new HashSet<>(s.read)))) Quests.talked(p, s.waiting);
     }
 
-    /** An answer that does something, or leads to a page this talk has not shown yet. */
-    private static boolean matters(Session s, JsonObject answer) {
+    /** An answer that does something, or leads to an unread page where one does. Questions that only bring more words may stay unasked. */
+    private static boolean matters(Session s, JsonObject answer, Set<String> seen) {
+        if (strings(answer, "do").stream().anyMatch(a -> !a.equals("shop"))) return true;
         String next = str(answer, "goto", "");
-        return !next.isEmpty() && !s.read.contains(next) || strings(answer, "do").stream().anyMatch(a -> !a.equals("shop"));
+        if (next.isEmpty() || !seen.add(next)) return false;
+        return objects(get("npcs", s.npc), "talk").stream().filter(n -> str(n, "name", "").equals(next)).flatMap(n -> objects(n, "ask").stream()).anyMatch(o -> matters(s, o, seen));
     }
 
     static void shop(ServerPlayer p) {

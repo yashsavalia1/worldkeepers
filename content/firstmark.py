@@ -74,7 +74,7 @@ block('barley', 'Barley', 'crop', ['#d8b450', '#a8862c', '#f0d888'])
 # --- things -----------------------------------------------------------------------------------------------------------
 item('survey_peg', 'Survey Peg', 'pin', ['#8a6238', '#c8b48a', '#4a6a98'], 'A wooden peg with a knotted cord round it. It was loose. It should not be.', kind='key', stack=1)
 item('second_map', 'The Second Map', 'map', ['#e8d9b0', '#8a6a42', '#4a6a98'], 'One valley, two maps. This one shows a building nobody remembers.', kind='letter', stack=1)
-item('tollys_cutting', "Tolly's Cutting", 'leaf', ['#6aa05a', '#3e6a38', '#e0a0b0'], '"For luck. Put it somewhere wet." It has roots already.', kind='curio', stack=1)
+item('tollys_cutting', "Tolly's Cutting", 'leaf', ['#6aa05a', '#3e6a38', '#e0a0b0'], '"For luck. Put it somewhere wet." It has roots already. The right place is far from here, beyond the Museum.', kind='curio', stack=1)
 item('road_note', 'Note from the Post', 'letter', [LIME, '#8a6a42', BRICK], '"You left without this. The shop is on the square. T. Rule."', kind='letter', stack=1)
 item('spoon', "Nettie's Spoon", 'tool', ['#c8ccd4', '#8a8e98', '#f0f2f6'], 'It has a label. "Spoon. Mine. Down the well. Dont ask."', kind='key', stack=1)
 item('marta_drawing', 'Drawing From the Camp', 'letter', ['#efe6c8', '#4a6a98', '#b84a3a'], 'Six people round a fire, and a horse. In one corner, in very big letters: MARTA.', kind='key', stack=1)

@@ -2,6 +2,29 @@
 
 Everything so far is an early version. 0.2.0 was first published as 2.0.0.
 
+## 0.2.5
+
+- **A crash is gone** that could end the game a few seconds after you entered a world whose story you had not begun.
+- **The King Upstairs can be beaten.** His gust hit three times and nobody survived it. Now it only pushes for the first second, so you have time to get behind something.
+- **Cruel is fairer:** eleven bosses that hit too hard there are now won about two times in five by an average player. Fair stays as it was.
+- **Twelve side fights of the first hours are fair now,** among them the Landlord, Mother Rut, the Late Coach and the Overdone. With the gear from the first quests they were nearly always lost.
+- **Vanilla armour no longer beats ours.** Against the creatures of the worlds iron protects like a Basic set, diamond and netherite like an Enhanced one. The item says so. Against zombies and the like nothing changes.
+- **Railings where you could fall far**, in eight worlds: Stoke, District One, the mast of the Coupling, the Hanging Hearth, the Court of Roads, the winding stairs of the throne and many more. Lamps, chains, ropes, plants and roof pieces no longer hang in the air there. The garlands over the King's Bed are whole again.
+- **More light** in Stoke, the houses of the Bone Orchard, Yonder, Bide, the Turn, the Long Bend and on the ways of the Coupling.
+- A staircase in the Empty Throne was missing its top step and dropped you back down. It reaches the floor now.
+- **The houses hanging under the roof of the Buried Sun can be reached:** a ladder on a pipe leads up from the ground. Signs at the Sunkeeper's Temple tell you what the geysers there are for.
+- **Playing together:** a player who stands in front of somebody no longer blocks the other's click. The Lost Mile carries everybody at the end of the road to the porch, and the notice board and the signal fire of Firstmark reward every player.
+- **Nothing covers anything:** titles, voices, notes and speech bubbles no longer lie on each other, even in a small window. Long lines above the hotbar stay up to six seconds. After a boss the win is shown first, then people speak.
+- **Riders sit where they should:** side by side on the giant, on top of the drum, in front of the Amble's mouth instead of inside it.
+- **Firstmark:** the six targets in Marta's yard face you, a talk with Crane counts when you close it, the Long Round is remembered after a restart, the Blank Night tells you to ring the bell again if you lose, and the tea quest gives you the bottle. People make room when you stand close to them, and climb down from barrels.
+- The first road has light where no lamp post can stand. In newly explored land, bridges no longer end at a wall of rock.
+- Workshop: the bell takes the Day Ticket while you crouch, every player gets their own share from an isle's bin, whoever joins late gets no useless bean, and the light leads to the missing part first.
+- **"Went Ahead" can be finished** even if you built Pim's rocking floor first, in old worlds too. Everybody who signs the Page, sends something from home or gets something from you now has something to say about it.
+- The street lamps of Stoke burn again in worlds that freed the sun before 0.2.3.
+- After a crash the game no longer hangs while it saves. From this version on, a game that is too old for a server is told which version it needs.
+- Servers built from the `.mrpack` put a grave at the last ground you stood on, like the finished server package does. Before, it could hang out of reach in the void.
+- Worlds you already play in get the repaired buildings too. What you built yourself stays.
+
 ## 0.2.4
 
 - **People keep out of your face.** Whoever walks about stays two blocks away from you, waits or makes room, and nobody is put down where you stand. Two merchants stood right on the arrival spot.

@@ -398,3 +398,5 @@ change(KEEP, [put('stoke', 'stoke_keep'), swap('stoke', {'cold_window': 'warm_wi
 change(FREE, [swap('stoke', {'warm_window': 'dark_window', 'cold_window': 'dark_window'}), put('stoke', 'stoke_free'), gone('bet'), move('nan', 'point:kettle_corner'), move('dell', 'point:coal_stairs'),
               skylook(sky(time=6000, fog='#3a4654', sky='#6a8296', light=.22, sun=False, fog_near=100, fog_far=380)), add_spawn('hollow', sp('rime_crab', 8, (1, 3))), add_spawn('hollow', sp('hatchling', 3, 1)), add_spawn('lampwood', sp('hatchling', 3, 1)), add_spawn('shells', sp('hatchling', 3, 1))])
 change(SHARE, [add_spawn('hollow', sp('hatchling', 3, 1)), add_spawn('lampwood', sp('hatchling', 2, 1)), put('stoke', 'stoke_share'), spawn('small_noon', 'point:nest_rail'), swap('stoke', {'cold_window': 'warm_window', 'dark_window': 'warm_window'}), skylook(sky(time=6000, fog='#4a3a34', sky='#2a2a34', light=.22, sun=False, fog_near=130, fog_far=440))])
+# Until 0.2.2 this ending put out every lamp in Stoke. Worlds count their changes, so a new one goes to the end.
+change(FREE, [swap('stoke', {'dead_lantern': 'stoke_lantern'})])

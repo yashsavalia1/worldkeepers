@@ -60,3 +60,14 @@ Not proven yet: two real game windows side by side, and a slow line of 120 ms.
 
 You can stop a server, or save and quit, also while new land is being made. Six stops and three times alone: each over within three seconds, with chest, bag, place and the last blocks as before.
 
+## With real games
+
+These need a real window, on the Linux box: `python3 tools/friends/box.py HOST PACK.mrpack [now] SCENE...`. `now` takes today's code with the mods of the pack.
+
+- `owner`: a copy of somebody's own world (`~/owner-copy/NAME/` there) opens, keeps everything and mends its buildings.
+- `duel`: NEARLY beaten with mouse and keys alone, with the first hour's sword, coat and meals.
+- `both`, `bench`: two games do the first quest and One Short at the same moment.
+- `grave`, `graves`: everything comes back out of the own grave, also after a death over the void.
+- `arrive_a`, `arrive_b`, `arrive_c`: a new player in every world, What now? and the big map, the light leads to the giver.
+- `lan`: a guest in a world that was opened to the network.
+- `light`: What now? leads to a part on the floor first. `sun`: a hanging house's ladder and a geyser of the temple.

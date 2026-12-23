@@ -2,6 +2,7 @@ package dev.worldkeepers.client.mob;
 
 import com.mojang.blaze3d.platform.InputConstants;
 import dev.worldkeepers.client.Paper;
+import dev.worldkeepers.client.story.StoryClient;
 import dev.worldkeepers.client.ui.UiOptions;
 import dev.worldkeepers.mob.Show;
 import dev.worldkeepers.mob.WkMob;
@@ -26,6 +27,8 @@ public final class Screenplay {
     public record Shot(Vec3 pos, float yaw, float pitch) {}
 
     private static @Nullable Show card, film, flash;
+    private static int rises;
+    private static float half;
     private static int cardAge, filmAge, flashAge;
     private static int leave;
     private static final Set<KeyMapping> HELD = new HashSet<>();
@@ -94,6 +97,16 @@ public final class Screenplay {
         HELD.clear();
     }
 
+    /** How far the name of a boss or the win reaches up from the lower edge, in GUI pixels. 0 without one. */
+    public static int rises() {
+        return card == null ? 0 : rises;
+    }
+
+    /** Where that stands, in GUI pixels, or null. */
+    public static float[] stands(int w, int h) {
+        return rises() == 0 ? null : new float[]{w / 2f - half, h - rises, w / 2f + half, h};
+    }
+
     private static float ease(float t) {
         t = Mth.clamp(t, 0, 1);
         return t * t * (3 - 2 * t);
@@ -133,9 +146,11 @@ public final class Screenplay {
         boolean win = card.kind() == Show.WIN;
         int color = card.color() & 0xFFFFFF, alpha = (int) (a * 255) << 24;
         float size = Math.min(win ? 30 : 24, 30f * (w - 40) / Math.max(1, Paper.lettersWidth(card.title(), 30)));
-        float y = h * (win ? .6f : .66f), wide = Paper.lettersWidth(card.title(), size), pop = win ? 1 + .25f * (1 - ease(t / 5)) : 1;
+        float y = Math.min(h * (win ? .6f : .66f), h - StoryClient.aboveHearts(Minecraft.getInstance()) - size - (card.note().isEmpty() ? 17 : 29)), wide = Paper.lettersWidth(card.title(), size), pop = win ? 1 + .25f * (1 - ease(t / 5)) : 1;
+        rises = h - (int) y + 9;
         // A dark band behind it, soft to both sides, so that it reads in snow as well.
         var font = Minecraft.getInstance().font;
+        half = Math.max(wide, Math.max(font.width(card.line()), font.width(card.note()))) / 2f + 4;
         float reach = Math.max(Math.max(wide, 120), Math.max(font.width(card.line()), font.width(card.note()))) * .5f + 60;
         for (int i = 0; i < 24; i++) {
             float x0 = w / 2f - reach + i * reach / 12, soft = 1 - Math.abs(i - 11.5f) / 12;

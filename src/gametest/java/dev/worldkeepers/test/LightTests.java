@@ -61,6 +61,36 @@ public final class LightTests implements FabricGameTest {
     }
 
     /** Four posts, 12 blocks apart and in turn left and right as Roads sets them: nowhere on the road less than 4. */
+    /** Rails, legs and lamps of today arrive in a Stoke that was built by 0.2.1. */
+    @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 6000)
+    public void oldStoke(GameTestHelper t) { old(t, "buried_sun:stoke", 4800, 100); }
+
+    /** The upper end of the ladder arrives at the houses under the roof, too. */
+    @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 6000)
+    public void oldHangingHouse(GameTestHelper t) { old(t, "buried_sun:hanging_house", 5600, 30); }
+
+    /** The lanterns of the stokehole get their chains. */
+    @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 6000)
+    public void oldStokehole(GameTestHelper t) { old(t, "night_shift:room_stokehole", 6400, 20); }
+
+    private static void old(GameTestHelper t, String build, int x0, int least) {
+        BlockPos o = t.absolutePos(BlockPos.ZERO), at = new BlockPos((o.getX() + x0 >> 4) * 16 + 8, 100, (o.getZ() >> 4) * 16 + 8);
+        for (int x = -5; x <= 5; x++) for (int z = -5; z <= 5; z++) t.getLevel().setChunkForced((at.getX() >> 4) + x, (at.getZ() >> 4) + z, true);
+        t.runAfterDelay(100, () -> old(t, at, build, least));
+    }
+
+    private static void old(GameTestHelper t, BlockPos at, String build, int least) {
+        StringBuilder says = new StringBuilder();
+        int[] seen = {0, 0, 0};
+        List<String> wrong;
+        try {
+            wrong = dev.worldkeepers.world.Check.repaired(t.getLevel(), at, build, LightTests.class.getResourceAsStream("/former/" + build.split(":")[1] + ".wkb"), says, seen);
+        } catch (java.io.IOException e) { throw new java.io.UncheckedIOException(e); }
+        Worldkeepers.LOG.info("GAME TESTS old {} repaired: {}", build, says);
+        t.assertTrue(seen[0] >= least && wrong.isEmpty(), wrong.size() + " wrong in an old " + build + ", " + says + ": " + wrong.stream().limit(5).toList());
+        t.succeed();
+    }
+
     @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 400)
     public void road(GameTestHelper t) {
         ServerLevel l = t.getLevel();

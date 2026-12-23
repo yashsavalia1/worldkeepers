@@ -186,12 +186,13 @@ npc('oda', 'Oda Brenn', 'Furnace keeper', look=person(...), at='mark', voice=.9,
 ```python
 quest('cold_line', 'The Cold Line', cat='main', giver='oda', why='One sentence why it matters.', act=1,
   steps=[step('valve','Craft a relief valve', goal='craft:relief_valve', pin='mines'),
-         step('fit','Fit it to the west line', goal='use:west_line', pin='stoke', done=['say:...'])],
+         step('fit','Fit it to the west line', goal='use:west_line', pin='stoke', done=['say:...'])],   # words=['...']: what somebody of another world says when a talk:... or bring:... step leads to them
   reward=['embersteel*8','xp:200'], then='two_leads', needs={...})
 ```
 
 - cat: main world class discovery mastery. Goals: `talk:<npc>` `kill:<mob>*5` `boss:<id>` `have:<item>*4` `bring:<item>*4>npc` `craft:<item>` `visit:<site or point>` `use:<block>` `signal:<id>*n` `fact:<k>=<v>` `vote:<id>`.
 - `any=True` on two neighbouring steps: both open at once.
+- `part='pump_handle'`: a thing that lies at an `item:` mark and is used up in this step. The light leads there for as long as a player has none, then to the pin.
 - The main quest of a world ends in `vote:<id>`. `vote('egg', 'What happens to the egg?', keep=choice('Contain it','what happens','who pays'), free=..., share=..., fact='resolution', do={'free':[...]})`.
 - `collect(id, name, [item texts or npc names...], shape, colors, n=24, reward=[...], text='')` makes a collectible set with one skill point, hidden at `point:` marks and in chests.
 

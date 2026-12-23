@@ -186,6 +186,28 @@ public final class MobClient {
             if (how.equals("off")) Sched.in(12, rider::stopRiding);
             if (how.equals("dead")) Sched.in(12, pony::kill);
         }), how.equals("walk") ? 62 : 50);
+        Map<String, net.minecraft.world.phys.Vec3> seats = new LinkedHashMap<>();
+        seats.put("last_migration:line_kitchen", dev.worldkeepers.worlds.LastMigrationExtra.SHOULDERS);
+        seats.put("last_migration:line_drum", dev.worldkeepers.worlds.LastMigrationExtra.DRUM);
+        seats.put("last_migration:hurrybeast", dev.worldkeepers.worlds.LastMigrationExtra.HURRY);
+        seats.put("last_migration:racer_yours", dev.worldkeepers.worlds.LastMigrationExtra.SADDLE);
+        // Held in front, not sitting.
+        seats.put("last_migration:amble", null);
+        seats.forEach((id, seat) -> {
+            for (int turn : new int[]{0, 70, 180}) Scenes.add("rider_" + id.substring(id.indexOf(':') + 1) + "_" + turn, mc -> stage(mc, (level, p) -> {
+                WkMob m = MobSystem.spawn(level, id, p.blockPosition().offset(0, 0, 4));
+                m.moveTo(m.getX(), m.getY(), m.getZ(), 0, 0);
+                m.yBodyRot = m.yHeadRot = 0;
+                m.setNoAi(true);
+                m.seat(seat);
+                p.stopRiding();
+                p.setGameMode(net.minecraft.world.level.GameType.SURVIVAL);
+                p.startRiding(m, true);
+                p.connection.teleport(m.getX(), m.getY(), m.getZ(), turn, 12);
+                p.startRiding(m, true);
+                mc.execute(() -> mc.options.setCameraType(net.minecraft.client.CameraType.THIRD_PERSON_BACK));
+            }), 45);
+        });
     }
 
     private static void stage(Minecraft mc, BiConsumer<ServerLevel, ServerPlayer> build) {

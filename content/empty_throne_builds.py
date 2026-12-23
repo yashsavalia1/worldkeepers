@@ -23,7 +23,9 @@ MEANT = [('*', (0, 38, 0, 0, 38, 0), 'hangs:chain', 'the big lamps hang from the
          ('court_roads', None, 'hangs:post_door', 'doors in the wall of the shaft, and none of them leads where one wants to go'),
          ('dead_letters', None, 'loose:letter_peat', 'post flies out of the roof'),
          ('court_roads', (-14, 4, 59, 14, 4, 59), 'loose:gilt_moulding', 'lies on a sorting door, which is two blocks high'),
-         ('surveyors_camp', None, 'hangs:grid_post', 'thin posts, each stands on the one below')]
+         ('surveyors_camp', None, 'hangs:grid_post', 'thin posts, each stands on the one below'),
+         ('chair_hall', None, 'edge:state_timber', 'the bridge of two planks between the crowns, a dare. 8 to 16 deep, onto the back of the chair'),
+         ('chair_hall', (-40, 200, -70, 40, 210, -50), 'edge:gilt_moulding', 'the top of the chair itself, no way leads there')]
 N, S_, E_, W_ = 'north', 'south', 'east', 'west'
 toward = lambda dx, dz: ('east' if dx > 0 else 'west') if abs(dx) > abs(dz) else ('south' if dz > 0 else 'north')
 face = lambda id, f: f'{id}[facing={f}]'
@@ -295,7 +297,7 @@ def chair_hall(g):
     rose(g, cx, S + 122, 34, 15); rose(g, cx, S + 122, 16, 15, back=True)
     # the posts end in crowns that nobody has worn
     for s in (-1, 1):
-        x = cx + s * 71; g.walls(x - 13, S + 147, 12, x + 13, S + 148, 38, 'gilt_moulding', t=3); g.box(x - 11, S + 147, 14, x + 11, S + 147, 36, 'waxed_parquet'); g.battlement(x - 12, S + 149, 13, x + 12, 37, 'ledger_brick')
+        x = cx + s * 71; g.walls(x - 13, S + 147, 12, x + 13, S + 148, 38, 'gilt_moulding', t=3); g.box(x - 11, S + 147, 14, x + 11, S + 147, 36, 'waxed_parquet'); g.battlement(x - 12, S + 149, 13, x + 12, 37, 'ledger_brick'); g.box(x - s * 12, S + 149, 25, x - s * 12, S + 151, 26, 'air')
     # the galleries inside, and the way up through the post in the west
     inside(g)
     # banners as long as streets
@@ -332,7 +334,7 @@ def inside(g):
     g.box(x - 8, S + 1, z - 8, x + 8, S + 8, z + 8, 'air'); g.box(x + 9, S + 1, z - 2, x + 11, S + 5, z + 2, 'air'); g.floor(x - 8, S, z - 8, x + 8, z + 8, 'waxed_parquet', border='gilt_moulding')
     g.cyl(x, S + 1, z, 6, 146, 'air')
     for y in range(S + 9, S + 146, 12): [g.set(x + a, y, z + b, 'hall_light') for a, b in ((6, 0), (-6, 0), (0, 6), (0, -6))]
-    g.spiral(x, S, z, 5, 147, 'waxed_parquet', 'gilt_moulding')
+    g.spiral(x, S, z, 5, 147, 'waxed_parquet', 'gilt_moulding'); g.parapet(x, S, z, 5, 147, (S, S + 147), 'waxed_parquet', rail='gilt_moulding_wall')
     # doors of the stair, all on the east side. Every one opens on a gallery
     for y, y1, w in ((S + 50, S + 64, 6), (S + 104, S + 128, 7)):
         g.box(cx - 59, y + 1, z - w, cx + 59, y1 - 1, z + w, 'air'); g.floor(cx - 59, y, z - w, cx + 59, z + w, 'waxed_parquet', border='gilt_moulding'); g.rug(cx - 58, y + 1, z - 1, cx + 58, z + 1, 'wine_carpet')
@@ -555,7 +557,7 @@ def court_sky(g):
     for x, z in ((93, 82), (113, 82), (93, 63), (113, 63)): candelabra(g, x, G + 1, z)
     g.hanging_lamp(103, G + 7, 70, 2, 'hall_light'); g.stove(116, G + 1, 66, W_, 'cold_hearthstone', 6); g.set(107, G + 1, 86, 'gilt_moulding'); g.set(107, G + 2, 86, face('desk_bell', N)); g.set(92, G + 1, 84, 'practice_dummy'); g.mark('sign:Practice dummy. Do not hit it on Tuesdays, it is his day off.', 92, G + 3, 86)
     # landings, cloakroom, bread
-    g.hanging_lamp(103, G + 7, 45, 2, 'hall_light'); g.hanging_lamp(94, G + 7, 35, 2, 'hall_light'); g.hanging_lamp(112, G + 7, 35, 2, 'hall_light'); g.stairs(115, G + 1, 50, 8, 'waxed_parquet', N, 3); g.box(114, G + 8, 40, 116, G + 8, 49, 'air'); g.table(100, G + 1, 50, 4, 2, 'dark_oak'); g.mark('item:gate_loaf', 101, G + 2, 50)
+    g.hanging_lamp(103, G + 7, 45, 2, 'hall_light'); g.hanging_lamp(94, G + 7, 35, 2, 'hall_light'); g.hanging_lamp(112, G + 7, 35, 2, 'hall_light'); g.stairs(115, G + 1, 50, 8, 'waxed_parquet', N, 3); g.box(114, G + 8, 44, 116, G + 8, 49, 'air'); g.table(100, G + 1, 50, 4, 2, 'dark_oak'); g.mark('item:gate_loaf', 101, G + 2, 50)
     for x in range(90, 108, 3): g.set(x, G + 1, 27, 'hat_stand')
     g.mark('chest:cloakroom', 90, G + 1, 40); g.mark('point:sky_petition', 116, G + 1, 28); g.set(104, G + 1, 30, face('waiting_f', S_)); g.set(105, G + 1, 30, face('waiting_c', S_)); g.table(103, G + 1, 32, 3, 1, 'dark_oak'); g.mark('sign:GUARD ROOM. On holiday. Bread on the landing. Doors are open, go up.', 104, G + 3, 27)
     for x, z in ((94, 70), (112, 70), (94, 36), (112, 36), (103, 52)): g.hanging_lamp(x, G + 15, z, 2, 'hall_light')
@@ -676,6 +678,8 @@ def court_roads(g):
     for k, ((x0, z0, _), (x1, z1, _)) in enumerate(zip(T, T[1:] + T[:1])):
         for y in (G + 26 + k * 3, G + 42 - k * 2): g.bridge((x0, y, z0), (x1, y, z1), 'ledger_brick', 3, 'gilt_moulding_wall', sag=-6, lamps='hall_light')
         drape(g, (x0 + x1) // 2, G + 30 + k * 3, max(z0, z1) + 3 if z0 == z1 else (z0 + z1) // 2, 20, 2, ('wine_cloth', 'green_baize')[k % 2])
+    lit = [(x, y, z) for x, y, z in np.argwhere(g.a == g.id('lantern')) if G - 6 < y < G + 9 and math.hypot(x - cx, z - cz) < R]; g.rail(cx - R - 3, G - 6, cz - R - 3, cx + R + 3, G + 6, cz + R + 3, 'gilt_moulding_wall')
+    for x, y, z in lit: g.set(x, y, z, 'gilt_moulding_wall'); g.set(x, y + 1, z, 'lantern')
 
 
 OPPOSITE = {N: S_, S_: N, E_: W_, W_: E_}
@@ -708,7 +712,7 @@ def lamp_house(g):
     for k in range(8): a = k * math.pi / 4 + .39; [g.box(round(c + 6 * math.cos(a)), y, round(c + 6 * math.sin(a)), round(c + 6 * math.cos(a)), y + 2, round(c + 6 * math.sin(a)), 'yellow_stained_glass') for y in (19, 30, 41)]
     g.cyl(c, 49, c, 11, 1, 'waxed_parquet'); g.cyl(c, 48, c, 10, 1, 'gilt_moulding'); g.cyl(c, 47, c, 8, 1, 'gilt_moulding'); g.cyl(c, 50, c, 11, 1, 'gilt_moulding_wall', t=1); g.tube(c, 50, c, 9, 9, 'lamp_glass'); g.cyl(c, 59, c, 10, 1, 'gilt_moulding'); g.cone(c, 60, c, 11, 10, 'brass_tile'); g.box(c, 70, c, c, 74, c, 'gilt_moulding_wall'); g.set(c, 75, c, 'hall_light')
     for k in range(8): a = k * math.pi / 4; g.box(round(c + 9 * math.cos(a)), 50, round(c + 9 * math.sin(a)), round(c + 9 * math.cos(a)), 58, round(c + 9 * math.sin(a)), 'gilt_moulding')
-    g.spiral(c, 0, c, 4, 49, 'waxed_parquet', 'gilt_moulding'); [(g.set(c + 5, y + 1, c, 'gilt_moulding_wall'), g.set(c + 5, y, c, 'lantern[hanging=true]')) for y in range(6, 48, 6)]; g.ladder(c, 1, c - 5, 49, S_); g.box(c, 50, c - 5, c, 52, c - 5, 'air')
+    g.spiral(c, 0, c, 4, 49, 'waxed_parquet', 'gilt_moulding'); g.parapet(c, 0, c, 4, 49, (0, 49), 'waxed_parquet', rail='gilt_moulding_wall'); [(g.set(c + 5, y + 1, c, 'gilt_moulding_wall'), g.set(c + 5, y, c, 'lantern[hanging=true]')) for y in range(6, 48, 6)]; g.ladder(c, 1, c - 5, 49, S_); g.box(c, 50, c - 5, c, 52, c - 5, 'air')
     for k in range(10):   # one glass for every world
         a = math.radians(k * 36 + 18); x, z = round(c + 7.2 * math.cos(a)), round(c + 7.2 * math.sin(a)); g.set(x, 50, z, face('lamp_eye', toward(math.cos(a), math.sin(a)))); g.mark(f'point:lamp_eye_{k}', x, 50, z)
     g.hanging_lamp(c + 3, 58, c + 3, 2, 'hall_light'); g.hanging_lamp(c - 3, 58, c - 3, 2, 'hall_light')
@@ -933,7 +937,7 @@ def mowers_grave(g):
 @build('lookout', size=(15, 34, 15))
 def lookout(g):
     g.cyl(7, 0, 7, 5, 1, 'cold_hearthstone'); g.spiral(7, 1, 7, 4, 22, 'ledger_brick', 'gilt_moulding'); [g.box(7 + a, 1, 7 + b, 7 + a, 22, 7 + b, 'gilt_moulding_wall') for a, b in ((5, 0), (-5, 0), (0, 5), (0, -5))]
-    g.cyl(7, 23, 7, 6, 1, 'waxed_parquet'); g.spiral(7, 19, 7, 4, 4, 'ledger_brick', 'gilt_moulding'); g.cyl(7, 24, 7, 6, 1, 'gilt_moulding_wall', t=1); [g.box(7 + a, 24, 7 + b, 7 + a, 27, 7 + b, 'gilt_moulding_wall') for a, b in ((4, 4), (-4, 4), (4, -4), (-4, -4))]; g.spire(7, 28, 7, 6, 5, 'brass_tile', tip=None); g.box(7, 24, 7, 7, 26, 7, 'gilt_moulding_wall'); g.set(7, 27, 7, 'hall_light')
+    g.cyl(7, 23, 7, 6, 1, 'waxed_parquet'); g.spiral(7, 19, 7, 4, 4, 'ledger_brick', 'gilt_moulding'); g.parapet(7, 1, 7, 4, 22, (0, 23), 'ledger_brick', rail='gilt_moulding_wall'); g.cyl(7, 24, 7, 6, 1, 'gilt_moulding_wall', t=1); [g.box(7 + a, 24, 7 + b, 7 + a, 27, 7 + b, 'gilt_moulding_wall') for a, b in ((4, 4), (-4, 4), (4, -4), (-4, -4))]; g.spire(7, 28, 7, 6, 5, 'brass_tile', tip=None); g.box(7, 24, 7, 7, 26, 7, 'gilt_moulding_wall'); g.set(7, 27, 7, 'hall_light')
     g.set(10, 24, 4, face('visitor_chair', S_)); g.set(4, 24, 4, face('lamp_eye', N)); g.mark('chest:waiting_room', 3, 24, 7); g.mark('sign:From here one can see who is not sitting there.', 11, 25, 7)
 
 

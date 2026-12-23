@@ -621,7 +621,8 @@ final class BuriedSun {
             if (cover) continue;
             Fx.push(p, dir.scale(.11));
             if (tick % 6 == 0) add(p, -2);
-            if (tick % 20 == 10) mob.strike(p, Content.num(attack, "power", .7) * .5);
+            // The first second only pushes: time to get behind something.
+            if (tick % 20 == 10 && tick > 20) mob.strike(p, Content.num(attack, "power", .7) * .5);
         }
         return tick >= 64;
     }

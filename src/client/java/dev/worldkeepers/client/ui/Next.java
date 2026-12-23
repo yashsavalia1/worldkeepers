@@ -5,6 +5,7 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.math.Axis;
 import dev.worldkeepers.client.Paper;
+import dev.worldkeepers.client.mob.Screenplay;
 import dev.worldkeepers.client.story.StoryClient;
 import dev.worldkeepers.core.Content;
 import dev.worldkeepers.core.Sounds;
@@ -119,7 +120,7 @@ final class Next {
 
     static void tick(Minecraft mc, String signature) {
         // The card waits until the title has gone.
-        if (asked > 0 && !(asked == SHOW && Hud.naming())) asked--;
+        if (asked > 0 && !(asked == SHOW && Hud.naming()) && Screenplay.rises() == 0) asked--;
         if (mc.player.tickCount % 4 == 0) look(mc);
         UiClient.Target t = UiClient.target();
         double far = t == null || !t.ns().equals(UiClient.here()) ? Double.MAX_VALUE : t.distance(mc);
@@ -300,6 +301,8 @@ final class Next {
         Vec3 at = o.pos(partial).subtract(eye);
         // Beyond the drawn world it stands at the edge, in the same direction.
         double far = Math.max(.01, Math.hypot(at.x, at.z)), k = Math.min(1, mc.options.getEffectiveRenderDistance() * 16 * .9 / far);
+        // It would lie on the words of whoever speaks.
+        if (o.who != null && far < 32 && UiClient.speaks.test(o.who.getId())) return;
         light(pose, mc.renderBuffers().bufferSource(), at.multiply(k, 1, k), far * k, o.who == null ? 0 : o.who.getBbHeight() + .3, o.at.quest() ? QUEST : OWN, UiOptions.now.calm ? 1 : .9f + .1f * Mth.sin(time * .09f));
     }
 
@@ -369,7 +372,7 @@ final class Next {
             y = side < 0 ? h * .52f : h * .74f;
         }
         // Above the sheet of whoever speaks.
-        int said = StoryClient.lift(Minecraft.getInstance());
+        int said = UiClient.lift();
         float low = said > 0 ? h - (said + 40) / Hud.scale() : h - 40;
         // The chat is 320 wide.
         float over = UiClient.chat > 0 && x - half < 330 / Hud.scale() ? UiClient.chat / Hud.scale() - 3 : h;
@@ -447,7 +450,7 @@ final class Next {
     private static long mapped;
 
     static float[] map(Minecraft mc) {
-        return map == null || Math.abs(mc.level.getGameTime() - mapped) > 5 ? null : map;
+        return map == null || mc.level == null || Math.abs(mc.level.getGameTime() - mapped) > 5 ? null : map;
     }
 
     /** The pose is the middle of the map. ps and pc turn it, zoom is its size of a block, w and h reach from the middle to the frame. */

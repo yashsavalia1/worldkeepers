@@ -16,7 +16,7 @@ AMBER = mix(('amber_glass', 5), ('honey_glass', 3), ('ember_glass', 2))
 AUTUMN = mix(('rust_leaves', 3), ('ember_leaves', 4), ('gold_leaves', 3))
 HIDE = mix(('giant_hide', 6), ('giant_hide_pale', 2), ('moss_block', 2))
 rng = random.Random(31)
-MEANT = [('mem_kitchen', None, 'loose edge', 'crumbs of paint; whoever steps off a memory is back at the bed, unhurt'), ('mem_crossroads', None, 'loose edge', 'as in the kitchen'), ('mem_holding', None, 'loose edge', 'as in the kitchen'),
+MEANT = [('marl_eyes', None, 'loose:rib_lamp', 'the eyes lie in the sockets of the skull, which stands in the plan under this one'), ('mem_kitchen', None, 'loose edge', 'crumbs of paint; whoever steps off a memory is back at the bed, unhurt'), ('mem_crossroads', None, 'loose edge', 'as in the kitchen'), ('mem_holding', None, 'loose edge', 'as in the kitchen'),
          ('mem_market', None, 'loose', 'dabs of paint'), ('mem_square', None, 'loose', 'stones that have come off the mosaic'), ('nursery_keep', None, 'hangs:chain', 'strings of lights'), ('nursery_free', None, 'hangs:chain', 'strings of lights'), ('nursery_share', None, 'hangs:chain', 'strings of lights'), ('lantern_head', None, 'hangs:chain', 'strings of lights'), ('alley', None, 'hangs:chain', 'strings of flags')]
 
 
@@ -1512,3 +1512,44 @@ site('furrow', "The Furrow and Bellwether's Bed", 700, 95, icon='tower', hint='A
 for i, (b, n) in enumerate((('mem_kitchen', 'A Kitchen, from Below'), ('mem_market', "Winnow's Market Day"), ('mem_crossroads', 'The Crossroads'), ('mem_square', 'The Evening on the Square'), ('mem_holding', 'The Holding'))):
     site(b, n, 1000, 130 + i * 58, y=162, pad=0, icon='memory', hint='', safe=b in ('mem_kitchen', 'mem_crossroads', 'mem_holding'))
 for b, z, every in (('fossil_bed', ['standing_rows', 'the_shoulder', 'the_furrow'], 13), ('potting_shed', ['nursery', 'standing_rows', 'the_shoulder'], 15), ('overgrown_shrine', ['standing_rows', 'the_shoulder', 'the_heap'], 16), ('footprint_pond', ['the_furrow', 'standing_rows'], 14), ('beetle_mound', ['the_heap', 'standing_rows'], 14), ('skull_hive', ['standing_rows', 'the_furrow'], 17), ('lantern_jaw', ['standing_rows', 'the_shoulder', 'the_heap'], 19), ('root_cellar', ['standing_rows', 'the_furrow', 'the_heap'], 19), ('choir_crypt', ['standing_rows', 'the_shoulder', 'the_furrow'], 20), ('tooth_henge', ['standing_rows', 'the_furrow'], 18), ('giants_picnic', ['standing_rows', 'the_furrow'], 20), ('holding_hand', ['standing_rows', 'the_shoulder', 'the_heap'], 19), ('kite_tree', ['standing_rows', 'the_furrow', 'the_shoulder'], 18)): repeat(b, every, z, .6)
+
+
+# --- repairs over the finished plans, relative to the base cell: rails at open edges, legs, chains and lamps (tools/holes.py, tools/light.py) ---
+from patch import patch  # noqa: E402
+from wk import cur  # noqa: E402
+
+patch(cur, {
+    'lantern_head': {'ribwood_wall': '-9,72,-7:-7,72,-7 -6,42,-8:-4,42,-8 -5,1,40:-3,1,40 -4,42,-9',
+        'lamps lantern spruce_fence': '8,4,4,h3 -26,5,-5,h2 -11,45,4,h2 -25,6,6,h1 3,42,8,h0 -15,5,-23,h2 7,5,-15,h2 -5,6,-25,h1 -24,5,-14,h2 10,5,-5,h2 -42,2,21,h4 12,63,-3,h3 -17,67,-6,h0 -10,42,-21,h0 '
+        '-18,46,-4,h1 -5,45,6,h2 -26,13,10,h0 -10,13,19,h6 -14,47,-16,h0 4,28,11,h0 3,61,9,h5 -20,59,-15,h4 -12,53,6,ws 6,9,13,h0 -39,2,42,ww -28,25,-8,h0 38,3,44,h0 9,25,-13,h1 '
+        '4,9,-23,h0 -20,62,0,h0 -5,13,20,we -14,16,18,h4 50,3,6,wn -33,1,21,h0 10,13,10,h0 -19,53,-12,h0 9,42,-12,h2 -23,9,12,h0 0,76,-6,we -2,63,-21,h3 -12,3,-49,h0 -2,16,18,h4 '
+        '-48,3,0,wn -21,28,10,h0 -24,16,14,h3 8,42,2,ws -11,25,18,h0 8,16,11,h3 22,3,-38,wn -16,72,-13,h0 -10,60,10,h2 -14,62,-19,h4 -16,45,-1,h2 -24,3,-3,h4 -44,3,41,h3 9,25,1,h2 '
+        '-48,2,-5,h1 -2,46,-18,h1 31,6,11,h0 -31,6,18,h0 38,3,-24,ws 2,65,-18,h1 -18,25,-24,h0 -12,72,5,h0 -22,3,-13,h4 50,2,1,h2 -14,77,-11,h0 -32,1,27,h0 45,6,19,h0 -32,13,7,we '
+        '7,42,6,h0 -10,43,2,h4 -18,53,1,h0 22,3,-42,ws -19,72,-2,h0'},
+    'marl': {'ribwood_wall': '-31,4,49:-29,4,49 -26,4,40:-24,4,40 -20,40,15:-18,40,15 -18,40,16:-18,40,17 58,40,-19:60,40,-19 60,40,-18:60,40,-17',
+        'lamps lantern spruce_fence': '12,2,35,h0 -43,1,-12,ww -23,1,17,ww 52,1,-16,we -45,9,-13,we -75,2,33,h0 -73,2,-34,h0 36,1,-34,ww -39,2,-39,h0 55,1,-18,ww 66,1,-2,h3 44,1,25,ws -49,2,36,h0 -42,1,-9,ws '
+        '95,5,8,h5 -9,2,32,h0 -43,1,-24,ww -2,1,15,ws 46,1,15,ws -13,1,15,ws 23,1,15,ws 25,1,-12,we 4,1,-31,ww 33,1,-15,wn'},
+    'mulch': {'ribwood_wall': '50,128,39:50,128,40 51,128,40:51,128,41 52,128,41:52,128,42 53,128,42',
+        'lamps lantern spruce_fence': '-56,1,-21,ws 40,2,51,ws -42,1,50,we -55,3,26,h0 26,2,62,we 58,3,12,h0 -28,3,60,h0 -48,3,-33,h0 -39,2,51,h0 -13,2,66,h1 -28,3,-52,h0 58,2,-3,h1 55,3,-20,ws -58,3,12,h0 '
+        '47,1,39,h5 -40,2,-43,wn 53,1,26,h4 -14,1,-57,h1 38,2,-44,h1 13,1,64,h6 13,1,-57,h4'},
+    'mulch_3': {'ribwood_wall': '-4,31,-36:-4,31,-35 -3,31,-35:-3,31,-34 -3,35,-21:-3,36,-21 -2,31,-33:-1,31,-33 -2,35,-21:-2,36,-21 -2,35,-20:0,35,-20 -2,36,-20:-1,36,-20 -1,31,-34 0,34,-20',
+        'ribwood': '-3,34,-21 -2,34,-20:-1,34,-20 0,33,-20',
+        'lamps lantern spruce_fence': '-5,1,-32,h0 5,1,-32,h0 -3,71,-23,ww 0,31,-25,ws -2,1,-38,ww 3,31,-38,we -9,36,-37,h0 -2,31,-32,h0 11,36,-36,we -15,35,-33,ww'},
+    'mulch_4': {'ribwood_wall': '-3,35,-21:-3,36,-21 -2,35,-21:-2,36,-21 -2,35,-20:1,35,-20 -2,36,-20:-1,36,-20 -1,53,40:1,53,40 0,34,-20:2,34,-20 2,33,-21:2,34,-21 2,33,-20 3,33,-22:3,34,-22 '
+        '3,33,-21:3,34,-21 4,32,-23:4,33,-23 4,33,-22:4,34,-22',
+        'ribwood': '-3,34,-21 -2,34,-20:-1,34,-20 0,33,-20:1,33,-20 2,32,-20 3,32,-21 4,31,-23 4,32,-22',
+        'lamps lantern spruce_fence': '-11,75,-24,h1 11,75,-24,h1 -6,76,-30,h3 5,76,-30,h2 2,88,8,ws 17,95,4,h2 -6,94,7,h4 -17,95,3,ww 5,95,9,h4 -3,75,-32,h5 16,75,-23,h4 -16,75,-23,h4 -5,90,7,h0',
+        'lantern[hanging=true]': '35,76,-35 -39,78,-27',
+        'rib_lamp': '-37,74,-33 38,75,-26 -29,76,-27',
+        'light[level=9]': '-44,48,12 -31,76,-34 -30,76,-34 28,77,-30 44,48,12 7,125,-14'},
+    'mulch_5': {'air': '-14,7,64:-12,7,64 -13,7,63 -13,7,65 12,7,64:14,7,64 13,7,63 13,7,65',
+        'lamps lantern spruce_fence': '-16,1,39,f -15,1,53,f -25,1,37,f -26,1,56,f -25,1,47,f -19,2,56,f -15,2,44,f -18,1,60,f -27,1,64,f'},
+    'nursery_free': {'weathered_bone': '-27,0,-3:-27,2,-3'},
+    'nursery_share': {'weathered_bone': '-27,0,-3:-27,2,-3'},
+    'nursery_keep': {'lamps lantern spruce_fence': '-19,1,24,we 31,1,8,we -33,1,8,we -4,1,18,h3 -10,1,29,h1 -7,1,7,h3 5,1,18,h3 10,1,32,h2 10,1,1,h3 -28,1,18,we -27,1,-4,we 22,1,-3,we 22,1,-24,we 33,1,6,h3 22,1,18,we '
+        '-16,1,18,h3 3,1,13,h3',
+        'lantern[hanging=true]': '13,3,-2'},
+    'nursery': {'lamps lantern spruce_fence': '-3,1,25,h3 -11,1,-20,wn'},
+    'marl_free': {'lamps lantern spruce_fence': '40,7,-37,h0'},
+    'marl_share': {'lamps lantern spruce_fence': '40,7,-37,h0'},
+})

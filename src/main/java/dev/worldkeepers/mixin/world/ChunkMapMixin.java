@@ -28,7 +28,7 @@ abstract class ChunkMapMixin {
     /** Land that is still being made goes back into this queue at once. A stopping game has endless time, so it would never get to finish that land. What is left waits for the next round, and the game does not stop before nothing is left. */
     @ModifyVariable(method = "processUnloads", at = @At("HEAD"), argsOnly = true)
     private BooleanSupplier worldkeepers$patience(BooleanSupplier time) {
-        if (level.getServer().isRunning()) return time;
+        if (!level.getServer().isStopped()) return time;   // after a crash it still counts as running
         while (level.getChunkSource().pollTask()) {}
         long end = Util.getMillis() + 50;
         return () -> time.getAsBoolean() && Util.getMillis() < end;

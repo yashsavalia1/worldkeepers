@@ -2,7 +2,7 @@
 
 What a normal player has in each act, where it is from, and how much it changes. Weapon and enemy numbers are from `core/Balance.java`, hearts from docs/progression.md, everything else is counted from the content files.
 
-One good hit is worth the weapon's tier. A normal enemy has five hits of health for the weapon of its act (four in the Prologue), so with last act's weapon it takes the number in the column *old weapon*. Matching armour takes off 40% (heavy), 26% (medium) or 10% (light) of a blow of our creatures, and the label and the forge say the number of the piece at hand (`Armour.stops`).
+One good hit is worth the weapon's tier. A normal enemy has five hits of health for the weapon of its act (four in the Prologue), so with last act's weapon it takes the number in the column *old weapon*. Matching armour takes off 40% (heavy), 26% (medium) or 10% (light) of a blow of our creatures, and the label and the forge say the number of the piece at hand (`Armour.stops`). The game's own armour counts by its points: against our creatures a set of iron takes off 17% like our Basic medium set, diamond 25%, netherite 26%, and the label says so. Against everything else it protects as ever.
 
 | Act | Weapon | One hit | Normal enemy, right weapon | Old weapon | Normal blow, after armour | Hearts | Tools dig | Dig speed |
 | --- | --- | ---: | ---: | ---: | ---: | ---: | --- | ---: |

@@ -116,7 +116,7 @@ public final class LastMigrationExtra {
         });
         UseEntityCallback.EVENT.register((player, world, hand, e, hit) -> {
             if (hand != InteractionHand.MAIN_HAND || !(player instanceof ServerPlayer p) || !(e instanceof WkMob m) || !m.id().equals(P + "hurrybeast") || !HERD.contains(m) || p.isPassenger() || m.isVehicle()) return InteractionResult.PASS;
-            m.seat(new Vec3(0, 2.05, -.1));
+            m.seat(HURRY);
             p.startRiding(m, true);
             Fx.popup(p.serverLevel(), m.position().add(0, 3.4, 0), "HOLD ON!", LAMP, 1.6f);
             return InteractionResult.SUCCESS;
@@ -1018,7 +1018,7 @@ public final class LastMigrationExtra {
                 return;
             }
             if (x.rider != null) {
-                x.mob.seat(new Vec3(0, 3, 0));
+                x.mob.seat(SADDLE);
                 x.rider.startRiding(x.mob, true);
                 x.rider.displayClientMessage(Component.literal("Left and right steer. Forward: run. Back: breathe."), true);
             }
@@ -1328,6 +1328,9 @@ public final class LastMigrationExtra {
     }
 
     // --- the Follower -------------------------------------------------------------------------------------------------
+
+    /** Backs people sit on: x left, y up, z forward, in blocks of the beast before its size counts. */
+    public static final Vec3 HURRY = new Vec3(0, 2.05, -.3), SADDLE = new Vec3(0, 3, 0), SHOULDERS = new Vec3(0, 4.65, 2.4), DRUM = new Vec3(0, 5.85, 2.36);
 
     private static final Map<UUID, int[]> INSIDE = new HashMap<>();
 

@@ -377,12 +377,23 @@ public final class Walks {
             Vec3 a = way.get(i - 1), b = way.get(i);
             if (a.distanceTo(b) > 20) continue;
             for (double d = 0; d < a.distanceTo(b); d++) {
-                BlockPos at = level.getHeightmapPos(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, BlockPos.containing(a.lerp(b, d / a.distanceTo(b))));
+                // The road may run below a hill or over water: its own height counts, not the highest ground.
+                BlockPos at = BlockPos.containing(a.lerp(b, d / a.distanceTo(b))).above(4);
+                for (int k = 0; k < 9 && level.getBlockState(at.below()).getCollisionShape(level, at.below()).isEmpty(); k++) at = at.below();
                 if (WorldSystem.siteAt(level, at, 3) != null) continue;
                 int l = level.getBrightness(net.minecraft.world.level.LightLayer.BLOCK, at);
                 n++;
                 sum += l;
                 if (l < 5) dark++;
+                if (l < 5) {
+                    Vec3 on = b.subtract(a).normalize(), left = new Vec3(-on.z, 0, on.x);
+                    StringBuilder why = new StringBuilder();
+                    for (int side : new int[]{4, -4, 5, -5}) {
+                        BlockPos q = level.getHeightmapPos(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, BlockPos.containing(Vec3.atCenterOf(at).add(left.scale(side))));
+                        why.append(' ').append(q.getY() - at.getY()).append(' ').append(net.minecraft.core.registries.BuiltInRegistries.BLOCK.getKey(level.getBlockState(q.below()).getBlock()).getPath()).append('/').append(net.minecraft.core.registries.BuiltInRegistries.BLOCK.getKey(level.getBlockState(q).getBlock()).getPath());
+                    }
+                    System.out.println("DARK\t" + at.toShortString() + "\t" + l + "\t" + why);
+                }
                 longest = Math.max(longest, run = l < 5 ? run + 1 : 0);
             }
         }

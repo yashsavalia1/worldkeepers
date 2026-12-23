@@ -21,7 +21,7 @@ public class DifficultyScreen extends Screen {
     enum Pick {
         GENTLE("Gentle", "heart", "For the story. The worlds lean lightly, and most people win every fight.", Paper.GREEN),
         FAIR("Fair", "sword", "Real fights with fair warnings. Most people win most bosses.", Paper.BLUE),
-        CRUEL("Cruel", "skull", "For people who know the worlds. They lean hard, and most people lose more bosses than they win.", 0xFFB56A1E),
+        CRUEL("Cruel", "skull", "For people who know the worlds. Most people lose more bosses than they win.", 0xFFB56A1E),
         MERCILESS("Merciless", "crown", "Most people lose most bosses here, good players too. Not for a first journey.", Paper.RED);
 
         final String label, icon, text;
@@ -68,7 +68,7 @@ public class DifficultyScreen extends Screen {
     @Override
     protected void init() {
         w = Math.max(28, Math.min(124, (width - 32) / 4));
-        h = Math.max(36, Math.min(138, height - 78));
+        h = Math.max(36, Math.min(148, height - 78));
         y = Math.max(22, Math.min((height - h) / 2 + 6, height - h - 46));
         addRenderableWidget(Paper.button(may ? "Begin like this" : "Back", width / 2 - 60, Math.min(y + h + 24, height - 22), 120, 18, this::decide)).setMessage(Component.literal(!may ? "Back" : first ? "Begin like this" : "So be it"));
     }

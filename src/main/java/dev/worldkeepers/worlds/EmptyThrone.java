@@ -203,7 +203,7 @@ public final class EmptyThrone {
             }
         });
         Facts.onChange((server, key, old, now) -> {
-            if (key.equals(NS + ":ending") && !now.equals(Facts.UNKNOWN)) Facts.set(server, NS + ":scene", now);
+            if (key.equals(NS + ":ending")) Facts.set(server, NS + ":scene", now);
         });
         CombatSystem.ANSWERS.addAll(List.of(NS + ":tiny_house*", NS + ":post_door_*", NS + ":ward_bed_awake", NS + ":plain_chair", NS + ":white_door", NS + ":three_pegs", NS + ":page_stand"));
         AttackBlockCallback.EVENT.register((player, level, hand, pos, side) -> {

@@ -388,13 +388,19 @@ public final class Check {
 
     /** The city of 0.2.1 with a player's things in it becomes the city of today, west and south foot, inn and market. */
     public static List<String> city(ServerLevel level, BlockPos at, java.io.InputStream old, StringBuilder says) throws java.io.IOException {
+        int[] seen = {0, 0, 0};
+        List<String> wrong = repaired(level, at, "firstmark:city", old, says, seen);
+        says.append("; new tables ").append(seen[1]).append(", new lamps ").append(seen[2]);
+        if (seen[1] == 0 || seen[2] == 0) wrong.add("no table or no lamp has come: " + says);
+        return wrong;
+    }
+
+    /** An old plan of a building, 80 by 112 blocks around its base cell, with a player's things in it, becomes that of today. seen[0]: blocks that differed. */
+    public static List<String> repaired(ServerLevel level, BlockPos at, String id, java.io.InputStream old, StringBuilder says, int[] seen) throws java.io.IOException {
         List<String> wrong = new ArrayList<>();
-        String hash = Mend.hash("firstmark:city");
-        if (hash.isEmpty()) {
-            says.append("the city is still that of 0.2.1");
-            return wrong;
-        }
-        Build was = Build.of("check:city", old), now = Build.get("firstmark:city");
+        String hash = Mend.hash(id);
+        if (hash.isEmpty()) return new ArrayList<>(List.of(id + " has no repairs"));
+        Build was = Build.of("check:city", old), now = Build.get(id);
         Site site = new Site("check:city", "check", json("{}"), at, Rotation.NONE, now.box(at, Rotation.NONE));
         Plan plan = new Plan();
         plan.level = level;
@@ -404,7 +410,6 @@ public final class Check {
         was.stamp(at, Rotation.NONE, x0, z0, x1, z1, (x, y, z, s) -> level.setBlock(new BlockPos(x, y, z), s, Changes.QUIET));
         Map<BlockPos, BlockState> own = new LinkedHashMap<>();
         Set<BlockPos> beside = new HashSet<>();
-        int[] seen = {0, 0, 0};
         now.stamp(at, Rotation.NONE, x0, z0, x1, z1, (x, y, z, s) -> {
             BlockPos p = new BlockPos(x, y, z);
             BlockState is = level.getBlockState(p);
@@ -417,7 +422,7 @@ public final class Check {
             } else if (k % 500 == 9 && is.canOcclude()) own.put(p, Blocks.AIR.defaultBlockState());
         });
         own.forEach((p, s) -> level.setBlock(p, s, Changes.QUIET));
-        plan.add("check:city", "mend", "firstmark:city#" + hash);
+        plan.add("check:city", "mend", id + "#" + hash);
         Changes.begin(plan, plan.places.getFirst(), plan.logs.get("check:city"));
         int ticks = 0;
         long worst = 0, all = System.nanoTime();
@@ -434,8 +439,6 @@ public final class Check {
             if (is == s && s != was.at(p.subtract(at), Rotation.NONE)) for (int i = 1; i < 3; i++) if (is.is(Build.state(i == 1 ? "firstmark:table" : "museum:gallery_lamp").getBlock())) seen[i]++;
             if (is != want && !beside.contains(p)) wrong.add(p.subtract(at).toShortString() + " is " + is + ", not " + want);
         });
-        says.append("; new tables ").append(seen[1]).append(", new lamps ").append(seen[2]);
-        if (seen[1] == 0 || seen[2] == 0) wrong.add("no table or no lamp has come: " + says);
         Build.forget("check:city");
         return wrong;
     }

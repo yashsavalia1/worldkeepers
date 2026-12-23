@@ -25,6 +25,7 @@ import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.phys.Vec3;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 import java.util.concurrent.locks.LockSupport;
@@ -222,6 +223,25 @@ public final class MobTests implements FabricGameTest {
             t.assertTrue(Keeper.of(p).sub("bosses").getInt(d.id) == 1, "win not counted");
             m.discard();
             leave(p);
+            t.succeed();
+        });
+    }
+
+    /** Three on one back: nobody inside anybody else, and the first one in the middle. */
+    @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 60, batch = "seats")
+    public void everybodyHasASeat(GameTestHelper t) {
+        WkMob m = MobSystem.spawn(t.getLevel(), "last_migration:hurrybeast", t.absolutePos(new BlockPos(2, 1, 2)));
+        m.setNoAi(true);
+        m.seat(new Vec3(0, 2, 0));
+        List<ServerPlayer> all = new ArrayList<>();
+        for (int i = 0; i < 3; i++) all.add(player(t, new BlockPos(6, 1, 6)));
+        all.forEach(p -> p.startRiding(m, true));
+        t.runAfterDelay(10, () -> {
+            for (ServerPlayer a : all) for (ServerPlayer b : all) t.assertTrue(a == b || a.position().distanceTo(b.position()) > .9, "two on one seat, " + a.position().distanceTo(b.position()) + " apart");
+            t.assertTrue(all.getFirst().position().subtract(m.position()).horizontalDistance() < .1, "the first one does not sit in the middle");
+            all.forEach(p -> p.stopRiding());
+            m.discard();
+            all.forEach(p -> leave(p));
             t.succeed();
         });
     }

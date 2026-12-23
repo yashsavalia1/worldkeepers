@@ -14,7 +14,8 @@ R=$HOME/wkproof; mkdir -p $R; L=; T=0
 until exec 9> $R/lock$L; flock -n 9; do [ -z "$L" ] && L=2 || { L=; T=$((T+1)); [ $T -eq 1 ] && echo "both places are taken, waiting"; [ $T -gt 540 ] && exit 9; sleep 5; }; done
 mkdir -p $R/run$L $R/home$L; chmod 700 $R/run$L
 # One start at a time. Then every free place of the test servers is taken until the game has its memory, or they start into the gap.
-exec 8> $R/start; flock 8
+exec 8> $R/start; flock -w 1800 8 || { echo "another start holds its turn for 30 minutes"; exit 9; }
+END=$((SECONDS + 3600))
 W=0; until [ "$(awk '/MemAvailable/{print int($2/1048576)}' /proc/meminfo)" -ge 13 ]; do W=$((W+1)); [ $W -gt 270 ] && { echo "not enough memory for 45 minutes"; exit 9; }; sleep 10; done
 printf '#!/bin/bash\nexport DISPLAY=:0 HOME=%q\ncd %q\nexec %s\n' "$R/$MAC" "$R" "$*" > $R/session$L.sh; chmod +x $R/session$L.sh
 ( exec 9>&-; for s in $HOME/wkfar*/slots $HOME/wkhot*/slots; do for i in {1..12}; do exec {f}> $s/$i && { flock -n $f || exec {f}>&-; }; done; done; exec sleep 150 ) 2> /dev/null &
@@ -23,7 +24,7 @@ nice -n 10 unshare --user --map-current-user --keep-caps --mount --net --pid --f
 for d in /dev/snd /run/user /run/dbus /tmp/.X11-unix; do mount -t tmpfs none \$d; done; chmod 1777 /tmp/.X11-unix; ip link set lo up; echo 1000 > /proc/self/oom_score_adj
 exec env -i PATH=/usr/bin HOME=$R/home$L USER=$USER LANG=C.UTF-8 ALSOFT_DRIVERS=null WK_SERVER=$WK_SERVER XDG_RUNTIME_DIR=$R/run$L dbus-run-session -- kwin_wayland --virtual --xwayland --no-lockscreen --no-global-shortcuts --width 1280 --height 720 --socket wayland-wktest --exit-with-session $R/session$L.sh" 9>&- &
 P=$!; trap 'kill -9 $P 2> /dev/null; exit 9' TERM INT HUP
-while kill -0 $P 2>/dev/null; do sleep 2; [ "$(awk '/MemAvailable/{print int($2/1048576)}' /proc/meminfo)" -ge 6 ] || { echo "STOPPED: less than 6 GB available"; kill -9 $P; }; done; kill $H 2> /dev/null; wait $P
+while kill -0 $P 2>/dev/null; do sleep 2; [ $SECONDS -lt $END ] || { echo "STOPPED: longer than an hour"; kill -9 $P; }; [ "$(awk '/MemAvailable/{print int($2/1048576)}' /proc/meminfo)" -ge 6 ] || { echo "STOPPED: less than 6 GB available"; kill -9 $P; }; done; kill $H 2> /dev/null; wait $P
 '''
 
 

@@ -167,13 +167,15 @@ def server(mod, memory="1100m"):
 class Server(Game):
     """Keeps its world between starts as long as fresh is False."""
 
-    def __init__(self, fresh=True, name="server"):
+    def __init__(self, fresh=True, name="server", seed=0):
         run = OUT / "server"
         if fresh: shutil.rmtree(run, ignore_errors=True)
         time_was = 0 if fresh or not (run / "clock").exists() else int((run / "clock").read_text())
         # Voice chat opens a port of its own.
         (run / "config/voicechat").mkdir(parents=True, exist_ok=True); (run / "config/voicechat/voicechat-server.properties").write_text(f"port={free_port()}\nbind_address=127.0.0.1\n")
-        super().__init__(name, server(MINE), run)
+        if PACK:   # what our server package lays there and a .mrpack keeps for the game alone
+            z = zipfile.ZipFile(FRONT[0]); n = "config/yosbr/config/yigd.json"; (run / n).parent.mkdir(parents=True, exist_ok=True); (run / n).write_bytes(z.read("client-overrides/" + n if "client-overrides/" + n in z.namelist() else "overrides/" + n))
+        run_it = server(MINE); super().__init__(name, [run_it[0], f"-Dfriends.seed={seed}", *run_it[1:]], run)
         self.dir, self.paced = run, False
         self.kind = json.loads(self.wait("server", 600))
         if time_was: self.clock(time_was)
@@ -221,12 +223,13 @@ class Server(Game):
 
 
 class Client(Game):
-    def __init__(self, user, fresh=True, memory=1400):
+    def __init__(self, user, fresh=True, memory=0, uuid=""):
+        self.memory = memory or 2500; memory = memory or 1400
         run = OUT / user
         if fresh: shutil.rmtree(run, ignore_errors=True); (OUT / f"{NOW}_{user}.log").unlink(missing_ok=True)
         run.mkdir(parents=True, exist_ok=True)
         (run / "options.txt").write_text("onboardAccessibility:false\npauseOnLostFocus:false\ntutorialStep:none\nsoundCategory_master:0.0\nenableVsync:false\nmaxFps:60\nrenderDistance:7\nsimulationDistance:6\nguiScale:2\nskipMultiplayerWarning:true\njoinedFirstServer:true\n")
-        game = ["net.fabricmc.loader.impl.launch.knot.KnotClient", "--username", user, "--version", "1.21.1", "--accessToken", "0", "--assetIndex", "1.21.1-17", "--assetsDir", Path.home() / ".gradle/caches/fabric-loom/assets", "--gameDir", run, "--width", "1280", "--height", "720"]
+        game = ["net.fabricmc.loader.impl.launch.knot.KnotClient", "--username", user, "--version", "1.21.1", "--accessToken", "0", "--assetIndex", "1.21.1-17", "--assetsDir", Path.home() / ".gradle/caches/fabric-loom/assets", "--gameDir", run, "--width", "1280", "--height", "720"] + (["--uuid", uuid] if uuid else [])
         if FRONT: start = self.packed(run)
         else:
             jar = re.search(r"fabric\.gameJarPath\.client=(.+)", (check.MAIN / ".gradle/loom-cache/launch.cfg").read_text()).group(1)
@@ -243,7 +246,7 @@ class Client(Game):
         """All mods and settings of the pack, but without sound and never idle."""
         z = zipfile.ZipFile(FRONT[0]); quiet = dict(l.split(":", 1) for l in (run / "options.txt").read_text().splitlines()); (run / "options.txt").unlink()
         for n in z.namelist():
-            if n.startswith("client-overrides/") and not n.endswith("/"): f = run / n.split("/", 1)[1]; f.parent.mkdir(parents=True, exist_ok=True); f.write_bytes(z.read(n))
+            if n.startswith(("client-overrides/", "overrides/config/")) and not n.endswith("/"): f = run / n.split("/", 1)[1]; f.parent.mkdir(parents=True, exist_ok=True); f.write_bytes(z.read(n))
         f = run / "config/yosbr/options.txt"; f.write_text("\n".join([l for l in f.read_text().splitlines() if l.split(":")[0] not in quiet] + [f"{k}:{v}" for k, v in quiet.items()]) + "\n")
         (run / "config/dynamic_fps.json").write_text('{"enabled": false}')
         (run / "shaderpacks").mkdir(exist_ok=True)
@@ -251,7 +254,7 @@ class Client(Game):
             if f.suffix == ".zip": shutil.copy(f, run / "shaderpacks")
         libs = [c for c in map(str, check.cp("clientRuntime")) if not re.search(r"/loom-cache/|loom.mappings|dev-launch-injector|/net.fabricmc.fabric-api/|minecraftMaven", c)]
         libs += [GRADLE / "fabric-loom/1.21.1/minecraft-client.jar", next(GRADLE.glob("modules-2/files-2.1/net.fabricmc/intermediary/1.21.1/*/intermediary-1.21.1-v2.jar"))]
-        return ["-Xmx2500m", "-XX:+UseSerialGC", "-Dfriends.names=" + ",".join(FIELDS), "-Dfabric.addMods=" + ":".join(map(str, [*(f for f in FRONT[1:] if f.suffix == ".jar"), OUT / "pack/friends.jar"])), "-cp", ":".join(map(str, libs))]
+        return [f"-Xmx{self.memory}m", "-XX:+UseSerialGC", "-Dfriends.names=" + ",".join(FIELDS), "-Dfabric.addMods=" + ":".join(map(str, [*(f for f in FRONT[1:] if f.suffix == ".jar"), OUT / "pack/friends.jar"])), "-cp", ":".join(map(str, libs))]
 
     def until(self, what, test, seconds=60):
         end = time.time() + seconds

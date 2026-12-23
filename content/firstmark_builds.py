@@ -769,7 +769,7 @@ def first_mark(g):
     for y, things in zip(FLOORS[1:], (['bookshelf', 'lectern[facing=east]', 'bookshelf', 'cartography_table', 'bookshelf', 'barrel[facing=up]', 'bookshelf'], ['chest[facing=north]', 'loom[facing=south]', 'white_wool', 'barrel[facing=up]', 'brown_wool', 'loom[facing=north]', 'white_wool'],
                                       ['red_bed[facing=east,part=foot]', 'furnace[facing=south]', 'crafting_table', 'potted_fern', 'barrel[facing=up]', 'bookshelf', 'jukebox'], ['barrel[facing=up]', 'stonecutter[facing=south]', 'hay_block', 'grindstone[face=floor,facing=south]', 'barrel[facing=up]', 'composter', 'hay_block'], ['bookshelf', 'brewing_stand', 'cartography_table', 'lectern[facing=west]', 'bookshelf', 'potted_dandelion', 'barrel[facing=up]'])):
         for i, m in enumerate(things): put(y + 1, 24 + 50 * i, 5.2, 'air' if 'bed' in m else m)
-        for t in (100, 280): put(y + 7, t, 4.6, 'lantern[hanging=true]'); put(y + 8, t, 4.6, 'chain[axis=y]')
+        for t in (10, 100, 190, 280): put(y + 4, t, 4.6, 'lantern[hanging=true]'); [put(y + j, t, 4.6, 'chain[axis=y]') for j in (5, 6, 7, 8)]
     M = lambda name, x, y, z: g.mark(name, c + x, b + y, c + z)
     g.set(c, b + 43, c, 'museum:gallery_lamp')   # the plumb bob takes its light from the cell it hangs in
     M('npc:ada_plumb', 5, 119, 3); M('point:mark_top', 6, 119, 0); g.set(c - 6, b + 119, c, 'theodolite'); M('point:theodolite', -5, 119, 1); M('point:mark_gallery', 10, 53, 3); M('chest:mark_office', 4, 64, 3); M('chest:mark_wool', 4, 75, 3); M('npc:rod_clerk', -4, 64, -3); M('point:plumb', 0, 43, 0); M('point:basket_top', -8, 53, -6); M('point:basket', -11, 1, -8)
@@ -1066,7 +1066,7 @@ def smithy(f):
         for x in (0, W - 1): f.put(x, 1, z, 'road_cobble'); f.put(x, 2, z, 'clipped_hedge')
     f.box(W - 1, 1, 12, W - 1, 2, 12, 'air'); f.box(10, 1, 9, 10, 3, 9, 'valley_brick')
     for i, t in enumerate(('sword', 'bow', 'staff', 'daggers', 'hammer', 'catalyst')):
-        x = 2 + 2 * i + i // 3; f.put(x, 1, 16, f'target_{t}'); f.put(x, 0, 14, 'limewash'); f.put(x, 0, 15, 'hay_block' if i % 2 else 'coarse_dirt'); f.put(x, 1, 17, 'hay_block'); f.put(x, 2, 17, 'hay_block')
+        x = 2 + 2 * i + i // 3; f.put(x, 1, 16, f'target_{t}[facing=@out]'); f.put(x, 0, 14, 'limewash'); f.put(x, 0, 15, 'hay_block' if i % 2 else 'coarse_dirt'); f.put(x, 1, 17, 'hay_block'); f.put(x, 2, 17, 'hay_block')
     f.mark('point:targets', 7, 1, 12)
     for x in (4, 11): lamp_post(f.g, *f.at(x, 0, 10))
     f.put(1, 1, 11, 'barrel[facing=up]'); f.put(1, 1, 12, 'chest[facing=@right]'); f.put(13, 1, 10, 'spruce_stairs[facing=@out]'); f.mark('npc:cat', 13, 1, 13)

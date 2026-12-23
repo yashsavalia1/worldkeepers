@@ -5,12 +5,15 @@ import dev.worldkeepers.world.WorldSystem;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.tags.BlockTags;
+import net.minecraft.world.level.LightLayer;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.phys.Vec3;
 
@@ -22,12 +25,12 @@ import java.util.*;
  * They are put up when the land is there and not when it is made, so worlds that are older get them too. Each one once: a lamp somebody takes away stays away.
  */
 public final class RoadLamps {
-    private static final String FACT = "firstmark:road_lamps";
+    private static final String FACT = "firstmark:road_lamps", DARK = "firstmark:road_lamps_dark";
     private static final double APART = 10;
     private static List<Vec3> way;
     /** Where the road is, and the direction to its left, for each lamp. */
     private static List<Vec3[]> spots = List.of();
-    private static BigInteger done = BigInteger.ZERO;
+    private static BigInteger done = BigInteger.ZERO, seen = BigInteger.ZERO;
 
     private RoadLamps() {}
 
@@ -57,9 +60,14 @@ public final class RoadLamps {
             for (; left < l; left += APART) spots.add(new Vec3[]{a.add(d.scale(left / l)), new Vec3(-d.z / l, 0, d.x / l)});
             left -= l;
         }
-        String old = Facts.get(s, FACT);
-        done = old.matches("[0-9a-z]+") && !old.equals(Facts.UNKNOWN) ? new BigInteger(old, 36) : BigInteger.ZERO;
+        done = bits(s, FACT);
+        seen = bits(s, DARK);
         return way = List.copyOf(out);
+    }
+
+    private static BigInteger bits(MinecraftServer s, String fact) {
+        String old = Facts.get(s, fact);
+        return old.matches("[0-9a-z]+") && !old.equals(Facts.UNKNOWN) ? new BigInteger(old, 36) : BigInteger.ZERO;
     }
 
     /** The shortest way over the roads: along each one, and across where two come together. */
@@ -105,9 +113,42 @@ public final class RoadLamps {
 
     private static void tick(MinecraftServer s) {
         if (way(s).isEmpty()) return;
-        BigInteger before = done;
-        for (int i = 0; i < spots.size(); i++) if (!done.testBit(i) && put(s.overworld(), spots.get(i), i)) done = done.setBit(i);
+        BigInteger before = done, looked = seen;
+        for (int i = 0; i < spots.size(); i++) {
+            if (before.testBit(i) && !seen.testBit(i) && look(s.overworld(), spots.get(i))) seen = seen.setBit(i);
+            if (!done.testBit(i) && put(s.overworld(), spots.get(i), i)) done = done.setBit(i);
+        }
         if (!done.equals(before)) Facts.set(s, FACT, done.toString(36));
+        if (!seen.equals(looked)) Facts.set(s, DARK, seen.toString(36));
+    }
+
+    /** Where no post can stand, in a tunnel or on bare rock, the road is still dark: a lantern under the roof, or a lamp on the edge. False while the land is not there yet. */
+    private static boolean look(ServerLevel level, Vec3[] spot) {
+        BlockPos mid = BlockPos.containing(spot[0]);
+        if (!level.hasChunksAt(mid.offset(-9, 0, -9), mid.offset(9, 0, 9))) return false;
+        if (WorldSystem.siteAt(level, mid, 3) != null) return true;
+        BlockPos on = floor(level, mid);
+        if (level.getBrightness(LightLayer.BLOCK, on) > 3) return true;
+        for (int k = 4; k < 10; k++) {
+            if (level.isEmptyBlock(on.above(k))) continue;
+            if (level.getBlockState(on.above(k)).isFaceSturdy(level, on.above(k), Direction.DOWN) && level.isEmptyBlock(on.above(k - 1)))
+                level.setBlockAndUpdate(on.above(k - 1), Blocks.LANTERN.defaultBlockState().setValue(BlockStateProperties.HANGING, true));
+            return true;
+        }
+        for (int side : new int[]{3, -3, 2, -2}) {
+            BlockPos at = floor(level, BlockPos.containing(spot[0].add(spot[1].scale(side))));
+            if (Math.abs(at.getY() - on.getY()) > 2 || !free(level, at) || !level.getBlockState(at.below()).isFaceSturdy(level, at.below(), Direction.UP)) continue;
+            level.setBlockAndUpdate(at, Firstmark.block("firstmark:brass_lamp"));
+            return true;
+        }
+        return true;
+    }
+
+    /** The first free block above the road, whatever hangs over it. */
+    private static BlockPos floor(ServerLevel level, BlockPos road) {
+        BlockPos at = road.above(4);
+        for (int k = 0; k < 9 && level.getBlockState(at.below()).getCollisionShape(level, at.below()).isEmpty(); k++) at = at.below();
+        return at;
     }
 
     /** False while the land is not there yet. */

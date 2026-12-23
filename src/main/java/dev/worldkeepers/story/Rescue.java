@@ -294,7 +294,7 @@ public final class Rescue {
         }
         String target = null;
         for (JsonObject step : Quests.open(json, save.quests.get(quest))) {
-            String sid = str(step, "id", ""), pin = Quests.pin(quest, step);
+            String sid = str(step, "id", ""), pin = Quests.pin(p, quest, step);
             Fixer world = FIXERS.get(quest.substring(0, quest.indexOf(':')));
             String did = world == null ? null : world.fix(p, quest, sid);
             if (did == null) did = fix(p, step);

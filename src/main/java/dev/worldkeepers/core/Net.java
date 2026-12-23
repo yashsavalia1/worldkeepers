@@ -1,15 +1,54 @@
 package dev.worldkeepers.core;
 
 import dev.worldkeepers.Worldkeepers;
+import net.fabricmc.fabric.api.event.Event;
 import net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry;
+import net.fabricmc.fabric.api.networking.v1.ServerConfigurationConnectionEvents;
+import net.fabricmc.fabric.api.networking.v1.ServerConfigurationNetworking;
+import net.fabricmc.loader.api.FabricLoader;
+import net.fabricmc.loader.api.Version;
+import net.fabricmc.loader.api.VersionParsingException;
+import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.RegistryFriendlyByteBuf;
+import net.minecraft.network.chat.Component;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.phys.Vec3;
+
+import java.util.Locale;
+import java.util.Set;
 
 /** Core server-to-client effects. Use {@link Fx} instead of sending these by hand. */
 public final class Net {
     private Net() {}
+
+    /** Never sent. Its name carries the version, so a server knows it before a game with other blocks breaks on them. */
+    public record Pack() implements CustomPacketPayload {
+        public static final String VERSION = FabricLoader.getInstance().getModContainer(Worldkeepers.ID).orElseThrow().getMetadata().getVersion().getFriendlyString().toLowerCase(Locale.ROOT).replaceAll("[^a-z0-9._-]", "_");
+        public static final Type<Pack> TYPE = new Type<>(Worldkeepers.id("pack/" + VERSION));
+        public static final StreamCodec<FriendlyByteBuf, Pack> CODEC = StreamCodec.unit(new Pack());
+
+        @Override
+        public Type<Pack> type() {
+            return TYPE;
+        }
+    }
+
+    /** The oldest version with all the names of blocks, items and creatures of this one. Raise it to the new version when a name is added. */
+    static final String SINCE = "0.2.3";
+
+    /** What a player reads whose game is too old for this server. Null lets them in. heard: the channels of that game. */
+    public static String refusal(Set<ResourceLocation> heard, String since) {
+        // 0.2.4 was the last version that does not say which one it is.
+        String theirs = heard.stream().filter(i -> i.getNamespace().equals(Worldkeepers.ID) && i.getPath().startsWith("pack/")).map(i -> i.getPath().substring(5)).findFirst().orElse("0.2.4");
+        try {
+            if (Version.parse(theirs).compareTo(Version.parse(since)) >= 0) return null;
+        } catch (VersionParsingException e) {
+            return null;
+        }
+        return "This server plays a newer Worldkeepers, version " + Pack.VERSION + ".\nYour game has " + (heard.contains(Worldkeepers.id("pack/" + theirs)) ? "version " + theirs : "version 0.2.4 or an older one") + ".\n\nUpdate Worldkeepers and come back.\nYour own worlds and your place here are kept.";
+    }
 
     public record Popup(Vec3 pos, String text, int color, float scale) implements CustomPacketPayload {
         public static final Type<Popup> TYPE = new Type<>(Worldkeepers.id("popup"));
@@ -120,6 +159,14 @@ public final class Net {
     }
 
     public static void init() {
+        PayloadTypeRegistry.configurationS2C().register(Pack.TYPE, Pack.CODEC);
+        // Before Fabric compares the blocks and throws the player out with a list of names.
+        var first = Worldkeepers.id("pack");
+        ServerConfigurationConnectionEvents.BEFORE_CONFIGURE.addPhaseOrdering(first, Event.DEFAULT_PHASE);
+        ServerConfigurationConnectionEvents.BEFORE_CONFIGURE.register(first, (handler, server) -> {
+            String no = refusal(ServerConfigurationNetworking.getSendable(handler), SINCE);
+            if (no != null) handler.disconnect(Component.literal(no));
+        });
         PayloadTypeRegistry.playS2C().register(Popup.TYPE, Popup.CODEC);
         PayloadTypeRegistry.playS2C().register(Shake.TYPE, Shake.CODEC);
         PayloadTypeRegistry.playS2C().register(Flash.TYPE, Flash.CODEC);

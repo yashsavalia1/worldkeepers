@@ -310,6 +310,12 @@ public final class Quests {
         });
     }
 
+    /** For one player: a part that lies about comes first, for whoever has none. */
+    static String pin(ServerPlayer p, String quest, JsonObject step) {
+        String part = str(step, "part", "");
+        return part.isEmpty() || StorySystem.count(p, part) > 0 ? pin(quest, step) : part;
+    }
+
     /** Where somebody lives now, after a move, a journey or into the workshop. For everything else its mark. */
     static GlobalPos where(MinecraftServer server, String pin) {
         GlobalPos home = MobSystem.home(server, pin);
@@ -493,6 +499,14 @@ public final class Quests {
         return out;
     }
 
+    /** Whether an open quest sends somebody to this person, to talk or with something in their hands. */
+    public static boolean wanted(MinecraftServer server, String npc) {
+        return Save.of(server).quests.entrySet().stream().anyMatch(e -> open(get("quests", e.getKey()), e.getValue()).stream().anyMatch(s -> {
+            Goal g = goal(s);
+            return g.kind.equals("talk") && g.id.equals(npc) || g.kind.equals("bring") && g.extra.equals(npc) || str(s, "pin", "").equals(npc.substring(npc.indexOf(':') + 1)) || str(s, "pin", "").equals(npc);
+        }));
+    }
+
     static void talked(ServerPlayer p, List<String[]> steps) {
         Save save = Save.of(p.server);
         for (String[] s : steps) if (save.quests.containsKey(s[0])) save.quests.get(s[0]).have.put(s[1], 1);
@@ -625,7 +639,7 @@ public final class Quests {
                 t.addProperty("done", done);
                 t.addProperty("open", !done);
                 t.addProperty("goal", g.kind);
-                String pin = pin(id, s), how = str(obj(WHERE, id + " " + str(s, "id", "")), "how", "");
+                String pin = pin(p, id, s), how = str(obj(WHERE, id + " " + str(s, "id", "")), "how", "");
                 if (!done && !how.isEmpty()) t.addProperty("how", how);
                 GlobalPos there = done || pin.isEmpty() ? null : where(p.server, pin);
                 // The client reads the world from the pin.

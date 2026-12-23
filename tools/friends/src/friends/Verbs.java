@@ -124,6 +124,60 @@ final class Verbs {
         return "open";
     }
 
+    /** seek PLAYER BLOCK RADIUS DOWN UP: the nearest block of this kind. */
+    static Object seek(String[] a) {
+        ServerPlayer p = p(a[0]);
+        int r = Integer.parseInt(a[2]);
+        BlockPos me = p.blockPosition(), best = null;
+        for (BlockPos b : BlockPos.betweenClosed(me.offset(-r, -Integer.parseInt(a[3]), -r), me.offset(r, Integer.parseInt(a[4]), r)))
+            if (BuiltInRegistries.BLOCK.getKey(p.serverLevel().getBlockState(b).getBlock()).toString().equals(a[1]) && (best == null || b.distSqr(me) < best.distSqr(me))) best = b.immutable();
+        return best == null ? List.of() : List.of(best.getX(), best.getY(), best.getZ());
+    }
+
+    /** edge PLAYER RADIUS: the nearest place to stand with nothing at all beside it, and the way out. */
+    static Object edge(String[] a) {
+        ServerPlayer p = p(a[0]);
+        ServerLevel l = p.serverLevel();
+        var top = net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING;
+        int r = Integer.parseInt(a[1]), low = l.getMinBuildHeight(), px = p.getBlockX(), pz = p.getBlockZ();
+        List<Integer> best = List.of();
+        double near = 1e9;
+        for (int x = px - r; x <= px + r; x++) for (int z = pz - r; z <= pz + r; z++) {
+            double d = Math.hypot(x - px, z - pz);
+            int y = d < near && l.hasChunk(x >> 4, z >> 4) ? l.getHeight(top, x, z) : low;
+            if (y <= low || Math.abs(y - p.getY()) > 8) continue;
+            for (var way : net.minecraft.core.Direction.Plane.HORIZONTAL) {
+                boolean free = true;
+                for (int k = 1; k < 8 && free; k++) free = l.hasChunk(x + way.getStepX() * k >> 4, z + way.getStepZ() * k >> 4) && l.getHeight(top, x + way.getStepX() * k, z + way.getStepZ() * k) <= low;
+                if (!free) continue;
+                near = d;
+                best = List.of(x, y, z, way.getStepX(), way.getStepZ());
+                break;
+            }
+        }
+        return best;
+    }
+
+    /** house PLAYER RADIUS: the lowest cell of the pipe under the nearest hanging house, how far it has grown, and the first solid block below. */
+    static Object house(String[] a) throws ReflectiveOperationException {
+        ServerPlayer p = p(a[0]);
+        ServerLevel l = p.serverLevel();
+        BlockPos pipe = (BlockPos) Class.forName("dev.worldkeepers.world.Ladders").getMethod("near", ServerLevel.class, BlockPos.class, int.class).invoke(null, l, p.blockPosition(), Integer.parseInt(a[1]));
+        if (pipe == null) return List.of();
+        l.getChunk(pipe);
+        BlockPos at = pipe;
+        while (l.getBlockState(at.below()).is(l.getBlockState(pipe).getBlock())) at = at.below();
+        BlockPos ground = at.below();
+        while (l.getBlockState(ground).isAir() && ground.getY() > l.getMinBuildHeight()) ground = ground.below();
+        return List.of(pipe.getX(), pipe.getY(), pipe.getZ(), pipe.getY() - at.getY(), ground.getY(), BuiltInRegistries.BLOCK.getKey(l.getBlockState(pipe).getBlock()).toString());
+    }
+
+    /** The port of a world that was opened to the network, for games without an account. */
+    static Object lan(String[] a) {
+        s().setUsesAuthentication(false);
+        return s().isPublished() ? s().getPort() : 0;
+    }
+
     static Object pace(String[] a) {
         Stage.paced = a[0].equals("on");
         // Real games are judged like on any server. Scripted players hang in the air, so they need the leave to.
@@ -639,6 +693,47 @@ final class Verbs {
         return run(Ride.class, "call", p, run(Ride.class, "of", p));
     }
 
+    /** saddle MOB SCALE SEAT PLAYER...: puts them on its back, high up in the empty sky. SEAT: Class.FIELD in our worlds, or "-" for the place in front. */
+    static Object saddle(String[] a) throws ReflectiveOperationException {
+        ServerPlayer first = p(a[3]);
+        ServerLevel l = first.serverLevel();
+        BlockPos at = new BlockPos(first.getBlockX(), 220, first.getBlockZ());
+        for (Entity e : l.getEntities((Entity) null, new net.minecraft.world.phys.AABB(at).inflate(60), e -> e instanceof WkMob)) e.discard();
+        WkMob m = MobSystem.spawn(l, a[0], at);
+        m.setNoAi(true);
+        m.setNoGravity(true);
+        m.moveTo(at.getX() + .5, at.getY(), at.getZ() + .5, 0, 0);
+        m.yBodyRot = m.yHeadRot = 0;
+        if (!a[1].equals("1")) m.getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.SCALE).setBaseValue(Double.parseDouble(a[1]));
+        if (!a[2].equals("-")) {
+            int dot = a[2].indexOf('.');
+            Field f = Class.forName("dev.worldkeepers.worlds." + a[2].substring(0, dot)).getDeclaredField(a[2].substring(dot + 1));
+            f.setAccessible(true);
+            m.seat((Vec3) f.get(null));
+        }
+        Map<String, String> out = new TreeMap<>();
+        for (int i = 3; i < a.length; i++) {
+            p(a[i]).stopRiding();
+            p(a[i]).startRiding(m, true);
+        }
+        for (int i = 3; i < a.length; i++) out.put(a[i], p(a[i]).position().subtract(m.position()).toString());
+        out.put("size", m.getBbWidth() + " x " + m.getBbHeight());
+        return out;
+    }
+
+    /** pack PLAYER: a called animal with a totem on its back, four blocks south. */
+    static Object pack(String[] a) throws ReflectiveOperationException {
+        ServerPlayer p = p(a[0]);
+        Object s = run(Class.forName("dev.worldkeepers.skills.Fight"), "state", p);
+        LivingEntity pet = (LivingEntity) run(Class.forName("dev.worldkeepers.skills.Helper"), "spawn", p, s, "creature", p.position().add(0, 0, 4), 400);
+        LivingEntity totem = (LivingEntity) run(Class.forName("dev.worldkeepers.skills.Helper"), "spawn", p, s, "shoot", p.position().add(0, 0, 4), 400);
+        totem.startRiding(pet, true);
+        for (LivingEntity e : List.of(pet, totem)) if (e instanceof net.minecraft.world.entity.Mob m) m.setNoAi(true);
+        pet.setYRot(90);
+        pet.setYBodyRot(90);
+        return totem.position().subtract(pet.position()) + " on " + pet.getBbHeight();
+    }
+
     /** Sits down behind a friend. */
     static Object behind(String[] a) {
         var m = Ride.mount(p(a[1]));
@@ -737,13 +832,21 @@ final class Verbs {
         for (BlockPos b : BlockPos.betweenClosed(p.blockPosition().offset(-r, -8, -r), p.blockPosition().offset(r, 12, r)))
             if (BuiltInRegistries.BLOCK.getKey(l.getBlockState(b).getBlock()).toString().equals(a[1]) && (a.length < 4 || l.getBlockEntity(b) instanceof dev.worldkeepers.world.Gate.Entry g && g.to.equals(a[3])) && (best == null || b.distSqr(p.blockPosition()) < best.distSqr(p.blockPosition()))) best = b.immutable();
         if (best == null) return "nowhere";
-        Vec3 at = Vec3.atCenterOf(best);
+        var shape = l.getBlockState(best).getShape(l, best);
+        Vec3 at = shape.isEmpty() ? Vec3.atCenterOf(best) : Vec3.atLowerCornerOf(best).add(shape.bounds().getCenter());
         for (double d : new double[]{2, 2.6, 1.5}) for (int i = 0; i < 16; i++) for (int up : new int[]{0, -1, 1, -2}) {
             BlockPos feet = BlockPos.containing(at.add(Vec3.directionFromRotation(0, i * 22.5f).scale(d))).above(up);
-            Vec3 stand = Vec3.atBottomCenterOf(feet), eye = stand.add(0, 1.62, 0), to = at.subtract(eye);
-            if (l.getBlockState(feet.below()).getCollisionShape(l, feet.below()).isEmpty() || !l.noCollision(p, p.getBoundingBox().move(stand.subtract(p.position())))) continue;
-            var hit = l.clip(new net.minecraft.world.level.ClipContext(eye, at, net.minecraft.world.level.ClipContext.Block.OUTLINE, net.minecraft.world.level.ClipContext.Fluid.NONE, p));
-            if (hit.getType() != net.minecraft.world.phys.HitResult.Type.MISS && !hit.getBlockPos().equals(best)) continue;
+            var ground = l.getBlockState(feet.below()).getCollisionShape(l, feet.below());
+            Vec3 stand = Vec3.atBottomCenterOf(feet).add(0, ground.isEmpty() ? 0 : ground.max(net.minecraft.core.Direction.Axis.Y) - 1, 0), eye = stand.add(0, 1.62, 0), to = at.subtract(eye);
+            if (l.getBlockState(feet.below()).getBlock() instanceof net.minecraft.world.level.block.AbstractCauldronBlock || l.getBlockState(feet.below()).getCollisionShape(l, feet.below()).isEmpty() || !l.noCollision(p, p.getBoundingBox().move(stand.subtract(p.position())))) continue;
+            // A little higher and lower as well, and past the middle: thin shapes are missed otherwise.
+            boolean sure = true;
+            for (double dy : new double[]{-.12, 0, .12}) {
+                Vec3 from = eye.add(0, dy, 0);
+                var hit = l.clip(new net.minecraft.world.level.ClipContext(from, from.add(to.scale(1.2)), net.minecraft.world.level.ClipContext.Block.OUTLINE, net.minecraft.world.level.ClipContext.Fluid.NONE, p));
+                sure &= shape.isEmpty() || hit.getType() != net.minecraft.world.phys.HitResult.Type.MISS && hit.getBlockPos().equals(best);
+            }
+            if (!sure) continue;
             p.teleportTo(l, stand.x, stand.y, stand.z, (float) Math.toDegrees(Math.atan2(-to.x, to.z)), (float) -Math.toDegrees(Math.atan2(to.y, Math.hypot(to.x, to.z))));
             return "seen";
         }

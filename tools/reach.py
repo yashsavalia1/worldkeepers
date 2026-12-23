@@ -609,6 +609,9 @@ ENTRY = {
     'borrowed_moon:hung_house': 'by its rope',
     'seventh_expedition:row_nine': 'two blocks of dirt close it, the quest says dig',
     'borrowed_moon:understaple chest': 'a plate lifts people to the vault above',
+    'buried_sun:stoke chest': 'inside the sun: its shell makes a door once the egg has been answered (stoke_open)',
+    'buried_sun:sunkeepers_temple chest': 'the geyser under each egg throws people up its shaft, 61 blocks, the floor is at 55',
+    'buried_sun:hanging_house': 'a ladder on a pipe, Ladders.java takes it down to the ground',
 }
 
 

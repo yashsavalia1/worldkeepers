@@ -10,11 +10,13 @@ import dev.worldkeepers.core.Keeper;
 import dev.worldkeepers.mob.MobSystem;
 import dev.worldkeepers.mob.WkMob;
 import dev.worldkeepers.ui.Feats;
+import dev.worldkeepers.world.Ladders;
 import dev.worldkeepers.world.WorldSystem;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerWorldEvents;
 import net.fabricmc.fabric.api.gametest.v1.FabricGameTest;
 import net.minecraft.Util;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.resources.ResourceKey;
@@ -26,6 +28,9 @@ import net.minecraft.world.entity.Display;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.LadderBlock;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.dimension.LevelStem;
 import net.minecraft.world.level.storage.DerivedLevelData;
 import net.minecraft.world.level.storage.LevelStorageSource;
@@ -34,6 +39,7 @@ import net.minecraft.world.phys.Vec3;
 
 import java.io.IOException;
 import java.io.InputStreamReader;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -448,6 +454,61 @@ public final class BuriedSunTests implements FabricGameTest {
             p.hurt(p.damageSources().fall(), 12);
             t.assertTrue(p.getHealth() == before, "falling down the shaft hurts");
             t.succeed();
+            p.server.getPlayerList().remove(p);
+        });
+    }
+
+    /** The chests in the four eggs lie 55 blocks above the court. */
+    @GameTest(template = EMPTY_STRUCTURE, batch = "sun_geyser_up", timeoutTicks = 400)
+    public void aGeyserThrowsUpToTheEggs(GameTestHelper t) {
+        ServerPlayer p = at(t, "temple_court");
+        p.hasChangedDimension();
+        BlockPos c = WorldSystem.site(p.server, NS + "sunkeepers_temple").center();
+        List<BlockPos> geysers = new ArrayList<>();
+        for (BlockPos b : BlockPos.betweenClosed(c.offset(-46, -4, -46), c.offset(46, 4, 46))) if (p.level().getBlockState(b).getBlock().getDescriptionId().endsWith(".geyser")) geysers.add(b.immutable());
+        t.assertTrue(geysers.size() == 4, "geysers: " + geysers);
+        BlockPos g = geysers.getFirst();
+        p.teleportTo(p.serverLevel(), g.getX() + .5, g.getY() + 1, g.getZ() + .5, 0, 0);
+        double[] best = {0};
+        t.onEachTick(() -> {
+            p.setOnGround(true);
+            best[0] = Math.max(best[0], p.getDeltaMovement().y);
+        });
+        t.succeedWhen(() -> {
+            double y = 1;
+            for (double v = best[0]; v > 0; v = (v - .08) * .98) y += v;
+            t.assertTrue(y > 57, "thrown only to " + y);
+            p.server.getPlayerList().remove(p);
+        });
+    }
+
+    /** Under the roof hang houses with a chest. The pipe with the ladder ends on the ground, however high they hang. */
+    @GameTest(template = EMPTY_STRUCTURE, batch = "sun_ladder", timeoutTicks = 1200)
+    public void aLadderLeadsToTheHangingHouse(GameTestHelper t) {
+        ServerPlayer p = at(t, "temple_court");
+        p.hasChangedDimension();
+        ServerLevel l = p.serverLevel();
+        BlockPos hub = WorldSystem.site(p.server, NS + "stoke").center(), pipe = null;
+        for (int r = 100; pipe == null && r < 1000; r += 100) pipe = Ladders.near(l, hub, r);
+        t.assertTrue(pipe != null, "no hanging house");
+        BlockPos top = pipe;
+        p.teleportTo(l, top.getX() + .5, top.getY() + 20, top.getZ() + .5, 0, 0);
+        p.setGameMode(GameType.SPECTATOR);
+        t.succeedWhen(() -> {
+            BlockPos b = top.above(5);
+            int n = 0;
+            while (l.getBlockState(b).getBlock().getDescriptionId().endsWith("riveted_pipe")) {
+                boolean ladder = false;
+                for (Direction d : Direction.Plane.HORIZONTAL) ladder |= l.getBlockState(b.relative(d)).is(Blocks.LADDER) && l.getBlockState(b.relative(d)).getValue(LadderBlock.FACING) == d;
+                BlockPos at = b;
+                int k = n;
+                BlockState under = l.getBlockState(b.below());
+                t.assertTrue(ladder || !under.isAir() && !under.getBlock().getDescriptionId().endsWith("riveted_pipe") || k > 20, "no ladder at " + at);
+                n++;
+                b = b.below();
+            }
+            t.assertTrue(n > 20 && !l.getBlockState(b).isAir(), "the pipe ends in the air after " + n + " at " + b);
+            Worldkeepers.LOG.info("GAME TESTS hanging house: {} blocks of ladder down to {}", n, l.getBlockState(b));
             p.server.getPlayerList().remove(p);
         });
     }

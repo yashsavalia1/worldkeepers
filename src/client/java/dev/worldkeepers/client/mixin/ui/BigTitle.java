@@ -20,6 +20,7 @@ abstract class BigTitle {
     @Shadow private Component title;
     @Shadow private Component subtitle;
     @Shadow private int titleTime;
+    @Shadow private int overlayMessageTime;
     @Shadow private int titleFadeInTime;
     @Shadow private int titleStayTime;
     @Shadow private int titleFadeOutTime;
@@ -27,7 +28,7 @@ abstract class BigTitle {
     /** The time of a title stands still until the view and the name of the world have been seen. */
     @Inject(method = "tick()V", at = @At("HEAD"))
     private void worldkeepers$wait(CallbackInfo ci) {
-        if (titleTime > 0 && title != null && UiClient.hold(title)) titleTime++;
+        if (titleTime > 0 && title != null && (UiClient.hold(title) || UiClient.crowded())) titleTime++;
     }
 
     @Inject(method = "renderTitle", at = @At("HEAD"), cancellable = true)
@@ -41,6 +42,12 @@ abstract class BigTitle {
         float a = Mth.clamp(Math.min(gone / Math.max(1, titleFadeInTime), left / Math.max(1, titleFadeOutTime)), 0, 1);
         UiClient.title(g, title, subtitle, a);
         ci.cancel();
+    }
+
+    /** The game gives every line three seconds. One with three rows needs six. */
+    @Inject(method = "setOverlayMessage", at = @At("RETURN"))
+    private void worldkeepers$longer(Component text, boolean colors, CallbackInfo ci) {
+        overlayMessageTime = Math.max(overlayMessageTime, 30 + UiClient.rows(text) * 30);
     }
 
     @Redirect(method = "renderOverlayMessage", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/GuiGraphics;drawStringWithBackdrop(Lnet/minecraft/client/gui/Font;Lnet/minecraft/network/chat/Component;IIII)I"))

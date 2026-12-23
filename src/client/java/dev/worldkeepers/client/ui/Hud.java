@@ -7,6 +7,8 @@ import dev.worldkeepers.client.ClientFx;
 import dev.worldkeepers.client.Paper;
 import dev.worldkeepers.client.combat.CombatClient;
 import dev.worldkeepers.client.mixin.ui.BossBars;
+import dev.worldkeepers.client.mob.Screenplay;
+import dev.worldkeepers.client.story.PaperToast;
 import dev.worldkeepers.combat.Weapon;
 import dev.worldkeepers.core.Content;
 import dev.worldkeepers.core.Sounds;
@@ -120,14 +122,20 @@ public final class Hud {
         Font font = Minecraft.getInstance().font;
         float k = scale();
         int w = (int) (g.guiWidth() / k), free = free(w);
+        List<String> parts = wrap(font, line, free);
+        float size = Math.min(20, 20 * free / Math.max(1, Paper.lettersWidth(title, 20))), wide = Paper.lettersWidth(title, size), x = (w - wide) / 2, y = 37;
+        crowded = y + size + 7 + parts.size() * 10 > floor(w, (int) (g.guiHeight() / k), widest(font, parts, wide));
+        if (crowded) {
+            written = null;
+            return;
+        }
         g.pose().pushPose();
         g.pose().scale(k, k, 1);
-        float size = Math.min(20, 20 * free / Math.max(1, Paper.lettersWidth(title, 20))), wide = Paper.lettersWidth(title, size), x = (w - wide) / 2, y = 37;
         RenderSystem.enableBlend();
         Paper.letters(g, title, x + 1, y + 1, size, alpha(0x14181E, a * .8f));
         Paper.letters(g, title, x, y, size, alpha(color, a));
         int ty = (int) (y + size + 5);
-        for (String part : wrap(font, line, free)) {
+        for (String part : parts) {
             g.drawString(font, part, (w - font.width(part)) / 2, ty, alpha(0xFFFFFF, a), true);
             ty += 10;
         }
@@ -194,8 +202,21 @@ public final class Hud {
     }
 
     /** Where the last title or name of a place stood, and the sheet of praise in the frame before. */
-    private static float[] written;
-    static float[] praised;
+    static float[] written;
+    static float[] praised, gauged;
+    /** No room for the title, or for the name of a place. */
+    static boolean crowded, stuck;
+
+    /** The lower end of the room in the middle, for something this wide. */
+    private static float floor(int w, int h, float wide) {
+        float low = h - (UiClient.lift() + 44) / scale();
+        return praised != null && w / 2f - wide / 2 < praised[2] ? Math.min(low, praised[1] - 2) : low;
+    }
+
+    private static float widest(Font font, List<String> parts, float least) {
+        for (String s : parts) least = Math.max(least, font.width(s));
+        return least;
+    }
 
     static boolean naming() {
         return titled > 0 || showing != null;
@@ -236,7 +257,7 @@ public final class Hud {
             gaugeAge = 0;
         }
         gauge = Mth.lerp(.2f, gauge, ClientFx.gauge);
-        if (showing != null && ++nameAge > NAME_TICKS) showing = null;
+        if (showing != null && !(stuck && UiOptions.now.names) && ++nameAge > NAME_TICKS) showing = null;
         if (titled > 0) titled--;
         if (arrived < SETTLED && mc.screen == null) arrived++;
         saidAge++;
@@ -337,7 +358,11 @@ public final class Hud {
         if (UiOptions.now.compass && !bossBars) taken.add(new float[]{w / 2f - 74, 0, w / 2f + 74, 30});
         if (written != null && naming()) taken.add(written);
         if (praised != null) taken.add(praised);
-        praised = null;
+        for (float[] b : UiClient.bubbles) taken.add(new float[]{(1 + b[0]) / 2 * w, (1 - b[3]) / 2 * h, (1 + b[2]) / 2 * w, (1 - b[1]) / 2 * h});
+        float[] note = PaperToast.lies();
+        if (note != null) taken.add(new float[]{note[0] / k, note[1] / k, w, note[3] / k});
+        if (gauged != null) taken.add(gauged);
+        gauged = null;
         float[] map = Next.map(mc);
         if (map != null) taken.add(new float[]{map[0] / k - 4, 0, w, map[3] / k + 16});
         Next.signs(g, mc, w, h, partial, taken);
@@ -346,24 +371,26 @@ public final class Hud {
         // Under a page these would only be half seen.
         boolean arriving = arriving() || mc.screen != null && !(mc.screen instanceof net.minecraft.client.gui.screens.ChatScreen);
         if (arriving) left = 7;
-        else if (Next.asked > 0 && Next.asked < Next.SHOW) card(g, mc, w, h);
+        else if (Next.asked > 0 && Next.asked < Next.SHOW && Screenplay.rises() == 0) card(g, mc, w, h);
         else if (UiOptions.now.tracker) tracker(g, mc.font, w, h, bossBars);
         // The compass takes the middle 150 pixels, the bars of the bosses a little more.
         int room = Math.max(48, Math.min(190, w / 2 - (bossBars ? 93 : 75) - 26));
-        if (!arriving && Next.asked == 0) left = Hints.render(g, mc, 7, left, room);
+        boolean hint = !arriving && Next.asked == 0 && Screenplay.rises() == 0 && Hints.showing();
+        if (hint) left = Hints.render(g, mc, 7, left, room);
         covered = left;
-        if (Hints.showing()) wide = Math.max(wide, room + 26);
+        if (hint) wide = Math.max(wide, room + 26);
         if (!bossBars) left = Math.max(left, h * 2 / 5);
         if (UiOptions.now.compass && !bossBars && !view() && (!arriving || arriving())) {
             top = new Rect2i((int) ((w / 2 - 74) * k), 0, (int) (148 * k), (int) Math.ceil(31 * k));
             compass(g, mc, w, partial);
         }
-        if (UiOptions.now.gauge) gauge(g, mc.font, w, h);
+        if (UiOptions.now.gauge) gauge(g, mc.font, w, h, Math.max(map == null ? 0 : map[3] / k + 16, note == null ? 0 : note[3] / k));
         // Some places send their own title with the same words.
         if (UiOptions.now.names && showing != null && titled == 0) name(g, w, h, nameAge + partial);
         if (UiOptions.now.combo && comboAge < COMBO && mc.screen == null) pips(g, w, h, partial);
         // A sheet of praise waits until there is room for it above the hearts.
-        roomy = !arriving && left + 58 <= h - 50;
+        praised = null;
+        roomy = !arriving && left + 58 <= h - 50 && Screenplay.rises() == 0;
         if (!PRAISES.isEmpty() && roomy && praiseAge > 0) praise(g, mc, PRAISES.peek(), h, partial);
         g.pose().popPose();
         g.setColor(1, 1, 1, 1);
@@ -624,12 +651,12 @@ public final class Hud {
 
     // ---------------------------------------------------------------- the world's own bar
 
-    private static void gauge(GuiGraphics g, Font font, int w, int h) {
+    private static void gauge(GuiGraphics g, Font font, int w, int h, float under) {
         JsonObject j = Content.obj(Content.world(UiClient.here()), "gauge");
         if (j.size() == 0) return;
         float low = (float) Content.num(j, "low", 0), high = (float) Content.num(j, "high", 100), f = Mth.clamp((gauge - low) / Math.max(1, high - low), 0, 1);
         List<String> colors = Content.strings(j, "colors"), words = Content.strings(j, "text");
-        int bar = 76, x = w - 15, y = h / 2 - bar / 2 - 12, third = Math.min(2, (int) (f * 3));
+        int bar = 76, x = w - 15, y = Math.max(h / 2 - bar / 2 - 12, Math.min((int) under + 17, h - bar - 4)), third = Math.min(2, (int) (f * 3));
         // Where a world begins is not an alarm.
         boolean extreme = third != 1 && third != Math.min(2, (int) ((Content.num(j, "start", low) - low) / Math.max(1, high - low) * 3));
         float a = gaugeAge < 160 || extreme ? 1 : Math.max(.45f, 1 - (gaugeAge - 160) / 40f);
@@ -643,12 +670,14 @@ public final class Hud {
         g.fill(x - 5, my - 1, x + 9, my + 2, alpha(Paper.INK, a));
         g.fill(x - 4, my, x + 8, my + 1, alpha(Paper.WHITE, a));
         String what = Content.str(j, "name", "");
+        gauged = new float[]{w - font.width(what) - 11, y - 17, w, y + bar + 4};
         g.fill(w - font.width(what) - 9, y - 15, w - 4, y - 4, alpha(Paper.PAPER, a * .85f));
         g.drawString(font, what, w - font.width(what) - 6, y - 13, alpha(Paper.BLUE, a), false);
         String word = ClientFx.gaugeNote.isEmpty() ? at(words, third) : ClientFx.gaugeNote;
         if (word.isEmpty()) return;
         int ww = font.width(word), wy = Mth.clamp(my - 4, y, y + bar - 8);
         g.fill(x - ww - 13, wy - 2, x - 6, wy + 9, alpha(Paper.PAPER, a * .85f));
+        gauged[0] = Math.min(gauged[0], x - ww - 15);
         g.drawString(font, word, x - ww - 10, wy, alpha(extreme ? Paper.RED : Paper.INK, a), false);
     }
 
@@ -664,7 +693,15 @@ public final class Hud {
         float size = world ? 22 : 15, wide = Paper.lettersWidth(name, size);
         size = Math.min(size, size * free(w) / Math.max(1, wide));
         wide = Paper.lettersWidth(name, size);
-        float a = Mth.clamp((NAME_TICKS - t) / 18, 0, 1), x = (w - wide) / 2, y = Math.max(h * .19f, 76);
+        Font font = Minecraft.getInstance().font;
+        List<String> parts = line.isEmpty() ? List.of() : wrap(font, line, free(w));
+        // Somebody speaks or a sheet lies there: then it stands higher, and without any room it waits.
+        float a = Mth.clamp((NAME_TICKS - t) / 18, 0, 1), x = (w - wide) / 2, y = Math.min(Math.max(h * .19f, 76), floor(w, h, widest(font, parts, wide + 28)) - size - 8 - parts.size() * 10);
+        stuck = y < 37;
+        if (stuck) {
+            written = null;
+            return;
+        }
         String shown = name.substring(0, Mth.clamp((int) (t / 18 * name.length()) + 1, 0, name.length()));
         Paper.letters(g, shown, x + 1, y + 1, size, alpha(0x14181E, a * .75f));
         Paper.letters(g, shown, x, y, size, alpha(Paper.WHITE, a));
@@ -673,9 +710,8 @@ public final class Hud {
         g.fill(x0, (int) under, x1, (int) under + 1, alpha(0x9CC4E6, a));
         written = new float[]{w / 2f - 130, y - 4, w / 2f + 130, under + 3};
         if (line.isEmpty()) return;
-        Font font = Minecraft.getInstance().font;
         int ty = (int) under + 5, fade = alpha(0xFFFFFF, a * Mth.clamp((t - 14) / 10, 0, 1));
-        for (String part : wrap(font, line, free(w))) {
+        for (String part : parts) {
             g.drawString(font, part, (w - font.width(part)) / 2, ty, fade, true);
             ty += 10;
         }

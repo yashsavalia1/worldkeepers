@@ -92,8 +92,9 @@ public final class Content {
         return e == null || e.isJsonNull() ? def : e.getAsBoolean();
     }
 
+    /** Empty as well when there is no such object: the signpost "lead" looks like a quest and is none. */
     public static JsonArray list(JsonObject o, String key) {
-        JsonElement e = o.get(key);
+        JsonElement e = o == null ? null : o.get(key);
         return e == null || !e.isJsonArray() ? new JsonArray() : e.getAsJsonArray();
     }
 

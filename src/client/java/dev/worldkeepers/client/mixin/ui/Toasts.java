@@ -52,8 +52,7 @@ abstract class Toasts {
         float k = UiClient.notes();
         g.pose().pushPose();
         worldkeepers$scaled = true;
-        // Smaller ones still have to stay below the small map.
-        g.pose().translate(g.guiWidth() * (1 - k), Math.max(0, 72 * (1 - k)), 0);
+        g.pose().translate(g.guiWidth() * (1 - k), Math.max(0, UiClient.corner() - 72 * k), 0);
         g.pose().scale(k, k, 1);
     }
 

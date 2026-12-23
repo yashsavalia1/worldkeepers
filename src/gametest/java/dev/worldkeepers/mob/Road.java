@@ -100,6 +100,24 @@ public final class Road {
         });
     }
 
+    /** Whoever has got onto a barrel comes down again. */
+    public static void barrel(GameTestHelper t, ServerPlayer p) {
+        BlockPos at = t.absolutePos(new BlockPos(2, 2, 2));
+        var level = t.getLevel();
+        for (BlockPos b : BlockPos.betweenClosed(at.offset(-5, -1, -5), at.offset(5, -1, 5))) level.setBlock(b, Blocks.STONE.defaultBlockState(), 2);
+        for (BlockPos b : BlockPos.betweenClosed(at.offset(-5, 0, -5), at.offset(5, 3, 5))) level.setBlock(b, Blocks.AIR.defaultBlockState(), 2);
+        level.setBlock(at.east(), Blocks.BARREL.defaultBlockState(), 2);
+        MobSystem.place(level, "links:stan", at);
+        WkNpc stan = (WkNpc) MobSystem.find(level, "links:stan");
+        p.teleportTo(level, at.getX() + .5, at.getY(), at.getZ() + 5.5, 0, 0);
+        stan.setPos(at.getX() + 1.5, at.getY() + 1, at.getZ() + .5);
+        t.runAfterDelay(120, () -> {
+            t.assertTrue(stan.getY() < at.getY() + .6, "still on the barrel, " + (stan.getY() - at.getY()) + " above the floor");
+            p.server.getPlayerList().remove(p);
+            t.succeed();
+        });
+    }
+
     /** Nobody who walks about comes closer than two blocks, they make room, and whoever is talked to stays. */
     public static void room(GameTestHelper t, ServerPlayer p) {
         BlockPos at = t.absolutePos(new BlockPos(2, 2, 2));
@@ -123,6 +141,9 @@ public final class Road {
             t.assertTrue(walked[0] > 20, "he walked for " + walked[0] + " ticks only");
             t.assertTrue(least[0] > 1.8, "he came as close as " + least[0]);
             t.assertTrue(inside[0] < 10, "two people stood in each other for " + inside[0] + " ticks");
+            // Off the middle of his block, on the side away from the player: the way out begins with a step towards them.
+            stan.getNavigation().stop();
+            stan.setPos(stan.blockPosition().getX() + .02, stan.getY(), stan.blockPosition().getZ() + .5);
             p.teleportTo(level, stan.getX() + .6, stan.getY(), stan.getZ(), 0, 0);
         });
         t.runAfterDelay(3700, () -> {

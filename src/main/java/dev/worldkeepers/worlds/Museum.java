@@ -1,6 +1,7 @@
 package dev.worldkeepers.worlds;
 
 import dev.worldkeepers.Worldkeepers;
+import dev.worldkeepers.block.BlockSystem;
 import dev.worldkeepers.combat.Armour;
 import dev.worldkeepers.core.*;
 import dev.worldkeepers.mob.MobSystem;
@@ -174,6 +175,8 @@ final class Museum {
             track(p).used = pos.immutable();
             return pull(level, pos, p);
         });
+        // Crouched, the ticket travels. Not away from the bell it is held against.
+        for (String use : List.of("rope", "enter", "one", "two", "three")) BlockSystem.TAKES.put(NS + use, (state, stack) -> BuiltInRegistries.ITEM.getKey(stack.getItem()).toString().equals(NS + "day_ticket"));
         Hooks.use(NS + "enter", (p, level, pos, stack) -> enter(p, level, pos));
         Hooks.use(NS + "one", (p, level, pos, stack) -> change(p, level, pos, 1));
         Hooks.use(NS + "two", (p, level, pos, stack) -> change(p, level, pos, 2));

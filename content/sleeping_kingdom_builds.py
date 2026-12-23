@@ -19,7 +19,9 @@ LAID = ('morning_', 'lull_keep', 'lull_free', 'lull_share', 'way_', 'gate_open',
 
 
 BULBS = ('nightlight', 'lantern', 'lantern[hanging=true]')
-MEANT = [('*', None, 'loose:nightlight', 'stars under the canopy and in the sky'), ('*', None, 'loose:cloudstuff', 'small clouds'), ('kings_bed_dream', None, 'loose:moonrock', 'crumbs of the moon he dreams of'), ('star_on_string', None, 'loose:moonrock', 'a star'),
+MEANT = [('pine', None, 'table:spruce_slab', 'the first steps of the stair around the trunk'), ('mill_flood', None, 'loose:low_bed', 'the flood has lifted a bed'),
+         ('nightgate_dream', None, 'hangs:chain', 'the rope of the balloon runs down in a slant'), ('pillow_house_dream', None, 'hangs:chain', 'ropes that lead from post to post over a corner'),
+         ('*', None, 'loose:nightlight', 'stars under the canopy and in the sky'), ('*', None, 'loose:cloudstuff', 'small clouds'), ('kings_bed_dream', None, 'loose:moonrock', 'crumbs of the moon he dreams of'), ('star_on_string', None, 'loose:moonrock', 'a star'),
          ('kings_bed', None, 'hangs:chain', 'garlands that run diagonally, their links meet at the corners'),
          ('kings_bed_dream', None, 'hangs:chain', 'garlands that run diagonally, their links meet at the corners'),
          ('morning_keep', None, 'hangs:chain', 'garlands that run diagonally, their links meet at the corners'),
@@ -50,7 +52,7 @@ def mend(g, laid, low):
     if not laid:
         for x, y, z in at(lambda n: n in plain or n.startswith('lantern')):
             hung = 'hanging=true' in name(x, y, z) or name(x, y, z) in plain; up = y + 1
-            if (x, y, z) in line or not g.free(x, up if hung else y - 1, z) or name(x, y, z) in plain and beside(x, y, z) or not hung and (y - 1 <= low and g.get(x, y - 1, z) is None or not g.free(x, up, z)): continue
+            if (x, y, z) in line or (x, y, z) in g.__dict__.get('cords', ()) or not g.free(x, up if hung else y - 1, z) or name(x, y, z) in plain and beside(x, y, z) or not hung and (y - 1 <= low and g.get(x, y - 1, z) is None or not g.free(x, up, z)): continue
             while up < min(H, y + 14) and g.free(x, up, z) and not (up <= low and g.get(x, up, z) is None): up += 1
             if up < H and (firm(x, up, z) or up <= low): [g.set(x, k, z, 'chain') for k in range(y + 1, up)]; 'lantern' in name(x, y, z) and g.set(x, y, z, 'lantern[hanging=true]')
             elif name(x, y, z) in plain:
@@ -91,8 +93,11 @@ build, prefab = mended(build), mended(prefab)
 def fairy(g, a, b, sag=6, step=4, bulb='nightlight', cord='chain'):
     """A string of lights that hangs between two points."""
     n = int(max(abs(b[i] - a[i]) for i in (0, 2))) or 1
+    cords = g.__dict__.setdefault('cords', set()); last = None
     for i in range(n + 1):
-        t = i / n; x, y, z = (a[k] + (b[k] - a[k]) * t for k in range(3)); y -= sag * 4 * t * (1 - t); g.soft(round(x), round(y), round(z), bulb if i % step == step // 2 else cord)
+        t = i / n; x, y, z = (a[k] + (b[k] - a[k]) * t for k in range(3)); x, y, z = round(x), round(y - sag * 4 * t * (1 - t)), round(z)
+        for h in range(min(y, last or y), max(y, last or y) + 1): g.soft(x, h, z, bulb if h == y and i % step == step // 2 else cord); cords.add((x, h, z))   # where it is steep, down to the last link
+        last = y
 
 
 def street_lamps(g, p, step):
@@ -1850,3 +1855,27 @@ site('chimneys', 'The Four Chimneys', 872, 290, icon='house', hint='The houses h
 site('blanket_sea', 'The Blanket Sea', 360, 205, icon='boat', hint='Wash day got out of hand', mirror='blanket_sea_dream', pad=14)
 repeat('stairway', 13, None, .7, mirror='stairway_dream'); repeat('pillow_house', 12, None, .7, mirror='pillow_house_dream'); repeat('toy_corner', 14, None, .65, mirror='toy_corner_dream'); repeat('upwell', 13, None, .65, mirror='upwell_dream')
 repeat('clock_graves', 15, None, .6, mirror='clock_graves_dream'); repeat('great_tea', 15, None, .6, mirror='great_tea_dream'); repeat('lone_door', 9, None, .6, mirror='lone_door_dream')
+
+
+# --- repairs over the finished plans, relative to the base cell: rails at open edges, legs, chains and lamps (tools/holes.py, tools/light.py) ---
+from patch import patch  # noqa: E402
+from wk import cur  # noqa: E402
+
+patch(cur, {
+    'chimneys': {'lavender_brick': '-13,4,-12:-13,9,-12'},
+    'chimneys_dream': {'candlewax_stone': '-13,4,-12:-13,9,-12'},
+    'kings_bed_dream': {'air': '82,7,55'},
+    'lull_free': {'spruce_fence': '-7,1,34 -7,1,43 2,1,47 2,5,2'},
+    'lull_share': {'air': '54,15,-7:54,15,-6'},
+    'maze_wild': {'air': '4,5,24:4,7,24',
+        'spruce_fence': '-5,1,-5:-5,4,-5 5,1,-5:5,4,-5'},
+    'morning_free': {'spruce_stairs[facing=north,half=top]': '-1,1,-10:1,1,-10',
+        'spruce_stairs[facing=south,half=top]': '-1,1,2:1,1,2'},
+    'nightgate': {'air': '21,1,12:21,2,12 21,2,11:21,4,11 21,4,10:21,6,10 21,6,9:21,8,9 21,9,8:21,10,8'},
+    'pillow_house': {'spruce_log[axis=y]': '5,-9,2:5,-6,2'},
+    'pine': {'air': '-11,6,1 -6,48,-8:-6,49,-8 -5,48,-9:-5,49,-9 -4,48,-9:-4,49,-9 -3,48,-10:0,48,-10 -3,49,-10:0,49,-10 4,48,9:4,49,9 5,48,9:5,49,9 6,48,8:6,49,8 7,48,7:7,49,7 8,48,6:8,49,6',
+        'lantern[hanging=true]': '-11,7,1',
+        'chain': '-11,8,1:-11,11,1'},
+    'pine_dream': {'air': '-29,1,4 -11,7,1 -5,32,-10 2,1,-29 23,1,16 27,1,-8'},
+    'sky_castle_dream': {'air': '-34,12,-38:-34,20,-38 -34,18,-34:-34,18,-33 -34,19,-40:-34,19,-39 -34,19,-37:-34,19,-35 -33,18,-40:-33,18,-35 34,15,-39:34,15,-37'},
+})

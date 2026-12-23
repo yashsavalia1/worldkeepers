@@ -135,7 +135,7 @@ def mrpack(jar, mods, files):
         put = lambda name, data: z.writestr(zipfile.ZipInfo(name, (2026, 1, 1, 0, 0, 0)), data, zipfile.ZIP_DEFLATED)
         put("modrinth.index.json", json.dumps(index, indent=2))
         put(f"overrides/mods/{JAR}", jar)
-        for rel, data in files.items(): put(("client-overrides/" if rel.startswith("config/yosbr/") else "overrides/") + rel, data)
+        for rel, data in files.items(): put(("client-overrides/" if rel.startswith("config/yosbr/") and rel not in SERVER_TOO else "overrides/") + rel, data)
 
 
 def server(jar, mods, files):

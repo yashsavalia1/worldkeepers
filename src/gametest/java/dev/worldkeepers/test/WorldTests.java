@@ -75,7 +75,7 @@ public final class WorldTests implements FabricGameTest {
                 t.assertTrue(p.getVehicle() instanceof Horse, "the horse stayed behind");
                 lands(t, p.getVehicle());
                 p.getVehicle().discard();
-                p.discard();
+                p.server.getPlayerList().remove(p);
                 t.succeed();
             });
         }));

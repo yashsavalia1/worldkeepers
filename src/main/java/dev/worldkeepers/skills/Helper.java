@@ -290,4 +290,16 @@ public final class Helper extends PathfinderMob implements OwnableEntity {
     public boolean isPushable() {
         return !totem() && !kind().equals("sleeper");
     }
+
+    /** A totem stands on the back, which is lower than the head. */
+    @Override
+    protected net.minecraft.world.phys.Vec3 getPassengerAttachmentPoint(Entity rider, net.minecraft.world.entity.EntityDimensions size, float scale) {
+        return new net.minecraft.world.phys.Vec3(0, .69 * scale, -.03 * scale).yRot(-yBodyRot * net.minecraft.util.Mth.DEG_TO_RAD);
+    }
+
+    @Override
+    public void rideTick() {
+        super.rideTick();
+        if (getVehicle() instanceof Helper pet) yBodyRot = pet.yBodyRot;
+    }
 }

@@ -224,8 +224,10 @@ final class Links {
 
     /** The first free place to stand at least this far from the point. */
     private static BlockPos ground(ServerLevel level, BlockPos at, int min) {
-        for (BlockPos b : BlockPos.withinManhattan(at, 4, 2, 4)) {
-            if (b.distManhattan(at) >= min && level.isEmptyBlock(b) && level.isEmptyBlock(b.above()) && level.getBlockState(b.below()).isFaceSturdy(level, b.below(), Direction.UP)) return b.immutable();
+        for (BlockPos b : BlockPos.withinManhattan(at, 4, 6, 4)) {
+            // A trodden path is a little lower than a full block and still ground.
+            double top = level.getBlockState(b.below()).getCollisionShape(level, b.below()).max(Direction.Axis.Y);
+            if (b.distManhattan(at) >= min && level.isEmptyBlock(b) && level.isEmptyBlock(b.above()) && top > .9 && top < 1.01) return b.immutable();
         }
         return at;
     }

@@ -302,7 +302,7 @@ public final class FirstmarkExtra {
             level.setBlockAndUpdate(pos, Firstmark.block("firstmark:signal_fire"));
             level.sendParticles(ParticleTypes.FLAME, pos.getX() + .5, pos.getY() + 1, pos.getZ() + .5, 60, .4, .8, .4, .06);
             Firstmark.word(level, pos, "FWOOOMP!", 0xFF9A3A, "sfx.fire");
-            Hooks.run(p, List.of("xp:40", "give:worldkeepers:coin*4", "say:Far away, on another hill, somebody lights theirs."));
+            for (ServerPlayer o : level.getPlayers(o -> !o.isSpectator() && o.distanceToSqr(p) < 48 * 48)) Hooks.run(o, List.of("xp:40", "give:worldkeepers:coin*4", "say:Far away, on another hill, somebody lights theirs."));
             Sched.in(80, () -> {
                 if (p.isAlive() && p.level() == level) Turnpike.call(p);
             });
@@ -762,10 +762,20 @@ public final class FirstmarkExtra {
     static void mile(ServerPlayer p) {
         Vec3 from = Firstmark.at(p.server, "road_end");
         WorldSystem.Site porch = WorldSystem.site(p.server, "firstmark:museum_porch");
-        if (from != null && porch != null && !Ride.on(p)) mile(p, from, Vec3.atBottomCenterOf(porch.center()));
+        if (from == null || porch == null) return;
+        // Everybody who stands at the end of the road comes along.
+        List<ServerPlayer> all = new ArrayList<>(p.serverLevel().getPlayers(o -> o.isAlive() && !o.isSpectator() && !Ride.on(o) && (o == p || o.position().distanceTo(from) < 24)));
+        if (all.remove(p)) all.addFirst(p);
+        if (!all.isEmpty()) mile(all, from, Vec3.atBottomCenterOf(porch.center()));
     }
 
     public static void mile(ServerPlayer p, Vec3 from, Vec3 goal) {
+        mile(List.of(p), from, goal);
+    }
+
+    /** One beast for all of them, one seat behind the other. */
+    public static void mile(List<ServerPlayer> all, Vec3 from, Vec3 goal) {
+        ServerPlayer p = all.getFirst();
         ServerLevel level = p.serverLevel();
         Vec3 line = goal.subtract(from).multiply(1, 0, 1);
         double length = line.length() - 22;
@@ -779,11 +789,12 @@ public final class FirstmarkExtra {
         m.setInvulnerable(true);
         List<Display.BlockDisplay> lamps = new ArrayList<>();
         double[] run = {0, m.getY(), .15, 0, 0};                      // along, height, speed, lamps caught, miles told
-        IntFunction<Vec3> path = null;
         for (int i = 1; i <= 9; i++) lamps.add(null);
-        Fx.title(p, Component.literal("It lies down"), Component.literal("Swing at the lamps as you pass"), 5, 50, 20);
+        for (ServerPlayer o : all) Fx.title(o, Component.literal("It lies down"), Component.literal("Swing at the lamps as you pass"), 5, 50, 20);
         Fx.sound(level, from, Sounds.get("sfx.boss_wake"), 1.4f, 1.3f);
-        new Ride(p, Firstmark.block("firstmark:road_kerb"), .9f, t -> {
+        long[] moved = {-1};
+        Vec3[] front = {null};
+        IntFunction<Vec3> step = t -> {
             if (run[0] >= length || t > 12000) return null;
             if (!ticks(level, curve(from, way, side, run[0] + 3, length))) {
                 run[2] = .12;
@@ -814,16 +825,28 @@ public final class FirstmarkExtra {
                 run[4]++;
             }
             Vec3 seat = new Vec3(flat.x, run[1] + 8.3, flat.z).add(way.scale(.8));
-            lamps(p, level, lamps, run, from, way, side, length, seat);
+            lamps(all, level, lamps, run, from, way, side, length, seat);
             return seat;
-        }, () -> {
-            Fx.popup(level, p.position().add(0, 3, 0), "MUSEUM. 0.", 0x7AB0FF, 2);
-            Firstmark.tell(p, "It puts you down as if you were an egg, and lies still. It is a road now.");
-            if (run[3] >= 9) Feats.earn(p, "firstmark:nine_lamps");
-            if (run[3] > 0) Hooks.run(p, List.of("give:worldkeepers:coin*" + (int) run[3] * 2, "xp:" + (int) run[3] * 15));
-        });
+        };
+        for (int i = 0; i < all.size(); i++) {
+            ServerPlayer o = all.get(i);
+            Vec3 behind = way.scale(-1.4 * i);
+            new Ride(o, Firstmark.block("firstmark:road_kerb"), .9f, t -> {
+                // Whoever is asked first in a tick moves the beast for everybody.
+                if (moved[0] != level.getGameTime()) {
+                    moved[0] = level.getGameTime();
+                    front[0] = step.apply(t);
+                }
+                return front[0] == null ? null : front[0].add(behind);
+            }, () -> {
+                Fx.popup(level, o.position().add(0, 3, 0), "MUSEUM. 0.", 0x7AB0FF, 2);
+                Firstmark.tell(o, "It puts you down as if you were an egg, and lies still. It is a road now.");
+                if (run[3] >= 9) Feats.earn(o, "firstmark:nine_lamps");
+                if (run[3] > 0) Hooks.run(o, List.of("give:worldkeepers:coin*" + (int) run[3] * 2, "xp:" + (int) run[3] * 15));
+            });
+        }
         Sched.repeat(160, 20, i -> {
-            if (m.isRemoved() || p.getVehicle() != null) return;
+            if (m.isRemoved() || all.stream().anyMatch(o -> o.getVehicle() != null)) return;
             away(m);
             lamps.forEach(d -> {
                 if (d != null) d.discard();
@@ -835,7 +858,7 @@ public final class FirstmarkExtra {
         return from.add(way.scale(s + 4)).add(side.scale(Math.sin(s * .028) * 14 * Mth.clamp(Math.min(s, length - s) / 60, 0, 1)));
     }
 
-    private static void lamps(ServerPlayer p, ServerLevel level, List<Display.BlockDisplay> lamps, double[] run, Vec3 from, Vec3 way, Vec3 side, double length, Vec3 seat) {
+    private static void lamps(List<ServerPlayer> all, ServerLevel level, List<Display.BlockDisplay> lamps, double[] run, Vec3 from, Vec3 way, Vec3 side, double length, Vec3 seat) {
         for (int i = 0; i < lamps.size(); i++) {
             double s = length * (i + 1) / 10.5;
             Display.BlockDisplay d = lamps.get(i);
@@ -847,7 +870,7 @@ public final class FirstmarkExtra {
                 lamps.set(i, d);
             }
             if (d == null || d.isRemoved()) continue;
-            if (p.swinging && d.position().distanceTo(seat) < 7.5) {
+            if (all.stream().anyMatch(o -> o.swinging) && d.position().distanceTo(seat) < 7.5) {
                 run[3]++;
                 Fx.popup(level, d.position().add(0, 1.5, 0), (int) run[3] + " OF 9", 0xFFD27A, 1.6f);
                 Fx.sound(level, d.position(), Sounds.get("sfx.coin"), 1.2f, .8f + (float) run[3] * .08f);

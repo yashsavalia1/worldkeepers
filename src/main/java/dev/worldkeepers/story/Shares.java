@@ -25,7 +25,8 @@ final class Shares {
     private static final Map<String, Need> JAVA = Map.of(
             "bone_orchard:heel/plant", new Need("bone_orchard:jawbone", 1, null),
             "bone_orchard:still_walking/ear", new Need("bone_orchard:ear_bone", 1, null),
-            // No proof: Medlar and the bell have another one for whoever comes without.
+            // No proof: Medlar, the bell and LAST BUT ONE have another one for whoever comes without.
+            "workshop:one_short/wet", new Need("workshop:cutting", 1, Set.of()),
             "bone_orchard:mulch/plant", new Need("bone_orchard:small_pip", 1, Set.of()),
             "buried_sun:cold_line/fit", new Need("buried_sun:relief_valve", 1, null),
             "false_heaven:whose_account/hang", new Need("false_heaven:great_clapper", 1, Set.of()),

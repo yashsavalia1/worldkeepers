@@ -400,6 +400,7 @@ public final class Human {
             // Read by the script that plays all of them in the night: won, seconds, seconds to the end at this speed, health left, bars lost in a minute, biggest blow.
             System.out.printf(Locale.ROOT, "FIGHT\t%s\t%s\t%d\t%s\t%s\t%d\t%.0f\t%.0f\t%.2f\t%.2f\t%.2f\t%s\t%.2f%n", job.def.id, job.def.kind, job.def.act, job.skill, job.hard, won, age / 20., age / 20. / Math.max(.02, done), p.getHealth() / max, lost / max / age * 1200, worst / max,
                     trouble.isEmpty() ? blame.entrySet().stream().max(Map.Entry.comparingByValue()).map(Map.Entry::getKey).orElse("-") : trouble, bosses.getFirst().tickCount / (double) age);
+            System.out.printf(Locale.ROOT, "KILLS\t%s\tphase %d\t%s%n", job.def.id, bosses.getFirst().phase(), top(blame, blame.values().stream().mapToDouble(d -> d).sum()));
             PLAYED.computeIfAbsent(job.def.id, k -> new ArrayList<>()).add(new double[]{won, age / 20., p.getHealth() / p.getMaxHealth(), trouble.isEmpty() ? 0 : 1, lost / max / age * 1200, done});
         }
 
@@ -583,15 +584,15 @@ public final class Human {
         return new double[]{m.whole(), m.tuned()};
     }
 
-    /** WK_TUNE="firstmark:lost_mile 1.2 1.6 1.0" tries other values than those in Tuning, without a build. */
+    /** WK_TUNE="firstmark:lost_mile 1.2 1.6 1.0" tries other values than those in Tuning, without a build. Several with commas, a fifth number is for Cruel. */
     @SuppressWarnings("unchecked")
     private static void retune(String line) {
         String[] a = line.trim().split(" ");
         if (a.length < 4) return;
         try {
             float before = Tuning.health(a[0]);
-            String[] maps = {"DAMAGE", "HEALTH", "CALM"};
-            for (int i = 0; i < 3; i++) {
+            String[] maps = {"DAMAGE", "HEALTH", "CALM", "CRUEL"};
+            for (int i = 0; i < Math.min(4, a.length - 1); i++) {
                 var f = Tuning.class.getDeclaredField(maps[i]);
                 f.setAccessible(true);
                 ((Map<String, Float>) f.get(null)).put(a[0], Float.parseFloat(a[i + 1]));
@@ -611,7 +612,7 @@ public final class Human {
             t.succeed();
             return;
         }
-        retune(env("WK_TUNE"));
+        for (String one : env("WK_TUNE").split(",")) retune(one);
         String only = env("WK_BOSS");
         Set<String> pairs = new HashSet<>();
         for (MobDef d : MobDef.ALL.values()) {

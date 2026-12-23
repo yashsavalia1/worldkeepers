@@ -248,6 +248,10 @@ public final class Texts {
                 }
                 if (out > 1) fault("wider than its paper", t.at, t.what, out);
             }
+            for (int j = i + 1; screen.equals("HUD layers") && j < INKS.size(); j++) {
+                Ink p = INKS.get(j);
+                if (p.paper && p.solid && over(t.x0, t.x1, p.x0, p.x1) > 1.5f && over(t.y0, t.y1, p.y0 + p.rim, p.y1 - p.rim) > 1.5f) fault("under a sheet", t.at, t.what + "  UNDER  " + p.what + "  (" + p.at + ")", over(t.y0, t.y1, p.y0, p.y1));
+            }
             String s = t.what.stripTrailing();
             if (s.endsWith("...") && s.length() > 6 && !s.endsWith(" ...") && !dotted.contains(s.substring(Math.max(0, s.length() - 9))) && !WHOLE.contains(s.substring(0, s.length() - 3))) fault("cut", t.at, s, 0);
             for (int j = i + 1; j < INKS.size(); j++) {
@@ -1070,6 +1074,8 @@ public final class Texts {
             }
         }
         everythingAtOnce(mc);
+        layers(mc);
+        bubbles();
         toasts(mc);
         lines(mc);
         Class<?> play = ours("mob.Screenplay");
@@ -1137,13 +1143,95 @@ public final class Texts {
         }
     }
 
+    private static final List<String> LAYERS = List.of("hint", "place", "title", "feat", "speech", "line", "chat", "beaten", "fight", "What now", "note");
+
+    /** Any four of the things that can come over the game at the same moment, drawn by the game itself with its chat and its line above the hotbar. No word may lie on another one or under a sheet. */
+    private static void layers(Minecraft mc) throws Exception {
+        Class<?> hud = ours("ui.Hud"), next = ours("ui.Next"), hints = ours("ui.Hints"), play = ours("mob.Screenplay"), story = ours("story.StoryClient"), notes = ours("story.PaperToast");
+        String line = "Reordered, Overbuilt Gluepot  Keeps calling for company. Nothing gets through until you hit it from behind.",
+                speech = "Go back to Marta, the smith on the east side of Firstmark. She has armour, a weapon and a class for you. Without them the road will win. Press U and follow the light.";
+        java.util.Collection<Object> said = (java.util.Collection<Object>) get(story, "LINES");
+        Map<UUID, Object> bars = bars();
+        String tip = ((List<?>) get(hints, "ALL")).stream().map(h -> (String) get(h, "text")).max(Comparator.comparingInt(String::length)).orElseThrow();
+        List<String> places = new ArrayList<>(all("sites").stream().map(s -> Content.str(s, "name", "")).toList());
+        for (String ns : Content.namespaces()) for (JsonObject z : Content.objects(Content.world(ns), "zones")) places.add(Content.str(z, "name", ""));
+        String place = longest(places, 1).getFirst(), boss = longest(all("mobs").stream().filter(x -> Content.str(x, "kind", "").contains("boss")).map(x -> Content.str(x, "name", "")).toList(), 1).getFirst();
+        JsonObject arrives = json("{line:'Now on your map'}");
+        arrives.addProperty("name", place);
+        screen = "HUD layers";
+        page = "how long a line stays";
+        mc.gui.setOverlayMessage(Component.literal("x".repeat(3 * 300 / mc.font.width("x")).replaceAll("(.{9}).", "$1 ")), false);
+        int stays = ((friends.mixin.LineMixin) mc.gui).friends$time();
+        if (stays < 120) fault("gone too soon", "UiClient.rows", "a line of three rows stays " + stays + " ticks", 120 - stays);
+        var chat = mc.gui.getChat();
+        for (int mask = 1; mask < 1 << LAYERS.size(); mask++) {
+            int m = mask;
+            java.util.function.Predicate<String> has = s -> (m >> LAYERS.indexOf(s) & 1) == 1;
+            if (Integer.bitCount(m) > 4 || has.test("place") && has.test("title") || has.test("hint") && has.test("What now")) continue;
+            quiet();
+            set(hud, "questAge", 400);
+            set(story, "saidAt", -100L);
+            set(notes, "liesAt", 0L);
+            if (has.test("hint")) set(hints, "showing", tip);
+            if (has.test("place")) {
+                set(hud, "showing", arrives);
+                set(hud, "nameAge", 45);
+            }
+            if (has.test("feat")) praise(hud, "near", json("{have:88,need:100}"), json("{name:'Everybody Comes Home',how:'Win a fight in which nobody goes down'}"));
+            said.clear();
+            if (has.test("speech")) Verbs.run(story, "receive", "say", json(new com.google.gson.Gson().toJson(Map.of("name", "Agnes Ironmonger", "text", speech))).toString());
+            set(story, "lineAge", 999);
+            mc.gui.setOverlayMessage(Component.literal(has.test("line") ? line : ""), false);
+            if (!has.test("line")) ((friends.mixin.LineMixin) mc.gui).friends$left(0);
+            chat.clearMessages(true);
+            if (has.test("chat")) for (int i = 0; i < 8; i++) chat.addMessage(Component.literal("<" + US + "> number " + i + " of the lines in the chat, and they are as long as people write them"));
+            set(play, "card", has.test("beaten") ? new Show(Show.WIN, 0, "BEATEN", boss, "59:48  ·  hit 188 times  ·  a new best", 0xFFC24A, 64) : null);
+            set(play, "cardAge", 25);
+            bars.clear();
+            if (has.test("fight")) bars.put(new UUID(0, 1), new net.minecraft.client.gui.components.LerpingBossEvent(new UUID(0, 1), Component.literal(boss), 1, BossEvent.BossBarColor.RED, BossEvent.BossBarOverlay.PROGRESS, false, false, false));
+            set(next, "asked", has.test("What now") ? 200 : 0);
+            screen = "HUD layers";
+            page(String.join(" + ", LAYERS.stream().filter(has).toList()), g -> {
+                // Everything looks where the others stood in the frame before.
+                for (int frame = 0; frame < 4; frame++) {
+                    INKS.clear();
+                    if (only != null && frame > 0) RenderSystem.clear(16640, Minecraft.ON_OSX);
+                    if (has.test("title")) {
+                        mc.gui.setTimes(0, 100, 0);
+                        mc.gui.setSubtitle(Component.literal("Jump in the air. Look down to gain speed, up to spend it."));
+                        mc.gui.setTitle(Component.literal("Paper Glider"));
+                    } else mc.gui.clear();
+                    mc.gui.render(g, mc.getTimer());
+                    if (!has.test("note")) continue;
+                    float k = UiClient.notes();
+                    var t = (net.minecraft.client.gui.components.toasts.Toast) make("story.PaperToast", "step", "The Second Map", "Right-click Bram in the big inn on the square. Take what he has laid out for you", List.of());
+                    g.pose().pushPose();
+                    g.pose().translate(g.guiWidth() * (1 - k), Math.max(0, UiClient.corner() - 72 * k), 0);
+                    g.pose().scale(k, k, 1);
+                    g.pose().translate(g.guiWidth() - t.width(), 0, 800);
+                    t.render(g, mc.getToasts(), 1000);
+                    g.pose().popPose();
+                }
+            });
+        }
+        quiet();
+        said.clear();
+        bars.clear();
+        chat.clearMessages(true);
+        mc.gui.clear();
+        ((friends.mixin.LineMixin) mc.gui).friends$left(0);
+        set(play, "card", null);
+        set(story, "saidAt", -100L);
+        set(story, "lineAge", 0);
+    }
+
     private static void toast(Minecraft mc, String kind, String title, String text, List<String> gifts) {
         screen = "note on the right";
         page(kind + " " + title, g -> {
             float k = UiClient.notes();
             var t = (net.minecraft.client.gui.components.toasts.Toast) make("story.PaperToast", kind, title, text, gifts);
             g.pose().pushPose();
-            g.pose().translate(g.guiWidth() * (1 - k), Math.max(0, 72 * (1 - k)), 0);
+            g.pose().translate(g.guiWidth() * (1 - k), Math.max(0, UiClient.corner() - 72 * k), 0);
             g.pose().scale(k, k, 1);
             g.pose().translate(g.guiWidth() - t.width(), 0, 800);
             t.render(g, mc.getToasts(), 1000);
@@ -1190,6 +1278,23 @@ public final class Texts {
         if (e.isJsonObject()) e.getAsJsonObject().entrySet().forEach(x -> says(x.getValue(), out));
         else if (e.isJsonArray()) e.getAsJsonArray().forEach(x -> says(x, out));
         else if (e.isJsonPrimitive() && e.getAsJsonPrimitive().isString() && e.getAsString().startsWith("say:")) out.add(e.getAsString().substring(4));
+    }
+
+    /** Speech bubbles over heads that stand close together, as the eye sees them. */
+    private static void bubbles() {
+        screen = "speech bubbles";
+        page = "a crowd";
+        var random = new java.util.Random(5);
+        for (int crowd = 0; crowd < 500; crowd++) {
+            List<float[]> taken = new ArrayList<>();
+            for (int i = 0; i < 4; i++) {
+                float x = random.nextFloat() - .6f, y = random.nextFloat() * .5f, w = .3f + random.nextFloat() * .3f, h = .1f + random.nextFloat() * .15f;
+                float[] go = (float[]) Verbs.run(ours("mob.Speeches"), "aside", taken, x, y, x + w, y + h, 1.1f, .55f), at = {x + go[0], y + go[1], x + w + go[0], y + h + go[1]};
+                for (float[] t : taken) if (over(at[0], at[2], t[0], t[2]) > 0 && over(at[1], at[3], t[1], t[3]) > 0) fault("over other words", "Speeches.aside", "bubble " + i, over(at[1], at[3], t[1], t[3]));
+                if (at[0] < -1.101f || at[2] > 1.101f || at[3] > .551f) fault("off the window", "Speeches.aside", "bubble " + i, 1);
+                taken.add(at);
+            }
+        }
     }
 
     /** Everything we wrote ourselves with three dots in it. */

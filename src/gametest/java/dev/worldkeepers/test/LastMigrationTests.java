@@ -5,6 +5,7 @@ import dev.worldkeepers.combat.CombatSystem;
 import dev.worldkeepers.combat.Family;
 import dev.worldkeepers.combat.Relic;
 import dev.worldkeepers.Worldkeepers;
+import dev.worldkeepers.core.Content;
 import dev.worldkeepers.core.Facts;
 import dev.worldkeepers.core.Hooks;
 import dev.worldkeepers.core.Keeper;
@@ -324,6 +325,73 @@ public final class LastMigrationTests implements FabricGameTest {
         dev.worldkeepers.Worldkeepers.LOG.info("clean camps paid to number {} of {} online, the last one is not paid", at, all);
         t.assertTrue(walking == 0 && clean[0] == 5 && who.size() == 1, "clean camps after share " + walking + ", after stay " + clean[0] + " in " + who.size() + " payments, to number " + at + " of " + all + " online");
         t.succeed();
+    }
+
+    /** Every side quest can be finished, whether it is taken before the end of this world or after it, and whatever that end is. */
+    @GameTest(template = EMPTY_STRUCTURE, batch = "last_migration_sides", timeoutTicks = 400)
+    public void everySideQuestCanBeFinished(GameTestHelper t) throws ReflectiveOperationException {
+        ServerPlayer p = t.makeMockServerPlayerInLevel();
+        MinecraftServer s = p.server;
+        boolean ours = Worldkeepers.level(s, "last_migration") == null;
+        ServerLevel l = EmptyThroneTests.open(s, "last_migration");
+        Runnable before = EmptyThroneTests.story(s);
+        var all = Content.all("quests").entrySet().stream().filter(e -> e.getKey().startsWith("last_migration:")).toList();
+        List<String> main = all.stream().filter(e -> Content.str(e.getValue(), "cat", "main").equals("main")).map(Map.Entry::getKey).toList();
+        var sides = all.stream().filter(e -> !main.contains(e.getKey())).toList();
+        java.util.Set<String> bad = new java.util.TreeSet<>();
+        for (String when : List.of("no end", "keep early", "free early", "share early", "keep late", "free late", "share late")) {
+            String how = when.split(" ")[0];
+            java.util.Set<String> wrong = new java.util.TreeSet<>(), said = new java.util.HashSet<>();
+            EmptyThroneTests.forget(s, p);
+            for (String f : List.copyOf(Facts.all(s).keySet())) if (f.startsWith("last_migration:")) Facts.set(s, f, null);
+            for (String f : List.of("reached_toll", "reached_bend", "reached_heel", "reached_turn")) Facts.set(s, "last_migration:" + f, "yes");
+            EmptyThroneTests.finished(s, main);
+            if (when.endsWith("late")) Facts.set(s, "last_migration:resolution", how);
+            for (int round = 0; round < 6 && !when.endsWith("late"); round++) for (var q : sides) if (state(p, q.getKey()).equals("new")) EmptyThroneTests.talk(p, Content.str(q.getValue(), "giver", ""), wrong, said);
+            Hooks.run(p, List.of("start:last_migration:eat_with_dob"));   // comes by itself after the vote
+            said.clear();
+            if (when.endsWith("early")) Facts.set(s, "last_migration:resolution", how);
+            for (int round = 0; round < 12; round++) for (var q : sides) {
+                if (state(p, q.getKey()).equals("new")) EmptyThroneTests.talk(p, Content.str(q.getValue(), "giver", ""), wrong, said);
+                for (var step : Content.objects(q.getValue(), "steps")) if (List.of(state(p, q.getKey()).split("\\|")).contains("step:" + Content.str(step, "id", ""))) side(p, how, q.getKey(), step, wrong);
+            }
+            // Pim cannot sleep where the floor stands still, and after "free" the line never goes round again.
+            List<String> never = when.equals("no end") || how.equals("keep") ? List.of("last_migration:still_floor") : when.equals("free late") ? List.of("last_migration:one_lap") : List.of();
+            for (var q : sides) if (!state(p, q.getKey()).equals(never.contains(q.getKey()) ? "new" : "done")) wrong.add(q.getKey() + " is " + state(p, q.getKey()));
+            wrong.forEach(w -> bad.add(when + ": " + w));
+        }
+        before.run();
+        s.getPlayerList().remove(p);
+        if (ours) EmptyThroneTests.close(l);
+        t.assertTrue(bad.isEmpty(), String.join("; ", bad));
+        t.succeed();
+    }
+
+    private static String state(ServerPlayer p, String quest) {
+        return Facts.questState.apply(p, quest);
+    }
+
+    /** Does what the step asks for, if it is there in this end of the world. */
+    private static void side(ServerPlayer p, String how, String quest, com.google.gson.JsonObject step, java.util.Set<String> bad) {
+        var g = dev.worldkeepers.story.Quests.goal(step);
+        String pin = Content.str(step, "pin", ""), what = quest + ", \"" + Content.str(step, "text", "") + "\": ";
+        if (!pin.isEmpty() && WorldSystem.find(p.server, pin) == null) bad.add(what + "the light leads nowhere, " + pin);
+        switch (g.kind()) {
+            case "talk" -> EmptyThroneTests.talk(p, g.id(), bad);
+            case "bring" -> {
+                p.getInventory().add(new ItemStack(BuiltInRegistries.ITEM.get(ResourceLocation.parse(g.id())), g.n()));
+                EmptyThroneTests.talk(p, g.extra(), bad);
+            }
+            case "visit", "boss" -> {
+                if (WorldSystem.find(p.server, g.kind().equals("boss") ? "boss:" + g.id() : g.id()) == null) bad.add(what + "there is no " + g.id());
+                Hooks.signal(p, g.kind() + ":" + g.id());
+            }
+            default -> {
+                String npc = pin.substring(pin.indexOf("npc:") < 0 ? 0 : 4);
+                if (Content.get("npcs", npc) != null && Content.list(Content.get("npcs", npc), "talk").toString().contains("signal:" + g.id())) EmptyThroneTests.talk(p, npc, bad);
+                else if (!g.id().endsWith(":clean_road") || !how.equals("free")) Hooks.signal(p, g.id(), g.n());   // after "free" the line stays
+            }
+        }
     }
 
     private static final List<String> STOPS = List.of("yonder", "yonder_lake", "yonder_shelf");

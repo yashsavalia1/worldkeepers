@@ -307,6 +307,10 @@ public final class EmptyThroneTests implements FabricGameTest {
     @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 100000, batch = "empty_throne_fight")
     public void theLastFightHolds(GameTestHelper t) {
         MinecraftServer s = t.getLevel().getServer();
+        for (ServerPlayer q : List.copyOf(s.getPlayerList().getPlayers())) {   // left by other tests, each would get a vote
+            Worldkeepers.LOG.info("Last fight: {} of another test leaves", q.getScoreboardName());
+            s.getPlayerList().remove(q);
+        }
         ServerLevel l = open(s, "empty_throne");
         BlockPos chair = point(s, "the_chair"), den = chair.north(8);
         Map<String, String> before = new HashMap<>();
@@ -317,7 +321,7 @@ public final class EmptyThroneTests implements FabricGameTest {
         won.keySet().forEach(f -> before.put(f, Facts.get(s, "empty_throne:" + f)));
         before.keySet().forEach(f -> Facts.set(s, "empty_throne:" + f, won.get(f)));
         hall(l, chair, true);
-        ServerPlayer[] p = new ServerPlayer[3];
+        ServerPlayer[] p = new ServerPlayer[3], away = new ServerPlayer[1];
         ItemStack[] hand = {ItemStack.EMPTY};
         List<java.util.function.Supplier<List<String>>> told = new ArrayList<>();
         java.util.function.LongSupplier hints = () -> told.getFirst().get().stream().filter(x -> x.contains("The Draft cannot be hurt")).count();
@@ -326,6 +330,7 @@ public final class EmptyThroneTests implements FabricGameTest {
         new Steps(t.startSequence()).thenWaitUntil(() -> loaded(t, l, chair)).thenIdle(40).thenExecute(() -> {
             if (draft(l) == null) MobSystem.place(l, "empty_throne:first_draft", den);
         }).thenIdle(20).thenExecute(() -> {
+            away[0] = Dummy.join(s.overworld(), "Hal");   // is in another world all the time and never answers
             p[0] = Dummy.join(l, "Ada");
             stand(p[0], l, den.south(8));
             MobSystem.wake(p[0], "empty_throne:first_draft");
@@ -446,6 +451,7 @@ public final class EmptyThroneTests implements FabricGameTest {
             stand(p[0], l, den.south(20));
         }).thenIdle(60).thenExecute(() -> {
             need(t, draft(l) == null, "a rematch that was given up waits beside the chair");
+            s.getPlayerList().remove(away[0]);   // alone one can put the question away
             Hooks.USES.get("empty_throne:chair").use(p[0], l, chair, ItemStack.EMPTY);
             need(t, ballot().equals(List.of("keep", "free", "share")), "after a lost rematch one can choose " + ballot());
             for (String d : DUTIES) Facts.set(s, "empty_throne:signed_" + d, "yes");
@@ -467,9 +473,16 @@ public final class EmptyThroneTests implements FabricGameTest {
             t.assertTrue(draft(l) == null, "the rematch has no end");
         }).thenIdle(40).thenExecute(() -> {
             need(t, Facts.get(s, "empty_throne:draft").equals("seen") && Facts.get(s, "empty_throne:ending").equals(Facts.UNKNOWN), "the rematch changed the story");
+            away[0] = Dummy.join(s.overworld(), "Hal");
+            ServerPlayer leaves = Dummy.join(l, "Ivy");
             Hooks.USES.get("empty_throne:chair").use(p[0], l, chair, ItemStack.EMPTY);
+            Votes.pick(leaves, "free");
+            s.getPlayerList().remove(leaves);
             Votes.pick(p[0], "keep");
+        }).thenIdle(100).thenExecute(() -> {
+            need(t, away[0].connection.isAcceptingMessages() && Facts.get(s, "empty_throne:ending").equals(Facts.UNKNOWN), "nobody waited for the friend in another world");
         }).thenWaitUntil(() -> t.assertTrue(Facts.get(s, "empty_throne:keeper").equals(p[0].getStringUUID()), "nobody sat down, ending " + Facts.get(s, "empty_throne:ending"))).thenIdle(60).thenExecute(() -> {
+            s.getPlayerList().remove(away[0]);
             need(t, !Feats.has(p[0], "empty_throne:morning_after"), "the morning after came while the ending still plays");
             p[1] = Dummy.join(s.overworld(), "Finn");   // a friend in another world
         }).thenWaitUntil(() -> t.assertTrue(Facts.get(s, "empty_throne:scene").equals(Facts.UNKNOWN), "the ending has no end"))
@@ -785,6 +798,46 @@ public final class EmptyThroneTests implements FabricGameTest {
 
     private static final String NS = "empty_throne:";
 
+    /** Remembers all facts and quests. Running it puts them back. */
+    @SuppressWarnings("unchecked")
+    static Runnable story(MinecraftServer s) {
+        Map<String, String> facts = new HashMap<>(Facts.all(s));
+        Map<String, Object> story = new HashMap<>();
+        for (String f : List.of("quests", "seen", "votes")) story.put(f, new LinkedHashMap<>((Map<String, Object>) save(s, f)));
+        for (String f : List.of("pending", "had")) story.put(f, new java.util.LinkedHashSet<>((java.util.Set<String>) save(s, f)));
+        return () -> {
+            for (String f : List.copyOf(Facts.all(s).keySet())) if (!facts.containsKey(f)) Facts.set(s, f, null);
+            facts.forEach((f, v) -> Facts.set(s, f, v));
+            forget(s, null);
+            for (String f : List.of("quests", "seen", "votes")) ((Map<String, Object>) save(s, f)).putAll((Map<String, Object>) story.get(f));
+            for (String f : List.of("pending", "had")) ((java.util.Set<String>) save(s, f)).addAll((java.util.Set<String>) story.get(f));
+        };
+    }
+
+    /** Nobody has done any quest yet, nor been paid for one. */
+    static void forget(MinecraftServer s, ServerPlayer p) {
+        for (String f : List.of("quests", "seen", "votes")) ((Map<?, ?>) save(s, f)).clear();
+        for (String f : List.of("pending", "had")) ((java.util.Set<?>) save(s, f)).clear();
+        if (p == null) return;
+        dev.worldkeepers.core.Keeper.of(p).tag().remove("paid");
+        dev.worldkeepers.core.Keeper.of(p).tag().remove("seats");
+        p.getInventory().clearContent();
+    }
+
+    /** These quests are over. */
+    @SuppressWarnings("unchecked")
+    static void finished(MinecraftServer s, List<String> quests) throws ReflectiveOperationException {
+        var fresh = Class.forName("dev.worldkeepers.story.Save$Quest").getDeclaredConstructor();
+        fresh.setAccessible(true);
+        for (String q : quests) {
+            Object done = fresh.newInstance();
+            var f = done.getClass().getDeclaredField("done");
+            f.setAccessible(true);
+            f.setBoolean(done, true);
+            ((Map<String, Object>) save(s, "quests")).put(q, done);
+        }
+    }
+
     private static Object save(MinecraftServer s, String name) {
         try {
             Object save = method("dev.worldkeepers.story.Save", "of").invoke(null, s);
@@ -823,9 +876,14 @@ public final class EmptyThroneTests implements FabricGameTest {
     }
 
     /** Somebody of this world has to stand somewhere, and nobody may have left for good. Takes every new quest. */
-    private static void talk(ServerPlayer p, String npc, java.util.Set<String> bad) {
+    static void talk(ServerPlayer p, String npc, java.util.Set<String> bad) {
+        talk(p, npc, bad, new java.util.HashSet<>());
+    }
+
+    /** used: answers that were given before. The next talk with the same set takes another way. */
+    static void talk(ServerPlayer p, String npc, java.util.Set<String> bad, java.util.Set<String> used) {
         try {
-            if (npc.startsWith(NS) && WorldSystem.find(p.server, "npc:" + npc) == null && MobSystem.home(p.server, npc) == null) bad.add(npc + " stands nowhere");
+            if (Worldkeepers.level(p.server, npc.split(":")[0]) != null && WorldSystem.find(p.server, "npc:" + npc) == null && MobSystem.home(p.server, npc) == null) bad.add(npc + " stands nowhere");
             Method gone = dev.worldkeepers.story.Quests.class.getDeclaredMethod("gone", MinecraftServer.class, String.class);
             gone.setAccessible(true);
             if ((boolean) gone.invoke(null, p.server, npc)) bad.add(npc + " has left");
@@ -834,7 +892,6 @@ public final class EmptyThroneTests implements FabricGameTest {
         }
         JsonObject page = Talks.open(p, npc, -1);
         if (page == null) bad.add("nobody is called " + npc);
-        var used = new java.util.HashSet<String>();
         while (page != null && !Content.objects(page, "ask").isEmpty()) {   // to its end, or the talk does not count
             List<JsonObject> ask = Content.objects(page, "ask");
             int best = ask.size() - 1;
@@ -845,6 +902,14 @@ public final class EmptyThroneTests implements FabricGameTest {
         Talks.close(p);
     }
 
+    /** Whoever a step leads to has a word about it, in a talk of their own or in the step. */
+    private static void speaks(ServerPlayer p, String npc, String quest, JsonObject step, String what, java.util.Set<String> bad) {
+        String said = Content.str(Talks.open(p, npc, -1), "text", ""), words = String.join(" ", Content.strings(step, "words"));
+        boolean own = Content.list(Content.get("npcs", npc), "talk").toString().contains("\"quest:" + quest + "\"");
+        // Two quests can lead to the same person, one after the other.
+        if (words.isEmpty() ? !own && !npc.endsWith(":hopestill") : !said.equals(words) && Content.all("quests").values().stream().flatMap(q -> Content.objects(q, "steps").stream()).noneMatch(x -> String.join(" ", Content.strings(x, "words")).equals(said))) bad.add(what + npc + " has no word for it, only: " + said);
+    }
+
     /** Does what the step says, with what is there after this ending. Says why, if that is impossible. */
     private static void act(ServerPlayer p, ServerLevel l, String how, String quest, JsonObject step, java.util.Set<String> bad) {
         MinecraftServer s = l.getServer();
@@ -853,11 +918,15 @@ public final class EmptyThroneTests implements FabricGameTest {
         BlockPos at = pin.isEmpty() ? null : WorldSystem.find(s, pin.contains(":") ? pin : NS + pin);
         if (pin.startsWith(NS) && at == null) bad.add(what + "the light leads nowhere, " + pin);
         switch (g.kind()) {
-            case "talk" -> talk(p, g.id(), bad);
+            case "talk" -> {
+                speaks(p, g.id(), quest, step, what, bad);
+                talk(p, g.id(), bad);
+            }
             case "bring" -> {
                 ItemStack stack = new ItemStack(BuiltInRegistries.ITEM.get(ResourceLocation.parse(g.id())), g.n());
                 if (stack.isEmpty()) bad.add(what + "there is no " + g.id());
                 p.getInventory().add(stack);
+                speaks(p, g.extra(), quest, step, what, bad);
                 talk(p, g.extra(), bad);
             }
             case "visit", "boss" -> {
@@ -865,7 +934,7 @@ public final class EmptyThroneTests implements FabricGameTest {
                 Hooks.signal(p, g.kind() + ":" + g.id());
             }
             default -> {
-                if (g.id().startsWith(NS + "signed_") || g.id().equals(NS + "both_at_once")) return;   // the other quests write the names, the rematch comes last
+                if (g.id().startsWith(NS + "signed_") || g.id().startsWith(NS + "answered") || g.id().equals(NS + "both_at_once")) return;   // the other quests write the names, the rematch comes last
                 if (g.id().equals(NS + "ending") || g.id().equals(NS + "laid")) {
                     boolean any = false;
                     for (BlockPos b : BlockPos.betweenClosed(at.offset(-2, -1, -2), at.offset(2, 1, 2))) {
@@ -905,10 +974,7 @@ public final class EmptyThroneTests implements FabricGameTest {
         ServerLevel l = open(s, "empty_throne");
         BlockPos chair = point(s, "the_chair").north(2), nora = WorldSystem.find(s, "npc:" + NS + "nora"), sky = point(s, "sky_hall");
         List<String> stands = List.of("choice_door", "choice_pegs", "choice_page"), rulers = List.of(NS + "ruler_hanne", NS + "ruler_edmund");
-        Map<String, String> facts = new HashMap<>(Facts.all(s));
-        Map<String, Object> story = new HashMap<>();
-        for (String f : List.of("quests", "seen", "votes")) story.put(f, new LinkedHashMap<>((Map<String, Object>) save(s, f)));
-        for (String f : List.of("pending", "had")) story.put(f, new java.util.LinkedHashSet<>((java.util.Set<String>) save(s, f)));
+        Runnable before = story(s);
         List<String> mine = Content.all("quests").keySet().stream().filter(q -> q.startsWith(NS)).toList();
         ServerPlayer[] p = new ServerPlayer[1];
         java.util.Set<String> bad = new java.util.TreeSet<>();
@@ -921,16 +987,7 @@ public final class EmptyThroneTests implements FabricGameTest {
             s.getPlayerList().remove(p[0]);
             for (String r : rulers) MobSystem.remove(s, r);
             floor.forEach((at, was) -> l.setBlock(at, was, 3));
-            for (String f : List.copyOf(Facts.all(s).keySet())) if (!facts.containsKey(f)) Facts.set(s, f, null);
-            facts.forEach((f, v) -> Facts.set(s, f, v));
-            for (String f : List.of("quests", "seen", "votes")) {
-                ((Map<?, ?>) save(s, f)).clear();
-                ((Map<String, Object>) save(s, f)).putAll((Map<String, Object>) story.get(f));
-            }
-            for (String f : List.of("pending", "had")) {
-                ((java.util.Set<?>) save(s, f)).clear();
-                ((java.util.Set<String>) save(s, f)).addAll((java.util.Set<String>) story.get(f));
-            }
+            before.run();
             s.overworld().setDayTime(time);
             ground(l, nora, false);
             ground(l, sky, false);
@@ -953,40 +1010,12 @@ public final class EmptyThroneTests implements FabricGameTest {
             keeper.tag().putInt("level", 30);
         });
         int n = 0;
-        for (String how : List.of("inherit", "release", "destroy", "complete")) {
-            String home = n++ % 2 == 0 ? "keep" : "free";
+        for (String how : List.of("before", "inherit", "release", "destroy", "complete")) {   // before: nobody has gone to the last fight yet
+            String home = List.of("keep", "free", "share").get(n++ % 3);
+            boolean early = how.equals("before");
             var said = new Supplier[1];
-            int[] tries = new int[1];
-            run = run.thenExecute(() -> {
-                if (over[0]) return;
-                for (String f : List.of("quests", "seen", "votes")) ((Map<?, ?>) save(s, f)).clear();
-                for (String f : List.of("pending", "had")) ((java.util.Set<?>) save(s, f)).clear();
-                dev.worldkeepers.core.Keeper.of(p[0]).tag().remove("paid");
-                dev.worldkeepers.core.Keeper.of(p[0]).tag().remove("seats");
-                p[0].getInventory().clearContent();
-                for (String f : List.copyOf(Facts.all(s).keySet())) if (f.startsWith(NS)) Facts.set(s, f, null);
-                for (String f : List.of("first_court", "second_court", "third_court")) Facts.set(s, NS + f, "yes");
-                for (String f : List.of("court_sky=hanne", "court_night=ruth", "court_roads=abel", "gate=open", "draft=seen")) Facts.set(s, NS + f.split("=")[0], f.split("=")[1]);
-                for (String r : List.of("hanne", "edmund", "ruth", "walter", "abel", "dinah")) Facts.set(s, NS + "boss_ruler_" + r, "beaten");
-                for (String world : List.of("buried_sun", "last_migration", "sleeping_kingdom", "bone_orchard", "borrowed_moon", "seventh_expedition", "false_heaven", "museum", "workshop")) Facts.set(s, world + ":resolution", home);
-                Facts.set(s, "worldkeepers:act", "5");
-                try {
-                    method("dev.worldkeepers.worlds.EmptyThrone", "things").invoke(null, l);
-                    var fresh = Class.forName("dev.worldkeepers.story.Save$Quest").getDeclaredConstructor();
-                    fresh.setAccessible(true);
-                    for (String q : mine) if (Content.str(Content.get("quests", q), "cat", "main").equals("main")) {
-                        Object done = fresh.newInstance();
-                        field(done.getClass(), "done").setBoolean(done, true);
-                        ((Map<String, Object>) save(s, "quests")).put(q, done);
-                    }
-                } catch (ReflectiveOperationException e) {
-                    throw new IllegalStateException(e);
-                }
-                ending(s, how, () -> Facts.set(s, NS + "ending", how));
-                stand(p[0], l, nora.above());
-                Hooks.run(p[0], List.of("give:" + NS + "page"));
-                said[0] = told(p[0], "say");
-            }).thenIdle(140).thenExecute(() -> {   // the Page and the quests nobody gives come by themselves
+            int[] tries = new int[1], calls = new int[1];
+            Runnable play = () -> {
                 if (over[0]) return;
                 for (int round = 0; round < 30; round++) {
                     String was = mine.stream().map(q -> Facts.questState.apply(p[0], q)).toList().toString();
@@ -997,8 +1026,44 @@ public final class EmptyThroneTests implements FabricGameTest {
                     }
                     if (was.equals(mine.stream().map(q -> Facts.questState.apply(p[0], q)).toList().toString())) break;
                 }
+            };
+            run = run.thenExecute(() -> {
+                if (over[0]) return;
+                forget(s, p[0]);
+                for (String f : List.copyOf(Facts.all(s).keySet())) if (f.startsWith(NS)) Facts.set(s, f, null);
+                for (String f : List.of("first_court", "second_court", "third_court")) Facts.set(s, NS + f, "yes");
+                for (String f : List.of("court_sky=hanne", "court_night=ruth", "court_roads=abel", "gate=open", "draft=seen")) Facts.set(s, NS + f.split("=")[0], f.split("=")[1]);
+                for (String r : List.of("hanne", "edmund", "ruth", "walter", "abel", "dinah")) Facts.set(s, NS + "boss_ruler_" + r, "beaten");
+                for (String world : List.of("buried_sun", "last_migration", "sleeping_kingdom", "bone_orchard", "borrowed_moon", "seventh_expedition", "false_heaven", "museum", "workshop")) Facts.set(s, world + ":resolution", home);
+                Facts.set(s, "worldkeepers:act", "5");
+                try {
+                    method("dev.worldkeepers.worlds.EmptyThrone", "things").invoke(null, l);
+                    finished(s, mine.stream().filter(q -> Content.str(Content.get("quests", q), "cat", "main").equals("main")).toList());
+                } catch (ReflectiveOperationException e) {
+                    throw new IllegalStateException(e);
+                }
+                if (early) {
+                    Facts.set(s, NS + "draft", null);
+                    for (String duty : List.of("warmth", "rest", "passage")) Facts.set(s, NS + "held_" + duty, p[0].getStringUUID());
+                } else ending(s, how, () -> Facts.set(s, NS + "ending", how));
+                stand(p[0], l, nora.above());
+                Hooks.run(p[0], List.of("give:" + NS + "page"));
+                said[0] = told(p[0], "say");
+            }).thenIdle(140).thenExecute(play).thenWaitUntil(() -> {   // the Page and the quests nobody gives come by themselves
+                if (!early || over[0]) return;
+                p[0].setShiftKeyDown(true);
+                try {   // in a fight, and no long wait for the next call
+                    Object cord = method("dev.worldkeepers.worlds.EmptyThrone", "cord").invoke(null, p[0]);
+                    field(cord.getClass(), "fight").setInt(cord, 100);
+                    field(cord.getClass(), "next").setInt(cord, 1);
+                } catch (ReflectiveOperationException e) {
+                    throw new IllegalStateException(e);
+                }
+                for (String q : List.of("hour_off step:answer", "hold_this step:hold")) t.assertTrue(++calls[0] > 4000 || !Facts.questState.apply(p[0], NS + q.split(" ")[0]).equals(q.split(" ")[1]), "still answering calls");
+            }).thenExecute(() -> p[0].setShiftKeyDown(false)).thenExecute(play).thenExecute(() -> {
+                if (over[0]) return;
                 must.accept(bad.isEmpty(), () -> "after " + how + ": " + String.join("; ", bad));
-                must.accept(Facts.get(s, NS + "ending").equals(how.equals("release") ? "release" : "complete"), () -> "nine names after " + how + " lead to " + Facts.get(s, NS + "ending") + ", " + mine.stream().filter(q -> !Facts.questState.apply(p[0], q).equals("done")).map(q -> q + " " + Facts.questState.apply(p[0], q)).toList());
+                must.accept(early || Facts.get(s, NS + "ending").equals(how.equals("release") ? "release" : "complete"), () -> "nine names after " + how + " lead to " + Facts.get(s, NS + "ending") + ", " + mine.stream().filter(q -> !Facts.questState.apply(p[0], q).equals("done")).map(q -> q + " " + Facts.questState.apply(p[0], q)).toList());
                 if (how.equals("release")) {
                     must.accept(said[0].get().toString().contains("as a promise"), () -> "the chair says nothing to nine names: " + said[0].get());
                     must.accept(p[0].getInventory().countItem(BuiltInRegistries.ITEM.get(ResourceLocation.parse(NS + "page"))) == 0, () -> "the Page is still in the bag");
@@ -1014,7 +1079,7 @@ public final class EmptyThroneTests implements FabricGameTest {
                 t.assertTrue(++tries[0] > 600 || Facts.questState.apply(p[0], NS + "both_at_once").equals("done"), "still fighting");
             }).thenExecute(() -> {
                 if (over[0]) return;
-                List<String> open = mine.stream().filter(q -> !Facts.questState.apply(p[0], q).equals("done")).map(q -> q + " " + Facts.questState.apply(p[0], q)).toList();
+                List<String> open = mine.stream().filter(q -> !Facts.questState.apply(p[0], q).equals("done") && !(early && Facts.questState.apply(p[0], q).equals("step:wait"))).map(q -> q + " " + Facts.questState.apply(p[0], q)).toList();
                 must.accept(open.isEmpty(), () -> "after " + how + " nobody can finish " + open);
             });
         }

@@ -145,7 +145,7 @@ public class WkMob extends PathfinderMob {
 
     /** Factor on all damage of this one and of what it calls. */
     double tuned() {
-        return soft * Tuning.damage(def().id) * (atHome() ? Balance.bossDamage(def().act, def().kind) * (fight == null ? 1 : hard().boss(def().kind)) : 1);
+        return soft * Tuning.damage(def().id, hard()) * (atHome() ? Balance.bossDamage(def().act, def().kind) * (fight == null ? 1 : hard().boss(def().kind)) : 1);
     }
 
     /** Everything that makes a hit of this one harder than its content says. */
@@ -976,7 +976,13 @@ public class WkMob extends PathfinderMob {
     @Override
     protected Vec3 getPassengerAttachmentPoint(Entity rider, EntityDimensions size, float scale) {
         Vec3 seat = held().get("@");
-        if (seat != null) return seat.scale(scale).yRot(-yBodyRot * Mth.DEG_TO_RAD);
+        if (seat != null) {
+            // The first one sits in the middle, everybody after them a good block to the side, left and right by turns.
+            int i = Math.max(0, getPassengers().indexOf(rider));
+            return seat.scale(scale).add((i % 2 == 0 ? -1 : 1) * ((i + 1) / 2) * 1.05, 0, 0).yRot(-yBodyRot * Mth.DEG_TO_RAD);
+        }
+        var hold = Content.list(def().json, "hold");
+        if (hold.size() == 3) return new Vec3(hold.get(0).getAsDouble(), hold.get(1).getAsDouble(), hold.get(2).getAsDouble()).scale(scale).yRot(-yBodyRot * Mth.DEG_TO_RAD);
         return new Vec3(0, size.height() * .35, size.width() * .5 + .45).yRot(-yBodyRot * Mth.DEG_TO_RAD);
     }
 

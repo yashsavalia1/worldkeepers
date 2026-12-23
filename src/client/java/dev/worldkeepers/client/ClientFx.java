@@ -8,6 +8,7 @@ import dev.worldkeepers.client.ui.UiOptions;
 import dev.worldkeepers.core.Net;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
+import net.fabricmc.fabric.api.client.networking.v1.ClientConfigurationNetworking;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.fabricmc.fabric.api.client.rendering.v1.HudRenderCallback;
 import net.fabricmc.fabric.api.client.rendering.v1.WorldRenderContext;
@@ -86,6 +87,7 @@ public final class ClientFx {
     private ClientFx() {}
 
     public static void init() {
+        ClientConfigurationNetworking.registerGlobalReceiver(Net.Pack.TYPE, (p, ctx) -> {});
         ClientPlayNetworking.registerGlobalReceiver(Net.Popup.TYPE, (p, ctx) -> popup(p));
         ClientPlayNetworking.registerGlobalReceiver(Net.Shake.TYPE, (p, ctx) -> shake(p.intensity(), p.ticks()));
         ClientPlayNetworking.registerGlobalReceiver(Net.Flash.TYPE, (p, ctx) -> flash(p.argb(), p.ticks()));

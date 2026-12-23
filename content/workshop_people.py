@@ -196,8 +196,8 @@ npc('margin', 'Margin', 'Keeps the edge of the sheet', person('#e8c9a4', '#7a7f8
 quest('one_short', 'One Short', why='You came through a door that lacked one panel. Everything behind it lacks one part too.', steps=[
     step('bridge', 'Finish the bridge: use a plank on each of the three gaps. Pine Boards are in the chest on the landing', 'signal:bridge_home*3', pin='first_gap', done=['say:There is a loupe in the same chest. Hold it to see what is missing.']),
     step('spare', 'Go up to the house and talk to whoever is pouring tea', 'signal:met_spare', pin='spare'),
-    step('pump', 'Finish the pump before the house. Its handle lies on the floor of the forge hall, near HUFF', 'signal:pump', pin='pump', any=True),
-    step('stove', 'Finish the stove in the kitchen. Its door lies on the floor of the forge hall, near HUFF', 'signal:stove', pin='stove', any=True, done=['popup:DONE!']),
+    step('pump', 'Finish the pump before the house. Its handle lies on the floor of the forge hall, near HUFF', 'signal:pump', pin='pump', part='pump_handle', any=True),
+    step('stove', 'Finish the stove in the kitchen. Its door lies on the floor of the forge hall, near HUFF', 'signal:stove', pin='stove', part='stove_door', any=True, done=['popup:DONE!']),
     step('wet', 'Plant a cutting in the Wet Corner. LAST BUT ONE, in the garden, has one. The bridge wants three planks', 'fact:isle_wet=done', pin='heart_wet'),
     step('cold', 'The forge is cold. Ask HUFF about it', 'signal:met_huff', pin='huff'),
     step('nearly', 'NEARLY has the heart plate. Meet him in his yard. The bridge there wants three planks', 'boss:nearly', pin='yard', done=['set:nearly=beaten']),

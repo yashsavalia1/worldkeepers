@@ -3,6 +3,8 @@ import math
 import numpy as np
 from wk import *
 
+MEANT = [('punch_clock', None, 'loose:board_red loose:marble loose:fort_brick loose:marl_brick loose:paper loose:pine_board loose:gilt_moulding', 'doors to nowhere, one in the stuff of each world, hung in the dark round the clock')]
+
 S, C, F = 43, 21, 4
 HALL = dict(size=(43, 24, 43), base=(21, 4, 21))
 BIG = dict(size=(61, 30, 61), base=(30, 4, 30))
@@ -646,3 +648,10 @@ def punch_clock(g):
     g.box(c - 2, f, 54, c + 2, f, 60, 'dark_oak_planks'); g.box(c - 3, f, 60, c + 3, f + 7, 62, 'museum:marble'); g.box(c - 1, f + 1, 60, c + 1, f + 5, 61, 'air'); g.box(c - 1, f + 1, 62, c + 1, f + 5, 62, 'black_concrete'); g.box(c - 3, f + 6, 60, c + 3, f + 6, 60, br); g.mark('gate:museum', c, f + 1, 61)
     for s in (-2, 2): g.box(c + s, f + 1, 55, c + s, f + 1, 59, 'museum:brass_rail'); g.set(c + s, f + 2, 55, 'lantern')
     g.mark('spawn', c, f + 1, 56); g.mark('npc:hobb', c - 4, f + 1, 21); g.mark('npc:tidy', 51, f + 1, 31); g.mark('npc:winsome', 17, f + 1, 40); g.mark('point:crew', c, f + 1, c); g.mark('point:locker', 46, f + 1, 44)
+
+
+# --- repairs over the finished plans, relative to the base cell (tools/holes.py) ---
+from patch import patch  # noqa: E402
+from wk import cur  # noqa: E402
+
+patch(cur, {'room_stokehole': {'chain[axis=y]': '-17,10,-10:-17,11,-10 -17,10,1:-17,11,1 -17,10,12:-17,17,12 17,10,-10:17,10,-10 17,10,1:17,10,1 17,10,12:17,17,12'}})

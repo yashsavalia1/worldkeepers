@@ -96,4 +96,25 @@ public final class MuseumTests implements FabricGameTest {
         CombatTests.leave(p);
         t.succeed();
     }
+
+    /** Crouched, the Day Ticket travels to the Cloakroom, but not away from the bell somebody pulls with it in the hand. */
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void theTicketLeavesTheBellAlone(GameTestHelper t) {
+        ServerPlayer p = CombatTests.player(t);
+        List<String> heard = new ArrayList<>();
+        Hooks.onSignal((who, id, n) -> {
+            if (who == p) heard.add(id);
+        });
+        BlockPos at = t.absolutePos(new BlockPos(2, 2, 2));
+        t.setBlock(2, 2, 2, BuiltInRegistries.BLOCK.get(ResourceLocation.parse(NS + "bell_rope")));
+        p.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(BuiltInRegistries.ITEM.get(ResourceLocation.parse(NS + "day_ticket"))));
+        for (boolean crouched : new boolean[]{false, true}) {
+            heard.clear();
+            p.setShiftKeyDown(crouched);
+            UseBlockCallback.EVENT.invoker().interact(p, p.level(), InteractionHand.MAIN_HAND, new BlockHitResult(Vec3.atCenterOf(at), Direction.UP, at, false));
+            t.assertTrue(heard.contains(NS + "rope"), (crouched ? "crouched" : "standing") + " the bell does not ring: " + heard);
+        }
+        CombatTests.leave(p);
+        t.succeed();
+    }
 }

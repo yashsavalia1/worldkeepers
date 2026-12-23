@@ -26,39 +26,41 @@ Played with the act's weapon, the last act's armour and 3 (Act I) or 5 worn thin
 | Act | Who | Old | Act's gear | Now, Fair | Now, Cruel | Length on Fair | Damage in `Tuning.java` |
 | ---: | --- | ---: | ---: | ---: | ---: | ---: | --- |
 | 0 | workshop:nearly, with the newcomer's kit | | | 15 of 15 | 13 of 20 | 5:42 | 3.18 to 2.55 |
-| 1 | buried_sun:molten_behemoth | 0 of 10 | 10 of 10 | 34 of 55 | 6 of 20 | 2:59 | 0.64 to 0.66 |
-| 1 | last_migration:number_six | 0 of 10 | 6 of 10 | 38 of 50 | 2 of 20 | 2:46 | 0.92 as before |
-| 1 | sleeping_kingdom:knocker_up | 0 of 10 | 6 of 10 | 25 of 40 | 6 of 20 | 4:07 | 1.04 to 0.83 |
+| 1 | buried_sun:molten_behemoth | 0 of 10 | 10 of 10 | 34 of 55 | 28 of 60 | 2:59 | 0.64 to 0.66 |
+| 1 | last_migration:number_six | 0 of 10 | 6 of 10 | 38 of 50 | 30 of 60 | 2:46 | 0.92 as before |
+| 1 | sleeping_kingdom:knocker_up | 0 of 10 | 6 of 10 | 25 of 40 | 23 of 60 | 4:07 | 1.04 to 0.83 |
 | 1 | buried_sun:sunkeeper, second boss | | | 28 of 40 | 12 of 20 | 2:26 | 1.19 to 1.07, health 1.30 to 1.15 |
 | 1 | last_migration:follower, second boss | | | 40 of 55 | 24 of 40 | 2:50 | 1.09 to 1.04 |
 | 1 | sleeping_kingdom:long_queue, second boss | | | 45 of 55 | 14 of 40 | 3:40 | 0.88 to 0.66 |
-| 1 | sleeping_kingdom:osbert, third boss (2:2:5) | | | 38 of 55 | 8 of 20 | 3:40 | 0.74 to 0.67 |
+| 1 | sleeping_kingdom:osbert, third boss (2:2:5) | | | 38 of 55 | 18 of 40 | 3:40 | 0.74 to 0.67 |
 | 2 | bone_orchard:sexton | 0 of 10 | 10 of 10 | 36 of 50 | 16 of 40 | 3:28 | 1.11 to 1.20 |
 | 2 | borrowed_moon:borrower | 0 of 10 | 9 of 10 | 41 of 50 | 12 of 20 | 3:34 | 1.26 to 1.06 |
-| 2 | seventh_expedition:dummy | 0 of 10 | 0 of 10 | 49 of 75 | 2 of 20 | 4:42 | 0.78 to 0.49 |
-| 2 | bone_orchard:bellwether, second boss | | | 44 of 60 | 4 of 20 | 3:14 | 1.15 to 1.03 |
+| 2 | seventh_expedition:dummy | 0 of 10 | 0 of 10 | 49 of 75 | 31 of 60 | 4:42 | 0.78 to 0.49 |
+| 2 | bone_orchard:bellwether, second boss | | | 44 of 60 | 20 of 40 | 3:14 | 1.15 to 1.03 |
 | 2 | borrowed_moon:hale, second boss | | | 31 of 40 | 19 of 40 | 3:43 | 3.02 to 2.50 |
-| 2 | seventh_expedition:argument, second boss | | | 32 of 55 | 4 of 20 | 3:30 | 0.90 to 0.73 |
-| 2 | bone_orchard:anniversary, third boss (3:3:5) | | | 26 of 40 | 6 of 20 | 4:06 | 1.24 to 1.12 |
+| 2 | seventh_expedition:argument, second boss | | | 32 of 55 | 27 of 60 | 3:30 | 0.90 to 0.73 |
+| 2 | bone_orchard:anniversary, third boss (3:3:5) | | | 26 of 40 | 20 of 40 | 4:06 | 1.24 to 1.12 |
 | 2 | seventh_expedition:ilse, third boss (3:3:5) | | | 9 of 10 | 17 of 20 | 2:37 | as before |
 | 2 | seventh_expedition:regulator, last boss (3:3:5) | | | 22 of 30 | 11 of 20 | 4:43 | 0.75 to 0.66 |
-| 3 | false_heaven:bellkeeper | 0 of 10 | 10 of 10 | 28 of 40 | 5 of 20 | 2:48 | 0.80 to 0.99 |
+| 3 | false_heaven:bellkeeper | 0 of 10 | 10 of 10 | 28 of 40 | 15 of 40 | 2:48 | 0.80 to 0.99 |
 | 3 | false_heaven:hand_of_renewal, second boss | | | 10 of 10 | 18 of 20 | 3:11 | as before |
 | 3 | false_heaven:iron_frame, third boss (4:4:5) | | | 9 of 10 | 19 of 20 | 2:55 | as before |
-| 3 | false_heaven:clapper (miniboss) | | | 8 of 10 | 5 of 20 | 1:05 | as before |
+| 3 | false_heaven:clapper (miniboss) | | | 8 of 10 | 19 of 40 | 1:05 | as before |
 | 4 | empty_throne:ruler_hanne and partner | | | 7 of 10 | 9 of 20 | 2:47 | as before |
 | 4 | empty_throne:ruler_ruth and partner | | | 9 of 10 | 11 of 20 | 2:48 | as before |
-| 4 | empty_throne:ruler_abel and partner | | | 7 of 10 | 3 of 20 | 3:34 | 0.31 to 0.27, Dinah 0.52 to 0.46 |
+| 4 | empty_throne:ruler_abel and partner | | | 7 of 10 | 16 of 40 | 3:34 | 0.31 to 0.27, Dinah 0.52 to 0.46 |
 | 4 | empty_throne:lisle (miniboss) | 0 of 10 | 10 of 10 | 10 of 10 | 13 of 20 | 1:21 | as before |
 | 4 | empty_throne:first_draft, last boss (5:5:5) | 0 of 10 | 6 of 10 | 14 of 20 | 10 of 20 | 4:08 | as before |
 
-Cruel: a boss deals 1.25 times its damage and keeps 74% of that, before it was 78% (`Difficulty.boss`). The bosses above except the rulers and the two minibosses, and with the Lost Mile and Fathom, went from 30% to about 45% by that, on average. Single ones are still far off: Number Six and the Dummy are nearly lost, the Iron Frame is nearly free. A line in `Tuning.java` counts for all difficulties, so it cannot repair that.
+Cruel: a boss deals 1.25 times its damage and keeps 74% of that, before it was 78% (`Difficulty.boss`). The bosses above except the rulers and the two minibosses, and with the Lost Mile and Fathom, went from 30% to about 45% by that, on average. Those that stood out below that have a fifth number in their line of `Tuning.java`: a share of their damage on Cruel only, .77 to .98, so Fair stays as it is. The Iron Frame, the Hand of Renewal and Ilse are still nearly free on Cruel.
 
-Ten fights leave a wide spread, about 25 points either way: the Sexton won 10 of 10 and then 26 of 40 with the same values. Use 40 before a line is called good. The edge is steep: the Bellkeeper fell from 28 of 40 at 0.99 to 3 of 20 at 1.10. Fathom, on no main quest, stands at 7 of 10 with 3:3:5. The King Upstairs, on no main quest either, is lost with 5 worn things (0 of 20) and open with 7 (12 of 30). Not measured with this gear: the other minibosses, Gentle and Merciless.
+Ten fights leave a wide spread, about 25 points either way: the Sexton won 10 of 10 and then 26 of 40 with the same values. Use 40 before a line is called good. The edge is steep: the Bellkeeper fell from 28 of 40 at 0.99 to 3 of 20 at 1.10. Fathom, on no main quest, stands at 7 of 10 with 3:3:5. The King Upstairs, on no main quest either, was lost with 5 worn things (0 of 40): two thirds of all damage was the draught, which hits three times a gust and can only be waited out behind something solid. Now its first second only pushes, two hits are left: 38 of 80. The scripted player stands in the open, in his hall there are pillars and frozen courtiers to stand behind. Not measured with this gear: the other minibosses, Gentle and Merciless.
 
-Vanilla iron armour lets less through than our Basic and Enhanced sets: against the Attendant 0.44 bars a minute instead of 0.74 with the Basic set, everything else the same.
+The game's own armour counts by its points against our creatures (`Armour.stopped`): a set of iron takes off 17% like a Basic medium set, diamond 25%, netherite 26%. Before that iron was better than our Basic and Enhanced sets. Against everything else it protects as ever.
 
-Try it: `WK_KIT=act WK_GEAR=<weapon tier>:<armour tier, iron, diamond or none>:<worn things>` in front of the line above, `WK_KIT=newcomer` for the kit of the first hour, `WK_WON=<n>` for another record, `WK_TUNE="<boss> <damage> <health> <calm>"` for other values without a build.
+Side minibosses of the Prologue with the newcomer's kit (`WK_KIT=newcomer`: her weapon, set and food), average player on Fair, 23 December 2026. Before: Overdone, Wrong Way Up, Quarter To, the Fair Copy and Exhibit 88 0 of 20, Landlord and Toll Tall 1, Mother Rut and the Late Coach 2, the Correction and Wet Paint 4, Do Not Wind 6. Less damage, health as it was, now: Landlord 27 of 40, Fair Copy 14 of 20, the Correction 25 of 40, Wet Paint 12 of 20, Wrong Way Up 18 of 40, Quarter To 29 of 40, Do Not Wind 25 of 40, Exhibit 88 26 of 40, Mother Rut 19 of 40, Late Coach 26 of 40, Toll Tall and Short 11 of 20, Overdone 1.00: 10 of 20, but 13 of 40 at .85 and .90, so in truth about 40%. Not changed: Crate Ninety 16 of 20, Blank Acre 14, Bandit Chief 18, Light Man 10. On Gentle a poor player wins all twelve, 20 of 20. The Lost Mile with the same food: 14 of 20 in Marta's set, 13 of 20 in iron. The Overdone was measured once more after that and stands at 0.72 of its written damage, 27 of 40 won.
+
+Try it: `WK_KIT=act WK_GEAR=<weapon tier>:<armour tier, iron, diamond or none>:<worn things>` in front of the line above, `WK_KIT=newcomer` for the kit of the first hour, `WK_WON=<n>` for another record, `WK_TUNE="<boss> <damage> <health> <calm> <share on Cruel>"` for other values without a build, several with commas.
 
 ## Played, with the gear of the act
 

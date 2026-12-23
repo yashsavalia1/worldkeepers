@@ -14,6 +14,7 @@ import net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.fabricmc.fabric.api.event.player.UseBlockCallback;
+import net.fabricmc.fabric.api.event.player.UseEntityCallback;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceLocation;
@@ -21,10 +22,17 @@ import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.entity.projectile.ProjectileUtil;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.ClipContext;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.phys.*;
 
 import java.util.*;
 
@@ -43,6 +51,7 @@ public final class StorySystem {
         Spots.init();
         Facts.questState = Quests::state;
         MobSystem.onTalk = StorySystem::talk;
+        UseEntityCallback.EVENT.register(StorySystem::past);
         verbs();
         Rescue.init();
         Hooks.onSignal(Quests::signal);
@@ -145,6 +154,16 @@ public final class StorySystem {
             if (!arg.startsWith("workshop:resident_") || !Facts.get(level.getServer(), arg).equals("yes")) return;
             for (String npc : all("npcs").keySet()) if (resident(npc).equals(arg)) MobSystem.place(level.getServer(), npc, arg);
         };
+    }
+
+    /** Whoever stands in front of a person does not keep the others from talking to them. */
+    private static InteractionResult past(Player p, Level level, InteractionHand hand, Entity e, EntityHitResult hit) {
+        if (!(e instanceof Player) || hand != InteractionHand.MAIN_HAND || p.isSpectator() || p.isSecondaryUseActive()) return InteractionResult.PASS;
+        Vec3 eye = p.getEyePosition(), to = eye.add(p.getViewVector(1).scale(p.entityInteractionRange()));
+        EntityHitResult who = ProjectileUtil.getEntityHitResult(level, p, eye, to, new AABB(eye, to).inflate(1), x -> x instanceof WkNpc);
+        if (who == null || level.clip(new ClipContext(eye, who.getLocation(), ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, p)).getType() != HitResult.Type.MISS) return InteractionResult.PASS;
+        InteractionResult r = UseEntityCallback.EVENT.invoker().interact(p, level, hand, who.getEntity(), who);
+        return r != InteractionResult.PASS ? r : p.interactOn(who.getEntity(), hand);
     }
 
     /** Right click on a person. */

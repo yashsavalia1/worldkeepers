@@ -3,6 +3,7 @@ package dev.worldkeepers.worlds;
 import net.minecraft.world.entity.item.ItemEntity;
 import dev.worldkeepers.combat.CombatSystem;
 import net.minecraft.world.InteractionHand;
+import dev.worldkeepers.story.Quests;
 import dev.worldkeepers.story.StorySystem;
 import dev.worldkeepers.skills.SkillSystem;
 import dev.worldkeepers.combat.Weapon;
@@ -63,8 +64,7 @@ public final class Firstmark {
     private static final String[] INCH = {"inch_1", "inch_2", "arch", "smithy", "stables", "bell"};
     private static final Map<WkMob, List<Vec3>> SPOTS = new WeakHashMap<>();
     private static final Set<UUID> WAKING = new HashSet<>();
-    private static long roundDay = -1, lightUntil, stoneReady, bellReady, today = -1;
-    private static int round;
+    private static long lightUntil, stoneReady, bellReady, today = -1;
 
     private Firstmark() {}
 
@@ -131,7 +131,7 @@ public final class Firstmark {
             Night.forget();
             SPOTS.clear();
             WAKING.clear();
-            roundDay = today = -1;
+            today = -1;
             lightUntil = stoneReady = bellReady = 0;
         });
         ServerTickEvents.END_SERVER_TICK.register(s -> {
@@ -185,6 +185,7 @@ public final class Firstmark {
         WorldSystem.Site city = WorldSystem.site(s, CITY);
         if (city == null) return;
         double home = Math.sqrt(city.center().distSqr(p.blockPosition()));
+        if (step(p, "letters", "bench") && at(s, "nettie_bench") instanceof Vec3 bench && bench.distanceTo(p.position()) < 4) Hooks.signal(p, "firstmark:bench");
         // The difficulty paper comes first. On a server without an operator nobody is ever asked.
         if (!k.flag("firstmark:woke") && home < 90 && (p.tickCount > 1200 || !Facts.get(s, Difficulty.FACT).equals(Facts.UNKNOWN)) && WAKING.add(p.getUUID())) {
             Fx.title(p, Component.literal("Firstmark"), Component.literal("Every road was measured from here"), 30, 70, 30);
@@ -290,21 +291,21 @@ public final class Firstmark {
 
     private static void longRound(ServerPlayer p, ServerLevel level) {
         if (!step(p, "long_round", "ride") || level.getDayTime() % 24000 > 12800) return;
-        if (roundDay != dayOf(level)) {
-            roundDay = dayOf(level);
-            round = 0;
-        }
+        // Kept in the save, or a restart at noon costs the whole morning.
+        String[] kept = Facts.get(p.server, "firstmark:round").split("/");
+        int round = kept.length == 2 && kept[0].equals(String.valueOf(dayOf(level))) ? Integer.parseInt(kept[1]) : 0;
         for (int i = 0; i < ROUND.length; i++) {
             WorldSystem.Site site = WorldSystem.site(p.server, "firstmark:" + ROUND[i]);
             if ((round & 1 << i) != 0 || site == null || !site.box().inflatedBy(6).isInside(p.blockPosition())) continue;
             round |= 1 << i;
+            Facts.set(p.server, "firstmark:round", dayOf(level) + "/" + round);
             word(level, p.blockPosition().above(), Integer.bitCount(round) + " OF 6", 0xF2B950, "sfx.quest_step");
             List<String> left = new ArrayList<>();
             for (int k = 0; k < 6; k++) if ((round & 1 << k) == 0) left.add(SPOKEN[k]);
             if (!left.isEmpty()) tell(p, "Still to ride before sundown: " + String.join(", ", left) + ".");
         }
         if (round == 63) {
-            round = 0;
+            Facts.set(p.server, "firstmark:round", null);
             Hooks.signal(p, "firstmark:long_round");
         }
     }
@@ -401,6 +402,7 @@ public final class Firstmark {
             tell(p, "The road lies still. It knows where it is going.");
             Sched.in(30, () -> {
                 if (p.isAlive() && p.level() == level) FirstmarkExtra.mile(p);
+                else level.players().stream().filter(o -> o.isAlive() && o.blockPosition().closerThan(pos, 24)).findFirst().ifPresent(FirstmarkExtra::mile);
             });
             return true;
         });
@@ -543,19 +545,21 @@ public final class Firstmark {
 
     /** One rumour a day. By the next morning somebody has acted on it. */
     private static boolean board(ServerPlayer p, ServerLevel level, BlockPos pos) {
-        String key = "firstmark:board", old = Facts.get(p.server, key);
-        long now = dayOf(level);
-        if (old.equals(Facts.UNKNOWN)) {
-            Facts.set(p.server, key, String.valueOf(now));
+        // One slip and one answer for each player.
+        String key = "firstmark_board";
+        CompoundTag tag = Keeper.of(p).tag();
+        long now = dayOf(level), old = tag.getLong(key) - 1;
+        if (old < 0) {
+            tag.putLong(key, now + 1);
             word(level, pos, "PINNED", 0xE9E2D0, "sfx.paper");
             tell(p, "You pin up what you saw on the road. By morning somebody will have done something about it.");
-        } else if (Long.parseLong(old) >= now) {
+        } else if (old >= now) {
             tell(p, "Your slip hangs there. Three people have already written underneath.");
         } else {
             Object[][] news = {{"An iron seam by the downs. A camp has gone up. Your share is behind the bar.", "give:minecraft:raw_iron*8"}, {"Hunters went out after your rutback. They brought it back in slices.", "give:firstmark:rut_bacon*4"}, {"Somebody found the purse you mentioned, and somebody else says it is yours.", "give:worldkeepers:coin*9"},
                     {"A pedlar read your slip, went round the long way, and is grateful.", "give:worldkeepers:honey_drop*3"}, {"The stone you described had a crack in it. This fell out.", "give:firstmark:waystone_chip*1"}, {"Nobody believed the bit about the signpost. They went to look. They believe it now.", "give:worldkeepers:spilled_ink*4"}};
-            Object[] today = news[(int) (Long.parseLong(old) % news.length)];
-            Facts.set(p.server, key, null);
+            Object[] today = news[(int) (old % news.length)];
+            tag.remove(key);
             word(level, pos, "NEWS!", 0xF2B950, "sfx.pickup");
             Hooks.run(p, List.of((String) today[1], "xp:25", "say:" + today[0]));
         }
@@ -616,11 +620,10 @@ public final class Firstmark {
         if (online.isEmpty() || dayOf(level) == today || Night.on() || WorldSystem.site(s, CITY) == null) return;
         today = dayOf(level);
         if (today >= 3) MobSystem.place(s, "firstmark:inch", "firstmark:" + INCH[(int) (today / 3 % INCH.length)]);
-        boolean feast = step(online.getFirst(), "blank_night_1", "feast") || step(online.getFirst(), "blank_night_2", "feast");
         String[][] shifts = {{"bram", "sleeping_kingdom", "kitchen"}, {"dot", "bone_orchard", "crossing"}, {"lew", "false_heaven", "ferry_north"}};
         for (String[] w : shifts) {
             if (!Facts.get(s, w[1] + ":resolution").equals("share")) continue;
-            if ((today % 7 == 2 || today % 7 == 5) && !feast) MobSystem.remove(s, "firstmark:" + w[0]);
+            if ((today % 7 == 2 || today % 7 == 5) && !Quests.wanted(s, "firstmark:" + w[0])) MobSystem.remove(s, "firstmark:" + w[0]);
             else MobSystem.place(s, "firstmark:" + w[0], "firstmark:" + w[2]);
         }
     }

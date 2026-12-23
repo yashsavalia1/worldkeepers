@@ -255,6 +255,36 @@ public final class CombatTests implements FabricGameTest {
         t.succeed();
     }
 
+    /** The game's own sets protect from our creatures like a Basic set and never better than ours of the same stage, and say so. From others they protect as ever. */
+    @GameTest(template = EMPTY_STRUCTURE, batch = "armour")
+    public void vanillaArmour(GameTestHelper t) {
+        ServerPlayer p = player(t);
+        var foe = dev.worldkeepers.mob.MobSystem.spawn(t.getLevel(), "firstmark:candlesnipe", t.absolutePos(new BlockPos(2, 1, 2)));
+        var ours = t.getLevel().damageSources().mobAttack(foe);
+        var other = t.getLevel().damageSources().mobAttack(net.minecraft.world.entity.EntityType.ZOMBIE.create(t.getLevel()));
+        String[] sets = {"iron", "diamond", "netherite"};
+        float last = 10;
+        for (int i = 0; i < 3; i++) {
+            for (String part : List.of("helmet", "chestplate", "leggings", "boots")) {
+                ItemStack s = new ItemStack(BuiltInRegistries.ITEM.get(ResourceLocation.withDefaultNamespace(sets[i] + "_" + part)));
+                p.setItemSlot(p.getEquipmentSlotForItem(s), s);
+            }
+            // Attributes of worn things arrive with the next tick.
+            p.getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.ARMOR).setBaseValue(i == 0 ? 15 : 20);
+            float left = Armour.left(p, ours, 10), set = 10 * Armour.taken(Armour.Weight.MEDIUM, i, true);
+            t.assertTrue(left >= set - .01 && left < last, sets[i] + " lets " + left + " of 10 through, ours of that stage " + set);
+            t.assertTrue(i > 0 || Math.abs(left - set) < .01, "iron is not like a Basic set: " + left + ", " + set);
+            t.assertTrue(Armour.absorb(p, other, 10) == null, sets[i] + " changed against others");
+            String says = Armour.label(p.getItemBySlot(net.minecraft.world.entity.EquipmentSlot.CHEST).getItem());
+            t.assertTrue(says != null && says.contains(Math.round(100 - 10 * left) + "%"), sets[i] + " says " + says + " and lets " + left + " of 10 through");
+            last = left;
+        }
+        t.assertTrue(Armour.label(Items.ELYTRA) == null && Armour.label(Armour.ALL.values().iterator().next()) == null, "a line where none belongs");
+        foe.discard();
+        leave(p);
+        t.succeed();
+    }
+
     private static final Map<UUID, Integer> KNOCKS = new HashMap<>();
 
     /** Blocks on the list hear every weapon exactly once a blow, near and far. Others hear nothing. */

@@ -1,5 +1,6 @@
 """What the friends do. Each scene gets a list to put its processes into, so that none is ever left running."""
 import json, os, re, shutil, signal, subprocess, time
+from pathlib import Path
 import friends
 from friends import Client, Late, Server, free_port, ok, scene
 
@@ -1073,9 +1074,9 @@ KEYS = ("Worldkeepers: What now?", "Worldkeepers: Journal", "Worldkeepers: Map",
 
 
 @scene(real=1)
-def tour(games, part="firstmark museum workshop"):
+def tour(games, part="firstmark museum workshop", seed=0):
     """The first hour as a new player gets it from a server, in pictures: every step, person, creature, screen and builder's place up to the first choice. Faults are noted, nothing stops it. build/friends/tour.json names the pictures."""
-    s = Server(); games.append(s); s.view(8, 8); s.pace("on"); port = free_port(); s.port(port); a = Client("Ada"); games.append(a)
+    s = Server(seed=seed); games.append(s); s.view(8, 8); s.pace("on"); port = free_port(); s.port(port); a = Client("Ada"); games.append(a)
     shots, notes, met = [], [], set(); world = lambda n: json.loads((friends.MAIN / f"wk/{n}.json").read_text())
 
     def note(x): notes.append(x); print("     note:", str(x)[:300], flush=True)
@@ -1136,7 +1137,9 @@ def tour(games, part="firstmark museum workshop"):
                 around(tag)
                 if goal.startswith("have:"): s.cmd("", f"give Ada {goal[5:]}")
                 if goal.startswith("fact:"): s.fact(*goal[5:].split("="))
-                if f"step:{st['id']}" in s.quest("Ada", name): s.step("Ada", name)
+                for _ in range(20):   # a step can count
+                    if f"step:{st['id']}" not in s.quest("Ada", name): break
+                    s.step("Ada", name); time.sleep(.3)
                 time.sleep(1.2); shot(f"{tag}, done")
                 if st["id"] == "peg":
                     for i in range(12): time.sleep(2.6); shot(f"the ride, second {i * 3}")
@@ -1157,7 +1160,7 @@ def tour(games, part="firstmark museum workshop"):
             print("     screen:", a.press("nothing at all")); a.press("Normal|Fair|Continue|Start|Begin|Sign|Done|OK|Take.*"); time.sleep(1.5); shot(f"after the first screen, {i}")
         a.screen(); s.cmd("", "effect give Ada resistance infinite 4 true"); s.cmd("", "gamerule doDaylightCycle false"); s.cmd("", "time set 3000"); time.sleep(5); shot("the square")
         if "firstmark" in part:
-            around("the square"); quest("firstmark", "firstmark:second_map", "marker"); quest("firstmark", "firstmark:six_targets"); quest("firstmark", "firstmark:second_map", "report"); places("firstmark")
+            around("the square"); quest("firstmark", "firstmark:second_map", "report"); places("firstmark")
         if "museum" in part:
             s.warp("Ada", "museum"); time.sleep(6)
             for i in range(3): shot(f"arriving in the museum {i}"); time.sleep(2)
@@ -1178,6 +1181,18 @@ def tour(games, part="firstmark museum workshop"):
 def tour_firstmark(games):
     """The first third of `tour`, for when the memory does not last."""
     tour(games, "firstmark")
+
+
+@scene(real=1)
+def tour_seed_a(games):
+    """The first hour in another world."""
+    tour(games, "firstmark", 20261223)
+
+
+@scene(real=1)
+def tour_seed_b(games):
+    """The first hour in a third world."""
+    tour(games, "firstmark", -4172144997902289642)
 
 
 @scene(real=1)
@@ -1335,6 +1350,207 @@ def beginning(games):
 
 
 @scene(real=1)
+def short(games, only=""):
+    """One Short from the landing to the lit forge, in survival: parts from the chest and the floor, every gap, talk and door by the use key. Only the ways between, NEARLY's health and the vote go by command. Who comes too near on the way? build/friends/again.json names the pictures."""
+    s = Server(); games.append(s); s.view(8, 8); s.pace("on"); port = free_port(); s.port(port); a = Client("Ada"); games.append(a); shots, close = [], []
+    q = "workshop:one_short"; now = lambda: s.quest("Ada", q); at = lambda: s.who("Ada")["pos"]
+
+    def shot(label):
+        n = f"again_{len(shots):03}"; a.shot(n); time.sleep(.15); shots.append([n, label, a.state().get("screen", "")]); (friends.OUT / "again.json").write_text(json.dumps({"shots": shots, "notes": close}))
+
+    def still(where, seconds=8):
+        """Ada stands and looks: nobody may come into her, or stand in somebody else."""
+        for i in range(seconds):
+            x, y, z = at()
+            for who, spot, bad in s.figures("Ada"):
+                if who.startswith("minecraft:") or ":" not in who: continue
+                d = sum((p + .5 * (k != 1) - v) ** 2 for k, (p, v) in enumerate(zip(map(int, spot.split(", ")), (x, y, z)))) ** .5
+                if d < 1.3 or "inside" in bad: close.append(f"{where}, second {i}: {who} {d:.1f} away {bad}"); print("     close:", close[-1], flush=True)
+            time.sleep(1)
+
+    def go(spot, off=1): s.at("Ada", f"workshop:{spot}", off); time.sleep(2.5)
+
+    def use(block, radius=12):
+        a.screen(); where = s.front("Ada", f"workshop:{block}", radius); time.sleep(1.2)
+        if where == "seen": a.hold("use", 2); time.sleep(1.2)
+        return where
+
+    def talk(who):
+        for _ in range(4):
+            if s.gaze("Ada", f"workshop:{who}", 2.6) != "again": break
+            time.sleep(2.5)
+        time.sleep(1); was = now(); a.hold("use", 2); time.sleep(1.2); x = a.state()["screen"]; ok(f"the use key talks to {who}", x == "TalkScreen", x); shot(f"talking to {who}")
+        for _ in range(8):
+            if now() != was or a.state()["screen"] != "TalkScreen": break
+            s.answer("Ada", 0); time.sleep(1)
+        s.bye("Ada"); a.screen(); time.sleep(.5)
+
+    def bridge(isle, goal):
+        """The stub at the edge towards an isle: three planks out of the bag."""
+        name = isle if isle == "yard" else f"isle_{isle}"
+        x, y, z = s.at("Ada", "workshop:home")["pos"]; u, v, w = s.at("Ada", goal)["pos"]; far = ((u - x) ** 2 + (w - z) ** 2) ** .5; done = 0
+        for r in range(20, 110, 8):
+            s.tp("Ada", "", x + (u - x) * r / far, y + 1, z + (w - z) * r / far); time.sleep(.6)
+            if s.front("Ada", "workshop:gap_plank", 7) == "nowhere": continue
+            for _ in range(4):
+                if use("gap_plank", 9) == "nowhere": break
+                done += 1; shot(f"the bridge to {isle}, plank {done}")
+            break
+        time.sleep(7); ok(f"the bridge to {isle} is built", "done" in str(s.facts(f"workshop:bridge_{name}").values()), (done, s.facts("workshop:bridge_"))); shot(f"the bridge to {isle}")
+
+    a.connect(port); a.until("is in the world", lambda x: x.get("pos"), 90); time.sleep(6); a.screen()
+    for c in ("gamemode survival Ada", "effect give Ada resistance infinite 4 true", "effect give Ada saturation infinite 1 true", "gamerule doDaylightCycle false", "time set 3000"): s.cmd("", c)
+    s.warp("Ada", "workshop"); time.sleep(9); ok("the quest begins by itself", "step:bridge" in now(), now()); shot("arrived"); still("on the landing", 12); shot("the landing, 12 seconds later")
+
+    if only == "lines":
+        s.at("Ada", "workshop:nearly", 6); time.sleep(3); s.wake("Ada", "workshop:nearly"); time.sleep(2)
+        for _ in range(40):
+            if s.hit("Ada", "workshop:nearly", .2) == "none": break
+            time.sleep(.35)
+        for i in range(16): shot(f"{i} after the win"); time.sleep(.8)
+        s.at("Ada", "workshop:isle_cold", 5); time.sleep(4); a.screen()
+        for n, names in enumerate(("STUBBORN,POPULAR", "RESTLESS", "STORMY,ELSEWHERE")):
+            s.cmd("Ada", f"summon workshop:gluepot ~3 ~ ~3 {{Elite:\"{names}\",CustomName:'\"Unconvinced, Popular Gluepot, Put Aside for Later\"',Tags:[\"elite\"]}}"); s.cmd("", "execute as Ada at @s facing entity @e[tag=elite,limit=1] eyes run tp @s ~ ~ ~ ~ ~")
+            for i in range(5): time.sleep(.7); shot(f"{names}, {i}")
+            s.cmd("", "kill @e[tag=elite]"); time.sleep(6)
+        button(a); a.until("is out", lambda x: "pos" not in x, 20); a.stop(); s.stop(); return
+
+    if only == "bridges":
+        s.cmd("", "give Ada workshop:pine_board 9"); a.slot(1)
+        for isle, goal in (("wet", "workshop:heart_wet"), ("yard", "workshop:nearly"), ("cold", "workshop:isle_cold")): bridge(isle, goal)
+        button(a); a.until("is out", lambda x: "pos" not in x, 20); a.stop(); s.stop(); return
+
+    where = s.front("Ada", "minecraft:chest", 12); time.sleep(1.2); a.hold("use", 2); time.sleep(1.2); shot(f"the chest on the landing ({where})"); print("     in the chest:", s.chest("Ada"))
+    for i in range(27): s.menu("Ada", i); s.menu("Ada", 27 + i)
+    a.screen(); time.sleep(.6); bag = s.bag("Ada"); ok("three planks and a loupe are in the chest", bag.get("worldkeepers:pine_board", 0) + bag.get("workshop:pine_board", 0) >= 3 and bag.get("workshop:loupe", 0), bag)
+    go("first_gap", 0)
+    for i in range(3): print("     gap:", use("gap_plank")); shot(f"gap {i + 1}: {now()}")
+    ok("three planks finish the bridge", "step:spare" in now(), now()); talk("spare"); ok("SPARE sends us to the pump and the stove", "step:pump" in now() or "step:stove" in now(), now()); still("beside SPARE")
+
+    x, y, z = s.at("Ada", "workshop:stove")["pos"]
+    for part, dx, dz in (("pump_handle", -16, 16), ("stove_door", -21, 0)):
+        s.tp("Ada", "", x + dx, y, z + dz); time.sleep(2.5); shot(f"the {part} on the floor")
+        if not s.bag("Ada").get(f"workshop:{part}"): a.look(0, 80); a.hold("use", 2); time.sleep(1)
+        ok(f"the {part} can be picked up", s.bag("Ada").get(f"workshop:{part}"), s.bag("Ada"))
+    go("pump"); print("     pump:", use("gap_handle")); shot(f"the pump: {now()}"); go("stove"); print("     stove:", use("gap_door")); shot(f"the stove: {now()}"); ok("pump and stove are finished", "step:wet" in now(), now()); still("at the stove")
+
+    talk("last_but_one"); ok("LAST BUT ONE gives a cutting", s.bag("Ada").get("workshop:cutting"), s.bag("Ada")); left = s.bag("Ada"); print("     planks left:", {k: v for k, v in left.items() if "board" in k or "last_part" in k})
+    if sum(v for k, v in left.items() if "pine_board" in k) < 6: print("     not enough planks for two bridges, 6 more by command"); s.cmd("", "give Ada workshop:pine_board 6") if any(k == "workshop:pine_board" for k in bag) else s.cmd("", "give Ada worldkeepers:pine_board 6")
+    bridge("wet", "workshop:heart_wet"); go("heart_wet", 3); print("     heart:", use("heart_wet")); time.sleep(5); shot(f"the Wet Corner: {now()}"); ok("the Wet Corner grows", "step:cold" in now(), now())
+
+    talk("huff"); ok("HUFF tells about NEARLY", "step:nearly" in now(), now()); still("beside HUFF")
+    bridge("yard", "workshop:nearly"); s.at("Ada", "workshop:nearly", 6); time.sleep(3); s.wake("Ada", "workshop:nearly"); time.sleep(6); shot("NEARLY")
+    for _ in range(40):
+        if s.hit("Ada", "workshop:nearly", .2) == "none": break
+        time.sleep(.35)
+    time.sleep(4); shot(f"NEARLY is beaten: {now()}"); ok("the heart plate comes from NEARLY", "step:hand" in now() and s.bag("Ada").get("workshop:heart_plate"), (now(), s.bag("Ada")))
+    go("nearly_bench", 3); talk("nearly_hand"); ok("NEARLY has a hand", "step:later" in now(), now()); still("at the bench")
+
+    go("later_door", 0); a.look(90, 0); time.sleep(.6); shot("the door LATER"); a.hold("forward", 90); time.sleep(6); ok("the door LATER can be walked through", "step:vote" in now(), (now(), at())); time.sleep(2); x = a.state()["screen"]; ok("the choice opens by itself", x == "VoteScreen", x); shot("the choice")
+    a.story("pick", "share"); time.sleep(5); a.screen(); shot(f"chosen: {now()}"); ok("the choice counts", "step:heat" in now(), (now(), s.ballot("Ada")))
+    go("forge_mouth"); print("     forge:", use("forge_cold")); time.sleep(3); shot(f"the forge: {now()}"); ok("the forge is lit and the quest is done", now() == "done" and "lit" in str(s.facts("workshop:forge")), (now(), s.facts("workshop:forge"))); a.screen(); still("at the forge")
+
+    for isle in ("isle_cold", "isle_road", "isle_bone", "isle_tide", "isle_proof"):
+        s.at("Ada", f"workshop:{isle}"); time.sleep(4)
+        for who, spot, bad in [f for f in s.figures("Ada") if f[0].startswith("workshop:")][:2]: s.gaze("Ada", who, 5); time.sleep(1.5); shot(f"{isle}: {who}")
+    ok("nobody stood in anybody", not close, close[:8]); button(a); a.until("is out", lambda x: "pos" not in x, 20); a.stop(); s.stop()
+
+
+@scene(real=1)
+def stubs(games):
+    """Only the bridges to the isles out of `short`: three planks each, by the use key."""
+    short(games, "bridges")
+
+
+@scene(real=1)
+def lines(games):
+    """The sheets of praise after a won fight, and the line about a special creature, on the brightest ground there is."""
+    short(games, "lines")
+
+
+@scene(real=1)
+def riders(games):
+    """Everybody who sits on somebody, from the side, the front, behind, and through their own eyes. build/friends/rider_*.png"""
+    s = Server(); games.append(s); s.view(8, 8); s.pace("on"); port = free_port(); s.port(port); a, b = Client("Ada"), Client("Bo"); games.extend((a, b))
+    for x in (a, b): x.connect(port); x.until("is in the world", lambda y: y.get("pos"), 90)
+    s.cmd("", "gamerule doDaylightCycle false"); s.cmd("", "time set 5000"); s.cmd("", "weather clear"); s.cmd("", "gamemode spectator Ada")
+    for who in ("Ada", "Bo"): s.cmd("", f"effect give {who} resistance infinite 4 true")
+    time.sleep(3); a.screen(); b.screen()
+    M, L = "last_migration:", "LastMigrationExtra."
+    for name, mob, scale, seat, far in [("drum", M + "line_drum", "1", L + "DRUM", 13), ("kitchen", M + "line_kitchen", "1", L + "SHOULDERS", 13), ("school", M + "line_school", "1", L + "SHOULDERS", 13), ("hurrybeast", M + "hurrybeast", "1", L + "HURRY", 6),
+                                        ("racer", M + "racer_yours", "1", L + "SADDLE", 9), ("amble", M + "amble", "1", "-", 9), ("dawdle", M + "dawdle", "1", "-", 6), ("giant", "bone_orchard:mulch_walking", "6.6", "BoneOrchardExtra.SHOULDER", 34)]:
+        try: print("    ", name, s.saddle(mob, scale, seat, "Bo"), flush=True)
+        except Exception as e: print("    ", name, "not possible:", str(e)[:200], flush=True); continue
+        time.sleep(1.5); b.shot(f"rider_{name}_eyes")
+        for view, dx, dz, yaw in (("side", far, 0, 90), ("front", 0, far, 180), ("behind", far * .5, -far * .8, 32)):
+            s.cmd("Bo", f"tp Ada ~{dx} ~.6 ~{dz} {yaw} 6"); time.sleep(1); a.photo(f"rider_{name}_{view}")
+    s.cmd("", "gamemode survival Ada"); print("     both on the giant", s.saddle("bone_orchard:mulch_walking", "6.6", "BoneOrchardExtra.SHOULDER", "Bo", "Ada"), flush=True)
+    time.sleep(1.5); a.look(90, 10); time.sleep(.5); a.shot("rider_giant_neighbour_right"); a.look(-90, 10); time.sleep(.5); a.shot("rider_giant_neighbour_left")
+    a.stop(); b.stop(); s.stop()
+
+
+@scene(real=1)
+def small(games):
+    """The six targets from the yard, a totem on an animal's back, Basil Rodd in his room. build/friends/small_*.png"""
+    s = Server(); games.append(s); s.view(8, 8); s.pace("on"); port = free_port(); s.port(port); a = Client("Ada"); games.append(a)
+    a.connect(port); a.until("is in the world", lambda x: x.get("pos"), 90); time.sleep(4); a.screen()
+    for c in ("gamemode survival Ada", "effect give Ada resistance infinite 4 true", "gamerule doDaylightCycle false", "time set 3000"): s.cmd("", c)
+    for what, away in (("firstmark:targets", 6), ("firstmark:rod_clerk", 3), ("firstmark:targets", 6)):
+        for _ in range(4):
+            if s.gaze("Ada", what, away) != "again": break
+            time.sleep(2.5)
+        time.sleep(1.5)
+        if what.endswith("targets"): s.cmd("Ada", "tp @s ~ ~ ~ -90 5"); time.sleep(1)
+        a.shot("small_" + what[10:]); time.sleep(.3)
+    for _ in range(4):
+        if s.gaze("Ada", "firstmark:miss_aldous", 4) != "again": break
+        time.sleep(2.5)
+    air = {}
+    for i in range(60):
+        time.sleep(.5)
+        for who, at, bad in s.figures("Ada"):
+            if "in the air" in bad and who.startswith(("firstmark:", "links:")): air.setdefault((who, at, bad), []).append(i)
+    print("     in the air:", {k: len(v) for k, v in air.items()}, flush=True); a.shot("small_school"); time.sleep(.3)
+    s.cmd("", "time set 15000")
+    for _ in range(4):
+        if s.gaze("Ada", "firstmark:survey_marker", 9) != "again": break
+        time.sleep(2.5)
+    for i, yaw in enumerate((0, 90, 180, 270)): s.cmd("Ada", f"tp @s ~ ~ ~ {yaw} 4"); time.sleep(1); a.shot(f"small_road_night_{i}"); time.sleep(.3)
+    s.cmd("", "time set 3000")
+    s.cmd("Ada", "tp @s ~ 220 ~ 0 10"); s.cmd("Ada", "fill ~-5 219 ~-5 ~5 219 ~7 smooth_stone"); s.cmd("Ada", "tp @s ~ 220 ~ 0 10"); time.sleep(1); print("     the totem", s.pack("Ada"), flush=True); time.sleep(1); a.shot("small_totem"); time.sleep(.4)
+    a.stop(); s.stop()
+
+
+@scene(real=1)
+def mile(games):
+    """Two at the end of the road in another world: one puts in the peg, both are carried to the porch. build/friends/mile_*.png"""
+    s = Server(seed=20261223); games.append(s); s.view(8, 8); s.pace("on"); port = free_port(); s.port(port); a, b = Client("Ada"), Client("Bo"); games.extend((a, b))
+    for x in (a, b): x.connect(port); x.until("is in the world", lambda y: y.get("pos"), 90)
+    time.sleep(3); a.screen(); b.screen(); s.cmd("", "time set 3000"); s.fact("overworld:road_open", "yes")
+    for who in ("Ada", "Bo"): s.cmd("", f"gamemode survival {who}"); s.cmd("", f"effect give {who} resistance infinite 4 true")
+    for _ in range(5):
+        if s.gaze("Ada", "firstmark:road_end", 4) != "again": break
+        time.sleep(2.5)
+    s.cmd("", "tp Bo Ada"); s.cmd("", "give Ada firstmark:survey_peg"); time.sleep(5); start = a.state()["pos"]; s.use("Ada", "firstmark:road_end", "firstmark:road_end")
+    for i in range(16):
+        time.sleep(2.5); x, y = a.state()["pos"], b.state()["pos"]
+        if i in (1, 3, 5, 8, 11, 15): b.shot(f"mile_{i:02}_bo"); a.shot(f"mile_{i:02}_ada"); time.sleep(.3)
+    ok("both were carried", all(abs(p[0] - start[0]) + abs(p[2] - start[2]) > 400 for p in (x, y)) and abs(x[0] - y[0]) + abs(x[2] - y[2]) < 40, (start, x, y))
+    a.stop(); b.stop(); s.stop()
+
+
+@scene(real=1)
+def tunnel(games):
+    """The tunnel of the first road in another world, by night. build/friends/tunnel_*.png"""
+    s = Server(seed=20261223); games.append(s); s.view(8, 8); s.pace("on"); port = free_port(); s.port(port); a = Client("Ada"); games.append(a)
+    a.connect(port); a.until("is in the world", lambda x: x.get("pos"), 90); time.sleep(3); a.screen()
+    for c in ("gamemode spectator Ada", "gamerule doDaylightCycle false", "time set 15000"): s.cmd("", c)
+    for i, (x, y, z, yaw, pitch) in enumerate(((326, 87, -666, 110, 5), (319, 87, -669, 110, 5), (319, 87, -669, 290, 5), (310, 87, -674, 110, 5), (330, 104, -655, 140, 35))):
+        s.cmd("", f"tp Ada {x} {y} {z} {yaw} {pitch}"); time.sleep(9 if i == 0 else 3); a.photo(f"tunnel_{i}")
+    a.stop(); s.stop()
+
+
+@scene(real=1)
 def yard(games):
     """Who stands in the first view and how close people come, the six targets before and after a hit, the difficulty paper. build/friends/yard_*.png"""
     s = Server(); games.append(s); s.view(8, 8); s.pace("on"); port = free_port(); s.port(port); a = Client("Ada"); games.append(a); n = [0]
@@ -1356,3 +1572,369 @@ def yard(games):
     for _ in range(3): s.gaze("Ada", "firstmark:targets", 3); time.sleep(.6)
     s.cmd("Ada", "tp @s ~ ~ ~ -90 8"); time.sleep(.6); a.hold("forward", 6); time.sleep(.8); s.cmd("Ada", "tp @s ~ ~ ~ -70 20"); time.sleep(.6); shot("close"); a.hold("attack", 2); time.sleep(.2); shot("jump"); shot("jump_2"); time.sleep(1.5); shot("yours"); print("     bag:", s.bag("Ada"))
     button(a); a.until("is out", lambda x: "pos" not in x, 20); a.stop(); s.stop()
+
+
+@scene(real=1, server=False)
+def owner(games):
+    """A player's own world, a copy of it in ~/owner-copy/NAME/, in the player's own game: opens, keeps everything, saves, opens again and mends its buildings. build/friends/owner_*.png"""
+    src = next(p for p in (Path.home() / "owner-copy").iterdir() if (p / "level.dat").exists()); user, uuid = "TehMasterYoshi", "a9f737f96bef401ab2fb271a49f1ce28"; grave = (120, 116, 195)
+    c = Client(user, uuid=uuid); games.append(c); shutil.copytree(src, friends.OUT / user / "saves" / src.name); inside = lambda s: s.get("pos") and s["screen"] == ""; n = [0]
+    def shot(label): time.sleep(.3); c.shot(f"owner_{n[0]:02}_{label}"); n[0] += 1; time.sleep(.3)
+    def enter(when): t = time.time(); c.load(src.name); asked(c, when); c.wait("server", 120); ok(f"{when}: is in the world", c.until("is in the world", inside, 120)); print(f"     {when}: {time.time() - t:.0f} s")
+    def leave(when): button(c, "Save and Quit to Title"); c.wait("stopped", 60); time.sleep(2); shutil.copytree(friends.OUT / user / "saves" / src.name, friends.OUT / f"world_{when}")
+    def buried(): return str(c.s_cmd("", "execute if block {} {} {} yigd:grave".format(*grave)))
+    enter("first"); time.sleep(5); w = c.s_who(user); print("     stands:", w); print("     bag:", c.s_bag(user)); shot("first"); c.screen(); time.sleep(.5)
+    c.click("Worldkeepers: Journal"); time.sleep(1.5); shot("journal"); c.screen(); time.sleep(.5); leave("first")
+    enter("second"); time.sleep(5); c.s_cmd("", f"gamemode spectator {user}"); c.s_cmd("", "gamerule doDaylightCycle false"); c.s_cmd("", "time set 6000"); c.s_cmd("", "weather clear"); d = json.loads((Path.home() / "owner-copy/sites.json").read_text())
+    for name, (x, y, z) in {"grave": grave, **d}.items():
+        c.s_cmd("", f"tp {user} {x - 24} {y + 34} {z - 24} -45 40"); time.sleep(3 if name == "grave" else 9); shot(name.split(":")[-1])
+        if name == "grave": ok("the grave is there", "passed" in buried(), buried())
+    time.sleep(15); c.s_cmd("", f"tp {user} 40 110 560 0 25"); time.sleep(12); shot("end"); c.s_cmd("", f"tp {user} {grave[0]} {grave[1] + 20} {grave[2]}"); time.sleep(5); ok("the grave is still there", "passed" in buried(), buried()); leave("second")
+    odd = [l[:220] for l in c.log.read_text(errors="replace").splitlines() if re.search(r"wrong location|failed to load|Skipping Entity|unknown registry|missing entries|cannot be read", l, re.I)]
+    ok("nothing in the log about unreadable things", not odd, odd[:6]); print("     mended:"); [print("     ", l[:260]) for l in c.log.read_text(errors="replace").splitlines() if " renewed; " in l]; c.stop()
+
+
+def near(s, who, what, away=2.6):
+    """Puts a player before a person or place, looking at it."""
+    for _ in range(5):
+        if s.gaze(who, what, away) != "again": return
+        time.sleep(2.5)
+
+
+def chat(s, players, who, shot, picks=()):
+    """All of them use the same person at the same moment and answer at the same moment. picks: the first answers, else always the first one."""
+    for _ in range(5):   # people walk about
+        quiet = [(g, away) for g, away in zip(players, (2.4, 3)) if g.state()["screen"] != "TalkScreen"]
+        if not quiet: break
+        for g, away in quiet: near(s, g.name, who, away)
+        time.sleep(.3); [near(s, g.name, who, away) for g, away in quiet]; time.sleep(.15); [g.hold("use", 2) for g, _ in quiet]; time.sleep(1.2)
+    now = {g.name: g.state()["screen"] for g in players}; ok(f"{who} talks to {len(players)} at the same moment", set(now.values()) == {"TalkScreen"}, now); shot(who.split(":")[1])
+    for i in range(9):
+        talking = [g for g in players if g.state()["screen"] == "TalkScreen"]
+        if not talking: break
+        for g in talking: s.answer(g.name, picks[i] if i < len(picks) else 0)
+        time.sleep(.9)
+    for g in players: s.bye(g.name)
+    time.sleep(.3)
+
+
+def armed(s, players, shot):
+    """The way to a weapon and a coat: Bram, Marta, the book of classes."""
+    chat(s, players, "firstmark:bram", shot); chat(s, players, "firstmark:marta", shot)
+    if any(g.state()["screen"] == "" for g in players): chat(s, [g for g in players if g.state()["screen"] == ""], "firstmark:marta", shot)
+    now = {g.name: g.state()["screen"] for g in players}; ok("the book of classes is open for everybody", set(now.values()) == {"ClassScreen"}, now); shot("classes")
+    for g, x in zip(players, (-133, -133)): g.point(x, -60)
+    time.sleep(.5); print("     buttons:", [g.press("Become .*") for g in players]); time.sleep(2)
+    for g in players: bag = s.bag(g.name); ok(f"{g.name} has a weapon and the coat", any("keeper_" in i and "medium" not in i for i in bag) and sum("keeper_medium" in i for i in bag) == 4, bag); g.slot(next((i for i in range(9) if "keeper_" in str(s.cmd("", f"data get entity {g.name} Inventory[{{Slot:{i}b}}].id"))), 0))
+
+
+def fetch(s, g, ns, spot):
+    """Back to the place of the fall and the things out of the grave by the use key."""
+    s.tp(g.name, ns, *spot); time.sleep(1.5); r = s.front(g.name, "yigd:grave", 14); time.sleep(.8); g.hold("use", 2); time.sleep(1); g.slot(0); bag = s.bag(g.name); print("     out of the grave:", len(bag), "kinds of things", r); return bag
+
+
+def beat(s, players, foe, home, shot, minutes=11, helpers="workshop:trestle"):
+    """The fight, only with mouse and keys. Whoever falls gets up by the button and walks in again."""
+    fallen = {g.name: 0 for g in players}; t = time.time(); seen = set(); low = {g.name: 99 for g in players}
+    for g in players: g.duel(foe, helpers)
+    while time.time() - t < minutes * 60:
+        time.sleep(1); b = s.boss(players[0].name, foe)
+        if b == "none" or s.facts(f"{foe.split(':')[0]}:boss_{foe.split(':')[1]}"): break
+        if b.get("phase") not in seen: seen.add(b.get("phase")); print(f"     {time.time() - t:.0f} s: phase {b.get('phase')}, {b['hp'] / b['max']:.2f}, group {b.get('group')}"); shot(f"phase {b.get('phase')}")
+        for g in players:
+            x = g.state(); low[g.name] = min(low[g.name], x.get("hp", 99))
+            if x["screen"] == "DeathScreen": fallen[g.name] += 1; shot(f"{g.name} fell"); g.duel(""); spot = s.who(g.name)["pos"]; g.respawn(); time.sleep(2.5); fetch(s, g, foe.split(":")[0], spot); g.duel(foe, helpers)
+            elif x["screen"]: g.screen()
+    took = time.time() - t; done = [g.duel("") for g in players]; b = s.boss(players[0].name, foe)
+    print(f"     {took:.0f} s, fallen {fallen}, lowest hearts {low}, {done}"); shot("after the fight"); ok(f"{foe} is beaten by hand", s.facts(f"{foe.split(':')[0]}:boss_{foe.split(':')[1]}") != {}, b); return took
+
+
+def upto(s, quest, step, facts=()):
+    """Plays the story up to this step by command."""
+    for _ in range(20):
+        now = s.quest("Ada", quest)
+        if f"step:{step}" in now or now == "done": break
+        for f, v in facts: s.fact(f, v)
+        s.step("Ada", quest); time.sleep(.6)
+    return s.quest("Ada", quest)
+
+
+@scene(real=1)
+def duel(games):
+    """The fight with NEARLY by mouse and keys alone, with what the first hour gives. build/friends/duel_*.png"""
+    s = Server(); games.append(s); s.view(8, 8); s.pace("on"); port = free_port(); s.port(port); a = Client("Ada"); games.append(a); n = [0]
+    def shot(label): a.shot(f"duel_{n[0]:02}_{label.replace(' ', '_')}"); n[0] += 1
+    a.connect(port); a.until("is in the world", lambda x: x.get("pos"), 90); time.sleep(6); a.screen(); s.cmd("", "gamemode survival Ada"); s.cmd("", "gamerule doDaylightCycle false"); s.cmd("", "time set 3000")
+    armed(s, [a], shot); s.warp("Ada", "workshop"); time.sleep(8); a.screen(); print("     quest:", upto(s, "workshop:one_short", "nearly", [("workshop:isle_wet", "done")])); s.fact("workshop:bridge_yard", "done"); time.sleep(5)
+    s.at("Ada", "workshop:nearly", 9); time.sleep(4); print("     NEARLY:", s.boss("Ada", "workshop:nearly"), "Ada:", s.who("Ada")["hp"]); shot("before"); beat(s, [a], "workshop:nearly", "workshop:nearly", shot)
+    time.sleep(4); shot("won"); ok("the story goes on, the plate is in the bag", "step:hand" in s.quest("Ada", "workshop:one_short") and s.bag("Ada").get("workshop:heart_plate"), (s.quest("Ada", "workshop:one_short"), s.bag("Ada")))
+    near(s, "Ada", "workshop:nearly_hand"); chat(s, [a], "workshop:nearly_hand", shot); ok("NEARLY has a hand", "step:later" in s.quest("Ada", "workshop:one_short"), s.quest("Ada", "workshop:one_short")); button(a); a.until("is out", lambda x: "pos" not in x, 20); a.stop(); s.stop()
+
+
+def pair(games, s, a, b, shot):
+    """The first quest in Firstmark by two players who do everything at the same moment."""
+    q = "firstmark:second_map"; both = [a, b]
+    for g in both: g.screen()
+    was = {g.name: s.bag(g.name) for g in both}; armed(s, both, shot); chat(s, both, "firstmark:tolly", shot); time.sleep(1)
+    for g in both: bag = s.bag(g.name); ok(f"{g.name} has the maps", bag.get("firstmark:second_map") and bag.get("worldkeepers:travel_map"), bag)
+    now = {g.name: s.quest(g.name, q) for g in both}; ok("both are on the way to the marker", set(now.values()) == {"step:marker"}, now)
+
+
+def turns(s, two, shot):
+    rest = s.who("Ada")["pos"]
+    def turn(g, block, spot=""):
+        """One of them uses this block, the other stands on the landing."""
+        for o in two: o is g or s.tp(o.name, "workshop", *rest)
+        if spot: s.at(g.name, f"workshop:{spot}", 1); time.sleep(2)
+        r = s.front(g.name, f"workshop:{block}", 14); time.sleep(1.2); g.hold("use", 2); time.sleep(1.5); shot(f"{block} {r}")
+    return turn
+
+
+def finish_short(s, two, now, turn, shot):
+    """One Short after the fight, for two: the hand, the door, the vote, the forge, the reward."""
+    for g, d in zip(two, (3, 4)): s.at(g.name, "workshop:nearly_bench", d)
+    time.sleep(3); chat(s, two, "workshop:nearly_hand", shot); ok("both go on to the door", all("step:later" in v for v in now().values()), now())
+    for i, g in enumerate(two): s.at(g.name, "workshop:later", i)
+    time.sleep(5); scr = {g.name: g.state()["screen"] for g in two}; ok("both see the ballot", set(scr.values()) == {"VoteScreen"}, scr); [g.story("pick", "share") for g in two]; time.sleep(6); [g.screen() for g in two]; ok("the vote is over for both", all("step:heat" in v for v in now().values()), now())
+    was = {g.name: s.bag(g.name) for g in two}
+    turn(two[1], "forge_cold", "forge_mouth"); time.sleep(2); ok("the quest is done for both", set(now().values()) == {"done"}, now())
+    for g in two: bag = s.bag(g.name); more = {k: v - was[g.name].get(k, 0) for k, v in bag.items() if v > was[g.name].get(k, 0)}; ok(f"{g.name} gets the whole reward", more.get("workshop:gate_key", 0) >= 1 and more.get("workshop:last_part", 0) >= 2, more)
+
+
+@scene(real=2)
+def both(games):
+    """Two real games on one server do the same at the same moment: the first quest in Firstmark, then One Short in the workshop with the fight. Each gets the step, the things and the words, nobody holds up the other. build/friends/both_*.png"""
+    s = Server(); games.append(s); s.view(6, 6); s.pace("on"); port = free_port(); s.port(port); a, b = Client("Ada", memory=2000), Client("Bo", memory=2000); games += [a, b]; n = [0]; two = [a, b]
+    def shot(label):
+        for g in two: g.shot(f"both_{n[0]:02}_{g.name}_{label.replace(' ', '_').replace(':', '')}")
+        n[0] += 1; time.sleep(.2)
+    for g in two: ok(f"{g.name} gets in", g.join(port))
+    time.sleep(5); s.cmd("", "gamemode survival @a"); s.cmd("", "gamerule doDaylightCycle false"); s.cmd("", "time set 3000"); pair(games, s, a, b, shot)
+    for g, d in zip(two, (0, 1)): s.at(g.name, "firstmark:survey_marker", 6 + d)
+    time.sleep(4)
+    for g in two: s.at(g.name, "firstmark:survey_peg", 0); time.sleep(1.5)
+    for g in two: ok(f"{g.name} finds a peg", s.bag(g.name).get("firstmark:survey_peg"), s.bag(g.name))
+    print("     after the peg:", {g.name: s.quest(g.name, "firstmark:second_map") for g in two}); chat(s, two, "firstmark:crane", shot); print("     after the man in white:", {g.name: s.quest(g.name, "firstmark:second_map") for g in two})
+    q = "workshop:one_short"; now = lambda: {g.name: s.quest(g.name, q) for g in two}
+    for g in two: s.warp(g.name, "workshop")
+    time.sleep(10); [g.screen() for g in two]; ok("One Short begins for both", all("step:bridge" in v for v in now().values()), now()); s.cmd("", "give @a workshop:pine_board 9"); time.sleep(.5)
+    turn = turns(s, two, shot)
+    for i in range(3): turn(two[i % 2], "gap_plank", "" if i == 0 else "first_gap")
+    ok("the bridge is done for both", all("step:spare" in v for v in now().values()), now()); chat(s, two, "workshop:spare", shot); ok("both are sent to pump and stove", all("step:pump" in v and "step:stove" in v for v in now().values()), now())
+    for part, gap, spot in (("pump_handle", "gap_handle", "pump"), ("stove_door", "gap_door", "stove")):
+        for g in two: s.at(g.name, f"workshop:{part}", 0); time.sleep(2)
+        got = {g.name: s.bag(g.name).get(f"workshop:{part}", 0) for g in two}; ok(f"both find a {part}", set(got.values()) == {1}, got)
+        turn(two[spot == "stove"], gap, spot)
+    ok("pump and stove are done for both", all("step:wet" in v for v in now().values()), now()); chat(s, two, "workshop:last_but_one", shot); got = {g.name: s.bag(g.name).get("workshop:cutting", 0) for g in two}; ok("both get a cutting", set(got.values()) == {1}, got)
+    s.fact("workshop:isle_wet", "done"); time.sleep(3); chat(s, two, "workshop:huff", shot); ok("both hear about NEARLY", all("step:nearly" in v for v in now().values()), now())
+    for i, g in enumerate(two): s.at(g.name, "workshop:nearly", 9 + i)
+    time.sleep(4); beat(s, two, "workshop:nearly", "workshop:nearly", shot); time.sleep(4); [g.screen() for g in two]
+    for g in two: ok(f"{g.name} has the heart plate and the step", s.bag(g.name).get("workshop:heart_plate") and "step:hand" in now()[g.name], (now(), s.bag(g.name)))
+    finish_short(s, two, now, turn, shot)
+    for g in two: print("    ", g.name, "fps", g.state()["fps"]); button(g); g.until("is out", lambda x: "pos" not in x, 20); g.stop()
+    s.stop()
+
+
+@scene(real=2, server=False)
+def lan(games):
+    """A guest over the local network: Ada makes a world and opens it by the button, Bo comes in. They talk and take things at the same moment. Bo goes and comes again, Ada closes the world under Bo, opens it again, and Bo has everything. build/friends/lan_*.png"""
+    a, b = Client("Ada", memory=2000), Client("Bo", memory=2000); games += [a, b]; n = [0]; two = [a, b]; inside = lambda x: x.get("pos") and x["screen"] == ""
+    class S:   # the server is Ada's game
+        def __getattr__(self, k): return lambda *x: getattr(a, f"s_{k}")(*x)
+    s = S()
+    def shot(label):
+        for g in two: g.shot(f"lan_{n[0]:02}_{g.name}_{label.replace(' ', '_').replace(':', '')}")
+        n[0] += 1; time.sleep(.2)
+    def share():
+        a.pause(); time.sleep(1); print("     buttons:", a.press("Open to LAN")); time.sleep(1); print("     buttons:", a.press("Start LAN World")); time.sleep(1.5); a.screen(); p = s.lan(); ok("the world is open to the network", p, p); return p
+    own = b.numbers(); a.create("home", "real"); a.wait("server", 120); a.until("is in the world", inside, 120); time.sleep(5); a.screen(); s.cmd("", "gamerule doDaylightCycle false"); s.cmd("", "time set 3000"); port = share()
+    ok("Bo gets in as a guest", b.join(port)); time.sleep(4); alike(s, b, "as a guest"); pair(games, s, a, b, shot); s.cmd("", "give Bo diamond 3");
+    s.at("Bo", "firstmark:marta", 4); s.at("Ada", "firstmark:marta", 2); time.sleep(2); a.face("Bo"); b.face("Ada"); time.sleep(.5); shot("together"); was = s.bag("Bo"); button(b); b.until("is out", lambda x: "pos" not in x, 30); ok("Bo has the own numbers again", b.numbers() == own)
+    ok("Bo comes back", b.join(port)); time.sleep(3); ok("with everything", s.bag("Bo") == was, (was, s.bag("Bo"))); button(a, "Save and Quit to Title"); a.wait("stopped", 90); b.until("is out when Ada closes the world", lambda x: "pos" not in x, 60); print("     Bo reads:", b.state().get("why")); time.sleep(2)
+    a.load("home"); asked(a, "loading"); a.wait("server", 60); a.until("is back", inside, 60); time.sleep(3); port = share(); ok("Bo gets in the next day", b.join(port)); time.sleep(3); ok("Bo still has everything", s.bag("Bo") == was, (was, s.bag("Bo"))); q = {g.name: s.quest(g.name, "firstmark:second_map") for g in two}; ok("and the step", set(q.values()) == {"step:marker"}, q)
+    s.warp("Bo", "workshop"); time.sleep(12); x = b.state(); ok("the guest can go to another world alone", x.get("ns") == "workshop" and a.state().get("ns") == "firstmark", (x.get("ns"), a.state().get("ns"))); shot("two worlds"); button(b); b.until("is out", lambda x: "pos" not in x, 30); b.stop(); a.stop()
+
+
+@scene(real=1)
+def light(games):
+    """What now? in the workshop: the light leads to the handle on the floor, and once that is in the bag to the pump. The same with the stove. build/friends/light_*.png"""
+    s = Server(); games.append(s); s.view(8, 8); s.pace("on"); port = free_port(); s.port(port); a = Client("Ada"); games.append(a); n = [0]
+    def shot(label): time.sleep(.3); a.shot(f"light_{n[0]:02}_{label}"); n[0] += 1; time.sleep(.2)
+    a.connect(port); a.until("is in the world", lambda x: x.get("pos"), 90); time.sleep(5); a.screen(); s.cmd("", "gamemode survival Ada"); s.cmd("", "gamerule doDaylightCycle false"); s.cmd("", "time set 3000"); s.warp("Ada", "workshop"); time.sleep(8); a.screen()
+    print("     quest:", upto(s, "workshop:one_short", "pump")); s.at("Ada", "workshop:pump", 3); time.sleep(3)
+    for part, spot in (("pump_handle", "pump"), ("stove_door", "stove")):
+        for has in (False, True):
+            s.cmd("", "clear Ada workshop:pump_handle"); s.cmd("", "clear Ada workshop:stove_door")
+            if has: s.cmd("", f"give Ada workshop:{part}")
+            else: s.cmd("", f"give Ada workshop:{'stove_door' if spot == 'pump' else 'pump_handle'}")
+            time.sleep(1.5); a.click("Worldkeepers: What now?"); time.sleep(1.5); goal = s.at("Ada", f"workshop:{part if not has else spot}", 9)["pos"]; time.sleep(1.5); s.cmd("Ada", "tp @s ~ ~ ~ 90 10"); time.sleep(1.2); shot(f"{spot}_{'with' if has else 'without'}_the_part"); a.screen()
+    button(a); a.until("is out", lambda x: "pos" not in x, 20); a.stop(); s.stop()
+
+
+@scene(real=1)
+def sun(games):
+    """Buried Sun by the keys: the pipe of a hanging house grows to the ground, up the ladder to the chest; and a geyser in the Sunkeeper's Temple throws Ada up to a chest. build/friends/sun_*.png"""
+    import math
+    s = Server(); games.append(s); s.view(8, 8); s.pace("on"); port = free_port(); s.port(port); a = Client("Ada"); games.append(a); n = [0]
+    def shot(label): time.sleep(.3); a.shot(f"sun_{n[0]:02}_{label}"); n[0] += 1; time.sleep(.2)
+    at = lambda: a.state()["pos"]; turn = lambda x, z: math.degrees(math.atan2(-(x - at()[0]), z - at()[2]))
+    def walk(x, z, near=.7, seconds=8):
+        end = time.time() + seconds
+        while time.time() < end and math.dist((at()[0], at()[2]), (x, z)) > near: a.look(turn(x, z), 10); a.hold("forward", 4); time.sleep(.12)
+        return math.dist((at()[0], at()[2]), (x, z)) <= near
+    def aim(x, y, z): p = at(); d = math.hypot(x - p[0], z - p[2]); a.look(turn(x, z), -math.degrees(math.atan2(y - p[1] - 1.62, d)))
+    def chest(what):
+        c = s.seek("Ada", "minecraft:chest", 12, 4, 4); print(f"     {what}: the chest is at", c, "Ada at", at())
+        if not c: ok(f"{what}: a chest is near", False, at()); return
+        if math.dist(at(), [v + .5 for v in c]) > 3.5: walk(c[0] + .5, c[2] + .5, 2.2)
+        aim(c[0] + .5, c[1] + .45, c[2] + .5); time.sleep(.5); shot(f"{what}_chest"); a.hold("use", 2); time.sleep(1.5); x = a.state(); shot(f"{what}_open"); ok(f"{what}: the chest opens by the use key", "Screen" in x["screen"] and "Death" not in x["screen"], (x["screen"], at(), c)); a.screen()
+    a.connect(port); a.until("is in the world", lambda x: x.get("pos"), 90); time.sleep(5); a.screen()
+    for c in ("gamemode survival Ada", "effect give Ada resistance infinite 4 true", "gamerule doDaylightCycle false", "gamerule doMobSpawning false"): s.cmd("", c)
+    s.fact("buried_sun:gate", "open"); s.warp("Ada", "buried_sun"); time.sleep(10); a.screen(); shot("arrived"); h = s.house("Ada", 1500); ok("there is a hanging house", h, h)
+    if h:
+        x, y, z, grown, ground, kind = h; print("     house:", h); s.cmd("", f"tp Ada {x + 45}.5 {y - 12} {z}.5"); s.cmd("", "effect give Ada slow_falling 30 1 true"); time.sleep(7); h = s.house("Ada", 120); print("     after coming near:", h); ok("the pipe has grown to the ground", h and h[3] > 0 and h[4] == h[1] - h[3] - 1, h)
+        low = h[1] - h[3]; s.cmd("", "gamemode spectator Ada"); s.cmd("", f"tp Ada {x}.5 {low + 1} {z}.5"); time.sleep(3); l = s.seek("Ada", "minecraft:ladder", 2, 1, 6); print("     ladder:", l)
+        if l:
+            dx, dz = l[0] - x, l[2] - z; s.cmd("", "gamemode survival Ada"); s.cmd("", f"tp Ada {l[0] + dx * 7}.5 {low + 1} {l[2] + dz * 7}.5"); time.sleep(3); aim(x + .5, low + 14, z + .5); shot("house_from_below")
+            s.cmd("", f"tp Ada {l[0]}.5 {l[1]} {l[2]}.5"); time.sleep(.5); t = time.time(); top = at()[1]
+            while time.time() - t < 60:
+                a.look(math.degrees(math.atan2(dx, -dz)), -20); a.hold("forward", 12); time.sleep(.4); now = at()[1]
+                if now >= h[1] and abs(now - top) < .02: break
+                top = now
+            print(f"     climbed to {at()}, pipe top cell {h[1]}, started at {low}"); shot("house_top"); ok("up the ladder by the forward key", at()[1] > h[1], (at(), h)); chest("house")
+    s.at("Ada", "buried_sun:sunkeepers_temple", 40); time.sleep(6); s.cmd("", "gamemode spectator Ada"); g = s.seek("Ada", "buried_sun:geyser", 70, 60, 20); print("     geyser:", g)
+    ok("there is a geyser in the temple", g, at())
+    if g:
+        s.cmd("", "gamemode survival Ada"); s.cmd("", f"tp Ada {g[0]}.5 {g[1] + 45} {g[2]}.5"); s.cmd("", "effect clear Ada slow_falling"); c = []
+        s.cmd("", "gamemode spectator Ada"); s.cmd("", f"tp Ada {g[0]}.5 {g[1] + 55} {g[2]}.5"); time.sleep(3); c = s.seek("Ada", "minecraft:chest", 8, 5, 6); shot("egg"); print("     chest in the egg:", c); s.cmd("", "gamemode survival Ada")
+        for tries in range(3):
+            s.cmd("", f"tp Ada {g[0]}.5 {g[1] + 1} {g[2]}.5"); high = 0; end = time.time() + 8; up = False
+            if c: a.look(turn(c[0] + .5, c[2] + .5), 0)
+            while time.time() < end:
+                p = at(); high = max(high, p[1]); up |= p[1] > g[1] + 4
+                if up and c: a.look(turn(c[0] + .5, c[2] + .5), 20); a.hold("forward", 3)
+                if up and c and abs(p[1] - c[1]) < .3 and math.dist(p, c) < 3.5: time.sleep(.3); break
+                if up and p[1] < g[1] + 3: break
+                time.sleep(.05)
+            print(f"     try {tries + 1}: thrown to {high - g[1]:.1f}, floor of the chest {c[1] - g[1] if c else '?'}, Ada is at {at()}")
+            if c and math.dist(at(), c) < 4: break
+        ok("the geyser throws Ada up to the chest", c and math.dist(at(), c) < 4, (at(), c)); shot("in_the_egg"); chest("egg")
+    button(a); a.until("is out", lambda x: "pos" not in x, 20); a.stop(); s.stop()
+
+
+@scene(real=2)
+def bench(games):
+    """The last third of One Short for two real games: the hand for NEARLY, the door, the vote, the forge and the reward. build/friends/bench_*.png"""
+    s = Server(); games.append(s); s.view(6, 6); s.pace("on"); port = free_port(); s.port(port); two = [Client("Ada", memory=2000), Client("Bo", memory=2000)]; games += two; n = [0]
+    def shot(label):
+        for g in two: g.shot(f"bench_{n[0]:02}_{g.name}_{label.replace(' ', '_').replace(':', '')}")
+        n[0] += 1; time.sleep(.2)
+    for g in two: ok(f"{g.name} gets in", g.join(port))
+    time.sleep(4); s.cmd("", "gamemode survival @a"); s.cmd("", "gamerule doDaylightCycle false"); s.cmd("", "time set 3000"); q = "workshop:one_short"; now = lambda: {g.name: s.quest(g.name, q) for g in two}
+    for g in two: s.warp(g.name, "workshop")
+    time.sleep(9); [g.screen() for g in two]; turn = turns(s, two, shot); print("     quest:", upto(s, q, "hand", [("workshop:isle_wet", "done"), ("workshop:boss_nearly", "beaten"), ("workshop:nearly", "beaten")])); s.cmd("", "give @a workshop:heart_plate"); time.sleep(2); finish_short(s, two, now, turn, shot)
+    for g in two: button(g); g.until("is out", lambda x: "pos" not in x, 20); g.stop()
+    s.stop()
+
+
+@scene(real=1)
+def grave(games):
+    """Ada falls in Nearly's Yard with her things and gets them all back out of the grave by the use key. build/friends/grave_*.png"""
+    s = Server(); games.append(s); s.view(6, 6); s.pace("on"); port = free_port(); s.port(port); a = Client("Ada"); games.append(a)
+    a.connect(port); a.until("is in the world", lambda x: x.get("pos"), 90); time.sleep(5); a.screen()
+    for c in ("gamemode survival Ada", "gamerule doDaylightCycle false", "time set 3000", "gamerule doMobSpawning false", "give Ada diamond 3", "give Ada bread 5", "give Ada iron_sword"): s.cmd("", c)
+    s.warp("Ada", "workshop"); time.sleep(8); a.screen(); s.at("Ada", "workshop:nearly", 9); time.sleep(3); was = s.bag("Ada"); spot = s.who("Ada")["pos"]; s.cmd("", "kill Ada"); a.until("fell", lambda x: x["screen"] == "DeathScreen", 20); a.respawn(); time.sleep(3)
+    ok("the things are not lost on the way", s.bag("Ada") != was, s.bag("Ada")); bag = fetch(s, a, "workshop", spot); a.shot("grave_after"); ok("everything is back out of the grave", bag == was, (was, bag)); button(a); a.until("is out", lambda x: "pos" not in x, 20); a.stop(); s.stop()
+
+
+@scene(real=2)
+def graves(games):
+    """Two at the edge of the Workshop: a step into nothing brings them back with everything. Then both die in the air beside the isle, each at another edge, and Bo once more by a fall in Firstmark. Everybody finds the own grave and has every thing again. build/friends/graves_*.png"""
+    import math
+    s = Server(); games.append(s); s.view(8, 8); s.pace("on"); port = free_port(); s.port(port); two = [Client("Ada", memory=2000), Client("Bo", memory=2000)]; games += two; n = [0]
+    def shot(label, who=two):
+        for g in who: g.shot(f"graves_{n[0]:02}_{g.name}_{label.replace(' ', '_')}")
+        n[0] += 1; time.sleep(.3)
+    for g in two: ok(f"{g.name} gets in", g.join(port))
+    time.sleep(4); [g.screen() for g in two]
+    for c in ("gamemode survival @a", "gamerule doDaylightCycle false", "time set 3000", "gamerule doMobSpawning false", "give Ada diamond 3", "give Ada bread 5", "give Ada iron_sword", "give Ada workshop:tacksteel 8", "give Bo emerald 7", "give Bo cooked_beef 64", "give Bo cooked_beef 20", "give Bo iron_pickaxe", "give Bo workshop:last_part 2", "experience add @a 5 levels"): s.cmd("", c)
+    for g in two:
+        for slot, thing in (("armor.head", "helmet"), ("armor.chest", "chestplate"), ("armor.legs", "leggings"), ("armor.feet", "boots")): s.cmd("", f"item replace entity {g.name} {slot} with worldkeepers:keeper_medium_{thing}")
+        s.cmd("", f"item replace entity {g.name} weapon.offhand with shield"); s.warp(g.name, "workshop")
+    time.sleep(9); [g.screen() for g in two]; edges = {}
+    for g, spot in zip(two, ("", "workshop:forge_mouth")):   # not in the yard: NEARLY throws people off
+        spot and s.at(g.name, spot, 6); time.sleep(4); e = edges[g.name] = s.edge(g.name, 90); ok(f"there is an edge for {g.name}", e, e)
+    was = {g.name: s.bag(g.name) for g in two}; print("     before:", was)
+    stand = {}
+    for g in two: x, y, z, dx, dz = edges[g.name]; stand[g.name] = (x + .5 - dx, y + .1, z + .5 - dz); s.tp(g.name, "workshop", x + .5, y + .1, z + .5)
+    time.sleep(2); low = {g.name: 999 for g in two}
+    for g in two: g.look(math.degrees(math.atan2(-edges[g.name][3], edges[g.name][4])), 20); g.hold("forward", 30)
+    for _ in range(40):
+        time.sleep(.2)
+        for g in two: x = g.state(); low[g.name] = min(low[g.name], x["pos"][1] if x.get("pos") else 999)
+    x = {g.name: g.state() for g in two}; shot("after the step"); ok("both really fell", all(low[g.name] < edges[g.name][1] - 20 for g in two), (low, edges)); ok("nobody dies of it", all(v["screen"] == "" and v["pos"][1] > edges[k][1] - 12 for k, v in x.items()), {k: (v["screen"], v.get("pos")) for k, v in x.items()}); now = {g.name: s.bag(g.name) for g in two}; ok("and nothing is lost", now == was, now)
+    def die(who, where):
+        for g in who: where(g)
+        for g in who: g.until("fell", lambda x: x["screen"] == "DeathScreen", 20)
+        shot("fell", who)
+        for g in who: g.respawn()
+        time.sleep(4); [g.screen() for g in who]; shot("awake", who); ok("the things are in the grave", all(s.bag(g.name) != was[g.name] for g in who), {g.name: s.bag(g.name) for g in who})
+    def back(g, ns, at):
+        s.warp(g.name, ns); time.sleep(8); g.screen(); s.tp(g.name, ns, *at); time.sleep(4); shot(f"the way {ns}", [g]); near = s.seek(g.name, "yigd:grave", 30, 40, 30); ok(f"{g.name}: a grave is near the edge", near, at)
+        if near: print("     grave:", near, "last ground:", [round(v, 1) for v in at], "distance", round(math.dist(near, at), 1)); g.look(math.degrees(math.atan2(-(near[0] + .5 - at[0]), near[2] + .5 - at[2])), 15); time.sleep(.6); shot("seen", [g])
+        r = s.front(g.name, "yigd:grave", 30); time.sleep(1); shot(f"in front {r}"[:30], [g]); g.hold("use", 2); time.sleep(1.5); bag = s.bag(g.name); shot("after", [g]); ok(f"{g.name} has every thing again", bag == was[g.name], {"before": was[g.name], "after": bag})
+    def off(g):
+        """A real step: right after a teleport the server still takes the old ground for the last one."""
+        x, y, z, dx, dz = edges[g.name]; s.tp(g.name, "workshop", x + .5, y + .1, z + .5); time.sleep(2); g.look(math.degrees(math.atan2(-dx, dz)), 20); g.hold("forward", 30); end = time.time() + 8
+        while time.time() < end and s.who(g.name)["pos"][1] > y - 8: time.sleep(.05)
+        s.cmd("", f"kill {g.name}")
+    die(two, off); [back(g, "workshop", stand[g.name]) for g in two]
+    b = two[1]; was["Bo"] = s.bag("Bo"); s.warp("Bo", "firstmark"); time.sleep(8); b.screen(); at = s.who("Bo")["pos"]; ground = list(at)
+    def drop(g): s.cmd("", "damage Bo 1000 minecraft:fall")
+    die([b], drop); back(b, "firstmark", ground)
+    for g in two: button(g); g.until("is out", lambda x: "pos" not in x, 20); g.stop()
+    s.stop()
+
+
+def arrive(games, worlds, tag):
+    """A new player without a quest comes into each world, stands there for 10 seconds, presses What now? and opens the big map. The light has to stand on the one who begins the story there."""
+    import json, math, re
+    s = Server(); games.append(s); s.view(8, 8); s.pace("on"); port = free_port(); s.port(port); a = Client("Ada", memory=2200); games.append(a)
+    a.connect(port); a.until("is in the world", lambda x: x.get("pos"), 90); time.sleep(5); a.screen()
+    for c in ("gamemode survival Ada", "effect give Ada resistance infinite 4 true", "effect give Ada fire_resistance infinite 0 true", "gamerule doDaylightCycle false", "time set 3000"): s.cmd("", c)
+    for w in worlds:
+        here = {"nether": "the_nether", "end": "the_end"}.get(w)
+        if here: s.cmd("", f"execute in minecraft:{here} run setblock 8 99 8 stone"); s.cmd("", f"execute in minecraft:{here} run fill 7 100 7 9 102 9 air"); s.cmd("", f"execute in minecraft:{here} run fill 7 99 7 9 99 9 stone"); s.cmd("", f"execute in minecraft:{here} run tp Ada 8.5 100 8.5")
+        else: s.warp("Ada", w)
+        lead = {}; end = time.time() + 12
+        while time.time() < end: time.sleep(.4); l = json.loads(a.light()["lead"]); lead = lead or (l if l.get("ns") == w else {})
+        x = a.state(); a.shot(f"arrive_{tag}_{w}_0"); a.screen(); time.sleep(.8); a.click("Worldkeepers: What now?"); time.sleep(1.2); a.shot(f"arrive_{tag}_{w}_1_now"); a.screen(); time.sleep(.3); goals = a.light()["goals"]
+        a.click("Worldkeepers: Map"); time.sleep(1.5); m = a.state()["screen"]; a.shot(f"arrive_{tag}_{w}_2_map"); a.screen(); time.sleep(.3)
+        step = (lead.get("steps") or [{}])[0]; at = step.get("at"); g = re.search(r"ns=(\w+), x=(-?\d+), y=(-?\d+), z=(-?\d+)", (goals or [""])[0]); far = math.dist([int(v) for v in g.groups()[1:]], at) if g and at else None
+        print(f"     {w}: signpost {step.get('pin')} at {at}, the light: {goals[:1]}", flush=True); ok(f"{w}: the game goes on and the big map opens", m not in ("", None), (x["ns"], m))
+        if not here: ok(f"{w}: the light stands on somebody in this world" + (f", on {step['pin']}" if at else ", the story has begun by itself"), g and g[1] == w and (far is None or far < 24), (x["ns"], lead, goals, far))
+    button(a); a.until("is out", lambda x: "pos" not in x, 20); a.stop(); s.stop()
+
+
+@scene(real=1)
+def arrive_sun(games):
+    """A new player without a quest comes into Buried Sun and the Bone Orchard, the short form for a finished pack. build/friends/arrive_sun_*.png"""
+    arrive(games, ["buried_sun", "bone_orchard"], "sun")
+
+
+@scene(real=1)
+def arrive_a(games):
+    """A new player without a quest in the first half of the worlds. build/friends/arrive_a_*.png"""
+    arrive(games, ["buried_sun", "museum", "workshop", "last_migration", "sleeping_kingdom"], "a")
+
+
+@scene(real=1)
+def arrive_b(games):
+    """The second half. build/friends/arrive_b_*.png"""
+    arrive(games, ["bone_orchard", "borrowed_moon", "seventh_expedition", "false_heaven", "empty_throne", "firstmark"], "b")
+
+
+@scene(real=1)
+def arrive_c(games):
+    """The Night Shift, the Nether and the End. build/friends/arrive_c_*.png"""
+    arrive(games, ["night_shift", "nether", "end"], "c")

@@ -1,6 +1,7 @@
 package dev.worldkeepers.client.ui;
 
 import dev.worldkeepers.client.Paper;
+import dev.worldkeepers.client.mob.Screenplay;
 import dev.worldkeepers.client.combat.CombatClient;
 import dev.worldkeepers.client.ride.RideClient;
 import dev.worldkeepers.client.story.StoryClient;
@@ -106,7 +107,7 @@ final class Hints {
             sinceDeath = 0;
         }
         if (sinceDeath >= 0) sinceDeath++;
-        if (!showing.isEmpty() && Next.asked > 0) return;
+        if (!showing.isEmpty() && (Next.asked > 0 || Screenplay.rises() > 0)) return;
         if (!showing.isEmpty()) {
             if (++age > LIFE) {
                 showing = "";

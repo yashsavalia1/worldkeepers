@@ -111,6 +111,7 @@ public final class WorldSystem {
             if (plan == null || level.players().isEmpty()) return;
             Changes.tick(plan);
             RoadLamps.tick(plan);
+            Ladders.tick(plan);
             if (level.getGameTime() % 10 == 0 && !plan.flat) marks(plan);
         });
         PlayerBlockBreakEvents.AFTER.register((level, player, pos, state, entity) -> {

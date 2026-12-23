@@ -14,6 +14,6 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 abstract class JadeShown {
     @Inject(method = "shouldShow", at = @At("HEAD"), cancellable = true, remap = false)
     private static void worldkeepers$titles(CallbackInfoReturnable<Boolean> out) {
-        if (UiClient.naming() || Minecraft.getInstance().crosshairPickEntity != null && UiClient.marked(Minecraft.getInstance().crosshairPickEntity)) out.setReturnValue(false);
+        if (UiClient.naming() || UiClient.bubbles.stream().anyMatch(b -> b[0] < .4f && b[2] > -.4f && b[3] > .5f) || Minecraft.getInstance().crosshairPickEntity != null && UiClient.marked(Minecraft.getInstance().crosshairPickEntity)) out.setReturnValue(false);
     }
 }

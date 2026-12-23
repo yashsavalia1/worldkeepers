@@ -188,8 +188,10 @@ public final class GearProbe {
                 p.lookAt(net.minecraft.commands.arguments.EntityAnchorArgument.Anchor.EYES, hit.getCenter());
                 check(t, p.gameMode.destroyBlock(hit), "did not break: " + x);
                 at(t, 34, () -> {
+                    // Its flames sometimes stand in the hole. Always here, so that the count can bear it.
+                    if (x.tool.mechanic instanceof Mechanics.Ember) t.getLevel().setBlock(hit, Blocks.FIRE.defaultBlockState(), 2 | 16);
                     int gone = 0;
-                    for (BlockPos b : BlockPos.betweenClosed(new BlockPos(-3, 1, 3), new BlockPos(9, 9, 6))) if (t.getLevel().getBlockState(t.absolutePos(b)).isAir()) gone++;
+                    for (BlockPos b : BlockPos.betweenClosed(new BlockPos(-3, 1, 3), new BlockPos(9, 9, 6))) if (t.getLevel().getBlockState(t.absolutePos(b)).canBeReplaced()) gone++;
                     int want = x.tool.kind == ToolItem.Kind.AXE ? 1 : WALL[x.tier];
                     int spared = x.tier < 2 || x.tool.kind == ToolItem.Kind.AXE ? 0 : 2;
                     check(t, gone == want - spared, x.tool + " tier " + x.tier + " broke " + gone + ", not " + (want - spared));

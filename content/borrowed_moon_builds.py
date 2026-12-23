@@ -6,7 +6,8 @@ from wk import *
 IRON, PALE = 'staple_iron_plate', mix(('dust_brick', 6), ('calcite', 1), ('smooth_stone', 1))
 LAYERS = ramp(0, 9, 'moon_core', 'cut_edge', 'cut_edge')
 KITS = {'home': 'home', 'office': 'office'}
-MEANT = [('district_one', None, 'loose:brass', 'rings to fall through'), ('harbour', None, 'loose:brass', 'rings of the regatta')]
+MEANT = [('cutting_yard', None, 'hangs:chain', 'slings run from the hook out to the corners of the load'), ('kite_camp', None, 'hangs:chain', 'the cord of a kite runs up in a slant'),
+         ('district_one', None, 'edge:hawser', 'the back of a rope as thick as a road'), ('district_one', None, 'loose:brass', 'rings to fall through'), ('harbour', None, 'loose:brass', 'rings of the regatta')]
 
 
 # --- parts ------------------------------------------------------------------------------------------------------------
@@ -1197,3 +1198,28 @@ repeat('stray_plot', 12, ['seam', 'sands', 'heath'], .6)
 repeat('snagged_boat', 13, ['seam', 'strand', 'sands'], .55)
 repeat('tide_shelter', 10, None, .6)
 repeat('empty_slot', 14, ['seam', 'fields', 'heath'], .5)
+
+
+# --- repairs over the finished plans, relative to the base cell: rails at open edges, legs, chains and lamps (tools/holes.py, tools/light.py) ---
+from patch import patch  # noqa: E402
+from wk import cur  # noqa: E402
+
+patch(cur, {
+    'cutting_yard': {'chain': '55,13,21:55,23,21'},
+    'district_one': {'spruce_fence': '-26,133,-82:-22,133,-82 -26,133,-81:-26,133,-78 -25,133,-78:-22,133,-78 -22,133,-85:-22,133,-83 -22,133,-77:-22,133,-75 -19,1,92:-19,1,98 -18,1,92 -18,1,100:-18,1,102 '
+        '-11,1,111:-10,1,111 -10,1,112:-9,1,112 -6,33,-87:3,33,-87 -6,33,-73:-2,33,-73 0,33,-73:3,33,-73 7,1,114:12,1,114 18,0,97:18,0,101 91,6,33:92,6,33 92,6,31:94,6,31 92,6,32 '
+        '94,0,97:94,0,101 94,1,111:94,1,112 94,6,30 95,1,112:95,1,113 96,1,113:96,1,114 96,6,30:96,6,31 96,6,37:98,6,37 96,6,38 97,1,114:98,1,114 97,6,31:98,6,31 98,6,32:98,6,33 '
+        '98,6,35:99,6,35 98,6,36 99,6,33:99,6,34 104,1,115:115,1,115 119,1,113:120,1,113 120,1,112:121,1,112 130,1,92:131,1,92 130,1,100:130,1,106 131,1,93:131,1,98',
+        'iron_bars': '51,165,-82:55,165,-82 51,165,-78:53,165,-78 58,165,-78:61,165,-78 59,165,-82:61,165,-82 84,148,-72:84,148,-68 85,148,-67:87,148,-67 88,148,-72:88,148,-68',
+        'air': '-33,44,-37 -19,44,-36 -2,44,-12',
+        'girder[axis=z]': '140,37,-85:140,37,-75 140,77,-85:140,77,-75',
+        'chain': '140,122,-82:140,134,-82',
+        'girder': '74,1,-42:74,5,-42 84,1,-42:84,5,-42'},
+    'harbour': {'chain': '94,16,75'},
+    'hung_house': {'air': '1,17,0'},
+    'staple_arch': {'air': '-4,60,0:-3,60,0',
+        'lantern': '-4,59,0',
+        'spruce_stairs[facing=north]': '-3,59,0'},
+    'tide_pool': {'air': '4,1,1'},
+    'unclaimed': {'cobblestone': '-57,10,0:-57,11,0'},
+})

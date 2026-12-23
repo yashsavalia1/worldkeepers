@@ -442,8 +442,9 @@ def creature(kind, id, name, body, hits, hurts, speed, mood, move, size, box, tr
 
 
 @dsl
-def mob(id, name, body=[], hits=5, hurts='normal', speed=1.0, mood='hostile', move='walk', size=1.0, box=None, traits=[], attacks=[], drops=[], voice='', gesture='bite', text=''):
-    cur.data['mobs'].append(creature('mob', id, name, body, hits, hurts, speed, mood, move, size, box, traits, attacks, drops, voice, gesture, text)); return id
+def mob(id, name, body=[], hits=5, hurts='normal', speed=1.0, mood='hostile', move='walk', size=1.0, box=None, traits=[], attacks=[], drops=[], voice='', gesture='bite', text='', hold=None):
+    """hold: where the feet of somebody it carries are, in blocks: left, up, forward. Needed where the snout is far in front of the box."""
+    cur.data['mobs'].append(creature('mob', id, name, body, hits, hurts, speed, mood, move, size, box, traits, attacks, drops, voice, gesture, text) | ({'hold': list(hold)} if hold else {})); return id
 
 
 def boss_(kind):
@@ -535,10 +536,12 @@ def npc(id, name, job='', look=[], at='mark', voice=1.0, idle=[], shop=[], talk=
 
 
 @dsl
-def step(id, text, goal, pin=None, done=[], any=False, when=None, each=None, until=''):
-    """each: conditions everybody has to meet for themselves. The quest goes on with the first, the others keep the step until the step `until` is done."""
+def step(id, text, goal, pin=None, done=[], any=False, when=None, each=None, until='', part='', words=[]):
+    """part: a thing that lies about and is used up here. The way leads to it for as long as somebody has none. each: conditions everybody has to meet for themselves. The quest goes on with the first, the others keep the step until the step `until` is done.
+    words: what somebody of another world says when a talk:... or bring:... step leads to them, as their own talk may not name this quest."""
+    if len(words) > 3: err(f'at most three sentences, words has {len(words)}')
     if not re.fullmatch(r'[a-z0-9_]+', id): err(f'step id {id!r}: only a-z, 0-9 and _')
-    return dict(id=id, text=txt(text, 'text'), goal=goal_(goal), pin=pin and Ref(pin.removeprefix('point:'), 'site', 'point', 'npc', 'zone'), done=acts(done, 'done'), any=bool(any), when=cond(when), **(dict(each=cond(each), until=until) if each else {}))
+    return dict(id=id, text=txt(text, 'text'), goal=goal_(goal), pin=pin and Ref(pin.removeprefix('point:'), 'site', 'point', 'npc', 'zone'), done=acts(done, 'done'), any=bool(any), when=cond(when), **(dict(part=Ref(part, 'item')) if part else {}), **(dict(each=cond(each), until=until) if each else {}), **(dict(words=txts(words, 'words')) if words else {}))
 
 
 def rewards(v):

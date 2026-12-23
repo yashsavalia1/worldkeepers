@@ -425,14 +425,10 @@ final class Workshop {
 
     private static boolean tap(ServerPlayer p, ServerLevel level, BlockPos pos) {
         String k = path(level.getBlockState(pos)).replace("tap_", "");
-        Home home = Home.of(p.server);
-        CompoundTag taps = home.sub("taps");
-        if (taps.contains(k) && taps.getLong(k) >= day(p.server)) {
-            say(p, "Empty for today. It fills up overnight.");
+        if (!WorkshopExtra.daily(p, "tap_" + k)) {
+            say(p, "You had yours today. It fills up overnight.");
             return true;
         }
-        taps.putLong(k, day(p.server));
-        home.setDirty();
         give(p, NS + ":" + TAPS.get(k) + "*" + (4 + isles(p.server)));
         Fx.sound(level, pos.getCenter(), Sounds.get("sfx.collect"), 1, 1);
         return true;

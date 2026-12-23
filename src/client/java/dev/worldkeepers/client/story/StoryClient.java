@@ -6,6 +6,7 @@ import com.google.gson.JsonParser;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.math.Axis;
+import dev.worldkeepers.client.mob.Screenplay;
 import dev.worldkeepers.client.ui.UiClient;
 import dev.worldkeepers.client.ui.UiOptions;
 import dev.worldkeepers.client.Paper;
@@ -205,7 +206,7 @@ public final class StoryClient {
     private static void tick(Minecraft mc) {
         here();
         if (mc.level == null || mc.isPaused()) return;
-        if (!LINES.isEmpty() && !(mc.screen instanceof TalkScreen)) {
+        if (!LINES.isEmpty() && !(mc.screen instanceof TalkScreen) && Screenplay.rises() == 0) {
             if (lineAge % 3 == 0 && lineAge * 2 < LINES.peek().text.length() && !LINES.peek().name.isEmpty()) sound("voice.talk_" + (1 + (int) (Math.random() * 4)), .9f + mc.level.random.nextFloat() * .2f, .35f);
             if (++lineAge > 50 + LINES.peek().text.length() * 3 / 2) {
                 LINES.poll();
@@ -218,7 +219,7 @@ public final class StoryClient {
     }
 
     /** Late in the game hearts take several rows, and the armour sits on top of them. */
-    private static int aboveHearts(Minecraft mc) {
+    public static int aboveHearts(Minecraft mc) {
         if (mc.player == null || mc.gameMode == null || !mc.gameMode.canHurtPlayer()) return 62;
         int rows = Mth.ceil((mc.player.getMaxHealth() + mc.player.getAbsorptionAmount()) / 20);
         return Math.max(62, 53 + (rows - 1) * Math.max(12 - rows, 3));
@@ -232,6 +233,12 @@ public final class StoryClient {
     /** How far the last spoken line reached up from the lower edge, in GUI pixels, and when it was drawn. */
     private static int said;
     private static long saidAt = -100;
+    private static float[] sheet;
+
+    /** Where the sheet of whoever speaks lies, in GUI pixels, or null. */
+    public static float[] sheet(Minecraft mc) {
+        return lift(mc) == 0 ? null : sheet;
+    }
 
     /** How much the chat has to go up, so that it does not lie on what somebody says. */
     public static int lift(Minecraft mc) {
@@ -242,7 +249,8 @@ public final class StoryClient {
     private static void line(GuiGraphics g) {
         Minecraft mc = Minecraft.getInstance();
         here();
-        if (LINES.isEmpty() || mc.screen instanceof TalkScreen || mc.options.hideGui) return;
+        // After the name of a boss, not across it.
+        if (LINES.isEmpty() || mc.screen instanceof TalkScreen || mc.options.hideGui || Screenplay.rises() > 0) return;
         Line l = LINES.peek();
         float s = UiClient.scale();
         if (UiOptions.now.largeTalk) s = ZoomScreen.whole(s * Mth.clamp(g.guiWidth() / s / 260, 1, 1.5f));
@@ -253,11 +261,12 @@ public final class StoryClient {
         int edge = (int) Math.ceil(UiClient.beside(y * s) / s);
         if (edge > x) {
             x = edge;
-            width = Math.max(100, Math.min(width, wide - 4 - x));
+            width = Math.max(100, Math.min(width, (int) (UiClient.until(y * s) / s) - 4 - x));
             height = mc.font.split(Component.literal(l.text), width - 20).size() * 10 + name + 16;
             y = high - (int) (aboveHearts(mc) / s) - height;
         }
         said = (int) (g.guiHeight() - y * s);
+        sheet = new float[]{x * s, y * s, (x + width) * s, (y + height) * s};
         saidAt = mc.level.getGameTime();
         g.pose().pushPose();
         g.pose().scale(s, s, 1);

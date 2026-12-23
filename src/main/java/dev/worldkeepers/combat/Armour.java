@@ -144,6 +144,20 @@ public final class Armour {
         return Math.min(1, weight.taken * 1.2f / threat);
     }
 
+    /** Against our creatures the game's own armour counts by its points: iron like a Basic medium set, diamond and netherite a little below an Enhanced and a Rare one. */
+    static float stopped(float points, float toughness) {
+        return (1 - taken(Weight.MEDIUM, 0, true)) * (points + toughness / 4) / 15;
+    }
+
+    /** The line for armour that is not ours, or null. */
+    public static String label(Item item) {
+        if (!(item instanceof ArmorItem a) || a instanceof Piece || a.getType() == ArmorItem.Type.BODY) return null;
+        ArmorMaterial m = a.getMaterial().value();
+        int points = 0;
+        for (ArmorItem.Type t : Weight.MEDIUM.bar.keySet()) points += m.getDefense(t);
+        return points == 0 ? null : "All four: " + Math.round(100 * stopped(points, 4 * m.toughness())) + "% off every hit of the Worldkeepers creatures.";
+    }
+
     /** In the words of the tooltip and the forge. */
     public static String stops(Weight weight, int tier) {
         return Math.round(100 - 100 * taken(weight, tier, true)) + "%";
@@ -156,17 +170,17 @@ public final class Armour {
         return ours != null ? ours : CombatRules.getDamageAfterAbsorb(p, amount, source, p.getArmorValue(), (float) p.getAttributeValue(Attributes.ARMOR_TOUGHNESS));
     }
 
-    /** Null when nothing of ours is worn, then the game does its own sum. */
+    /** Null when the game shall do its own sum: nothing of ours is worn, and it was none of our creatures. */
     public static Float absorb(Player p, DamageSource source, float amount) {
         if (source.is(DamageTypeTags.BYPASSES_ARMOR)) return null;
         float keep = 1, rest = p.getArmorValue();
         boolean ours = source.getEntity() instanceof WkMob, any = false;
         for (int i = 0; i < 4; i++) {
             ItemStack s = p.getItemBySlot(SLOTS[i]);
-            if (!(s.getItem() instanceof Piece a)) continue;
+            if (!(s.getItem() instanceof ArmorItem worn) || !ours && !(worn instanceof Piece)) continue;
             any = true;
-            rest -= a.getDefense();
-            keep -= SHARE[i] * (1 - taken(a.weight, CombatSystem.tier(s), ours));
+            rest -= worn.getDefense();
+            keep -= worn instanceof Piece a ? SHARE[i] * (1 - taken(a.weight, CombatSystem.tier(s), ours)) : stopped(worn.getDefense(), worn.getToughness());
         }
         if (!any) return null;
         return CombatRules.getDamageAfterAbsorb(p, amount, source, Math.max(0, rest), (float) p.getAttributeValue(Attributes.ARMOR_TOUGHNESS)) * keep;

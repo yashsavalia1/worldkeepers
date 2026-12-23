@@ -508,6 +508,85 @@ public final class WorkshopTests implements FabricGameTest {
         t.succeed();
     }
 
+    /** The bin of an isle has a share for everybody, once a day. */
+    @GameTest(template = EMPTY_STRUCTURE, batch = "workshop")
+    public void anIsleHasSomethingForEverybody(GameTestHelper t) {
+        ServerPlayer a = player(t), b = player(t);
+        BlockPos at = t.absolutePos(new BlockPos(2, 2, 2));
+        t.setBlock(2, 2, 2, BuiltInRegistries.BLOCK.get(ResourceLocation.parse("workshop:tap_wet")));
+        click(a, at);
+        int got = a.getInventory().countItem(item("workshop:raincress"));
+        click(a, at);
+        click(b, at);
+        t.assertTrue(got > 0 && a.getInventory().countItem(item("workshop:raincress")) == got, "the first gets " + got + ", then more on the same day");
+        t.assertTrue(b.getInventory().countItem(item("workshop:raincress")) == got, "nothing is left for the second");
+        CombatTests.leave(a);
+        CombatTests.leave(b);
+        t.succeed();
+    }
+
+    /** A friend who stands in front of somebody is no wall: the click goes on to the person behind. */
+    @GameTest(template = EMPTY_STRUCTURE, batch = "workshop_story")
+    public void aFriendInFrontIsNoWall(GameTestHelper t) {
+        ServerPlayer p = player(t), friend = player(t);
+        BlockPos at = t.absolutePos(new BlockPos(3, 1, 5));
+        var huff = dev.worldkeepers.mob.MobSystem.spawn(t.getLevel(), "workshop:huff", at);
+        p.lookAt(net.minecraft.commands.arguments.EntityAnchorArgument.Anchor.EYES, huff.getEyePosition());
+        friend.moveTo(p.getX(), p.getY(), p.getZ() + 1.2, 0, 0);
+        t.assertTrue(net.fabricmc.fabric.api.event.player.UseEntityCallback.EVENT.invoker().interact(p, p.level(), InteractionHand.MAIN_HAND, friend, null) != InteractionResult.PASS && dev.worldkeepers.story.Talks.busy(p), "the friend swallows the click");
+        dev.worldkeepers.story.Talks.close(p);
+        t.setBlock(3, 1, 4, Blocks.STONE);
+        t.setBlock(3, 2, 4, Blocks.STONE);
+        net.fabricmc.fabric.api.event.player.UseEntityCallback.EVENT.invoker().interact(p, p.level(), InteractionHand.MAIN_HAND, friend, null);
+        t.assertTrue(!dev.worldkeepers.story.Talks.busy(p), "a talk through a wall");
+        t.setBlock(3, 1, 4, Blocks.AIR);
+        t.setBlock(3, 2, 4, Blocks.AIR);
+        huff.discard();
+        CombatTests.leave(p);
+        CombatTests.leave(friend);
+        t.succeed();
+    }
+
+    /** The way leads to a part that lies about first. Whoever comes after the planting gets no bean that nothing asks for. */
+    @SuppressWarnings("unchecked")
+    @GameTest(template = EMPTY_STRUCTURE, batch = "workshop_story")
+    public void theWayLeadsToThePart(GameTestHelper t) throws ReflectiveOperationException {
+        ServerPlayer p = player(t);
+        Class<?> save = Class.forName("dev.worldkeepers.story.Save"), quest = Class.forName("dev.worldkeepers.story.Save$Quest");
+        Method of = save.getDeclaredMethod("of", net.minecraft.server.MinecraftServer.class), journal = dev.worldkeepers.story.Quests.class.getDeclaredMethod("journal", ServerPlayer.class);
+        Method late = Class.forName("dev.worldkeepers.story.Shares").getDeclaredMethod("check", ServerPlayer.class, boolean.class);
+        Field all = save.getDeclaredField("quests"), steps = quest.getDeclaredField("steps");
+        var fresh = quest.getDeclaredConstructor();
+        for (var x : List.of(of, journal, late, all, steps, fresh)) x.setAccessible(true);
+        Map<String, Object> quests = (Map<String, Object>) all.get(of.invoke(null, p.server));
+        Object old = quests.remove("workshop:one_short"), q = fresh.newInstance();
+        java.util.Set<String> done = (java.util.Set<String>) steps.get(q);
+        try {
+            quests.put("workshop:one_short", q);
+            done.addAll(List.of("bridge", "spare"));
+            for (String part : List.of("pump_handle", "stove_door")) {
+                String step = part.split("_")[0];
+                t.assertTrue(pin(journal, p, step).equals("workshop:" + part), "without the " + part + " the way leads to " + pin(journal, p, step));
+                p.getInventory().add(new ItemStack(item("workshop:" + part)));
+                t.assertTrue(pin(journal, p, step).equals("workshop:" + step), "with the " + part + " the way leads to " + pin(journal, p, step));
+            }
+            done.addAll(List.of("pump", "stove", "wet"));
+            late.invoke(null, p, true);
+            t.assertTrue(p.getInventory().countItem(item("workshop:cutting")) == 0, "a bean for an isle that is finished");
+        } finally {
+            quests.remove("workshop:one_short");
+            if (old != null) quests.put("workshop:one_short", old);
+        }
+        CombatTests.leave(p);
+        t.succeed();
+    }
+
+    private static String pin(Method journal, ServerPlayer p, String step) throws ReflectiveOperationException {
+        for (var q : (com.google.gson.JsonArray) journal.invoke(null, p)) if (Content.str(q.getAsJsonObject(), "id", "").equals("workshop:one_short"))
+            for (var s : Content.objects(q.getAsJsonObject(), "steps")) if (Content.str(s, "id", "").equals(step)) return Content.str(s, "pin", "");
+        return "nowhere";
+    }
+
     /** A name cut out of a book is called a cutting too. */
     @GameTest(template = EMPTY_STRUCTURE, batch = "workshop")
     public void onlyPlantsStartAnIsle(GameTestHelper t) throws ReflectiveOperationException {

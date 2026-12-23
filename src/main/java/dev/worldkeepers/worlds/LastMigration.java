@@ -208,7 +208,12 @@ final class LastMigration {
                 case "hard" -> "slow";
                 default -> yes(p.server, "crate_fodder") ? "hard" : "slow";
             });
-            else p.startRiding(e, true);
+            else {
+                // The drum stands where the others have room. Crouching would mean getting off again.
+                m.seat(i == 0 ? LastMigrationExtra.DRUM : LastMigrationExtra.SHOULDERS);
+                p.setShiftKeyDown(false);
+                p.startRiding(e, true);
+            }
             return InteractionResult.SUCCESS;
         });
     }

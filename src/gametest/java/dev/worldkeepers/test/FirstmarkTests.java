@@ -110,6 +110,50 @@ public final class FirstmarkTests implements FabricGameTest {
         });
     }
 
+    /** What one player does at the board and at the beacon takes nothing away from the other. */
+    @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 100, batch = "fm_two")
+    public void nothingIsOnlyForTheFirst(GameTestHelper t) {
+        Vec3 at = Vec3.atBottomCenterOf(t.absolutePos(new BlockPos(1, 2, 1)));
+        ServerPlayer a = somebody(t, at), b = somebody(t, at.add(3, 0, 0));
+        BlockPos spot = t.absolutePos(new BlockPos(3, 2, 3));
+        for (ServerPlayer p : List.of(a, b)) {
+            Hooks.USES.get("firstmark:board").use(p, p.serverLevel(), spot, ItemStack.EMPTY);
+            t.assertTrue(dev.worldkeepers.core.Keeper.of(p).tag().getLong("firstmark_board") > 0, "the slip of the second player is not pinned up");
+        }
+        ItemStack torch = new ItemStack(net.minecraft.world.item.Items.TORCH);
+        a.getInventory().add(torch);
+        Hooks.USES.get("firstmark:signal_fire").use(a, a.serverLevel(), spot, torch);
+        t.runAfterDelay(5, () -> {
+            var coin = net.minecraft.core.registries.BuiltInRegistries.ITEM.get(net.minecraft.resources.ResourceLocation.parse("worldkeepers:coin"));
+            for (ServerPlayer p : List.of(a, b)) t.assertTrue(p.getInventory().countItem(coin) >= 4, "no coins for " + p.getScoreboardName());
+            a.server.getPlayerList().remove(a);
+            a.server.getPlayerList().remove(b);
+            t.succeed();
+        });
+    }
+
+    /** Two at the end of the road: both are carried, one behind the other, and both arrive. */
+    @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 1000, batch = "fm_mile_two")
+    public void mileForTwo(GameTestHelper t) {
+        List<Vec3> way = road(t, 100);
+        Vec3 goal = way.get(190);
+        ServerPlayer a = somebody(t, way.get(5)), b = somebody(t, way.get(7));
+        whenReady(t, way.get(60), () -> {
+            FirstmarkExtra.mile(List.of(a, b), way.get(5), goal);
+            t.assertTrue(FirstmarkExtra.Ride.on(a) && FirstmarkExtra.Ride.on(b), "one of them stays behind");
+            t.runAfterDelay(150, () -> {
+                double d = a.position().distanceTo(b.position());
+                t.assertTrue(b.getX() > way.get(50).x && d > .8 && d < 3, "half way they are " + d + " apart");
+            });
+            t.runAfterDelay(420, () -> {
+                for (ServerPlayer p : List.of(a, b)) t.assertTrue(!FirstmarkExtra.Ride.on(p) && p.position().subtract(goal).horizontalDistance() < 28, "put down at " + p.position());
+                a.server.getPlayerList().remove(a);
+                a.server.getPlayerList().remove(b);
+                t.succeed();
+            });
+        });
+    }
+
     /** Every kind of meeting on the road starts, is won, and leaves nobody behind. */
     @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 3000, batch = "fm_life")
     public void meetings(GameTestHelper t) {
@@ -152,6 +196,8 @@ public final class FirstmarkTests implements FabricGameTest {
     /** The Turnpike walks, kneels when it is hurt, carries whoever climbs on, and goes when nobody is left. */
     @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 1200, batch = "fm_turnpike")
     public void turnpike(GameTestHelper t) {
+        var there = t.getLevel().getServer().getPlayerList();
+        List.copyOf(there.getPlayers()).forEach(there::remove);   // it stays as long as anybody of another test stands near
         List<Vec3> way = road(t, 80);
         ServerPlayer p = somebody(t, way.get(100));
         t.assertTrue(FirstmarkExtra.Turnpike.call(p, FirstmarkExtra.near(way, p.position())), "it does not come");

@@ -55,6 +55,8 @@ public final class PantryClient {
         ItemTooltipCallback.EVENT.register((s, ctx, type, lines) -> {
             String gift = Foods.gift(s.getItem());
             if (gift != null) lines.add(Math.min(lines.size(), 1), Component.literal(gift).withColor(0xE0A050));
+            String armour = dev.worldkeepers.combat.Armour.label(s.getItem());
+            if (armour != null) lines.add(Math.min(lines.size(), 1), Component.literal(armour).withColor(0xA8A8A8));
             String how = Finds.how(s.getItem());
             if (how != null) lines.add(Component.literal(how).withColor(0xE0A050));
             String where = Finds.where(s.getItem());

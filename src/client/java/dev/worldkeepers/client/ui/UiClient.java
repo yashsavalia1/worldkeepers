@@ -6,6 +6,7 @@ import com.google.gson.JsonParser;
 import com.mojang.blaze3d.platform.InputConstants;
 import dev.worldkeepers.Worldkeepers;
 import dev.worldkeepers.client.mixin.ui.ActionLine;
+import dev.worldkeepers.client.mob.Screenplay;
 import dev.worldkeepers.client.story.StoryClient;
 import dev.worldkeepers.client.title.CreditsScreen;
 import dev.worldkeepers.client.title.Gallery;
@@ -200,33 +201,97 @@ public final class UiClient {
     public static final List<java.util.function.Supplier<List<Note>>> NOTES = new java.util.ArrayList<>();
     /** Whether the entity with this number has a speech bubble, so that no sign covers the words. */
     public static java.util.function.IntPredicate speaks = id -> false;
+    /** Where speech bubbles were seen last: left, lower, right and upper edge, each from -1 to 1 across the window. */
+    public static List<float[]> bubbles = List.of();
+
+    /** What lies over the world now, in GUI pixels: tracker, small map, notes, titles, chat, whoever speaks, and the hearts. */
+    public static List<float[]> lies(Minecraft mc) {
+        float k = Hud.scale(), w = mc.getWindow().getGuiScaledWidth(), h = mc.getWindow().getGuiScaledHeight();
+        float[] map = Next.map(mc);
+        List<float[]> all = new java.util.ArrayList<>();
+        all.add(new float[]{0, h - StoryClient.aboveHearts(mc), w, h});
+        if (Hud.covered > 7) all.add(new float[]{0, 0, Hud.wide * k, Hud.covered * k});
+        if (map != null) all.add(new float[]{map[0] - 4, 0, w, map[3] + 14});
+        if (Hud.naming() && Hud.written != null) all.add(new float[]{Hud.written[0] * k, Hud.written[1] * k, Hud.written[2] * k, Hud.written[3] * k});
+        if (chat > 0) all.add(new float[]{0, chat, 330, h - 40 - lift()});
+        for (float[] r : new float[][]{dev.worldkeepers.client.story.PaperToast.lies(), StoryClient.sheet(mc)}) if (r != null) all.add(r);
+        return all;
+    }
+
+    /** Where notes begin at the right edge, in GUI pixels: under the small map and what is written below it. */
+    public static float corner() {
+        float[] map = Next.map(Minecraft.getInstance());
+        return map == null ? 72 : Math.max(72, map[3] + 14);
+    }
 
     /** GUI pixels the chat goes up, so that it lies on no other words. */
     public static int lift() {
         Minecraft mc = Minecraft.getInstance();
-        int said = StoryClient.lift(mc), hearts = StoryClient.hearts(mc);
-        if (((ActionLine) mc.gui).worldkeepers$left() <= 0) return Math.max(said, hearts);
-        return said > 0 ? said + action * 10 + 6 : Math.max(hearts, 26 + action * 10);
+        int low = low(mc), hearts = StoryClient.hearts(mc);
+        if (((ActionLine) mc.gui).worldkeepers$left() <= 0) return Math.max(low, hearts);
+        return low > 0 ? low + action * 10 + 6 : Math.max(hearts, 26 + action * 10);
+    }
+
+    /** The sheet of whoever speaks, or the name of a boss. */
+    private static int low(Minecraft mc) {
+        return Math.max(StoryClient.lift(mc), Math.max(0, Screenplay.rises() - 34));
     }
 
     private static int action = 1;
+    private static float[] actionRect;
+    private static long actionAt;
 
-    /** The line above the hotbar on a dark strip, in as many rows as it needs, and above the sheet of whoever speaks. x 0 is the middle. */
+    /** Something that is told in the middle, by a title, a voice or the line above the hotbar, reaches into this. */
+    public static boolean told(float[] r) {
+        float k = Hud.scale();
+        float[] title = Hud.naming() ? Hud.written : null, line = System.currentTimeMillis() - actionAt > 150 ? null : actionRect;
+        if (title != null) title = new float[]{title[0] * k, title[1] * k, title[2] * k, title[3] * k};
+        Minecraft mc = Minecraft.getInstance();
+        float[] boss = Screenplay.stands(mc.getWindow().getGuiScaledWidth(), mc.getWindow().getGuiScaledHeight());
+        for (float[] t : new float[][]{title, line, boss, StoryClient.sheet(mc)}) if (t != null && t[0] < r[2] && t[2] > r[0] && t[1] < r[3] && t[3] > r[1]) return true;
+        return false;
+    }
+
+    /** In how many rows the line above the hotbar is written. */
+    public static int rows(Component text) {
+        Minecraft mc = Minecraft.getInstance();
+        return mc.font.split(text, Math.min(320, mc.getWindow().getGuiScaledWidth() - 24)).size();
+    }
+
+    /** The line above the hotbar on a dark strip, in as many rows as it needs, above whoever speaks and beside what stands at the left edge. x 0 is the middle. */
     public static void action(GuiGraphics g, Font font, Component text, int color) {
-        var rows = font.split(text, Math.min(320, g.guiWidth() - 24));
-        int said = StoryClient.lift(Minecraft.getInstance()), wide = 0, y = 6 - rows.size() * 10 - (said > 0 ? said - 25 : 0);
+        int low = low(Minecraft.getInstance()), width = Math.min(320, g.guiWidth() - 24), base = 6 - (low > 0 ? low - 25 : 0), middle = 0;
+        var rows = font.split(text, width);
+        float top = g.guiHeight() - 71 + base - rows.size() * 10, left = beside(top), right = until(top), half = rows.stream().mapToInt(font::width).max().orElse(0) / 2f + 6;
+        if (left > g.guiWidth() / 2f - half || right < g.guiWidth() / 2f + half) {
+            rows = font.split(text, Math.max(80, Math.min(width, (int) (right - left) - 16)));
+            middle = (int) (left + right - g.guiWidth()) / 2;
+        }
         action = rows.size();
-        for (var row : rows) wide = Math.max(wide, font.width(row));
-        g.fill(-wide / 2 - 4, y - 3, wide / 2 + 4, y + rows.size() * 10 + 1, (color >>> 24) * 170 / 255 << 24 | 0x0B0A0C);
-        for (int i = 0; i < rows.size(); i++) g.drawString(font, rows.get(i), -font.width(rows.get(i)) / 2, y + i * 10, color);
+        actionAt = System.currentTimeMillis();
+        int wide = rows.stream().mapToInt(font::width).max().orElse(0), y = base - rows.size() * 10;
+        actionRect = new float[]{g.guiWidth() / 2f + middle - wide / 2f - 4, g.guiHeight() - 71 + y, g.guiWidth() / 2f + middle + wide / 2f + 4, g.guiHeight() - 65 + y + rows.size() * 10};
+        g.fill(middle - wide / 2 - 4, y - 3, middle + wide / 2 + 4, y + rows.size() * 10 + 1, (color >>> 24) * 170 / 255 << 24 | 0x0B0A0C);
+        for (int i = 0; i < rows.size(); i++) g.drawString(font, rows.get(i), middle - font.width(rows.get(i)) / 2, y + i * 10, color);
+    }
+
+    /** A title waits as long as there is no room for it. */
+    public static boolean crowded() {
+        return Hud.crowded;
     }
 
     /** Where the chat begins at the top, in GUI pixels. 0 without one. */
     public static float chat;
 
-    /** How far down our things at the left edge reach, in GUI pixels. */
+    /** How far down our things at the left edge reach, or the name of a place, in GUI pixels. */
     public static float under() {
-        return Math.max(Hud.covered > 7 ? Hud.covered : 0, Hud.praised == null ? 0 : Hud.praised[3]) * Hud.scale();
+        return Math.max(Hud.naming() && Hud.written != null ? Hud.written[3] : 0, Math.max(Hud.covered > 7 ? Hud.covered : 0, Hud.praised == null ? 0 : Hud.praised[3])) * Hud.scale();
+    }
+
+    /** Where our things at the right edge begin. The whole width when they end above y. */
+    public static float until(float y) {
+        float k = Hud.scale();
+        return Hud.gauged != null && Hud.gauged[3] * k > y ? Hud.gauged[0] * k : Minecraft.getInstance().getWindow().getGuiScaledWidth();
     }
 
     /** How far they reach to the right. 0 when they end above y. */

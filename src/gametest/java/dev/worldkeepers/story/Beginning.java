@@ -358,4 +358,31 @@ public final class Beginning {
         leave(p);
         t.succeed();
     }
+
+    /** Closing a page counts as having talked, unless an answer that does something is still open. Marta speaks about the hammer before she takes it. */
+    public static void pages(GameTestHelper t) {
+        ServerPlayer p = join(t, "reader");
+        Save save = fresh(p);
+        Quests.start(p, "firstmark:left_at_camp");
+        Save.Quest q = save.quests.get("firstmark:left_at_camp");
+        t.assertTrue(q != null, "the hammer quest did not start");
+        q.steps.addAll(List.of("camp", "roll"));
+        p.getInventory().add(new net.minecraft.world.item.ItemStack(BuiltInRegistries.ITEM.get(ResourceLocation.parse("firstmark:ilses_hammer"))));
+        Quests.check(p.server, p);
+        Quests.check(p.server, p);
+        t.assertTrue(Quests.wanted(p.server, "firstmark:marta") && !Quests.wanted(p.server, "firstmark:lew"), "who is waited for: " + Quests.state(p, "firstmark:left_at_camp"));
+        String said = Content.str(Talks.open(p, "firstmark:marta", -1), "text", "");
+        Talks.close(p);
+        t.assertTrue(said.contains("Where did you"), "Marta says: " + said);
+        t.assertTrue(count(p, "firstmark:ilses_hammer") == 0, "she did not take the hammer");
+        save.quests.clear();
+        Quests.start(p, "firstmark:second_map");
+        save.quests.get("firstmark:second_map").steps.addAll(List.of("inn", "smithy", "tolly", "marker"));
+        t.assertTrue(!Quests.waiting(p.server, "firstmark:crane").isEmpty(), "Crane is never waited for: " + Quests.state(p, "firstmark:second_map"));
+        Talks.open(p, "firstmark:crane", -1);
+        Talks.close(p);
+        t.assertTrue(Quests.waiting(p.server, "firstmark:crane").isEmpty(), "Esc after Crane's page leaves the step open");
+        leave(p);
+        t.succeed();
+    }
 }

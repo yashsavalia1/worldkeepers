@@ -62,6 +62,7 @@ public final class Guest implements ClientModInitializer {
                 }
                 if (press >= 0 && press-- == 0) KEYS.put(pressKey, 8);
             }
+            fight(mc);
             if (mc.player != null) {
                 TRACE.add(new double[]{mc.player.getX(), mc.player.getY(), mc.player.getZ(), mc.player.getHealth()});
                 if (TRACE.size() > 200) TRACE.poll();
@@ -118,6 +119,18 @@ public final class Guest implements ClientModInitializer {
         var all = Map.copyOf(CAME);
         CAME.clear();
         return all;
+    }
+
+    /** The signpost of this world: who, where, and what the light stands on: name, world and place. */
+    static Object light(String[] a) throws ReflectiveOperationException {
+        Map<String, Object> out = new LinkedHashMap<>();
+        var lead = Class.forName("dev.worldkeepers.client.ui.UiClient").getDeclaredField("lead");
+        var goals = Class.forName("dev.worldkeepers.client.ui.Next").getDeclaredField("goals");
+        lead.setAccessible(true);
+        goals.setAccessible(true);
+        out.put("lead", String.valueOf(lead.get(null)));
+        out.put("goals", ((List<?>) goals.get(null)).stream().map(String::valueOf).toList());
+        return out;
     }
 
     static Object statics(String[] a) {
@@ -293,5 +306,78 @@ public final class Guest implements ClientModInitializer {
         mc().player.respawn();
         mc().setScreen(null);
         return "back";
+    }
+
+    private static String foe, helpers = "";
+    private static int foeAct, aside = -1, react, side = 1, swings, rolls, meals, eating, blade, guard;
+
+    /** Fights like somebody with a mouse and keys: turns to this creature, walks up, strikes when the arm is ready, rolls aside shortly before a blow lands. Without a name: stops. Returns what was done. */
+    static Object duel(String[] a) {
+        foe = a.length == 0 || a[0].isEmpty() ? null : a[0];
+        helpers = a.length > 1 ? a[1] : "";
+        return Map.of("swings", swings, "rolls", rolls, "meals", meals);
+    }
+
+    private static void fight(Minecraft mc) {
+        var p = mc.player;
+        if (foe == null || p == null || mc.screen != null || p.isDeadOrDying()) return;
+        dev.worldkeepers.mob.WkMob m = null;
+        for (var e : mc.level.entitiesForRendering()) if (e instanceof dev.worldkeepers.mob.WkMob w && w.contentId().equals(foe) && w.isAlive() && (m == null || w.distanceTo(p) < m.distanceTo(p))) m = w;
+        if (m == null) return;
+        if (m.act() != foeAct) {
+            foeAct = m.act();
+            int windup = foeAct >>> 3 & 1023;
+            // A short warning is a swing: the blade goes up. A long one is for the ground: away from it.
+            if (windup > 24) aside = windup - 5;
+            else if (windup > 0) guard = windup + 4;
+            react = 9;
+        }
+        if (aside < 0) for (var e : mc.level.entitiesForRendering()) if (e instanceof dev.worldkeepers.mob.WkMob w && w.contentId().equals(helpers) && w.isAlive() && w.distanceTo(p) < 5) m = w;
+        var to = m.getBoundingBox().getCenter().subtract(p.getEyePosition());
+        double away = Math.hypot(to.x, to.z) - m.getBbWidth() / 2;
+        float yaw = (float) Math.toDegrees(Math.atan2(-to.x, to.z)), pitch = (float) -Math.toDegrees(Math.atan2(to.y, Math.hypot(to.x, to.z)));
+        p.setYRot(p.getYRot() + net.minecraft.util.Mth.clamp(net.minecraft.util.Mth.wrapDegrees(yaw - p.getYRot()), -18, 18));
+        p.setXRot(p.getXRot() + net.minecraft.util.Mth.clamp(pitch - p.getXRot(), -12, 12));
+        if (aside >= 0 && aside-- == 0) {
+            side = -side;
+            KEYS.put(side > 0 ? "right" : "left", 6);
+            click(new String[]{"Dodge roll"});
+            rolls++;
+        }
+        // Nine ticks to understand a warning, then out of its reach until it is over.
+        boolean flee = aside >= 0 && react-- <= 0 && away < 9;
+        if (guard > 0) {
+            int left = guard--;
+            KEYS.put("use", left > 1 && left < 13 ? 2 : 0);
+            if (left < 13) return;
+        }
+        if (eating == 0 && !flee && p.getHealth() < p.getMaxHealth() * .55f && aside < 0) for (int i = 0; i < 9; i++) {
+            var food = p.getInventory().getItem(i).get(net.minecraft.core.component.DataComponents.FOOD);
+            if (food == null || !p.canEat(food.canAlwaysEat())) continue;
+            blade = p.getInventory().selected;
+            p.getInventory().selected = i;
+            eating = 40;
+            meals++;
+            break;
+        }
+        if (eating > 0) {
+            KEYS.put("use", 2);
+            if (--eating == 0) {
+                KEYS.put("use", 0);
+                p.getInventory().selected = blade;
+            }
+        }
+        if (flee || eating > 0) {
+            KEYS.put("back", 2);
+            KEYS.put("forward", 0);
+            return;
+        }
+        KEYS.put("forward", away > 1.8 ? 2 : 0);
+        if (away > 7) KEYS.put("sprint", 2);
+        if (p.horizontalCollision && p.onGround()) KEYS.put("jump", 2);
+        if (p.getAttackStrengthScale(0) >= 1 && mc.hitResult instanceof net.minecraft.world.phys.EntityHitResult h && h.getEntity() == m) {
+            click(new String[]{"attack"});
+            swings++;
+        }
     }
 }

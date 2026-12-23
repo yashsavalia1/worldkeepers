@@ -130,6 +130,9 @@ public class WkNpc extends WkMob {
         double d = home.distToCenterSqr(position());
         if (d > 14 * 14) {
             if (room(home.getBottomCenter()) >= ROOM) teleportTo(home.getX() + .5, home.getY(), home.getZ() + .5);
+        } else if (tickCount % 20 == 0 && getNavigation().isDone() && onGround() && blockPosition().getY() == home.getY() + 1 && !steps(level().getBlockState(getOnPos()))) {
+            // Somebody pushed them up there. Nobody stays on a barrel.
+            walk(home.getBottomCenter());
         } else if (getNavigation().isDone() && (d > 25 || near == null && random.nextInt(130) == 0 || near != null && random.nextInt(400) == 0)) {
             Vec3 p = d > 25 ? home.getBottomCenter() : home.getBottomCenter().add(random.nextInt(7) - 3, 0, random.nextInt(7) - 3);
             walk(p);
@@ -156,7 +159,8 @@ public class WkNpc extends WkMob {
     private void giveWay(Player near) {
         boolean goes = !getNavigation().isDone() && getNavigation().getPath() == walk;
         double room = room(position());
-        if (goes && room < ROOM + .3 && room(walk.getNextNodePos().getBottomCenter()) < room) {
+        // The first point of a path is the middle of the block one stands on.
+        if (goes && room < ROOM + .3 && walk.getNextNodeIndex() > 0 && room(walk.getNextNodePos().getBottomCenter()) < room) {
             getNavigation().stop();
             goes = false;
         }
@@ -186,10 +190,14 @@ public class WkNpc extends WkMob {
         for (int i = 0; i < way.getNodeCount(); i++) {
             BlockPos at = way.getNodePos(i);
             BlockState under = level.getBlockState(at.below());
-            if (at.getY() > y && !(under.getBlock() instanceof StairBlock || under.getBlock() instanceof SlabBlock || under.is(BlockTags.DIRT) || under.is(Blocks.DIRT_PATH) || under.is(BlockTags.BASE_STONE_OVERWORLD))) return false;
+            if (at.getY() > y && !steps(under)) return false;
             y = at.getY();
         }
         return true;
+    }
+
+    private static boolean steps(BlockState under) {
+        return under.getBlock() instanceof StairBlock || under.getBlock() instanceof SlabBlock || under.is(BlockTags.DIRT) || under.is(Blocks.DIRT_PATH) || under.is(BlockTags.BASE_STONE_OVERWORLD);
     }
 
     /** One of the idle lines, not the same twice. */

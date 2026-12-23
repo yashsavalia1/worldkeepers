@@ -2,6 +2,7 @@ package dev.worldkeepers.client.story;
 
 import com.google.gson.JsonObject;
 import dev.worldkeepers.client.Paper;
+import dev.worldkeepers.client.ui.UiClient;
 import dev.worldkeepers.core.Content;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
@@ -12,15 +13,24 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.util.FormattedCharSequence;
 import net.minecraft.world.item.ItemStack;
 
+import org.joml.Vector3f;
 import java.util.ArrayList;
 import java.util.List;
 
-final class PaperToast implements Toast {
+public final class PaperToast implements Toast {
     private long held, seen;
     private static final int WIDTH = 176;
     /** The small map sits in the corner above. */
     private static final int DOWN = 72;
     private final String kind, title;
+    private static float[] lies;
+    private static long liesAt;
+
+    /** Where a note lies now, in GUI pixels, or null. */
+    public static float[] lies() {
+        return System.currentTimeMillis() - liesAt > 150 ? null : lies;
+    }
+
     private final List<FormattedCharSequence> lines = new ArrayList<>();
     private final List<ItemStack> items = new ArrayList<>();
     private final List<String> parts = new ArrayList<>();
@@ -84,14 +94,18 @@ final class PaperToast implements Toast {
 
     @Override
     public Visibility render(GuiGraphics g, ToastComponent toasts, long time) {
-        // It waits while a page is open: it would cover the buttons in the corner.
-        if (Minecraft.getInstance().screen != null) {
+        Vector3f from = g.pose().last().pose().transformPosition(new Vector3f(0, DOWN, 0)), to = g.pose().last().pose().transformPosition(new Vector3f(WIDTH, DOWN + height(), 0));
+        float[] rect = {from.x, from.y, to.x, to.y};
+        // It waits while a page is open, where it would cover the buttons in the corner, and it never lies on what is told in the middle.
+        if (Minecraft.getInstance().screen != null || UiClient.told(rect)) {
             held += time - seen;
             seen = time;
             return Visibility.SHOW;
         }
         seen = time;
         time -= held;
+        lies = rect;
+        liesAt = System.currentTimeMillis();
         Font font = toasts.getMinecraft().font;
         g.pose().pushPose();
         g.pose().translate(0, DOWN, 0);

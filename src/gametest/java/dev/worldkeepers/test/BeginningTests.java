@@ -79,6 +79,11 @@ public final class BeginningTests implements FabricGameTest {
         Road.room(t, t.makeMockServerPlayerInLevel());
     }
 
+    @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 200, batch = "beginning_barrel")
+    public void barrel(GameTestHelper t) {
+        Road.barrel(t, t.makeMockServerPlayerInLevel());
+    }
+
     @GameTest(template = EMPTY_STRUCTURE, batch = "beginning_tidy")
     public void tidy(GameTestHelper t) {
         Road.tidy(t);
@@ -87,6 +92,11 @@ public final class BeginningTests implements FabricGameTest {
     @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 1200, batch = "beginning7")
     public void pony(GameTestHelper t) {
         there(t, Road::pony);
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE, batch = "beginning_pages")
+    public void pages(GameTestHelper t) {
+        Beginning.pages(t);
     }
 
     /** Test servers tick only the chunk somebody stands in. Waits until everything around the player runs. */

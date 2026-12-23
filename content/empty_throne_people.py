@@ -210,11 +210,34 @@ SIGN = dict(
 SIGNED = dict(warmth='Fifth Street does Tuesdays already. Put us down for Tuesdays.', passage='I walk in front on odd days. Write that. Odd days.', rest='Is that all it is? A list? ... I could sleep, with a list.', memory='Write it large, please. I shall want to read it again and not know why.',
               weight='In triplicate. No. Once will do. Look at that, once will do.', daring='What if my hand shakes? ... It shook. It still counts.', renewal='I have only ever knitted for people. This is quicker. I like it.',
               foresight='She hesitates for a long time. Then she writes: Nettie Odel.', making='Jot draws a very small chair, and a second one beside it.')
+# Before they sign, and on the way there. The Curator, the Night Porter and Jot have theirs in their own talk.
+WORDS = dict(
+    warmth=['Another sheet with lines on it. We had one for the night watch.', 'Hold it flat. My hands are warm, the ink will run.'],
+    passage=['Nobody walks at the front of this line? Then it is not a line, it is a list.', 'Give it here. I count, you hold.'],
+    rest=['Is it long? I have only just sat down.', 'Oh. It is one line.'],
+    memory=['My name? I know it on most days.', 'Show me where. And tell me again what for.'],
+    weight=['One sheet. No copies, no seal, no number.', 'I do not know how to sign a thing that weighs nothing. Show me.'],
+    daring=['The back is mine? Only mine?', 'The front took six peoples and a very large pen. Hold it still, please.'],
+    renewal=['I have picked names for six hundred years. I have not written down my own for as long.', 'Hold the needles a moment.'])
+ASKED = {'talk:sleeping_kingdom:barnaby': ['His chair? For a whole night?', 'I am a colonel in there. I suppose a colonel can sit in a chair.'],
+         'talk:borrowed_moon:joss': ['A real one? With my own name in it?', 'I have signed for sixty years with a stamp. Give me the pen, I will shut the gate after.'],
+         'talk:firstmark:marta': ['Agnes? There is an Agnes in the old shoeing book. One mare, paid in bread. *CLANG*', 'I will ask in the market. Somebody always knows somebody.'],
+         'bring:bell*1>buried_sun:pell': ['If I ring it here, it knocks back. Listen.', 'Once for yes. Twice for good night.'],
+         'bring:lantern*6>buried_sun:pell': ['Six! I will hang mine the lowest, so that I can reach it.', 'The snow is going to look orange.'],
+         'bring:bread*3>last_migration:marl': ['Still warm? Then tonight I am off the line, dear, and so are you.', 'The end piece is mine.'],
+         'bring:lantern*3>last_migration:rolf': ['Three! One in the cellar, one on the stair, one on the roof.', 'Now nobody can walk past. I would have. I have walked past everything.'],
+         'bring:cake*1>sleeping_kingdom:cuthbert_up': ["Cake. For breakfast. I've laid two places, so that is right for once.", 'Sit. You are the other place.'],
+         'bring:visitor_chair*1>bone_orchard:teasel': ["It's got a back. A step hasn't got a back.", "I can see right into the big pot from here. ... It's done."],
+         'bring:oak_sapling*1>bone_orchard:candlemas': ['An oak. She climbed everything, you know. It will have to hurry.', "I'll put it where the wheat stops. Now go, please. Thank you."],
+         'bring:sweet_berries*6>borrowed_moon:corr': ['Berries? Real ones, from down there?', 'Listen. Feet on the stairs. They have not come down for anything since we moved in.'],
+         'bring:pickled_pear*1>seventh_expedition:birdie': ['A pear. In vinegar. Who does that to a pear?', "Give me the fork. I said it was the first thing I'd do."],
+         'bring:false_heaven:handbell*1>false_heaven:comfort': ['(She rings it once, very softly, and pats the bed.)', 'There. Now he can find me, however slowly he walks.'],
+         'bring:iron_ingot*12>firstmark:marta': ['Twelve, and square. *CLANG* That was my whole day.', 'I do not know what people do with a free one. I will sweep.']}
 for d, (who, name, keep, free) in SIGN.items():
     ns = DUTIES[d]
     quest(f'sign_{d}', f'{d.capitalize()}, signed', cat='world', why=f'{name} would like one thing put right first.', needs=settled(ns), steps=[
-        step('keep', keep[0], keep[1], when={f'{ns}:resolution': 'keep'}), step('free', free[0], free[1], when={f'{ns}:resolution': 'free'}),
-        step('sign', f'Hold out the Page to {name}', f'talk:{who}', done=[f'set:signed_{d}=yes', 'popup:SIGNED!', f'say:{SIGNED[d]}'])], reward=['thank_you_note', 'xp:300'])
+        step('keep', keep[0], keep[1], when={f'{ns}:resolution': 'keep'}, words=ASKED.get(keep[1], [])), step('free', free[0], free[1], when={f'{ns}:resolution': 'free'}, words=ASKED.get(free[1], [])),
+        step('sign', f'Hold out the Page to {name}', f'talk:{who}', done=[f'set:signed_{d}=yes', 'popup:SIGNED!', f'say:{SIGNED[d]}'], words=WORDS.get(d, []))], reward=['thank_you_note', 'xp:300'])
 
 # --- side quests ------------------------------------------------------------------------------------------------------
 quest('what_question', 'What Was the Question?', cat='world', giver='arthur', why='She stood in line for sixty years.', steps=[
@@ -230,12 +253,12 @@ quest('hold_this', 'Hold This', cat='class', giver='nora', why='The last thing t
     step('hold', 'Answer three calls in the middle of a fight', 'signal:answered_fighting*3', when={'draft': 'unknown'}), step('eleventh', 'Beat the Eleventh Challenger in the Relief Yard', 'boss:eleventh', pin='relief_ring')], reward=['flag:final_technique', 'gilt_lead*8', 'xp:600'])
 quest('nine_chairs', 'Nine Chairs', cat='discovery', why='One for each duty. She must have hoped.', steps=[step('sit', 'Sit in nine different chairs in this realm', 'signal:sat*9')], reward=['edmunds_plumb', 'xp:350'])
 quest('things_from_home', 'Things From Home', cat='discovery', giver='nora', why='Each of them would stop for one thing.', steps=[
-    step('coat', 'Ask Oda about a coat with 24 buttons', 'talk:buried_sun:oda', done=['give:hannes_coat', 'say:Twenty-four buttons. My mother sewed on the last one.'], any=True, when=settled('buried_sun')),
-    step('slip', 'Ask the Registrar for an old loan slip', 'talk:borrowed_moon:registrar', done=['give:returned_slip', 'say:Returned, it says. In her own hand. He never believed it.'], any=True, when=settled('borrowed_moon')),
-    step('note', 'Ask Mabel whether Osbert ever wrote anything down', 'talk:sleeping_kingdom:mabel', done=['give:osberts_note', 'say:One line. He says: leave the first row lit.'], any=True, when=settled('sleeping_kingdom')),
-    step('cup', 'Ask Medlar for the second cup', 'talk:bone_orchard:medlar', done=['give:second_cup', 'say:I always set two. I thought that was my age.'], any=True, when=settled('bone_orchard')),
-    step('key', 'Ask Gerda for any house key', 'talk:last_migration:gerda', done=['give:bide_key', 'say:Any key? Take this. The house moves, the key does not mind.'], any=True, when=settled('last_migration')),
-    step('letter', 'Ask Tib what is in the letterbox', 'talk:seventh_expedition:tib', done=['give:agnes_letter', 'say:It was in the box. It has been in the box the whole time.'], any=True, when=settled('seventh_expedition'))], reward=['thank_you_note*2', 'xp:400'])
+    step('coat', 'Ask Oda about a coat with 24 buttons', 'talk:buried_sun:oda', done=['give:hannes_coat', 'say:Twenty-four buttons. My mother sewed on the last one.'], any=True, when=settled('buried_sun'), words=['With twenty-four buttons? That hangs behind the furnace door.', 'Hanne left it when she went up to help for a week. She will be cold by now.']),
+    step('slip', 'Ask the Registrar for an old loan slip', 'talk:borrowed_moon:registrar', done=['give:returned_slip', 'say:Returned, it says. In her own hand. He never believed it.'], any=True, when=settled('borrowed_moon'), words=['An old slip? Which one? He had only one loan in his life, and he never slept over it.', 'It came back this morning. Nobody had told him.']),
+    step('note', 'Ask Mabel whether Osbert ever wrote anything down', 'talk:sleeping_kingdom:mabel', done=['give:osberts_note', 'say:One line. He says: leave the first row lit.'], any=True, when=settled('sleeping_kingdom'), words=['Osbert? He was no writer. ... One line, once. It is still pinned to the lamp.', 'It must be for his wife. I never knew where to send it.']),
+    step('cup', 'Ask Medlar for the second cup', 'talk:bone_orchard:medlar', done=['give:second_cup', 'say:I always set two. I thought that was my age.'], any=True, when=settled('bone_orchard'), words=['The second cup? It is always here. I wash it every evening, and nobody has used it.', 'Take it to somebody who is thirsty.']),
+    step('key', 'Ask Gerda for any house key', 'talk:last_migration:gerda', done=['give:bide_key', 'say:Any key? Take this. The house moves, the key does not mind.'], any=True, when=settled('last_migration'), words=['Any key? You are the first who ever asked for any.', 'This one opens the third door past the well. Nobody has lived there since we walked.']),
+    step('letter', 'Ask Tib what is in the letterbox', 'talk:seventh_expedition:tib', done=['give:agnes_letter', 'say:It was in the box. It has been in the box the whole time.'], any=True, when=settled('seventh_expedition'), words=['Everybody asks what might come into that box. Nobody asks what is waiting to go out.', "There is one, in Agnes's hand. No street, only a name. You go further than the post does."])], reward=['thank_you_note*2', 'xp:400'])
 quest('both_at_once', 'Both at Once', cat='mastery', why='So that nobody has to carry both.', steps=[step('both', 'Bring down both rulers of a court within ten seconds of each other. In a court you have won, right click the Visitors\' Bell to fight them again', 'signal:both_at_once')], reward=['seal_of_office', 'xp:600'])
 quest('understudy', 'Tonight: All Six', cat='world', giver='harold', why='It got ambitious.', steps=[step('show', 'See the Understudy at the Theatre', 'boss:understudy', pin='puppet_theatre')], reward=['gilt_lead*6', 'thank_you_note', 'xp:400'])
 quest('arrears', 'Second Post', cat='world', giver='threlfall', why='They wrote. All of them.', steps=[step('post', 'Deal with the Arrears in the Dead Letter Office', 'boss:arrears', pin='dead_letters'), step('tell', 'Tell Mrs Threlfall', 'talk:threlfall', pin='threlfall')], reward=['gilt_lead*6', 'coin*20', 'xp:400'])

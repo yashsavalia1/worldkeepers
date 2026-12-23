@@ -517,7 +517,7 @@ public final class RescueTests implements FabricGameTest {
         return new JsonObject();
     }
 
-    /** Escape in the middle of a talk leaves its step open. The end of the talk closes it, also when the pages go round in a circle. */
+    /** Escape in the middle of a talk leaves its step open. The end of the talk closes it, also when the pages go round in a circle. Questions that only bring more words may stay unasked. */
     @GameTest(template = EMPTY_STRUCTURE, batch = "rescue17")
     public void talkToTheEnd(GameTestHelper t) throws ReflectiveOperationException {
         load();
@@ -538,12 +538,7 @@ public final class RescueTests implements FabricGameTest {
         Talks.open(p, "zz:round", -1);
         Talks.answer(p, 0);
         Talks.close(p);
-        t.assertTrue(Quests.state(p, quest).equals("step:b"), "half of the circle");
-        Talks.open(p, "zz:round", -1);
-        Talks.answer(p, 0);
-        Talks.answer(p, 0);
-        Talks.close(p);
-        t.assertTrue(Quests.state(p, quest).equals("done"), "nothing new to hear: " + Quests.state(p, quest));
+        t.assertTrue(Quests.state(p, quest).equals("done"), "the rest of the circle is only words: " + Quests.state(p, quest));
         p.server.getPlayerList().remove(p);
         t.succeed();
     }

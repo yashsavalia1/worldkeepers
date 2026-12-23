@@ -88,6 +88,13 @@ public final class StoryTests implements FabricGameTest {
         for (ServerPlayer p : players) p.server.getPlayerList().remove(p);
     }
 
+    /** The signpost of a world without a quest is sent like a quest, but there is no quest of this name. */
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void theSignpostHasNoSteps(GameTestHelper t) {
+        t.assertTrue(Content.objects(Content.get("quests", "lead"), "steps").isEmpty(), "steps of nothing");
+        t.succeed();
+    }
+
     @GameTest(template = EMPTY_STRUCTURE, batch = "story_quest")
     public void everyGoal(GameTestHelper t) {
         load();

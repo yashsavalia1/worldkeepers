@@ -296,6 +296,16 @@ class Grid:
             Y, a = y + k // 2, k * math.pi / 9; test = lambda X, _, Z: (np.hypot(X - x, Z - z) <= r + .3) & (abs((np.arctan2(Z - z, X - x) - a + math.pi) % (2 * math.pi) - math.pi) < math.pi / 10) & ((X != x) | (Z != z)); box = (x - r, 0, z - r, x + r, 0, z + r)
             g.where(box[0], Y + 1, box[2], box[3], Y + 3, box[5], test, 'air'); g.where(box[0], Y, box[2], box[3], Y, box[5], test, f'{sl}[type={"top" if k % 2 else "bottom"}]' if sl else m)
         g.box(x, y, z, x, y + h + 1, z, pole or m)
+    def parapet(g, x, y, z, r, h, floors, m='cast_stone', on='', rail=None):
+        """The outer rail of a winding stair (g.spiral) through open rooms, with a gap at each floor, and one round the hole in each floor."""
+        rail = rail or fam(m, 'wall')
+        for k in range(h * 2 + 1):
+            Y, a = y + k // 2, k * math.pi / 9
+            for i in range(-r - 2, r + 3):
+                for j in range(-r - 2, r + 3):
+                    if r + .3 < np.hypot(i, j) <= r + 1.3 and abs((np.arctan2(j, i) - a + math.pi) % (2 * math.pi) - math.pi) < math.pi / 10 and all(Y - f not in (0, 1) for f in floors): g.soft(x + i, Y, z + j, m); g.soft(x + i, Y + 1, z + j, rail)
+            if k % 2 and Y - 1 in floors: g.where(x - r, Y, z - r, x + r, Y, z + r, lambda X, _, Q: g.a[X, Y, Q] == g.id(fam(m, 'slab') + '[type=top]'), fam(m, 'slab') + '[type=double]')
+        for f in floors: g.rail(x - r - 2, f, z - r - 2, x + r + 2, f, z + r + 2, rail, on=on)
     def ladder(g, x, y, z, h, facing='south', m='ladder'):
         """In the cell in front of a wall, facing away from it."""
         g.box(x, y, z, x, y + h - 1, z, f'{m}[facing={facing}]')
@@ -325,7 +335,7 @@ class Grid:
                 if post and i % every == 0: g.set(*c, post); g.soft(c[0], c[1] + 1, c[2], 'lantern')
     def rail(g, x0, y0, z0, x1, y1, z1, m, beside=None, on='', deep=3):
         """Closes the open edges of all floors in a box: where one could step off and fall deep blocks, m stands on the edge, or next to it on a block of its own (beside). on: only floors with this in their name."""
-        full = np.array([False, *[solid(n) for n in g.names]]); floor = np.array([False, *[solid(n) and on in n for n in g.names]]); a = g.a; out = set()
+        full = np.array([False, *[solid(n) or 'ladder' in n for n in g.names]]); floor = np.array([False, *[solid(n) and on in n for n in g.names]]); a = g.a; out = set()
         for x, y, z in np.argwhere(floor[a[x0:x1 + 1, y0:y1 + 1, z0:z1 + 1]]) + (x0, y0, z0):
             if y + 2 >= g.size[1] or full[a[x, y + 1:y + 3, z]].any(): continue
             for i, j in D4:
@@ -334,6 +344,9 @@ class Grid:
         for x, y, z in out:
             if beside: g.set(x, y, z, beside)
             g.set(x, y + 1, z, m)
+    def rails(g, where, m, **k):
+        """rail for a table of boxes, 'x0,y0,z0,x1,y1,z1 ...', relative to the base."""
+        for q in where.split(): g.rail(*(int(v) + b for v, b in zip(q.split(','), (*g.base, *g.base))), m, **k)
     def chimney(g, x, y, z, h=5, m='bricks', smoke=True):
         """Stack with a cap and real smoke."""
         g.box(x, y, z, x, y + h - 1, z, m); st = fam(m, 'stairs')
@@ -430,6 +443,14 @@ class Grid:
         for k in range(drop): g.set(x, y - k, z, chain)
         g.set(x, y - drop, z, g._hang(lamp)); up = next((k for k in range(1, 25) if not g.free(x, y + k, z)), 0)
         if up > 1: g.box(x, y + 1, z, x, y + up - 1, z, chain)
+    def lamps(g, where, post='oak_fence', lamp='lantern', floor=None):
+        """A table of lamps, 'x,y,z,how ...', relative to the base, y is where one stands. how: p on a post, l on a low one, hN under N chains from the ceiling, wn we ws ww on the wall there, f let into the floor."""
+        for q in where.split():
+            *at, how = q.split(','); x, y, z = (int(v) + b for v, b in zip(at, g.base))
+            if how in 'pl': n = 3 if how == 'p' else 1; g.box(x, y, z, x, y + n - 1, z, post); g.set(x, y + n, z, lamp)
+            elif how == 'f': g.set(x, y - 1, z, floor or lamp)
+            elif how[0] == 'w': g.set(x, y + 2, z, g._hang(lamp))
+            else: n = int(how[1:]); up = next((k for k in range(2, 14) if not g.free(x, y + k, z)), n + 3); g.box(x, y + up - 1 - n, z, x, y + up - 1, z, 'chain'); g.set(x, y + up - 1 - n, z, g._hang(lamp))
     def crates(g, x, y, z, n=5, m=None, spread=1):
         """A loose pile."""
         m = m or mix(('barrel[facing=up]', 3), ('barrel[facing=south]', 2), ('barrel[facing=east]', 2), ('composter', 1)); spots = [(0, 0), (1, 0), (0, 1), (-1, 0), (0, -1), (1, 1), (-1, 1), (1, -1), (-1, -1)][:1 if not spread else 9]; k = 0
@@ -689,5 +710,5 @@ def walk(g, names):
 D4 = ((1, 0), (-1, 0), (0, 1), (0, -1))
 def solid(n):
     id = n.partition('[')[0].partition(':')[2] or n.partition('[')[0]
-    return not (id == 'air' or re.search(r'(_door|carpet|torch|candle|vine|rail|button|plate|sign|banner|light|water|web|grass|fern|flower|tulip|daisy|bluet|cornflower|poppy|orchid|allium|rose|dandelion|lily|mushroom|sapling|roots|crop|wheat|ladder|lantern|chain|bush|rope|rug)$', id)) if not (n.startswith(tuple(OWN)) and OWN) else OWN[n.partition('[')[0]]
+    return not (id == 'air' or re.search(r'(_door|carpet|torch|candle|vine|rail|button|pressure_plate|sign|banner|light|water|web|grass|fern|flower|tulip|daisy|bluet|cornflower|poppy|orchid|allium|rose|dandelion|lily|mushroom|sapling|roots|crop|wheat|ladder|lantern|chain|bush|rope|rug)$', id)) if not (n.startswith(tuple(OWN)) and OWN) else OWN[n.partition('[')[0]]
 OWN = {}  # own blocks: solid or not, filled by gen.py

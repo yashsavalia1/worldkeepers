@@ -229,11 +229,12 @@ final class Decor {
             if (around.pads().stream().anyMatch(p -> p.what(px, pz) != Foot.FREE)) continue;
             int y = surface(x, z, around), at = (int) Math.floor(h.y());
             if (y == Land.NONE) continue;
-            boolean over = h.bridge() && at > y, under = !h.bridge() && y - at > DEEP - 1;
+            // Beside a bridge nothing has lowered the ground, so a bank in its way is cut free.
+            boolean over = h.bridge() && at > y, under = y - at > (h.bridge() ? 0 : DEEP - 1);
             if (under) {
                 if (h.d() > 3.6) continue;
                 for (int k = 1; k < (h.d() > 2.8 ? 5 : 6); k++) set(x + shift, at + k, z, AIR);
-                if (h.d() < .7 && (int) h.along() % 11 == 0) set(x + shift, at + 5, z, Blocks.LANTERN.defaultBlockState().setValue(BlockStateProperties.HANGING, true));
+                if (y - at > 5 && h.d() < .7 && (int) h.along() % 11 == 0) set(x + shift, at + 5, z, Blocks.LANTERN.defaultBlockState().setValue(BlockStateProperties.HANGING, true));
                 y = at;
             }
             if (paver != null && paver.column(level, x + shift, over ? at : y, z, h.side(), h.along(), Math.hypot(x - plan.hub.getX(), z - plan.hub.getZ()), over)) continue;

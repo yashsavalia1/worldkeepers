@@ -1,0 +1,26 @@
+# Written by a build
+/build/
+/run/
+.gradle/
+__pycache__/
+*.pyc
+*.log
+.DS_Store
+# tools/pack.py writes all of pack/ except the list and the settings of the companion mods
+/pack/*
+!/pack/companions.json
+!/pack/companions/
+# Workbench of the computer this was made on
+/dev/
+.owner
+/tools/central.py
+/tools/central_pics.py
+/tools/copy
+/tools/health
+/tools/last
+/tools/progress.py
+/progress.md
+/docs/pause.md
+/docs/release.md
+/docs/round-two.md
+/docs/research/08-where-to-publish.md

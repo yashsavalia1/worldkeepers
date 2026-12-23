@@ -1,0 +1,16 @@
+{
+  "schemaVersion": 1,
+  "id": "worldkeepers-tests",
+  "version": "1",
+  "entrypoints": {
+    "fabric-gametest": [
+      "dev.worldkeepers.test.CoreTests"
+    ]
+  },
+  "depends": {
+    "worldkeepers": "*"
+  },
+  "mixins": [
+    "worldkeepers.tests.mixins.json"
+  ]
+}

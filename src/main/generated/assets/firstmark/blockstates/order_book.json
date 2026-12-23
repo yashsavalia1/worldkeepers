@@ -1,0 +1,1 @@
+{"variants":{"facing=north":{"model":"firstmark:block/order_book","y":0},"facing=east":{"model":"firstmark:block/order_book","y":90},"facing=south":{"model":"firstmark:block/order_book","y":180},"facing=west":{"model":"firstmark:block/order_book","y":270}}}

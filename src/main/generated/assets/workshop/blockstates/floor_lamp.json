@@ -1,0 +1,1 @@
+{"variants":{"facing=north":{"model":"workshop:block/floor_lamp","y":0},"facing=east":{"model":"workshop:block/floor_lamp","y":90},"facing=south":{"model":"workshop:block/floor_lamp","y":180},"facing=west":{"model":"workshop:block/floor_lamp","y":270}}}

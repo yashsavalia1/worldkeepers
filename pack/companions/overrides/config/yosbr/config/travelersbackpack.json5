@@ -1,0 +1,233 @@
+{
+  "backpackSettings": {
+    "leather": {
+      "inventorySlotCount": 27,
+      "upgradeSlotCount": 2,
+      "toolSlotCount": 2,
+      "tankCapacityPerRow": 81000
+    },
+    "iron": {
+      "inventorySlotCount": 45,
+      "upgradeSlotCount": 3,
+      "toolSlotCount": 3,
+      "tankCapacityPerRow": 81000
+    },
+    "gold": {
+      "inventorySlotCount": 63,
+      "upgradeSlotCount": 4,
+      "toolSlotCount": 4,
+      "tankCapacityPerRow": 81000
+    },
+    "diamond": {
+      "inventorySlotCount": 81,
+      "upgradeSlotCount": 5,
+      "toolSlotCount": 5,
+      "tankCapacityPerRow": 81000
+    },
+    "netherite": {
+      "inventorySlotCount": 99,
+      "upgradeSlotCount": 6,
+      "toolSlotCount": 6,
+      "tankCapacityPerRow": 81000
+    },
+    "rightClickEquip": true,
+    "rightClickUnequip": false,
+    "allowOnlyEquippedBackpack": false,
+    "allowOpeningFromSlot": false,
+    "preventMultiplePlayersAccess": false,
+    "allowToolSwapping": true,
+    "toolSlotsAcceptableItems": [],
+    "blacklistedItems": [],
+    "toolSlotsAcceptEverything": false,
+    "allowShulkerBoxes": false,
+    "neverDespawn": true,
+    "fireResistant": true,
+    "explosionResistant": true,
+    "invulnerableBackpack": true,
+    "voidProtection": true,
+    "backpackDeathPlace": false,
+    "backpackForceDeathPlace": false,
+    "quickSleepingBag": true,
+    "enableSleepingBagSpawnPoint": false,
+    "backSlotIntegration": true
+  },
+  "backpackUpgrades": {
+    "enableSleepingBag": true,
+    "enableTanksUpgrade": true,
+    "enableCraftingUpgrade": true,
+    "enableAnvilUpgrade": true,
+    "enableStonecutterUpgrade": true,
+    "enableFurnaceUpgrade": true,
+    "enableSmokerUpgrade": true,
+    "enableBlastFurnaceUpgrade": true,
+    "enableJukeboxUpgrade": true,
+    "pickupUpgradeSettings": {
+      "enableUpgrade": true,
+      "filterSlotCount": 9,
+      "slotsInRow": 3
+    },
+    "magnetUpgradeSettings": {
+      "enableUpgrade": true,
+      "filterSlotCount": 9,
+      "slotsInRow": 3,
+      "pullRange": 5,
+      "tickRate": 10
+    },
+    "feedingUpgradeSettings": {
+      "enableUpgrade": true,
+      "filterSlotCount": 9,
+      "slotsInRow": 3,
+      "tickRate": 100
+    },
+    "refillUpgradeSettings": {
+      "enableUpgrade": true,
+      "filterSlotCount": 9,
+      "slotsInRow": 3,
+      "tickRate": 5
+    },
+    "voidUpgradeSettings": {
+      "enableUpgrade": true,
+      "filterSlotCount": 9,
+      "slotsInRow": 3
+    },
+    "enableLanternUpgrade": true
+  },
+  "world": {
+    "enableLoot": true,
+    "spawnEntitiesWithBackpack": true,
+    "possibleOverworldEntityTypes": [
+      "minecraft:zombie",
+      "minecraft:skeleton",
+      "minecraft:enderman"
+    ],
+    "possibleNetherEntityTypes": [
+      "minecraft:wither_skeleton",
+      "minecraft:piglin"
+    ],
+    "chance": 0.004999999888241291,
+    "overworldBackpacks": [
+      "travelersbackpack:standard",
+      "travelersbackpack:diamond",
+      "travelersbackpack:gold",
+      "travelersbackpack:emerald",
+      "travelersbackpack:iron",
+      "travelersbackpack:lapis",
+      "travelersbackpack:redstone",
+      "travelersbackpack:coal",
+      "travelersbackpack:bookshelf",
+      "travelersbackpack:sandstone",
+      "travelersbackpack:snow",
+      "travelersbackpack:sponge",
+      "travelersbackpack:cake",
+      "travelersbackpack:cactus",
+      "travelersbackpack:hay",
+      "travelersbackpack:melon",
+      "travelersbackpack:pumpkin",
+      "travelersbackpack:creeper",
+      "travelersbackpack:enderman",
+      "travelersbackpack:skeleton",
+      "travelersbackpack:spider",
+      "travelersbackpack:bee",
+      "travelersbackpack:wolf",
+      "travelersbackpack:fox",
+      "travelersbackpack:ocelot",
+      "travelersbackpack:horse",
+      "travelersbackpack:cow",
+      "travelersbackpack:pig",
+      "travelersbackpack:sheep",
+      "travelersbackpack:chicken",
+      "travelersbackpack:squid"
+    ],
+    "netherBackpacks": [
+      "travelersbackpack:quartz",
+      "travelersbackpack:nether",
+      "travelersbackpack:blaze",
+      "travelersbackpack:ghast",
+      "travelersbackpack:magma_cube",
+      "travelersbackpack:wither"
+    ],
+    "enableVillagerTrade": false
+  },
+  "backpackAbilities": {
+    "enableBackpackAbilities": false,
+    "forceAbilityEnabled": false,
+    "allowedAbilities": [
+      "travelersbackpack:netherite",
+      "travelersbackpack:diamond",
+      "travelersbackpack:gold",
+      "travelersbackpack:emerald",
+      "travelersbackpack:iron",
+      "travelersbackpack:lapis",
+      "travelersbackpack:redstone",
+      "travelersbackpack:bookshelf",
+      "travelersbackpack:sponge",
+      "travelersbackpack:cake",
+      "travelersbackpack:cactus",
+      "travelersbackpack:melon",
+      "travelersbackpack:pumpkin",
+      "travelersbackpack:creeper",
+      "travelersbackpack:dragon",
+      "travelersbackpack:enderman",
+      "travelersbackpack:blaze",
+      "travelersbackpack:ghast",
+      "travelersbackpack:magma_cube",
+      "travelersbackpack:spider",
+      "travelersbackpack:wither",
+      "travelersbackpack:warden",
+      "travelersbackpack:bat",
+      "travelersbackpack:bee",
+      "travelersbackpack:ocelot",
+      "travelersbackpack:cow",
+      "travelersbackpack:chicken",
+      "travelersbackpack:squid",
+      "travelersbackpack:hay",
+      "travelersbackpack:fox"
+    ],
+    "backpackEffects": [
+      "travelersbackpack:bat; minecraft:night_vision; 260; 300; 0",
+      "travelersbackpack:magma_cube; minecraft:fire_resistance; 260; 300; 0",
+      "travelersbackpack:squid; minecraft:water_breathing; 260; 300; 0",
+      "travelersbackpack:squid; minecraft:night_vision; 260; 300; 0",
+      "travelersbackpack:dragon; minecraft:regeneration; 260; 300; 0",
+      "travelersbackpack:dragon; minecraft:strength; 250; 290; 0",
+      "travelersbackpack:quartz; minecraft:haste; 260; 300; 0",
+      "travelersbackpack:fox; minecraft:jump_boost; 260; 300; 0"
+    ],
+    "cooldowns": [
+      "travelersbackpack:creeper; 1200; 1800",
+      "travelersbackpack:cow; 480; 540",
+      "travelersbackpack:chicken; 360; 600",
+      "travelersbackpack:cake; 360; 480",
+      "travelersbackpack:melon; 120; 480"
+    ]
+  },
+  "slownessDebuff": {
+    "tooManyBackpacksSlowness": false,
+    "maxNumberOfBackpacks": 3,
+    "slownessPerExcessedBackpack": 1
+  },
+  "client": {
+    "toolsOverlay": {
+      "swapOnClose": true,
+      "showTooltip": false,
+      "displayEmptySlots": false,
+      "allowHotbarScrolling": false,
+      "renderBackpackIconInCenter": true,
+      "opacity": 0.75,
+      "offsetX": 0,
+      "offsetY": 0
+    },
+    "overlay": {
+      "enableOverlay": false,
+      "offsetX": 20,
+      "offsetY": 30
+    },
+    "showBackpackIconInInventory": true,
+    "sendBackpackCoordinatesMessage": true,
+    "enableToolCycling": true,
+    "disableScrollWheel": false,
+    "obtainTips": true,
+    "renderTools": true,
+    "showSupporterBadge": false
+  }
+}

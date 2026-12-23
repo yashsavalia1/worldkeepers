@@ -1,0 +1,23 @@
+{
+  "required": true,
+  "package": "dev.worldkeepers.client.mixin.world",
+  "compatibilityLevel": "JAVA_21",
+  "mixins": [],
+  "client": [
+    "CeilingBodyMixin",
+    "CeilingCameraMixin",
+    "CeilingInputMixin",
+    "ClientLevelMixin",
+    "FogRendererMixin",
+    "LevelRendererMixin",
+    "LightPixels",
+    "LightTextureMixin",
+    "SpritePixels",
+    "WeatherFogMixin",
+    "WeatherLightMixin",
+    "WorldOpenFlowsMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}

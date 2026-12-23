@@ -1,0 +1,258 @@
+#!/usr/bin/env python3
+"""./check                    generate, compile, validate JSON
+./check test [Name ...]    same, then a headless game runs all (or only those) gametest classes
+./check shots a,b [real]   same, then a hidden muted client photographs those scenes (all if empty). real: normal terrain, not flat
+./check sync               only fetch what others pushed
+In a work copy (made by tools/copy) every run first fetches the others' files and, once it compiles, hands in the files listed in .owner."""
+import fcntl, hashlib, json, os, re, shutil, socket, subprocess, sys, time
+from concurrent.futures import ThreadPoolExecutor
+from pathlib import Path
+
+os.nice(10)  # the owner uses this computer meanwhile
+ROOT = Path(__file__).resolve().parent
+OUT = ROOT / "build/dev"
+JAVA = Path(subprocess.check_output(["/usr/libexec/java_home", "-v", "21"], text=True).strip()) / "bin"
+OWNER = ROOT / ".owner"
+MAIN = Path(OWNER.read_text().splitlines()[0]) if OWNER.exists() else ROOT
+OWNED = OWNER.read_text().split("\n")[1:] if OWNER.exists() else []
+NOT = [o[1:] for o in OWNED if o.startswith("!")]  # inside an owned folder, but somebody else's
+OWNED = [o for o in OWNED if o.strip() and not o.startswith("!")]
+SHARED = MAIN / "dev"
+LOCKS = MAIN / "build/locks"; LOCKS.mkdir(parents=True, exist_ok=True)
+CLASSES = MAIN / "build/classes_by_hash"; CLASSES.mkdir(parents=True, exist_ok=True)
+FLAGS = "-proc:none --release 21 -nowarn -g -encoding UTF-8 -Xmaxerrs 40"
+
+
+class Slot:
+    def __init__(self, name, count):
+        self.name, self.count = name, count
+        self.ticket = LOCKS / f"{name}~{time.time_ns()}~{os.getpid()}"
+
+    @property
+    def paths(self):
+        limits = SHARED / "limits.json"  # the lead changes these while others wait
+        try: limits = json.loads(limits.read_text())
+        except (OSError, ValueError): limits = {}
+        self.own = ROOT.name in limits.get("own", []) and (self.name in ("game", "compile") or self.name == "client" and ROOT.name.startswith("pause_pics"))  # these copies have a lane each
+        return [LOCKS / f"{self.name}.{ROOT.name}"] if self.own else [LOCKS / f"{self.name}.{i}" for i in reversed(range(min(self.count, limits.get(self.name, self.count))))]
+
+    def first(self):
+        """Whoever has waited longest goes first; tickets of dead processes are dropped."""
+        for t in sorted(LOCKS.glob(self.ticket.name.split("~")[0] + "~*")):
+            if t == self.ticket: return True
+            try:
+                os.kill(int(t.name.split("~")[2]), 0)
+                return False
+            except ProcessLookupError:
+                t.unlink(missing_ok=True)
+        return True
+
+    def __enter__(self):
+        self.ticket.touch()
+        while True:
+            paths = self.paths
+            for p in paths if self.own or self.first() else []:
+                f = open(p, "w")
+                try:
+                    fcntl.flock(f, fcntl.LOCK_EX | fcntl.LOCK_NB)
+                    self.f = f
+                    self.ticket.unlink(missing_ok=True)
+                    return self
+                except OSError:
+                    f.close()
+            time.sleep(.5)
+
+    def __exit__(self, *_):
+        self.f.close()
+
+
+def pull():
+    if not OWNED: return
+    with Slot("sync", 1):
+        for d in ("src", "content", "tools", "docs"):
+            mine = [f"--exclude=/{o[len(d) + 1:]}" for o in OWNED if o.startswith(d + "/")]
+            subprocess.run(["rsync", "-a", "--exclude=__pycache__", "--exclude=.DS_Store", *mine, f"{MAIN / d}/", f"{ROOT / d}/"], check=True)
+        for d in ("src/main/java", "src/client/java", "src/gametest/java"):
+            mine = [f"--exclude=/{o[len(d) + 1:]}" for o in OWNED if o.startswith(d + "/")]
+            subprocess.run(["rsync", "-a", "--delete", *mine, f"{MAIN / d}/", f"{ROOT / d}/"], check=True)
+        for n in NOT:
+            if (MAIN / n).exists(): subprocess.run(["cp", "-p", str(MAIN / n), str(ROOT / n)], check=True)
+        if (ROOT / "check").read_bytes() != (MAIN / "check").read_bytes():
+            subprocess.run(["cp", "-p", str(MAIN / "check"), str(ROOT / "check.new")], check=True)
+            (ROOT / "check.new").replace(ROOT / "check")
+
+
+def push():
+    if not OWNED: return
+    # Content edited while the check waited would go in with the old generated files, and every copy would make them again and again.
+    if subprocess.run([sys.executable, ROOT / "tools/gen.py", "--stale"], cwd=ROOT).returncode: sys.exit("GENERATOR FAILED")
+    with Slot("sync", 1):
+        for o in OWNED:
+            if (ROOT / o).exists():
+                (MAIN / o).parent.mkdir(parents=True, exist_ok=True)
+                d = "/" if (ROOT / o).is_dir() else ""
+                subprocess.run(["rsync", "-a", *(["--delete"] if d and o.startswith("src/") else []), "--exclude=__pycache__", "--exclude=.DS_Store", *(f"--exclude=/{n[len(o) + 1:]}" for n in NOT if n.startswith(o + "/")), f"{ROOT / o}{d}", f"{MAIN / o}{d}"], check=True)
+    print("handed in:", " ".join(OWNED))
+
+
+def q(p): return '"' + str(p).replace("\\", "\\\\") + '"'
+
+
+def compile_set(name, out, cp, base=""):
+    """Classes are kept in CLASSES under the hash of all they are made from, so that the same sources are compiled once for all copies."""
+    def sources():
+        files = sorted((ROOT / f"src/{name}/java").rglob("*.java"))
+        h = hashlib.sha256("\n".join([FLAGS, name, base, *(str(c) for c in cp if c != OUT / "main")]).encode())
+        for f in files: h.update(f"\0{f.relative_to(ROOT)}\0".encode() + f.read_bytes())
+        return files, h.hexdigest()[:32]
+    for _ in range(5):
+        files, key = sources(); have = CLASSES / key
+        if not have.exists():
+            with Slot("compile", 4):
+                files, key = sources(); have = CLASSES / key  # edited while it waited
+                if not have.exists():
+                    tmp = javac(name, files, cp)
+                    if sources()[1] != key: shutil.rmtree(tmp); continue  # edited while it compiled
+                    try: tmp.rename(have)
+                    except OSError: shutil.rmtree(tmp)  # another copy was quicker
+        os.utime(have)
+        subprocess.run(["cp", "-Rc", f"{have}/.", str(out)], check=True)
+        return key
+    raise RuntimeError(f"src/{name} changed during every compile\nCOMPILE FAILED ({name})")
+
+
+def cold(args):
+    r = subprocess.run([JAVA / "javac", "-J-Xmx768m", f"@{args}"], capture_output=True, text=True)
+    return r.returncode, r.stdout + r.stderr
+
+
+def warm(args):
+    """The same compiler, already warmed up, when dev/CompileServer.java runs. Anything but a clear yes or no is asked again without it."""
+    try:
+        with socket.create_connection(("127.0.0.1", 47811), 2) as s:
+            s.settimeout(600); s.sendall(f"{args}\n".encode()); answer = b"".join(iter(lambda: s.recv(65536), b"")).decode(errors="replace")
+        code, _, log = answer.partition("\n")
+        return (int(code), log) if code in ("0", "1") else None
+    except OSError: return None
+
+
+def javac(name, files, cp):
+    tmp = CLASSES / f"tmp.{os.getpid()}.{name}"
+    shutil.rmtree(tmp, ignore_errors=True); tmp.mkdir(parents=True)
+    args = OUT / f"{name}.args"
+    args.write_text("\n".join([*FLAGS.split(), "-d", q(tmp), "-cp", q(":".join(map(str, cp))), *map(q, files)]))
+    code, log = warm(args) or cold(args)
+    if code:
+        shutil.rmtree(tmp)
+        log = "\n".join(l for l in log.splitlines() if not l.startswith(("Note:", "warning:")))
+        raise RuntimeError(log.replace(str(ROOT) + "/", "") + f"\nCOMPILE FAILED ({name})")
+    for old in sorted((d for d in CLASSES.iterdir() if len(d.name) == 32), key=lambda d: d.stat().st_mtime)[:-150]:
+        if time.time() - old.stat().st_mtime > 1800: shutil.rmtree(old, ignore_errors=True)
+    return tmp
+
+
+def cp(name): return (SHARED / f"{name}.cp").read_text().splitlines()
+
+
+def build():
+    if (ROOT / "tools/gen.py").exists():
+        r = subprocess.run([sys.executable, ROOT / "tools/gen.py", "--stale"], cwd=ROOT)
+        if r.returncode: sys.exit("GENERATOR FAILED")
+    main, tests = OUT / "main", OUT / "gametest"
+    # Only what changed is copied; of two files with one name the first folder wins. Classes come from the store.
+    for dst, srcs in ((main, ("src/client/resources", "src/main/generated", "src/main/resources")), (tests, ("src/gametest/resources",))):
+        dst.mkdir(parents=True, exist_ok=True); shutil.rmtree(dst / "dev", ignore_errors=True)
+        srcs = [f"{ROOT / x}/" for x in srcs if (ROOT / x).exists()]
+        if srcs: subprocess.run(["rsync", "-a", "--delete", "--exclude=/dev", *srcs, f"{dst}/"], check=True)
+    fmj = main / "fabric.mod.json"; fmj.write_text(fmj.read_text().replace("${version}", "0.0.0"))
+    bad = []
+    for f in OUT.rglob("*.json"):
+        try: json.loads(f.read_text())
+        except ValueError as e: bad.append(f"BAD JSON {f.relative_to(OUT)}: {e}")
+    for f in main.glob("*.mixins.json"):
+        m = json.loads(f.read_text())
+        for x in m.get("mixins", []) + m.get("client", []):
+            rel = (m["package"] + "." + x).replace(".", "/") + ".java"
+            if not any((ROOT / f"src/{side}/java" / rel).exists() for side in ("main", "client")): bad.append(f"{f.name} lists {x}, but the file is gone")
+    if bad: sys.exit("\n".join(bad))
+    try: made = compile_set("main", main, cp("main"))
+    except RuntimeError as e: sys.exit(str(e))
+    with ThreadPoolExecutor() as pool:
+        jobs = [pool.submit(compile_set, "client", main, [*cp("client"), main], made), pool.submit(compile_set, "gametest", tests, [*cp("main"), main], made)]
+    errors = [str(j.exception()) for j in jobs if j.exception()]
+    if errors: sys.exit("\n".join(errors))
+    print("COMPILE OK")
+    return main, tests
+
+
+NOISE = re.compile(r"No data fixer registered|Failed to load eula|server\.properties|datafixer|UnixException|realms|Yggdrasil|authlib|Failed to retrieve profile|narrator|Failed to fetch|session ?service", re.I)
+
+
+def report(log, pattern, limit=60):
+    seen = []
+    for l in log.read_text(errors="replace").splitlines():
+        k = re.sub(r"^\[[^]]*\]", "", l)[:330]
+        if re.search(pattern, l, re.I) and not NOISE.search(l) and k not in seen: seen.append(k)
+    print("\n".join(seen[:limit] + ([f"... {len(seen) - limit} more"] if len(seen) > limit else [])))
+
+
+def patient(cmd, cwd, stdout, mark, seconds):
+    """Runs a game. The clock starts at the log line that says it is really up; on a full Mac that alone took over four minutes."""
+    p = subprocess.Popen(cmd, cwd=cwd, stdout=stdout, stderr=subprocess.STDOUT)
+    end, up = time.time() + 600, False
+    try:
+        while p.poll() is None:
+            text = Path(stdout.name).read_text(errors="ignore")
+            if not up and mark in text: up, end = True, time.time() + seconds
+            if "Game crashed! Crash report" in text: time.sleep(5); return 1  # a crashed window can stay open for ever
+            if time.time() > end: raise subprocess.TimeoutExpired("game", seconds)
+            time.sleep(1)
+        return p.returncode
+    finally:
+        if p.poll() is None: p.kill(); p.wait()
+
+
+def test(main, tests, names):
+    fmj = tests / "fabric.mod.json"; meta = json.loads(fmj.read_text())
+    classes = ["dev.worldkeepers.test." + f.stem for f in sorted((ROOT / "src/gametest/java/dev/worldkeepers/test").glob("*Tests.java"))]
+    meta["entrypoints"]["fabric-gametest"] = [c for c in classes if not names or c.rsplit(".", 1)[1][:-5].lower() in {n.lower() for n in names}]
+    fmj.write_text(json.dumps(meta))
+    run = ROOT / "build/gametest"; shutil.rmtree(run, ignore_errors=True); run.mkdir(parents=True)
+    log = ROOT / "build/gametest.log"
+    with Slot("game", 2), open(log, "w") as f:
+        try: code = patient([JAVA / "java", "-Xmx1100m", "-XX:+UseSerialGC", "-XX:TieredStopAtLevel=1", *(SHARED / "jvm.args").read_text().splitlines(), "-Dfabric-api.gametest", "-cp", ":".join(map(str, [main, tests, *cp("runtime")])), "net.fabricmc.loader.impl.launch.knot.KnotServer", "nogui"], cwd=run, stdout=f, mark="are now running", seconds=900 if "campaign" in {n.lower() for n in names} or ROOT.name == "pause_tests" else 400)
+        except subprocess.TimeoutExpired: code = "TIMEOUT"
+    report(log, r"ERROR|FATAL|Exception|Caused by|at dev\.worldkeepers|Couldn't|failed|required tests|GAME TESTS")
+    print(f"exit={code} log: {log}")
+    if code: sys.exit("GAMETESTS FAILED")
+    print("GAMETESTS OK")
+
+
+def shots(main, scenes, real):
+    S = ROOT / "build/shotrun"; H = ROOT / "tools/shots"; out = S / "classes"; run = S / "run"; pics = ROOT / "build/shots"
+    for d in (out, run, pics): shutil.rmtree(d, ignore_errors=True); d.mkdir(parents=True)
+    shutil.copytree(H / "res", out, dirs_exist_ok=True)
+    subprocess.run([JAVA / "javac", "-proc:none", "-nowarn", "--release", "21", "-d", out, "-cp", ":".join(map(str, [*cp("clientRuntime"), main])), *map(str, (H / "src").rglob("*.java"))], check=True)
+    jar = re.search(r"fabric\.gameJarPath\.client=(.+)", (MAIN / ".gradle/loom-cache/launch.cfg").read_text()).group(1)
+    (run / "options.txt").write_text("onboardAccessibility:false\npauseOnLostFocus:false\ntutorialStep:none\nsoundCategory_master:0.0\nenableVsync:false\nmaxFps:60\nrenderDistance:10\nsimulationDistance:6\nguiScale:2\nskipMultiplayerWarning:true\n")
+    log = S / "client.log"
+    with Slot("client", 3), open(log, "w") as f:
+        try: code = patient([JAVA / "java", "-XstartOnFirstThread", "-Xmx2000m", *(SHARED / "jvm.args").read_text().splitlines(), f"-Dfabric.gameJarPath.client={jar}", f"-Dharness.out={pics}", f"-Dharness.scenes={scenes}", f"-Dharness.real={str(real).lower()}", "-cp", ":".join(map(str, [main, out, *cp("clientRuntime")])), "net.fabricmc.loader.impl.launch.knot.KnotClient", "--username", "Dev", "--version", "1.21.1", "--accessToken", "0", "--assetIndex", "1.21.1-17", "--assetsDir", str(Path.home() / ".gradle/caches/fabric-loom/assets"), "--gameDir", str(run), "--width", "1280", "--height", "720"], cwd=run, stdout=f, mark="joined the game", seconds=540)
+        except subprocess.TimeoutExpired: code = "KILLED after 540 s"
+    for p in (pics / "screenshots").glob("*.png"): p.rename(pics / p.name)
+    report(log, r"HARNESS|/ERROR|/FATAL|Caused by|at dev\.worldkeepers|Exception|Unable to load model|Missing texture|missing model", 40)
+    print(f"exit={code} log: {log}\npictures:", sorted(str(p.relative_to(ROOT)) for p in pics.glob("*.png")))
+
+
+if __name__ == "__main__":
+    a = sys.argv[1:]
+    if (SHARED / "NOTICE").exists():
+        import atexit
+        atexit.register(lambda: print("NOTICE:", (SHARED / "NOTICE").read_text().strip()))
+    with Slot("checkout-" + ROOT.name, 1):
+        pull()
+        if a[:1] == ["sync"]: sys.exit()
+        dirs = build()
+        push()
+        if a[:1] == ["test"]: test(*dirs, a[1:])
+        if a[:1] == ["shots"]: shots(dirs[0], "" if len(a) < 2 or a[1] == "real" else a[1], "real" in a)

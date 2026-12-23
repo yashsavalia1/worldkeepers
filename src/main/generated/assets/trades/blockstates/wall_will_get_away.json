@@ -1,0 +1,1 @@
+{"variants":{"facing=north":{"model":"trades:block/wall_will_get_away","y":0},"facing=east":{"model":"trades:block/wall_will_get_away","y":90},"facing=south":{"model":"trades:block/wall_will_get_away","y":180},"facing=west":{"model":"trades:block/wall_will_get_away","y":270}}}

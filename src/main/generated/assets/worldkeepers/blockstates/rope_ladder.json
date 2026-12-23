@@ -1,0 +1,1 @@
+{"variants":{"facing=east":{"model":"worldkeepers:block/rope_ladder","y":90},"facing=north":{"model":"worldkeepers:block/rope_ladder"},"facing=south":{"model":"worldkeepers:block/rope_ladder","y":180},"facing=west":{"model":"worldkeepers:block/rope_ladder","y":270}}}

@@ -1,0 +1,32 @@
+{
+  "common": {
+    "allowTeleport": false,
+    "maxNextSearches": 100,
+    "displayCoordinates": false,
+    "maxRadius": 10000,
+    "maxSamples": 100000,
+    "compassDurability": 0,
+    "defaultXpLevel": 0,
+    "perStructureXpLevels": {},
+    "structureBlacklist": [
+      "worldkeepers:*",
+      "firstmark:*",
+      "museum:*",
+      "workshop:*",
+      "buried_sun:*",
+      "last_migration:*",
+      "sleeping_kingdom:*",
+      "bone_orchard:*",
+      "borrowed_moon:*",
+      "seventh_expedition:*",
+      "false_heaven:*",
+      "empty_throne:*"
+    ]
+  },
+  "client": {
+    "displayWithChatOpen": true,
+    "translateStructureNames": true,
+    "overlayLineOffset": 9,
+    "overlaySide": "LEFT"
+  }
+}

@@ -1,0 +1,102 @@
+# What is new
+
+## 2.0.0
+
+The same story, in worlds you have to look up at. Make a new world for this version: worlds from 1.0.0 miss the new places.
+
+**The worlds**
+
+- **Something huge in every world,** and you can go inside: a sun as wide as a small town, a beast with a town on its back, a crane of 130 blocks behind your home, a white tower over paradise. You see it the moment you arrive.
+- **One big moment in every world** that you play instead of watching.
+- **<!--n:places-->154<!--/--> places on the map,** rebuilt with proper roofs, rooms and trees, and many small ones between them: camps, wrecks, graves, jokes, and cellars with a chest worth the way.
+- <!--n:people-->305<!--/--> people to talk to instead of 226, <!--n:creatures-->416<!--/--> creatures instead of 298, <!--n:quests-->220<!--/--> quests instead of 204.
+
+**Fighting**
+
+- **<!--n:relics-->81<!--/--> relics:** weapons there is only one of. Big bosses leave theirs behind, others are hidden. Key X does the one thing no other weapon can.
+- **Four levels of difficulty:** Gentle, Fair, Cruel, Merciless. Change it whenever you like.
+- **Encores:** beat a boss, then ring for it again, harder, with attacks you have not seen.
+- **<!--n:bosses-->38<!--/--> bosses and <!--n:minibosses-->59<!--/--> minibosses,** with more tricks and arenas that take part in the fight.
+- Now and then an ordinary creature is bigger, has a name of its own and one trick too many. It also carries more.
+- The first win over any boss now pays for a weapon of its world, of the kind you like.
+
+**Things**
+
+- **Tools from every world's metal,** each with an idea of its own, and gadgets for people who dislike walking around things.
+- **Seven small places to wear something:** an amulet, two rings, a belt, three charms. <!--n:accessories-->78<!--/--> things fit there, and some pairs belong together.
+- **The pantry:** drinks, jars, bombs, bells and contracts that work once, because nobody could finish them.
+
+**Getting around**
+
+- A paper glider that you fold in the air, a grappling hook to pull or swing on, slides and wall jumps.
+- Nine creatures and things to ride, among them a goose, a stove, a bed and a moth, each with a move of its own.
+
+**Reasons to stay**
+
+- **The Night Shift:** the museum after closing time. An endless run for one to four players, with three doors after every hall.
+- **<!--n:records-->36<!--/--> records** in races, defences, contests and rides. Somebody always comments.
+- **<!--n:feats-->186<!--/--> feats,** some with a title that others see behind your name.
+- **A home that grows** with every world you finish, with plots, a post desk and a room for each of you.
+
+**Three trades and fishing**
+
+- Marta Hask teaches smithing, Bram Odel cooking and Nettie Odel finding. Five steps each, and every step is a trick or a recipe.
+- Any rod will fish. Every world has its own water and its own fish, and one that is far too big.
+
+**Visitors, if you let them**
+
+- **The Nearly Fair** camps outside the wall, with four games, a stall and prizes.
+- **Hunts:** a name on the board, a witness beside a road, three things left behind, and a den.
+- **Raids** on the nine sacks of Firstmark. Hold the stores, or ask them to come tomorrow.
+- **Rare weather** in most of the worlds you have settled.
+- You can send a visitor away, and the host can turn all of them off.
+
+**Easier to live with**
+
+- **U** says what to do next, where it is and how far.
+- "I am stuck" gives back lost quest items, brings missing people back, and takes you there if you ask twice.
+- No thing is lost for good: after the ending, what the other answers would have brought is for sale in the museum.
+- Larger talk, less flashing, no camera shake, press instead of hold, warnings for colour-blind eyes.
+- A new title screen and <!--n:music-->35<!--/--> pieces of music instead of 19. Every world has its own for its bosses.
+- Mountains and landmarks show far away, long before you reach them.
+- A shader comes along, switched off. F7 turns it on.
+
+**Repaired last**
+
+- Pressing Escape in a talk no longer finishes the step without giving what it should.
+- Every quest was walked through step by step. Dead ends, wrong signposts and one moon quest that could not be finished are repaired.
+- Lost quest items come back, also the ones you could eat, rename or use up.
+- A friend who leaves in the last act no longer leaves a locked court behind.
+- Whoever dies in the Nether or the End wakes up at the right place, not on top of the tower.
+- Falls no longer kill you when a slow computer stops for a moment in one of the big scenes.
+- One ring, one sword and a dozen skills made their owner nearly impossible to beat. They are weaker now, and healing runs dry against the very big ones.
+- The archer's techniques were about twenty times too strong against late bosses, and a guardian could hold the shield for ever. Both are repaired.
+- Thieves can no longer make your things vanish for good.
+- The ride on the Mile starts, the rocket of the Workshop no longer starts inside its own hull, and the fish pond clears its blocks away.
+- Rows of hearts late in the game no longer cover the text box.
+- Closing the game or stopping a server while new land is being made no longer hangs on saving.
+- Minecraft no longer asks about experimental settings each time a world is made or loaded.
+
+### Known limits
+
+- **Worlds from 1.0.0 are not supported.** Make a new one.
+- **Nobody has played the story from beginning to end by hand.** Scripted players have, on 24 routes and to all four endings. They cannot say whether it is fun.
+- **Difficulty was measured with scripted players.** In the last round they won 78 percent of the boss fights on Fair and 41 percent on Cruel. On Gentle they won 37 of 38, but only half of the minibosses were played there. Merciless is meant to be very hard: a good scripted player won 10 of 38 boss fights, an average one 4 of 38.
+- **Groups** were tested with two scripted players on a server, not with people, not with two real game windows side by side and not on a slow line.
+- **The shader** that comes along can stop the picture for about a second in some places, so it is off. Other shader packs were not tested.
+- **Windows and Linux:** the game was only looked at on one Mac. The server scripts are for macOS and Linux, nobody has tried a server on Windows.
+- Music and sounds were measured, not listened to. Controllers were not tried.
+- New land can stop the picture for up to a second when you arrive.
+- With bare hands or a plain netherite sword, the healing between the pairs of rulers in the last palace can come out smaller than it should. With a weapon of that act it is right.
+- If the game itself crashes while new land is being made, saving afterwards can still hang, as in Minecraft without this pack.
+- A server takes up to a minute to stop after a journey through many new worlds, because it writes all the new land first. Wait for it.
+
+## 1.0.0
+
+The first complete version. It was never published.
+
+- The whole story, from waking up in Firstmark to the morning after each of four endings
+- 11 places to play, 204 quests, 226 people to talk to, 12 big decisions
+- 83 bosses and minibosses, 6 classes with 18 branches, 11 families of weapons, 12 sets of armour
+- 19 pieces of music and 367 sounds
+- 55 companion mods and libraries for speed and comfort

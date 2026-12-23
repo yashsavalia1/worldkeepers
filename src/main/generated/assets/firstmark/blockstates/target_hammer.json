@@ -1,0 +1,1 @@
+{"variants":{"facing=north":{"model":"firstmark:block/target_hammer","y":0},"facing=east":{"model":"firstmark:block/target_hammer","y":90},"facing=south":{"model":"firstmark:block/target_hammer","y":180},"facing=west":{"model":"firstmark:block/target_hammer","y":270}}}

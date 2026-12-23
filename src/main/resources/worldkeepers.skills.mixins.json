@@ -1,0 +1,16 @@
+{
+  "required": true,
+  "package": "dev.worldkeepers.mixin.skills",
+  "compatibilityLevel": "JAVA_21",
+  "mixins": [
+    "LivingEntityMixin",
+    "ProjectileMixin",
+    "RideConnection",
+    "RideJumping",
+    "RideLock", "RidePierce"
+  ],
+  "client": [],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}

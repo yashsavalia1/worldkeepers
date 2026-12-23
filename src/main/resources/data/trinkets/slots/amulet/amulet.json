@@ -1,0 +1,13 @@
+{
+  "replace": true,
+  "icon": "toolbox:gui/slots/amulet",
+  "amount": 1,
+  "quick_move_predicates": [
+    "worldkeepers:place",
+    "trinkets:tag"
+  ],
+  "validator_predicates": [
+    "worldkeepers:place",
+    "trinkets:tag"
+  ]
+}

@@ -1,0 +1,539 @@
+{
+ "trunk": [
+  {"id": "basic", "name": "Basic Training", "icon": "wooden_sword", "cost": 1, "text": "The first lesson in Marta Hask's yard. Every fourth hit in a row lands with a thump and throws the enemy back."},
+  {"id": "mastery1", "name": "Weapon Mastery I", "icon": "iron_ingot", "cost": 2, "text": "Your class weapons are quicker in the hand and hit a tenth harder."},
+  {"id": "mastery2", "name": "Weapon Mastery II", "icon": "gold_ingot", "cost": 3, "text": "Another tenth. Whatever you hit stumbles for a moment."},
+  {"id": "mastery3", "name": "Weapon Mastery III", "icon": "diamond", "cost": 4, "text": "Another tenth. Opens the heavier weapon of your class: "}
+ ],
+ "classes": [
+  {
+   "id": "swordsman",
+   "name": "Swordsman",
+   "weapons": ["sword"],
+   "heavy": "greatsword",
+   "color": "#B5402F",
+   "icon": "iron_sword",
+   "text": "Combos, parries and close combat",
+   "line": "Stay close, read the other.",
+   "branches": [
+    {
+     "id": "duelist",
+     "name": "Duelist",
+     "habit": "Wait",
+     "techs": [
+      {"id": "perfect_parry", "name": "Perfect Parry", "icon": "shield", "cost": 3, "text": "Tap the key, or start to block, at the last moment. You take nothing and the attacker staggers.", "cd": 1.4},
+      {"id": "riposte", "name": "Riposte", "icon": "iron_sword", "cost": 7, "text": "The next hit after a parry goes through armour."},
+      {"id": "counterattack", "name": "Counterattack", "icon": "ender_pearl", "cost": 12, "text": "Parry a heavy blow. You trade places with an ordinary enemy. Against a boss you step behind them."},
+      {"id": "phantom_dance", "name": "Phantom Dance", "icon": "phantom_membrane", "cost": 18, "text": "For six seconds every parry strikes everybody around you.", "cd": 40.0}
+     ],
+     "nodes": [
+      {"name": "Long First Step", "fx": "parry>speed:1.2:4", "text": "The first steps after a parry are twice as long."},
+      {"name": "Patience", "fx": "+perfect_parry.window=3", "text": "The parry window stays open a little longer."},
+      {"name": "Ringing Steel", "fx": "parry>ring:4:0.9", "text": "A parry pushes everybody else near you back."},
+      {"name": "No Hurry", "fx": "+riposte.time=60", "text": "A Riposte may wait twice as long."},
+      {"name": "Relief", "fx": "parry>heal:2", "text": "A parry gives back a heart."},
+      {"name": "Seeing Stars", "fx": "+perfect_parry.stagger=20", "text": "Parried enemies stagger much longer."},
+      {"name": "Wrong Way Round", "fx": "+counterattack.daze=40", "text": "After Counterattack, the enemy looks the wrong way for two more seconds."},
+      {"name": "Salute", "fx": "kill>cool:2", "text": "A kill brings your techniques back two seconds sooner."},
+      {"name": "Open Door", "fx": "riposte>lift:0.75", "text": "A Riposte throws the enemy into the air."},
+      {"name": "Encore", "fx": "+phantom_dance.time=60", "text": "Phantom Dance lasts three seconds longer."}
+     ]
+    },
+    {
+     "id": "berserker",
+     "name": "Berserker",
+     "habit": "Go on",
+     "techs": [
+      {"id": "bloodlust", "name": "Bloodlust", "icon": "redstone", "cost": 3, "text": "Each hit in a row is faster. At full speed every third one goes all the way round."},
+      {"id": "frenzy", "name": "Frenzy", "icon": "blaze_powder", "cost": 7, "text": "At full speed nothing pushes you, and once a second a hit heals you. In a fight with the very big ones, almost nothing."},
+      {"id": "executioner", "name": "Executioner", "icon": "iron_axe", "cost": 12, "text": "Weak enemies fall at once and refill the chain. A boss that low takes half as much again."},
+      {"id": "undying_rage", "name": "Undying Rage", "icon": "totem_of_undying", "cost": 18, "text": "For five seconds you cannot fall. Then the bill comes. Every kill makes it smaller.", "cd": 60.0}
+     ],
+     "nodes": [
+      {"name": "Warm Hands", "fx": "+bloodlust.time=20", "text": "The chain waits a second longer before it breaks."},
+      {"name": "Red Step", "fx": "kill>speed:3:1", "text": "A kill carries you on. You run faster for three seconds."},
+      {"name": "Elbows", "fx": "hit*4>burst:2.5:0.4", "text": "Every fourth hit also hits everybody close to you."},
+      {"name": "Thick Skin", "fx": "+frenzy.guard=0.15", "text": "At full speed, blows hurt you even less."},
+      {"name": "Appetite", "fx": "chain*3>heal:1", "text": "At full speed, every third hit heals half a heart."},
+      {"name": "Low Bar", "fx": "+executioner.below=0.08", "text": "Executioner takes them a little earlier."},
+      {"name": "Shout", "fx": "kill>dazeall:4:18", "text": "A kill makes everybody near you stagger."},
+      {"name": "Good Morning", "fx": "first>more:0.6", "text": "Your first hit on an unhurt enemy hits much harder."},
+      {"name": "Pain Is News", "fx": "hurt>haste:3:1", "text": "Being hit makes you swing faster for three seconds."},
+      {"name": "Discount", "fx": "+undying_rage.bill=-0.2", "text": "The bill for Undying Rage is smaller."}
+     ]
+    },
+    {
+     "id": "spellblade",
+     "name": "Spellblade",
+     "habit": "Prepare",
+     "techs": [
+      {"id": "elemental_edge", "name": "Elemental Edge", "icon": "blaze_rod", "cost": 3, "text": "Coat the blade. Fire, frost and spark take turns.", "cd": 9.0},
+      {"id": "mana_infusion", "name": "Mana Infusion", "icon": "lapis_lazuli", "cost": 7, "text": "Every fourth hit lets the coating burst."},
+      {"id": "arcane_slash", "name": "Arcane Slash", "icon": "amethyst_shard", "cost": 12, "text": "Send the coating ahead as a wave.", "cd": 6.0},
+      {"id": "reality_sever", "name": "Reality Sever", "icon": "shears", "cost": 18, "text": "One cut through the room. Everything on the line is hit a second later.", "cd": 40.0}
+     ],
+     "nodes": [
+      {"name": "Thick Coat", "fx": "+elemental_edge.time=100", "text": "The coating lasts five seconds longer."},
+      {"name": "Wet Paint", "fx": "cast.elemental_edge>ring:3.5:0.9", "text": "Coating the blade pushes everybody back a step."},
+      {"name": "Wide Burst", "fx": "+mana_infusion.radius=1.5", "text": "The burst reaches much further."},
+      {"name": "Afterglow", "fx": "burst>speed:2:1", "text": "A burst makes you quick for two seconds."},
+      {"name": "Elbow Grease", "fx": "hit*5>spark:0.6", "text": "Every fifth hit, a spark jumps to a neighbour."},
+      {"name": "Long Wave", "fx": "+arcane_slash.length=6", "text": "The wave flies six blocks further."},
+      {"name": "Undertow", "fx": "slash>pull:0.9", "text": "The wave drags enemies towards you."},
+      {"name": "Three, Not Four", "fx": "+mana_infusion.every=-1", "text": "The coating bursts on every third hit."},
+      {"name": "Clean Blade", "fx": "kill>cool:2", "text": "A kill brings your techniques back two seconds sooner."},
+      {"name": "Long Cut", "fx": "+reality_sever.length=12", "text": "Reality Sever reaches twelve blocks further."}
+     ]
+    }
+   ],
+   "mixes": [
+    {"id": "thrown_coat", "a": "duelist", "b": "spellblade", "text": "A perfect parry throws the coating at the enemy."},
+    {"id": "blood_coat", "a": "berserker", "b": "spellblade", "text": "Pay a heart and a half to coat the blade again at once."},
+    {"id": "unbroken_chain", "a": "duelist", "b": "berserker", "text": "A parry keeps the chain alive and adds two hits to it."}
+   ]
+  },
+  {
+   "id": "archer",
+   "name": "Archer",
+   "weapons": ["bow"],
+   "heavy": "crossbow",
+   "color": "#5C7F3A",
+   "icon": "bow",
+   "text": "Precision, mobility and weak points",
+   "line": "Choose where the fight happens.",
+   "branches": [
+    {
+     "id": "deadeye",
+     "name": "Deadeye",
+     "habit": "Aim",
+     "techs": [
+      {"id": "weak_spot", "name": "Weak Spot", "icon": "target", "cost": 3, "text": "A small mark appears on the enemy you aim at. Hit it."},
+      {"id": "long_breath", "name": "Long Breath", "icon": "feather", "cost": 7, "text": "Drawn fully, the arrow flies straight and fast, through two enemies and into a third."},
+      {"id": "straight_through", "name": "Straight Through", "icon": "spectral_arrow", "cost": 12, "text": "A hit on the mark flies on into the next enemy."},
+      {"id": "one_arrow", "name": "One Arrow", "icon": "arrow", "cost": 18, "text": "Stand still for four seconds. The next arrow counts for ten.", "cd": 40.0}
+     ],
+     "nodes": [
+      {"name": "Bigger Mark", "fx": "+weak_spot.size=0.2", "text": "The mark is much bigger."},
+      {"name": "Found You", "fx": "spot>glow:6", "text": "After a hit on the mark you see the enemy through walls."},
+      {"name": "Steady Feet", "fx": "still>resist:2:0", "text": "While you stand still, blows hurt you less."},
+      {"name": "Knee", "fx": "full>slow:3:2", "text": "A fully drawn arrow makes what it hits slow."},
+      {"name": "Boomerang", "fx": "spot>arrow:1", "text": "A hit on the mark gives you the arrow back."},
+      {"name": "Dominoes", "fx": "+straight_through.range=12", "text": "Straight Through finds enemies much further away."},
+      {"name": "Never Here", "fx": "kill>hide:2", "text": "A kill hides you for two seconds."},
+      {"name": "First Word", "fx": "first>more:0.6", "text": "Your first arrow into an unhurt enemy hits much harder."},
+      {"name": "Twice Is Skill", "fx": "spot*2>more:0.8", "text": "Every second hit on a mark hits almost twice as hard."},
+      {"name": "Quick Count", "fx": "+one_arrow.charge=-20", "text": "One Arrow needs three seconds instead of four."}
+     ]
+    },
+    {
+     "id": "skirmisher",
+     "name": "Skirmisher",
+     "habit": "Move",
+     "techs": [
+      {"id": "hang_time", "name": "Hang Time", "icon": "phantom_membrane", "cost": 3, "text": "Drawing in mid-air slows the fall. Arrows shot from up there burst where they hit."},
+      {"id": "kick_off", "name": "Kick Off", "icon": "leather_boots", "cost": 7, "text": "Jump back off an enemy and shoot. If there is a wall behind them, all the better.", "cd": 5.0},
+      {"id": "three_steps", "name": "Three Steps", "icon": "rabbit_foot", "cost": 12, "text": "Every third arrow while you move splits."},
+      {"id": "never_landed", "name": "Never Landed", "icon": "elytra", "cost": 18, "text": "Each hit keeps you up. After fifteen seconds you come down anyway.", "cd": 45.0}
+     ],
+     "nodes": [
+      {"name": "Spring", "fx": "air>jump:4:1", "text": "A hit from the air makes your next jumps higher."},
+      {"name": "Longer Than That", "fx": "+hang_time.time=30", "text": "You hang in the air almost twice as long."},
+      {"name": "Harder Kick", "fx": "+kick_off.leap=0.35", "text": "Kick Off carries you further."},
+      {"name": "Boot Print", "fx": "kick>daze:25", "text": "The kick makes the enemy stagger."},
+      {"name": "Runner", "fx": "kill>speed:4:1", "text": "A kill makes you quick for four seconds."},
+      {"name": "One More", "fx": "+three_steps.count=1", "text": "Three Steps splits into four arrows."},
+      {"name": "Fine, I Am Going", "fx": "hurt>speed:2:2", "text": "Being hit makes you very quick for two seconds."},
+      {"name": "Thin Air", "fx": "air*2>cool:1", "text": "Every second hit from the air brings your techniques back sooner."},
+      {"name": "Tail Wind", "fx": "cast>speed:1:3", "text": "Every technique starts with a burst of speed."},
+      {"name": "Long Goodbye", "fx": "+never_landed.extend=15", "text": "Each hit keeps you up for longer."}
+     ]
+    },
+    {
+     "id": "trapper",
+     "name": "Trapper",
+     "habit": "Plan",
+     "techs": [
+      {"id": "snare", "name": "Snare", "icon": "string", "cost": 3, "text": "Your next arrow is a trap. It holds the first who steps there and pulls the others in.", "cd": 5.0},
+      {"id": "lure", "name": "Lure", "icon": "sweet_berries", "cost": 7, "text": "Your next arrow is bait. Ordinary enemies walk to it. Then it goes off, and whoever is near staggers.", "cd": 12.0},
+      {"id": "tripline", "name": "Tripline", "icon": "tripwire_hook", "cost": 12, "text": "Your next two arrows have a line between them. Who crosses it falls.", "cd": 10.0},
+      {"id": "my_ground", "name": "My Ground", "icon": "tnt", "cost": 18, "text": "All your traps go off, one after another, in the order you laid them.", "cd": 35.0}
+     ],
+     "nodes": [
+      {"name": "Good Knot", "fx": "+snare.hold=30", "text": "A Snare holds half as long again."},
+      {"name": "Two More", "fx": "+snare.max=2", "text": "You can have five traps instead of three."},
+      {"name": "Strong Smell", "fx": "+lure.radius=6", "text": "Enemies notice the Lure from much further away."},
+      {"name": "Easy Prey", "fx": "trapped>more:0.5", "text": "Enemies who cannot move take much harder hits."},
+      {"name": "Bad Bait", "fx": "lure>burst:3.5:1.2", "text": "A Lure bursts when it ends."},
+      {"name": "Thin Wire", "fx": "+tripline.power=1.5", "text": "The Tripline hurts much more."},
+      {"name": "Not Me", "fx": "trap>speed:3:2|trap>resist:3:1", "text": "When a trap closes, you are very quick and hard to hurt for three seconds."},
+      {"name": "Fletching", "fx": "kill>arrow:2", "text": "A kill gives you two arrows back."},
+      {"name": "Cold Ground", "fx": "trap>slowall:4:3", "text": "When a trap closes, everybody around it is slow."},
+      {"name": "Deep Holes", "fx": "+my_ground.power=1", "text": "My Ground hits much harder."}
+     ]
+    }
+   ],
+   "mixes": [
+    {"id": "big_in_the_air", "a": "deadeye", "b": "skirmisher", "text": "Marks grow while you are in the air."},
+    {"id": "two_marks", "a": "deadeye", "b": "trapper", "text": "An enemy in a snare shows two marks."},
+    {"id": "parting_gift", "a": "skirmisher", "b": "trapper", "text": "Kick Off leaves a Snare where you stood."}
+   ]
+  },
+  {
+   "id": "mage",
+   "name": "Mage",
+   "weapons": ["staff"],
+   "heavy": "spellbook",
+   "color": "#4A6FA5",
+   "icon": "blaze_rod",
+   "text": "Elemental combinations and area control",
+   "line": "Make the room dangerous.",
+   "branches": [
+    {
+     "id": "kindler",
+     "name": "Kindler",
+     "habit": "Combine",
+     "techs": [
+      {"id": "spark_frost_flame", "name": "Spark, Frost, Flame", "icon": "fire_charge", "cost": 3, "text": "Three small spells on one key. They take turns.", "cd": 1.1},
+      {"id": "steam", "name": "Steam", "icon": "water_bucket", "cost": 7, "text": "Freeze a burning enemy, or burn a frozen one, and it explodes."},
+      {"id": "conduct", "name": "Conduct", "icon": "copper_ingot", "cost": 12, "text": "Sparks jump through everybody who stands in water, rain or your own steam."},
+      {"id": "all_at_once", "name": "All at Once", "icon": "nether_star", "cost": 18, "text": "Everything that burns, freezes or crackles nearby does all three.", "cd": 40.0}
+     ],
+     "nodes": [
+      {"name": "Long Fingers", "fx": "+spark_frost_flame.range=10", "text": "The small spells reach ten blocks further."},
+      {"name": "Rhythm", "fx": "cast.spark_frost_flame*3>speed:2:1", "text": "Every third small spell makes you quick."},
+      {"name": "Big Kettle", "fx": "+steam.radius=1.5", "text": "Steam reaches much further."},
+      {"name": "Scald", "fx": "steam>dazeall:4:25", "text": "Steam makes everybody in it stagger."},
+      {"name": "Warm Hands", "fx": "steam>heal:2", "text": "Steam gives you back a heart."},
+      {"name": "Good Wire", "fx": "+conduct.max=4", "text": "Wet enemies pass a spark to four more."},
+      {"name": "Hot Plate", "fx": "hurt>burn:4", "text": "Whoever hits you starts to burn."},
+      {"name": "Kindling", "fx": "kill>burnall:4:4", "text": "A kill sets everybody around it alight."},
+      {"name": "Forked", "fx": "+spark_frost_flame.chain=2", "text": "A spark jumps to two more enemies."},
+      {"name": "Everybody", "fx": "+all_at_once.radius=8", "text": "All at Once reaches eight blocks further."}
+     ]
+    },
+    {
+     "id": "geometer",
+     "name": "Geometer",
+     "habit": "Place",
+     "techs": [
+      {"id": "circle", "name": "Circle", "icon": "ender_eye", "cost": 3, "text": "Draw one where you look. Enemies in it are slow. Fire, water or copper on the ground flows into it.", "cd": 4.0},
+      {"id": "overlap", "name": "Overlap", "icon": "glass", "cost": 7, "text": "Where two circles meet, everything hits harder."},
+      {"id": "move_it", "name": "Move It", "icon": "lead", "cost": 12, "text": "Drag the nearest circle to where you look, with whoever stands in it.", "cd": 5.0},
+      {"id": "closed_figure", "name": "Closed Figure", "icon": "iron_bars", "cost": 18, "text": "Three circles that touch become a cage.", "cd": 35.0}
+     ],
+     "nodes": [
+      {"name": "Wider", "fx": "+circle.radius=1", "text": "Circles are a block wider on every side."},
+      {"name": "Good Ink", "fx": "+circle.time=160", "text": "Circles stay eight seconds longer."},
+      {"name": "Hop", "fx": "drawn>liftall:4.5:0.5", "text": "A new circle throws whoever stands there into the air."},
+      {"name": "Home", "fx": "home>heal:1", "text": "Inside your own circle you heal."},
+      {"name": "Thick Line", "fx": "+overlap.power=0.3", "text": "Overlap hits harder still."},
+      {"name": "Yank", "fx": "moved>dazeall:5:22", "text": "Whoever is dragged along staggers."},
+      {"name": "Longer Arm", "fx": "+move_it.range=8", "text": "Move It carries a circle eight blocks further."},
+      {"name": "Compass", "fx": "kill>cool:3", "text": "A kill brings your techniques back three seconds sooner."},
+      {"name": "Own Rules", "fx": "home>speed:3:1", "text": "Inside your own circle you are quick."},
+      {"name": "Lock", "fx": "+closed_figure.time=60", "text": "The cage holds three seconds longer."}
+     ]
+    },
+    {
+     "id": "reader",
+     "name": "Reader",
+     "habit": "Hold",
+     "techs": [
+      {"id": "long_word", "name": "Long Word", "icon": "book", "cost": 3, "text": "Hold the key and the spell grows, and its letters bite whoever comes close. Let go to send it.", "cd": 5.0, "hold": true},
+      {"id": "unbroken", "name": "Unbroken", "icon": "leather", "cost": 7, "text": "While you read, no hit moves you and small ones no longer interrupt you. They make the word longer and throw the reader's critics back."},
+      {"id": "footnote", "name": "Footnote", "icon": "paper", "cost": 12, "text": "The last spell happens again, small, for free."},
+      {"id": "whole_page", "name": "The Whole Page", "icon": "enchanted_book", "cost": 18, "text": "Read for eight seconds. Friends should keep the others away.", "cd": 70.0}
+     ],
+     "nodes": [
+      {"name": "Fast Reader", "fx": "+long_word.max=-16", "text": "The word is full sooner."},
+      {"name": "Big Letters", "fx": "+long_word.radius=1.5", "text": "The word bursts much wider."},
+      {"name": "Mumble", "fx": "reading>slowall:6:2", "text": "While you read, everybody near you is slow."},
+      {"name": "Concentration", "fx": "+unbroken.below=0.1", "text": "Even middling hits no longer interrupt you."},
+      {"name": "Full Stop", "fx": "word>dazeall:4:25", "text": "The word makes everybody it hits stagger."},
+      {"name": "Small Print", "fx": "+footnote.power=0.2", "text": "The footnote is half as strong again."},
+      {"name": "Thick Cover", "fx": "hurt*3>resist:3:1", "text": "Every third hit you take makes you hard to hurt for a moment."},
+      {"name": "Out Loud", "fx": "cast.long_word>ring:4.5:1", "text": "Sending the word pushes everybody around you away."},
+      {"name": "Good Ending", "fx": "kill>heal:2", "text": "A kill gives you back a heart."},
+      {"name": "Skim", "fx": "+whole_page.time=-40", "text": "The Whole Page takes six seconds instead of eight."}
+     ]
+    }
+   ],
+   "mixes": [
+    {"id": "coloured_circle", "a": "kindler", "b": "geometer", "text": "A circle takes the element of the first small spell cast in it."},
+    {"id": "long_list", "a": "kindler", "b": "reader", "text": "A long word burns, freezes and crackles."},
+    {"id": "reading_room", "a": "geometer", "b": "reader", "text": "Nobody can push or interrupt you inside your own circle."}
+   ]
+  },
+  {
+   "id": "assassin",
+   "name": "Assassin",
+   "weapons": ["daggers"],
+   "heavy": "throwing",
+   "color": "#5A4B7C",
+   "icon": "flint",
+   "text": "Stealth, critical hits and repositioning",
+   "line": "Never be where they look.",
+   "branches": [
+    {
+     "id": "shade",
+     "name": "Shade",
+     "habit": "Wait unseen",
+     "techs": [
+      {"id": "fade", "name": "Fade", "icon": "ink_sac", "cost": 3, "text": "Stand still and drop out of sight."},
+      {"id": "from_behind", "name": "From Behind", "icon": "bone", "cost": 7, "text": "The first hit from hiding counts triple."},
+      {"id": "loose_end", "name": "Loose End", "icon": "string", "cost": 12, "text": "A kill from hiding hides you again."},
+      {"id": "nobody_there", "name": "Nobody There", "icon": "black_candle", "cost": 18, "text": "The whole group fades for six seconds.", "cd": 45.0}
+     ],
+     "nodes": [
+      {"name": "Soft Soles", "fx": "hidden>speed:4:1", "text": "When you drop out of sight, you are quick."},
+      {"name": "Blink of an Eye", "fx": "+fade.delay=-12", "text": "You fade almost twice as fast."},
+      {"name": "Good Evening", "fx": "behind>daze:30", "text": "A hit from hiding makes the enemy stagger."},
+      {"name": "Clean Hands", "fx": "behind>heal:2", "text": "A hit from hiding gives you back a heart."},
+      {"name": "Long Shadow", "fx": "+fade.time=100", "text": "You stay out of sight five seconds longer."},
+      {"name": "No Witnesses", "fx": "+loose_end.time=60", "text": "After a kill you stay hidden longer."},
+      {"name": "Gone", "fx": "low>hide:4", "text": "When you are badly hurt, you vanish. Once every thirty seconds."},
+      {"name": "Cold Trail", "fx": "hurt*4>hide:1.5", "text": "Every fourth hit you take loses them for a moment."},
+      {"name": "Twist", "fx": "+from_behind.power=0.75", "text": "The hit from hiding hits harder still."},
+      {"name": "Lights Out", "fx": "+nobody_there.time=60", "text": "The group stays hidden three seconds longer."}
+     ]
+    },
+    {
+     "id": "stepper",
+     "name": "Stepper",
+     "habit": "Be elsewhere",
+     "techs": [
+      {"id": "step_over", "name": "Step Over", "icon": "ender_pearl", "cost": 3, "text": "Appear where your kill fell, blades out all round. Sneak to stay where you are."},
+      {"id": "swap", "name": "Swap", "icon": "chorus_fruit", "cost": 7, "text": "Trade places with an ordinary enemy you marked, or look at. Against a boss you step behind them.", "cd": 7.0},
+      {"id": "afterwards", "name": "Afterwards", "icon": "armor_stand", "cost": 12, "text": "A copy takes the hit you stepped out of, and bursts in their faces."},
+      {"id": "everywhere", "name": "Everywhere", "icon": "clock", "cost": 18, "text": "Five steps in two seconds, one stab each.", "cd": 35.0}
+     ],
+     "nodes": [
+      {"name": "Mind the Gap", "fx": "step>ring:3:0.8", "text": "Arriving somewhere pushes everybody there back."},
+      {"name": "Momentum", "fx": "step>haste:3:1", "text": "After a step you stab faster."},
+      {"name": "Pardon", "fx": "+swap.daze=25", "text": "Whoever you Swap with is confused for longer."},
+      {"name": "Long Arm", "fx": "+swap.range=10", "text": "Swap reaches ten blocks further."},
+      {"name": "Good Timing", "fx": "+afterwards.window=15", "text": "The copy waits for a hit much longer."},
+      {"name": "Spare Copy", "fx": "+afterwards.rest=-60", "text": "A new copy is ready twice as soon."},
+      {"name": "Sharp Arrival", "fx": "step>burst:2.5:0.5", "text": "Arriving somewhere cuts everybody there."},
+      {"name": "Breath", "fx": "step>heal:1", "text": "Every step gives back half a heart."},
+      {"name": "Never Mind", "fx": "kill>cool:3", "text": "A kill brings your techniques back three seconds sooner."},
+      {"name": "Six, Seven", "fx": "+everywhere.steps=2", "text": "Everywhere takes seven steps instead of five."}
+     ]
+    },
+    {
+     "id": "thrower",
+     "name": "Thrower",
+     "habit": "Keep the air full",
+     "techs": [
+      {"id": "pin", "name": "Pin", "icon": "iron_nugget", "cost": 3, "text": "A thrown knife nails cloth and feet. Against a wall it holds twice as long.", "cd": 3.0},
+      {"id": "fan", "name": "Fan", "icon": "prismarine_shard", "cost": 7, "text": "Five at once, close range.", "cd": 4.0},
+      {"id": "off_the_wall", "name": "Off the Wall", "icon": "slime_ball", "cost": 12, "text": "Knives bounce once and seek."},
+      {"id": "come_back", "name": "Come Back", "icon": "lead", "cost": 18, "text": "Every knife you threw returns, through whoever is in the way.", "cd": 25.0}
+     ],
+     "nodes": [
+      {"name": "Long Nail", "fx": "+pin.hold=20", "text": "A pinned enemy stays pinned longer."},
+      {"name": "Fish Hook", "fx": "knife*2>pull:0.6", "text": "Every second knife pulls its target towards you."},
+      {"name": "One More", "fx": "+fan.count=1", "text": "Fan throws six knives."},
+      {"name": "Two Steps Back", "fx": "cast.fan>back:0.8", "text": "Fan carries you back out of reach."},
+      {"name": "Keep Moving", "fx": "knife*3>speed:2:1", "text": "Every third knife that hits makes you quick."},
+      {"name": "Second Wall", "fx": "+off_the_wall.bounces=1", "text": "Knives bounce twice."},
+      {"name": "Good Nose", "fx": "+off_the_wall.seek=6", "text": "Knives find enemies from much further away."},
+      {"name": "Red Thread", "fx": "knife*4>more:1", "text": "Every fourth knife hits twice as hard."},
+      {"name": "Full Pockets", "fx": "kill>cool:2", "text": "A kill brings your techniques back two seconds sooner."},
+      {"name": "Caught It", "fx": "caught*3>heal:1", "text": "Every third knife you catch gives back half a heart."}
+     ]
+    }
+   ],
+   "mixes": [
+    {"id": "out_of_the_corner", "a": "shade", "b": "stepper", "text": "Stepping hides you for a second."},
+    {"id": "quiet_knives", "a": "shade", "b": "thrower", "text": "Knives from hiding make no sound and do not give you away."},
+    {"id": "follow_the_knife", "a": "stepper", "b": "thrower", "text": "Swap also steps to any knife you threw."}
+   ]
+  },
+  {
+   "id": "guardian",
+   "name": "Guardian",
+   "weapons": ["hammer", "shield"],
+   "heavy": "spear",
+   "color": "#7A6A4F",
+   "icon": "shield",
+   "text": "Blocking, protection and crowd control",
+   "line": "The reason the others live.",
+   "branches": [
+    {
+     "id": "bulwark",
+     "name": "Bulwark",
+     "habit": "Stand",
+     "techs": [
+      {"id": "brace", "name": "Brace", "icon": "shield", "cost": 3, "text": "Hold the key. You block everything from the front. Let go, and all of it goes back.", "cd": 3.0, "hold": true},
+      {"id": "dome", "name": "Dome", "icon": "turtle_helmet", "cost": 7, "text": "Blocked damage becomes a shield over your friends.", "cd": 14.0},
+      {"id": "behind_me", "name": "Behind Me", "icon": "lead", "cost": 12, "text": "Pull a friend out of danger to your back. Alone, you shout, and they come to you.", "cd": 10.0},
+      {"id": "nobody_falls", "name": "Nobody Falls", "icon": "golden_chestplate", "cost": 18, "text": "For six seconds, hits on friends land on you, at half strength.", "cd": 50.0}
+     ],
+     "nodes": [
+      {"name": "Dig In", "fx": "block*2>shove:1", "text": "Every second blow you block throws the attacker back."},
+      {"name": "Strong Knees", "fx": "+brace.time=60", "text": "You can brace three seconds longer."},
+      {"name": "Big Roof", "fx": "+dome.radius=2", "text": "The Dome is two blocks wider on every side."},
+      {"name": "Deep Cellar", "fx": "+dome.store=20", "text": "You can store half as much damage again."},
+      {"name": "Worth It", "fx": "block*3>heal:1", "text": "Every third blow you block gives back half a heart."},
+      {"name": "Got You", "fx": "rescue>resist:4:1", "text": "After Behind Me, blows hurt you much less for four seconds."},
+      {"name": "Routine", "fx": "block*4>cool:1.5", "text": "Every fourth blow you block brings your techniques back sooner."},
+      {"name": "Door Slam", "fx": "block*3>burst:3:0.6", "text": "Every third blow you block hits everybody in front of you."},
+      {"name": "Thick Roof", "fx": "+dome.time=60", "text": "The Dome stands three seconds longer."},
+      {"name": "Broad Back", "fx": "+nobody_falls.share=-0.15", "text": "You take even less of what was meant for your friends."}
+     ]
+    },
+    {
+     "id": "breaker",
+     "name": "Breaker",
+     "habit": "Hit once",
+     "techs": [
+      {"id": "stagger", "name": "Stagger", "icon": "iron_axe", "cost": 3, "text": "A slam breaks what the enemy was about to do.", "cd": 6.0},
+      {"id": "crack", "name": "Crack", "icon": "cobblestone", "cost": 7, "text": "The ground stays broken after a slam. It slows, and it keeps shaking."},
+      {"id": "follow_through", "name": "Follow Through", "icon": "piston", "cost": 12, "text": "A slam on a staggered ordinary enemy throws it into the others."},
+      {"id": "landslide", "name": "Landslide", "icon": "anvil", "cost": 18, "text": "Three slams, each wider.", "cd": 40.0}
+     ],
+     "nodes": [
+      {"name": "Heavier", "fx": "+stagger.daze=15", "text": "Enemies stagger half as long again."},
+      {"name": "Wider", "fx": "+stagger.radius=1", "text": "The slam reaches a block further."},
+      {"name": "Deep Crack", "fx": "+crack.time=80", "text": "The ground stays broken four seconds longer."},
+      {"name": "Dust", "fx": "slam>resist:2:1", "text": "After a slam, blows hurt you less for two seconds."},
+      {"name": "Bounce", "fx": "slam>liftall:4.5:0.55", "text": "A slam throws them all into the air."},
+      {"name": "Bowling", "fx": "+follow_through.power=0.8", "text": "A thrown enemy hits the others much harder."},
+      {"name": "While They Are Down", "fx": "dazed>more:0.5", "text": "Staggering enemies take much harder hits."},
+      {"name": "Aftershock", "fx": "slam*2>burst:5:0.7", "text": "Every second slam has an echo."},
+      {"name": "Stamp", "fx": "kill>ring:4:0.9", "text": "A kill pushes everybody else back."},
+      {"name": "All the Way Down", "fx": "+landslide.power=0.75", "text": "Landslide hits much harder."}
+     ]
+    },
+    {
+     "id": "lancer",
+     "name": "Lancer",
+     "habit": "Keep distance",
+     "techs": [
+      {"id": "reach", "name": "Reach", "icon": "stick", "cost": 3, "text": "Longer than their arm. Every third hit sweeps the whole front."},
+      {"id": "pin_down", "name": "Pin Down", "icon": "pointed_dripstone", "cost": 7, "text": "The tip holds one enemy in place.", "cd": 8.0},
+      {"id": "charge", "name": "Charge", "icon": "goat_horn", "cost": 12, "text": "Take the first ordinary enemy in line with you. A boss stops the Charge.", "cd": 8.0},
+      {"id": "hold_the_line", "name": "Hold the Line", "icon": "chain", "cost": 18, "text": "Nothing crosses it. Works with friends side by side.", "cd": 45.0}
+     ],
+     "nodes": [
+      {"name": "Longer Still", "fx": "+reach.length=0.75", "text": "You reach almost another block."},
+      {"name": "Keep Off", "fx": "hit*3>shove:0.8", "text": "Every third hit pushes the enemy away."},
+      {"name": "Deep Nail", "fx": "+pin_down.hold=30", "text": "Pin Down holds half as long again."},
+      {"name": "Skewer", "fx": "trapped>more:0.5", "text": "Enemies who cannot move take much harder hits."},
+      {"name": "Light Feet", "fx": "cast.pin_down>speed:2:2", "text": "After Pin Down you are quick for two seconds."},
+      {"name": "Run-up", "fx": "+charge.length=5", "text": "Charge carries you five blocks further."},
+      {"name": "Crash", "fx": "charged>dazeall:4:25", "text": "The end of a Charge makes everybody there stagger."},
+      {"name": "Second Breath", "fx": "cast.charge>absorb:4", "text": "Charge gives you two extra hearts for a while."},
+      {"name": "Long Line", "fx": "+hold_the_line.width=6", "text": "The line is six blocks wider."},
+      {"name": "Stay There", "fx": "+hold_the_line.time=60", "text": "The line holds three seconds longer."}
+     ]
+    }
+   ],
+   "mixes": [
+    {"id": "bursting_dome", "a": "bulwark", "b": "breaker", "text": "A slam lets a full Dome burst."},
+    {"id": "walking_dome", "a": "bulwark", "b": "lancer", "text": "The Dome moves with you."},
+    {"id": "nailed", "a": "breaker", "b": "lancer", "text": "A pinned enemy staggers with every hit."}
+   ]
+  },
+  {
+   "id": "summoner",
+   "name": "Summoner",
+   "weapons": ["catalyst"],
+   "heavy": "totem",
+   "color": "#3F7F74",
+   "icon": "heart_of_the_sea",
+   "text": "Creatures, constructs and battlefield control",
+   "line": "Never alone.",
+   "branches": [
+    {
+     "id": "shepherd",
+     "name": "Shepherd",
+     "habit": "Care",
+     "techs": [
+      {"id": "call", "name": "Call", "icon": "bone", "cost": 3, "text": "One creature follows you and grows with you. Call again to have it beside you.", "cd": 8.0},
+      {"id": "good_dog", "name": "Good Dog", "icon": "cookie", "cost": 7, "text": "Praise it right after a bite and it does the trick again, harder.", "cd": 1.5},
+      {"id": "pack", "name": "Pack", "icon": "rabbit_hide", "cost": 12, "text": "Two small ones join."},
+      {"id": "old_friend", "name": "Old Friend", "icon": "lead", "cost": 18, "text": "It grows huge for ten seconds. It never dies, it goes home to rest.", "cd": 60.0}
+     ],
+     "nodes": [
+      {"name": "Good Appetite", "fx": "+call.power=0.15", "text": "Your creature bites harder."},
+      {"name": "Well Timed", "fx": "+good_dog.window=12", "text": "There is more time for praise."},
+      {"name": "Warm Fur", "fx": "praise>heal:2", "text": "Good praise gives you back a heart."},
+      {"name": "Hold On", "fx": "bite*4>daze:22", "text": "Every fourth bite makes the enemy stagger."},
+      {"name": "Over Here", "fx": "low>ring:5:1.3", "text": "When you are badly hurt, everybody is thrown back. Once every thirty seconds."},
+      {"name": "Three Small Ones", "fx": "+pack.count=1", "text": "One more small one joins."},
+      {"name": "Run With Me", "fx": "kill>speed:3:1", "text": "A kill makes you quick for three seconds."},
+      {"name": "Big Bark", "fx": "praise>slowall:7:3", "text": "Good praise makes it bark. Everybody near is slow."},
+      {"name": "Short Nap", "fx": "+call.rest=-200", "text": "Your creature needs only half as much rest."},
+      {"name": "Very Large", "fx": "+old_friend.time=60", "text": "Old Friend stays huge three seconds longer."}
+     ]
+    },
+    {
+     "id": "tinker",
+     "name": "Tinker",
+     "habit": "Build",
+     "techs": [
+      {"id": "totem", "name": "Totem", "icon": "carved_pumpkin", "cost": 3, "text": "Plant one. The first shoots, the next heals, the third draws attacks. In a fight with the very big ones it heals your friends, but hardly you.", "cd": 4.0},
+      {"id": "spare_parts", "name": "Spare Parts", "icon": "iron_nugget", "cost": 7, "text": "Fallen enemies are building material. Totems last longer and the next is ready at once."},
+      {"id": "relay", "name": "Relay", "icon": "redstone_torch", "cost": 12, "text": "Totems in sight of each other share effects. The line between them burns."},
+      {"id": "the_works", "name": "The Works", "icon": "clock", "cost": 18, "text": "All totems stand up and walk.", "cd": 50.0}
+     ],
+     "nodes": [
+      {"name": "Solid", "fx": "+totem.time=400", "text": "Totems stand twenty seconds longer."},
+      {"name": "One for Luck", "fx": "+totem.max=1", "text": "You can have four totems."},
+      {"name": "Good Eyes", "fx": "+totem.range=5", "text": "Totems reach five blocks further."},
+      {"name": "Make Room", "fx": "planted>ring:3.5:0.9", "text": "Planting a totem pushes enemies back."},
+      {"name": "Recycling", "fx": "kill>cool:3", "text": "A kill brings your techniques back three seconds sooner."},
+      {"name": "Sharp Beak", "fx": "+totem.power=0.2", "text": "Totems hit much harder."},
+      {"name": "Soup", "fx": "planted>heal:2", "text": "Planting a totem gives you back a heart."},
+      {"name": "Loud and Clear", "fx": "+relay.share=0.25", "text": "Totems share half as much again."},
+      {"name": "Last Act", "fx": "totemend>burst:4:1.5", "text": "A totem that ends goes out with a bang."},
+      {"name": "Overtime", "fx": "+the_works.time=100", "text": "Totems walk five seconds longer."}
+     ]
+    },
+    {
+     "id": "conductor",
+     "name": "Conductor",
+     "habit": "Point",
+     "techs": [
+      {"id": "that_one", "name": "That One", "icon": "spyglass", "cost": 3, "text": "Everything on your side attacks what you point at, then the next one. Alone, a paper bird comes to help.", "cd": 6.0},
+      {"id": "places", "name": "Places", "icon": "ender_eye", "cost": 7, "text": "Trade two of your helpers, or a helper and a friend. Both arrive with a bang.", "cd": 7.0},
+      {"id": "in_time", "name": "In Time", "icon": "clock", "cost": 12, "text": "Helpers that strike together strike twice."},
+      {"id": "tutti", "name": "Tutti", "icon": "bell", "cost": 18, "text": "Everything you ever called in this fight comes back for one beat.", "cd": 50.0}
+     ],
+     "nodes": [
+      {"name": "Long Finger", "fx": "+that_one.time=100", "text": "They stay on it five seconds longer."},
+      {"name": "Yes, You", "fx": "cast.that_one>daze:22", "text": "What you point at staggers."},
+      {"name": "Quick Change", "fx": "cast.places>speed:3:1", "text": "After Places you are quick for three seconds."},
+      {"name": "Harder", "fx": "+that_one.power=0.15", "text": "Your helpers hit what you point at harder."},
+      {"name": "Surprise", "fx": "cast.places>ring:4:1", "text": "Places pushes everybody near you back."},
+      {"name": "Rubato", "fx": "+in_time.window=8", "text": "Together may be a little less exact."},
+      {"name": "Clap", "fx": "together*2>burst:3.5:0.6", "text": "Every second time they strike together, everybody near is hit."},
+      {"name": "Harmony", "fx": "together>heal:0.5", "text": "Every time they strike together, you heal a little."},
+      {"name": "Next", "fx": "kill>cool:3", "text": "A kill brings your techniques back three seconds sooner."},
+      {"name": "Brass", "fx": "+tutti.power=0.4", "text": "Tutti hits much harder."}
+     ]
+    }
+   ],
+   "mixes": [
+    {"id": "rucksack", "a": "shepherd", "b": "tinker", "text": "Your creature carries the next totem on its back."},
+    {"id": "good_ears", "a": "shepherd", "b": "conductor", "text": "Your creature obeys at any distance. It is simply there."},
+    {"id": "turned_heads", "a": "tinker", "b": "conductor", "text": "All totems shoot at what you point at."}
+   ]
+  }
+ ],
+ "abilities": [
+  {"id": "ask_the_way", "name": "Ask the Way", "world": "firstmark", "icon": "filled_map", "cd": 24000, "text": "Once a day, ask a friendly person for the nearest thing you have not found."},
+  {"id": "again", "name": "Again", "world": "museum", "icon": "clock", "cd": 1200, "text": "A copy of you does your last ten seconds again. It steps on plates and pulls levers."},
+  {"id": "finish", "name": "Finish", "world": "workshop", "icon": "scaffolding", "cd": 24000, "text": "Once a day, finish one half-done thing: a bridge, a field, whatever is in the oven."},
+  {"id": "vent", "name": "Vent", "world": "buried_sun", "icon": "blaze_powder", "cd": 80, "text": "Fires, lava and noon sun fill you with heat. Let it out: it lights furnaces, melts ice, hurries crops and pushes enemies."},
+  {"id": "roadmaking", "name": "Roadmaking", "world": "last_migration", "icon": "dirt_path", "cd": 10, "text": "After ten seconds of walking a road forms under your feet. You and everybody behind you walk faster and step up full blocks."},
+  {"id": "nap", "name": "Nap", "world": "sleeping_kingdom", "icon": "white_bed", "cd": 2400, "text": "Lie down. For 30 seconds your dreaming self can look around within 60 blocks and pass through wooden doors."},
+  {"id": "ear_to_the_ground", "name": "Ear to the Ground", "world": "bone_orchard", "icon": "bone", "cd": 400, "text": "Put a hand on the ground. You see buried things within 24 blocks, and the last steps of whatever died here."},
+  {"id": "shift", "name": "Shift", "world": "borrowed_moon", "icon": "stone", "cd": 40, "text": "Take the weight from one creature. Give it to another. Sneak to choose yourself."},
+  {"id": "size_up", "name": "Size Up", "world": "seventh_expedition", "icon": "spyglass", "cd": 60, "text": "Look at an enemy for two seconds. A chalk mark shows what it will do next and what it is open to."},
+  {"id": "ring_out", "name": "Ring Out", "world": "false_heaven", "icon": "bell", "cd": 1200, "text": "One ring ends every lasting effect within eight blocks, good and bad."},
+  {"id": "go_halves", "name": "Go Halves", "world": "empty_throne", "icon": "shears", "cd": 1200, "text": "For ten seconds, everything that hits you or one friend is split between the two of you."}
+ ]
+}

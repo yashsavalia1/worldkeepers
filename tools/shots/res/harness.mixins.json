@@ -1,0 +1,1 @@
+{"required":true,"package":"harness.mixin","compatibilityLevel":"JAVA_21","client":["WindowMixin"],"injectors":{"defaultRequire":1}}

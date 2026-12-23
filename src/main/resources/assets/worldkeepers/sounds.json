@@ -1,0 +1,2059 @@
+{
+ "sfx.hit_light": {
+  "sounds": [
+   "worldkeepers:sfx/hit_light_1",
+   "worldkeepers:sfx/hit_light_2",
+   "worldkeepers:sfx/hit_light_3",
+   "worldkeepers:sfx/hit_light_4",
+   "worldkeepers:sfx/hit_light_5"
+  ]
+ },
+ "sfx.hit": {
+  "sounds": [
+   "worldkeepers:sfx/hit_1",
+   "worldkeepers:sfx/hit_2",
+   "worldkeepers:sfx/hit_3",
+   "worldkeepers:sfx/hit_4",
+   "worldkeepers:sfx/hit_5"
+  ]
+ },
+ "sfx.hit_heavy": {
+  "sounds": [
+   "worldkeepers:sfx/hit_heavy_1",
+   "worldkeepers:sfx/hit_heavy_2",
+   "worldkeepers:sfx/hit_heavy_3",
+   "worldkeepers:sfx/hit_heavy_4"
+  ]
+ },
+ "sfx.hit_crit": {
+  "sounds": [
+   "worldkeepers:sfx/hit_crit_1",
+   "worldkeepers:sfx/hit_crit_2",
+   "worldkeepers:sfx/hit_crit_3",
+   "worldkeepers:sfx/hit_crit_4"
+  ]
+ },
+ "sfx.hit_soft": {
+  "sounds": [
+   "worldkeepers:sfx/hit_soft_1",
+   "worldkeepers:sfx/hit_soft_2",
+   "worldkeepers:sfx/hit_soft_3",
+   "worldkeepers:sfx/hit_soft_4",
+   "worldkeepers:sfx/hit_soft_5"
+  ]
+ },
+ "sfx.hit_metal": {
+  "sounds": [
+   "worldkeepers:sfx/hit_metal_1",
+   "worldkeepers:sfx/hit_metal_2",
+   "worldkeepers:sfx/hit_metal_3",
+   "worldkeepers:sfx/hit_metal_4",
+   "worldkeepers:sfx/hit_metal_5"
+  ]
+ },
+ "sfx.hit_stone": {
+  "sounds": [
+   "worldkeepers:sfx/hit_stone_1",
+   "worldkeepers:sfx/hit_stone_2",
+   "worldkeepers:sfx/hit_stone_3",
+   "worldkeepers:sfx/hit_stone_4",
+   "worldkeepers:sfx/hit_stone_5"
+  ]
+ },
+ "sfx.hit_wood": {
+  "sounds": [
+   "worldkeepers:sfx/hit_wood_1",
+   "worldkeepers:sfx/hit_wood_2",
+   "worldkeepers:sfx/hit_wood_3",
+   "worldkeepers:sfx/hit_wood_4",
+   "worldkeepers:sfx/hit_wood_5"
+  ]
+ },
+ "sfx.hit_paper": {
+  "sounds": [
+   "worldkeepers:sfx/hit_paper_1",
+   "worldkeepers:sfx/hit_paper_2",
+   "worldkeepers:sfx/hit_paper_3",
+   "worldkeepers:sfx/hit_paper_4"
+  ]
+ },
+ "sfx.hit_bone": {
+  "sounds": [
+   "worldkeepers:sfx/hit_bone_1",
+   "worldkeepers:sfx/hit_bone_2",
+   "worldkeepers:sfx/hit_bone_3",
+   "worldkeepers:sfx/hit_bone_4"
+  ]
+ },
+ "sfx.hit_ghost": {
+  "sounds": [
+   "worldkeepers:sfx/hit_ghost_1",
+   "worldkeepers:sfx/hit_ghost_2",
+   "worldkeepers:sfx/hit_ghost_3",
+   "worldkeepers:sfx/hit_ghost_4"
+  ]
+ },
+ "sfx.swing_light": {
+  "sounds": [
+   "worldkeepers:sfx/swing_light_1",
+   "worldkeepers:sfx/swing_light_2",
+   "worldkeepers:sfx/swing_light_3",
+   "worldkeepers:sfx/swing_light_4",
+   "worldkeepers:sfx/swing_light_5"
+  ]
+ },
+ "sfx.swing": {
+  "sounds": [
+   "worldkeepers:sfx/swing_1",
+   "worldkeepers:sfx/swing_2",
+   "worldkeepers:sfx/swing_3",
+   "worldkeepers:sfx/swing_4",
+   "worldkeepers:sfx/swing_5"
+  ]
+ },
+ "sfx.swing_heavy": {
+  "sounds": [
+   "worldkeepers:sfx/swing_heavy_1",
+   "worldkeepers:sfx/swing_heavy_2",
+   "worldkeepers:sfx/swing_heavy_3",
+   "worldkeepers:sfx/swing_heavy_4"
+  ]
+ },
+ "sfx.block": {
+  "sounds": [
+   "worldkeepers:sfx/block_1",
+   "worldkeepers:sfx/block_2",
+   "worldkeepers:sfx/block_3",
+   "worldkeepers:sfx/block_4"
+  ]
+ },
+ "sfx.block_break": {
+  "subtitle": "Guard breaks",
+  "sounds": [
+   "worldkeepers:sfx/block_break_1",
+   "worldkeepers:sfx/block_break_2",
+   "worldkeepers:sfx/block_break_3"
+  ]
+ },
+ "sfx.parry": {
+  "subtitle": "Parry",
+  "sounds": [
+   "worldkeepers:sfx/parry_1",
+   "worldkeepers:sfx/parry_2",
+   "worldkeepers:sfx/parry_3"
+  ]
+ },
+ "sfx.dodge": {
+  "sounds": [
+   "worldkeepers:sfx/dodge_1",
+   "worldkeepers:sfx/dodge_2",
+   "worldkeepers:sfx/dodge_3",
+   "worldkeepers:sfx/dodge_4"
+  ]
+ },
+ "sfx.dash": {
+  "sounds": [
+   "worldkeepers:sfx/dash_1",
+   "worldkeepers:sfx/dash_2",
+   "worldkeepers:sfx/dash_3",
+   "worldkeepers:sfx/dash_4"
+  ]
+ },
+ "sfx.slam": {
+  "sounds": [
+   {
+    "name": "worldkeepers:sfx/slam_1",
+    "attenuation_distance": 32
+   },
+   {
+    "name": "worldkeepers:sfx/slam_2",
+    "attenuation_distance": 32
+   },
+   {
+    "name": "worldkeepers:sfx/slam_3",
+    "attenuation_distance": 32
+   },
+   {
+    "name": "worldkeepers:sfx/slam_4",
+    "attenuation_distance": 32
+   }
+  ]
+ },
+ "sfx.shockwave": {
+  "sounds": [
+   "worldkeepers:sfx/shockwave_1",
+   "worldkeepers:sfx/shockwave_2",
+   "worldkeepers:sfx/shockwave_3"
+  ]
+ },
+ "sfx.bolt": {
+  "sounds": [
+   "worldkeepers:sfx/bolt_1",
+   "worldkeepers:sfx/bolt_2",
+   "worldkeepers:sfx/bolt_3",
+   "worldkeepers:sfx/bolt_4"
+  ]
+ },
+ "sfx.bolt_hit": {
+  "sounds": [
+   "worldkeepers:sfx/bolt_hit_1",
+   "worldkeepers:sfx/bolt_hit_2",
+   "worldkeepers:sfx/bolt_hit_3",
+   "worldkeepers:sfx/bolt_hit_4"
+  ]
+ },
+ "sfx.charge": {
+  "sounds": [
+   "worldkeepers:sfx/charge"
+  ]
+ },
+ "sfx.charge_full": {
+  "sounds": [
+   "worldkeepers:sfx/charge_full_1",
+   "worldkeepers:sfx/charge_full_2",
+   "worldkeepers:sfx/charge_full_3"
+  ]
+ },
+ "sfx.burst": {
+  "sounds": [
+   {
+    "name": "worldkeepers:sfx/burst_1",
+    "attenuation_distance": 32
+   },
+   {
+    "name": "worldkeepers:sfx/burst_2",
+    "attenuation_distance": 32
+   },
+   {
+    "name": "worldkeepers:sfx/burst_3",
+    "attenuation_distance": 32
+   }
+  ]
+ },
+ "sfx.explode": {
+  "sounds": [
+   {
+    "name": "worldkeepers:sfx/explode_1",
+    "attenuation_distance": 32
+   },
+   {
+    "name": "worldkeepers:sfx/explode_2",
+    "attenuation_distance": 32
+   },
+   {
+    "name": "worldkeepers:sfx/explode_3",
+    "attenuation_distance": 32
+   },
+   {
+    "name": "worldkeepers:sfx/explode_4",
+    "attenuation_distance": 32
+   }
+  ]
+ },
+ "sfx.heal": {
+  "sounds": [
+   "worldkeepers:sfx/heal_1",
+   "worldkeepers:sfx/heal_2",
+   "worldkeepers:sfx/heal_3"
+  ]
+ },
+ "sfx.shield_up": {
+  "sounds": [
+   "worldkeepers:sfx/shield_up_1",
+   "worldkeepers:sfx/shield_up_2",
+   "worldkeepers:sfx/shield_up_3"
+  ]
+ },
+ "sfx.freeze": {
+  "sounds": [
+   "worldkeepers:sfx/freeze_1",
+   "worldkeepers:sfx/freeze_2",
+   "worldkeepers:sfx/freeze_3"
+  ]
+ },
+ "sfx.shatter": {
+  "sounds": [
+   "worldkeepers:sfx/shatter_1",
+   "worldkeepers:sfx/shatter_2",
+   "worldkeepers:sfx/shatter_3"
+  ]
+ },
+ "sfx.zap": {
+  "sounds": [
+   "worldkeepers:sfx/zap_1",
+   "worldkeepers:sfx/zap_2",
+   "worldkeepers:sfx/zap_3"
+  ]
+ },
+ "sfx.fire": {
+  "sounds": [
+   "worldkeepers:sfx/fire_1",
+   "worldkeepers:sfx/fire_2",
+   "worldkeepers:sfx/fire_3"
+  ]
+ },
+ "sfx.steam": {
+  "sounds": [
+   "worldkeepers:sfx/steam_1",
+   "worldkeepers:sfx/steam_2",
+   "worldkeepers:sfx/steam_3"
+  ]
+ },
+ "sfx.beam": {
+  "sounds": [
+   "worldkeepers:sfx/beam"
+  ]
+ },
+ "sfx.push": {
+  "sounds": [
+   "worldkeepers:sfx/push_1",
+   "worldkeepers:sfx/push_2",
+   "worldkeepers:sfx/push_3"
+  ]
+ },
+ "sfx.pull": {
+  "sounds": [
+   "worldkeepers:sfx/pull_1",
+   "worldkeepers:sfx/pull_2",
+   "worldkeepers:sfx/pull_3"
+  ]
+ },
+ "sfx.grab": {
+  "sounds": [
+   "worldkeepers:sfx/grab_1",
+   "worldkeepers:sfx/grab_2",
+   "worldkeepers:sfx/grab_3"
+  ]
+ },
+ "sfx.blink": {
+  "sounds": [
+   "worldkeepers:sfx/blink_1",
+   "worldkeepers:sfx/blink_2",
+   "worldkeepers:sfx/blink_3"
+  ]
+ },
+ "sfx.summon": {
+  "sounds": [
+   "worldkeepers:sfx/summon_1",
+   "worldkeepers:sfx/summon_2",
+   "worldkeepers:sfx/summon_3"
+  ]
+ },
+ "sfx.dark": {
+  "subtitle": "The light goes out",
+  "sounds": [
+   "worldkeepers:sfx/dark_1",
+   "worldkeepers:sfx/dark_2",
+   "worldkeepers:sfx/dark_3"
+  ]
+ },
+ "sfx.hurt": {
+  "sounds": [
+   "worldkeepers:sfx/hurt_1",
+   "worldkeepers:sfx/hurt_2",
+   "worldkeepers:sfx/hurt_3",
+   "worldkeepers:sfx/hurt_4",
+   "worldkeepers:sfx/hurt_5"
+  ]
+ },
+ "sfx.low_health": {
+  "subtitle": "Your heart pounds",
+  "sounds": [
+   "worldkeepers:sfx/low_health"
+  ]
+ },
+ "sfx.ready": {
+  "sounds": [
+   "worldkeepers:sfx/ready_1",
+   "worldkeepers:sfx/ready_2",
+   "worldkeepers:sfx/ready_3"
+  ]
+ },
+ "sfx.deny": {
+  "sounds": [
+   "worldkeepers:sfx/deny_1",
+   "worldkeepers:sfx/deny_2",
+   "worldkeepers:sfx/deny_3"
+  ]
+ },
+ "sfx.bow_draw": {
+  "sounds": [
+   "worldkeepers:sfx/bow_draw_1",
+   "worldkeepers:sfx/bow_draw_2",
+   "worldkeepers:sfx/bow_draw_3"
+  ]
+ },
+ "sfx.bow": {
+  "sounds": [
+   "worldkeepers:sfx/bow_1",
+   "worldkeepers:sfx/bow_2",
+   "worldkeepers:sfx/bow_3",
+   "worldkeepers:sfx/bow_4"
+  ]
+ },
+ "sfx.arrow_hit": {
+  "sounds": [
+   "worldkeepers:sfx/arrow_hit_1",
+   "worldkeepers:sfx/arrow_hit_2",
+   "worldkeepers:sfx/arrow_hit_3",
+   "worldkeepers:sfx/arrow_hit_4"
+  ]
+ },
+ "sfx.warn_low": {
+  "subtitle": "Something heavy is coming",
+  "sounds": [
+   {
+    "name": "worldkeepers:sfx/warn_low_1",
+    "attenuation_distance": 32
+   },
+   {
+    "name": "worldkeepers:sfx/warn_low_2",
+    "attenuation_distance": 32
+   },
+   {
+    "name": "worldkeepers:sfx/warn_low_3",
+    "attenuation_distance": 32
+   }
+  ]
+ },
+ "sfx.warn": {
+  "subtitle": "Attack is coming",
+  "sounds": [
+   {
+    "name": "worldkeepers:sfx/warn_1",
+    "attenuation_distance": 24
+   },
+   {
+    "name": "worldkeepers:sfx/warn_2",
+    "attenuation_distance": 24
+   },
+   {
+    "name": "worldkeepers:sfx/warn_3",
+    "attenuation_distance": 24
+   }
+  ]
+ },
+ "sfx.warn_high": {
+  "subtitle": "Quick attack is coming",
+  "sounds": [
+   {
+    "name": "worldkeepers:sfx/warn_high_1",
+    "attenuation_distance": 24
+   },
+   {
+    "name": "worldkeepers:sfx/warn_high_2",
+    "attenuation_distance": 24
+   },
+   {
+    "name": "worldkeepers:sfx/warn_high_3",
+    "attenuation_distance": 24
+   }
+  ]
+ },
+ "sfx.warn_no_block": {
+  "subtitle": "This cannot be blocked",
+  "sounds": [
+   {
+    "name": "worldkeepers:sfx/warn_no_block_1",
+    "attenuation_distance": 32
+   },
+   {
+    "name": "worldkeepers:sfx/warn_no_block_2",
+    "attenuation_distance": 32
+   },
+   {
+    "name": "worldkeepers:sfx/warn_no_block_3",
+    "attenuation_distance": 32
+   }
+  ]
+ },
+ "sfx.boss_wake": {
+  "subtitle": "Something very large wakes up",
+  "sounds": [
+   {
+    "name": "worldkeepers:sfx/boss_wake_1",
+    "attenuation_distance": 64
+   },
+   {
+    "name": "worldkeepers:sfx/boss_wake_2",
+    "attenuation_distance": 64
+   },
+   {
+    "name": "worldkeepers:sfx/boss_wake_3",
+    "attenuation_distance": 64
+   }
+  ]
+ },
+ "sfx.boss_phase": {
+  "subtitle": "The fight changes",
+  "sounds": [
+   {
+    "name": "worldkeepers:sfx/boss_phase_1",
+    "attenuation_distance": 64
+   },
+   {
+    "name": "worldkeepers:sfx/boss_phase_2",
+    "attenuation_distance": 64
+   },
+   {
+    "name": "worldkeepers:sfx/boss_phase_3",
+    "attenuation_distance": 64
+   }
+  ]
+ },
+ "sfx.boss_stagger": {
+  "subtitle": "It staggers",
+  "sounds": [
+   {
+    "name": "worldkeepers:sfx/boss_stagger_1",
+    "attenuation_distance": 48
+   },
+   {
+    "name": "worldkeepers:sfx/boss_stagger_2",
+    "attenuation_distance": 48
+   },
+   {
+    "name": "worldkeepers:sfx/boss_stagger_3",
+    "attenuation_distance": 48
+   }
+  ]
+ },
+ "sfx.boss_down": {
+  "subtitle": "It is over",
+  "sounds": [
+   {
+    "name": "worldkeepers:sfx/boss_down_1",
+    "attenuation_distance": 64
+   },
+   {
+    "name": "worldkeepers:sfx/boss_down_2",
+    "attenuation_distance": 64
+   }
+  ]
+ },
+ "sfx.quest_new": {
+  "sounds": [
+   "worldkeepers:sfx/quest_new_1",
+   "worldkeepers:sfx/quest_new_2",
+   "worldkeepers:sfx/quest_new_3"
+  ]
+ },
+ "sfx.quest_step": {
+  "sounds": [
+   "worldkeepers:sfx/quest_step_1",
+   "worldkeepers:sfx/quest_step_2",
+   "worldkeepers:sfx/quest_step_3"
+  ]
+ },
+ "sfx.quest_done": {
+  "sounds": [
+   "worldkeepers:sfx/quest_done_1",
+   "worldkeepers:sfx/quest_done_2",
+   "worldkeepers:sfx/quest_done_3"
+  ]
+ },
+ "sfx.point": {
+  "sounds": [
+   "worldkeepers:sfx/point_1",
+   "worldkeepers:sfx/point_2",
+   "worldkeepers:sfx/point_3"
+  ]
+ },
+ "sfx.skill_learn": {
+  "sounds": [
+   "worldkeepers:sfx/skill_learn_1",
+   "worldkeepers:sfx/skill_learn_2",
+   "worldkeepers:sfx/skill_learn_3"
+  ]
+ },
+ "sfx.click": {
+  "sounds": [
+   "worldkeepers:sfx/click_1",
+   "worldkeepers:sfx/click_2",
+   "worldkeepers:sfx/click_3",
+   "worldkeepers:sfx/click_4"
+  ]
+ },
+ "sfx.hover": {
+  "sounds": [
+   "worldkeepers:sfx/hover_1",
+   "worldkeepers:sfx/hover_2",
+   "worldkeepers:sfx/hover_3"
+  ]
+ },
+ "sfx.open": {
+  "sounds": [
+   "worldkeepers:sfx/open_1",
+   "worldkeepers:sfx/open_2",
+   "worldkeepers:sfx/open_3"
+  ]
+ },
+ "sfx.close": {
+  "sounds": [
+   "worldkeepers:sfx/close_1",
+   "worldkeepers:sfx/close_2",
+   "worldkeepers:sfx/close_3"
+  ]
+ },
+ "sfx.toast": {
+  "sounds": [
+   "worldkeepers:sfx/toast_1",
+   "worldkeepers:sfx/toast_2",
+   "worldkeepers:sfx/toast_3"
+  ]
+ },
+ "sfx.map_ping": {
+  "sounds": [
+   "worldkeepers:sfx/map_ping_1",
+   "worldkeepers:sfx/map_ping_2",
+   "worldkeepers:sfx/map_ping_3"
+  ]
+ },
+ "sfx.vote_open": {
+  "subtitle": "A vote is called",
+  "sounds": [
+   "worldkeepers:sfx/vote_open"
+  ]
+ },
+ "sfx.vote_stamp": {
+  "sounds": [
+   "worldkeepers:sfx/vote_stamp_1",
+   "worldkeepers:sfx/vote_stamp_2",
+   "worldkeepers:sfx/vote_stamp_3"
+  ]
+ },
+ "sfx.stamp": {
+  "sounds": [
+   "worldkeepers:sfx/stamp_1",
+   "worldkeepers:sfx/stamp_2",
+   "worldkeepers:sfx/stamp_3"
+  ]
+ },
+ "sfx.choice": {
+  "sounds": [
+   "worldkeepers:sfx/choice"
+  ]
+ },
+ "sfx.paper": {
+  "sounds": [
+   "worldkeepers:sfx/paper_1",
+   "worldkeepers:sfx/paper_2",
+   "worldkeepers:sfx/paper_3",
+   "worldkeepers:sfx/paper_4"
+  ]
+ },
+ "sfx.paper_tear": {
+  "sounds": [
+   "worldkeepers:sfx/paper_tear_1",
+   "worldkeepers:sfx/paper_tear_2",
+   "worldkeepers:sfx/paper_tear_3"
+  ]
+ },
+ "sfx.blank": {
+  "subtitle": "Colour drains away",
+  "sounds": [
+   "worldkeepers:sfx/blank"
+  ]
+ },
+ "sfx.color": {
+  "sounds": [
+   "worldkeepers:sfx/color"
+  ]
+ },
+ "sfx.chalk": {
+  "sounds": [
+   "worldkeepers:sfx/chalk_1",
+   "worldkeepers:sfx/chalk_2",
+   "worldkeepers:sfx/chalk_3"
+  ]
+ },
+ "sfx.pencil": {
+  "sounds": [
+   "worldkeepers:sfx/pencil_1",
+   "worldkeepers:sfx/pencil_2",
+   "worldkeepers:sfx/pencil_3"
+  ]
+ },
+ "sfx.eraser": {
+  "subtitle": "Something is being erased",
+  "sounds": [
+   "worldkeepers:sfx/eraser"
+  ]
+ },
+ "sfx.page": {
+  "sounds": [
+   "worldkeepers:sfx/page_1",
+   "worldkeepers:sfx/page_2",
+   "worldkeepers:sfx/page_3"
+  ]
+ },
+ "sfx.typewriter": {
+  "sounds": [
+   "worldkeepers:sfx/typewriter_1",
+   "worldkeepers:sfx/typewriter_2",
+   "worldkeepers:sfx/typewriter_3",
+   "worldkeepers:sfx/typewriter_4"
+  ]
+ },
+ "sfx.bell": {
+  "subtitle": "A bell rings",
+  "sounds": [
+   {
+    "name": "worldkeepers:sfx/bell_1",
+    "attenuation_distance": 48
+   },
+   {
+    "name": "worldkeepers:sfx/bell_2",
+    "attenuation_distance": 48
+   },
+   {
+    "name": "worldkeepers:sfx/bell_3",
+    "attenuation_distance": 48
+   }
+  ]
+ },
+ "sfx.bell_small": {
+  "sounds": [
+   "worldkeepers:sfx/bell_small_1",
+   "worldkeepers:sfx/bell_small_2",
+   "worldkeepers:sfx/bell_small_3"
+  ]
+ },
+ "sfx.clock_tick": {
+  "sounds": [
+   "worldkeepers:sfx/clock_tick_1",
+   "worldkeepers:sfx/clock_tick_2",
+   "worldkeepers:sfx/clock_tick_3",
+   "worldkeepers:sfx/clock_tick_4"
+  ]
+ },
+ "sfx.clock_strike": {
+  "subtitle": "A clock strikes",
+  "sounds": [
+   "worldkeepers:sfx/clock_strike"
+  ]
+ },
+ "sfx.string": {
+  "subtitle": "A cord hums",
+  "sounds": [
+   "worldkeepers:sfx/string_1",
+   "worldkeepers:sfx/string_2"
+  ]
+ },
+ "sfx.knock": {
+  "subtitle": "Knocking",
+  "sounds": [
+   "worldkeepers:sfx/knock_1",
+   "worldkeepers:sfx/knock_2",
+   "worldkeepers:sfx/knock_3"
+  ]
+ },
+ "sfx.creak": {
+  "sounds": [
+   "worldkeepers:sfx/creak_1",
+   "worldkeepers:sfx/creak_2",
+   "worldkeepers:sfx/creak_3"
+  ]
+ },
+ "sfx.gate_hum": {
+  "subtitle": "A gateway hums",
+  "sounds": [
+   "worldkeepers:sfx/gate_hum"
+  ]
+ },
+ "sfx.gate_pass": {
+  "sounds": [
+   "worldkeepers:sfx/gate_pass"
+  ]
+ },
+ "sfx.gate_open": {
+  "subtitle": "A gateway opens",
+  "sounds": [
+   {
+    "name": "worldkeepers:sfx/gate_open",
+    "attenuation_distance": 48
+   }
+  ]
+ },
+ "sfx.forge_hammer": {
+  "sounds": [
+   "worldkeepers:sfx/forge_hammer_1",
+   "worldkeepers:sfx/forge_hammer_2",
+   "worldkeepers:sfx/forge_hammer_3",
+   "worldkeepers:sfx/forge_hammer_4"
+  ]
+ },
+ "sfx.forge_done": {
+  "sounds": [
+   "worldkeepers:sfx/forge_done_1",
+   "worldkeepers:sfx/forge_done_2",
+   "worldkeepers:sfx/forge_done_3"
+  ]
+ },
+ "sfx.gear": {
+  "sounds": [
+   "worldkeepers:sfx/gear_1",
+   "worldkeepers:sfx/gear_2",
+   "worldkeepers:sfx/gear_3"
+  ]
+ },
+ "sfx.lever": {
+  "sounds": [
+   "worldkeepers:sfx/lever_1",
+   "worldkeepers:sfx/lever_2",
+   "worldkeepers:sfx/lever_3"
+  ]
+ },
+ "sfx.build": {
+  "sounds": [
+   "worldkeepers:sfx/build_1",
+   "worldkeepers:sfx/build_2",
+   "worldkeepers:sfx/build_3"
+  ]
+ },
+ "sfx.collapse": {
+  "subtitle": "Something collapses",
+  "sounds": [
+   {
+    "name": "worldkeepers:sfx/collapse",
+    "attenuation_distance": 48
+   }
+  ]
+ },
+ "sfx.rumble": {
+  "subtitle": "The ground rumbles",
+  "sounds": [
+   {
+    "name": "worldkeepers:sfx/rumble",
+    "attenuation_distance": 48
+   }
+  ]
+ },
+ "sfx.horn": {
+  "subtitle": "A horn sounds",
+  "sounds": [
+   {
+    "name": "worldkeepers:sfx/horn",
+    "attenuation_distance": 64
+   }
+  ]
+ },
+ "sfx.whistle": {
+  "sounds": [
+   "worldkeepers:sfx/whistle_1",
+   "worldkeepers:sfx/whistle_2",
+   "worldkeepers:sfx/whistle_3"
+  ]
+ },
+ "sfx.lamp": {
+  "sounds": [
+   "worldkeepers:sfx/lamp_1",
+   "worldkeepers:sfx/lamp_2",
+   "worldkeepers:sfx/lamp_3"
+  ]
+ },
+ "sfx.coin": {
+  "sounds": [
+   "worldkeepers:sfx/coin_1",
+   "worldkeepers:sfx/coin_2",
+   "worldkeepers:sfx/coin_3",
+   "worldkeepers:sfx/coin_4",
+   "worldkeepers:sfx/coin_5"
+  ]
+ },
+ "sfx.shop": {
+  "sounds": [
+   "worldkeepers:sfx/shop_1",
+   "worldkeepers:sfx/shop_2",
+   "worldkeepers:sfx/shop_3"
+  ]
+ },
+ "sfx.collect": {
+  "sounds": [
+   "worldkeepers:sfx/collect_1",
+   "worldkeepers:sfx/collect_2",
+   "worldkeepers:sfx/collect_3"
+  ]
+ },
+ "sfx.secret": {
+  "sounds": [
+   "worldkeepers:sfx/secret"
+  ]
+ },
+ "sfx.pickup": {
+  "sounds": [
+   "worldkeepers:sfx/pickup_1",
+   "worldkeepers:sfx/pickup_2",
+   "worldkeepers:sfx/pickup_3",
+   "worldkeepers:sfx/pickup_4"
+  ]
+ },
+ "sfx.step_paper": {
+  "sounds": [
+   "worldkeepers:sfx/step_paper_1",
+   "worldkeepers:sfx/step_paper_2",
+   "worldkeepers:sfx/step_paper_3",
+   "worldkeepers:sfx/step_paper_4"
+  ]
+ },
+ "sfx.step_beast": {
+  "sounds": [
+   {
+    "name": "worldkeepers:sfx/step_beast_1",
+    "attenuation_distance": 32
+   },
+   {
+    "name": "worldkeepers:sfx/step_beast_2",
+    "attenuation_distance": 32
+   },
+   {
+    "name": "worldkeepers:sfx/step_beast_3",
+    "attenuation_distance": 32
+   },
+   {
+    "name": "worldkeepers:sfx/step_beast_4",
+    "attenuation_distance": 32
+   },
+   {
+    "name": "worldkeepers:sfx/step_beast_5",
+    "attenuation_distance": 32
+   }
+  ]
+ },
+ "sfx.step_stone": {
+  "sounds": [
+   {
+    "name": "worldkeepers:sfx/step_stone_1",
+    "attenuation_distance": 32
+   },
+   {
+    "name": "worldkeepers:sfx/step_stone_2",
+    "attenuation_distance": 32
+   },
+   {
+    "name": "worldkeepers:sfx/step_stone_3",
+    "attenuation_distance": 32
+   },
+   {
+    "name": "worldkeepers:sfx/step_stone_4",
+    "attenuation_distance": 32
+   },
+   {
+    "name": "worldkeepers:sfx/step_stone_5",
+    "attenuation_distance": 32
+   }
+  ]
+ },
+ "sfx.step_metal": {
+  "sounds": [
+   {
+    "name": "worldkeepers:sfx/step_metal_1",
+    "attenuation_distance": 32
+   },
+   {
+    "name": "worldkeepers:sfx/step_metal_2",
+    "attenuation_distance": 32
+   },
+   {
+    "name": "worldkeepers:sfx/step_metal_3",
+    "attenuation_distance": 32
+   },
+   {
+    "name": "worldkeepers:sfx/step_metal_4",
+    "attenuation_distance": 32
+   },
+   {
+    "name": "worldkeepers:sfx/step_metal_5",
+    "attenuation_distance": 32
+   }
+  ]
+ },
+ "sfx.step_wood": {
+  "sounds": [
+   {
+    "name": "worldkeepers:sfx/step_wood_1",
+    "attenuation_distance": 32
+   },
+   {
+    "name": "worldkeepers:sfx/step_wood_2",
+    "attenuation_distance": 32
+   },
+   {
+    "name": "worldkeepers:sfx/step_wood_3",
+    "attenuation_distance": 32
+   },
+   {
+    "name": "worldkeepers:sfx/step_wood_4",
+    "attenuation_distance": 32
+   },
+   {
+    "name": "worldkeepers:sfx/step_wood_5",
+    "attenuation_distance": 32
+   }
+  ]
+ },
+ "sfx.chest": {
+  "sounds": [
+   "worldkeepers:sfx/chest_1",
+   "worldkeepers:sfx/chest_2",
+   "worldkeepers:sfx/chest_3"
+  ]
+ },
+ "sfx.clank": {
+  "sounds": [
+   "worldkeepers:sfx/clank_1",
+   "worldkeepers:sfx/clank_2",
+   "worldkeepers:sfx/clank_3",
+   "worldkeepers:sfx/clank_4"
+  ]
+ },
+ "sfx.crack": {
+  "sounds": [
+   "worldkeepers:sfx/crack_1",
+   "worldkeepers:sfx/crack_2",
+   "worldkeepers:sfx/crack_3",
+   "worldkeepers:sfx/crack_4"
+  ]
+ },
+ "sfx.roar": {
+  "subtitle": "Something roars",
+  "sounds": [
+   {
+    "name": "worldkeepers:sfx/roar_1",
+    "attenuation_distance": 48
+   },
+   {
+    "name": "worldkeepers:sfx/roar_2",
+    "attenuation_distance": 48
+   },
+   {
+    "name": "worldkeepers:sfx/roar_3",
+    "attenuation_distance": 48
+   }
+  ]
+ },
+ "sfx.door": {
+  "sounds": [
+   "worldkeepers:sfx/door_1",
+   "worldkeepers:sfx/door_2",
+   "worldkeepers:sfx/door_3"
+  ]
+ },
+ "sfx.crank": {
+  "sounds": [
+   "worldkeepers:sfx/crank_1",
+   "worldkeepers:sfx/crank_2",
+   "worldkeepers:sfx/crank_3",
+   "worldkeepers:sfx/crank_4"
+  ]
+ },
+ "sfx.cork": {
+  "sounds": [
+   "worldkeepers:sfx/cork_1",
+   "worldkeepers:sfx/cork_2",
+   "worldkeepers:sfx/cork_3"
+  ]
+ },
+ "sfx.gulp": {
+  "sounds": [
+   "worldkeepers:sfx/gulp_1",
+   "worldkeepers:sfx/gulp_2",
+   "worldkeepers:sfx/gulp_3",
+   "worldkeepers:sfx/gulp_4"
+  ]
+ },
+ "sfx.sizzle": {
+  "sounds": [
+   "worldkeepers:sfx/sizzle_1",
+   "worldkeepers:sfx/sizzle_2",
+   "worldkeepers:sfx/sizzle_3"
+  ]
+ },
+ "sfx.splash": {
+  "sounds": [
+   "worldkeepers:sfx/splash_1",
+   "worldkeepers:sfx/splash_2",
+   "worldkeepers:sfx/splash_3"
+  ]
+ },
+ "sfx.dig": {
+  "sounds": [
+   "worldkeepers:sfx/dig_1",
+   "worldkeepers:sfx/dig_2",
+   "worldkeepers:sfx/dig_3",
+   "worldkeepers:sfx/dig_4"
+  ]
+ },
+ "sfx.hook": {
+  "sounds": [
+   "worldkeepers:sfx/hook_1",
+   "worldkeepers:sfx/hook_2",
+   "worldkeepers:sfx/hook_3"
+  ]
+ },
+ "sfx.reel": {
+  "sounds": [
+   "worldkeepers:sfx/reel_1",
+   "worldkeepers:sfx/reel_2",
+   "worldkeepers:sfx/reel_3"
+  ]
+ },
+ "sfx.equip": {
+  "sounds": [
+   "worldkeepers:sfx/equip_1",
+   "worldkeepers:sfx/equip_2",
+   "worldkeepers:sfx/equip_3",
+   "worldkeepers:sfx/equip_4"
+  ]
+ },
+ "sfx.buzz": {
+  "sounds": [
+   "worldkeepers:sfx/buzz_1",
+   "worldkeepers:sfx/buzz_2",
+   "worldkeepers:sfx/buzz_3"
+  ]
+ },
+ "sfx.cluck": {
+  "sounds": [
+   "worldkeepers:sfx/cluck_1",
+   "worldkeepers:sfx/cluck_2",
+   "worldkeepers:sfx/cluck_3",
+   "worldkeepers:sfx/cluck_4"
+  ]
+ },
+ "sfx.bonk": {
+  "sounds": [
+   "worldkeepers:sfx/bonk_1",
+   "worldkeepers:sfx/bonk_2",
+   "worldkeepers:sfx/bonk_3",
+   "worldkeepers:sfx/bonk_4"
+  ]
+ },
+ "sfx.boing": {
+  "sounds": [
+   "worldkeepers:sfx/boing_1",
+   "worldkeepers:sfx/boing_2",
+   "worldkeepers:sfx/boing_3"
+  ]
+ },
+ "sfx.honk": {
+  "sounds": [
+   "worldkeepers:sfx/honk_1",
+   "worldkeepers:sfx/honk_2",
+   "worldkeepers:sfx/honk_3"
+  ]
+ },
+ "sfx.splat": {
+  "sounds": [
+   "worldkeepers:sfx/splat_1",
+   "worldkeepers:sfx/splat_2",
+   "worldkeepers:sfx/splat_3"
+  ]
+ },
+ "sfx.whoosh": {
+  "sounds": [
+   "worldkeepers:sfx/whoosh_1",
+   "worldkeepers:sfx/whoosh_2",
+   "worldkeepers:sfx/whoosh_3"
+  ]
+ },
+ "sfx.pop": {
+  "sounds": [
+   "worldkeepers:sfx/pop_1",
+   "worldkeepers:sfx/pop_2",
+   "worldkeepers:sfx/pop_3"
+  ]
+ },
+ "sfx.poof": {
+  "sounds": [
+   "worldkeepers:sfx/poof_1",
+   "worldkeepers:sfx/poof_2",
+   "worldkeepers:sfx/poof_3"
+  ]
+ },
+ "sfx.squeak": {
+  "sounds": [
+   "worldkeepers:sfx/squeak_1",
+   "worldkeepers:sfx/squeak_2",
+   "worldkeepers:sfx/squeak_3"
+  ]
+ },
+ "sfx.clang": {
+  "sounds": [
+   "worldkeepers:sfx/clang_1",
+   "worldkeepers:sfx/clang_2",
+   "worldkeepers:sfx/clang_3"
+  ]
+ },
+ "sfx.crash": {
+  "sounds": [
+   "worldkeepers:sfx/crash_1",
+   "worldkeepers:sfx/crash_2",
+   "worldkeepers:sfx/crash_3"
+  ]
+ },
+ "sfx.thud": {
+  "sounds": [
+   "worldkeepers:sfx/thud_1",
+   "worldkeepers:sfx/thud_2",
+   "worldkeepers:sfx/thud_3"
+  ]
+ },
+ "sfx.crunch": {
+  "sounds": [
+   "worldkeepers:sfx/crunch_1",
+   "worldkeepers:sfx/crunch_2",
+   "worldkeepers:sfx/crunch_3"
+  ]
+ },
+ "sfx.slide_up": {
+  "sounds": [
+   "worldkeepers:sfx/slide_up"
+  ]
+ },
+ "sfx.slide_down": {
+  "sounds": [
+   "worldkeepers:sfx/slide_down"
+  ]
+ },
+ "sfx.ding": {
+  "sounds": [
+   "worldkeepers:sfx/ding_1",
+   "worldkeepers:sfx/ding_2",
+   "worldkeepers:sfx/ding_3"
+  ]
+ },
+ "sfx.hum_1": {
+  "sounds": [
+   "worldkeepers:sfx/hum_1"
+  ]
+ },
+ "sfx.hum_bell_1": {
+  "sounds": [
+   "worldkeepers:sfx/hum_bell_1"
+  ]
+ },
+ "sfx.hum_2": {
+  "sounds": [
+   "worldkeepers:sfx/hum_2"
+  ]
+ },
+ "sfx.hum_bell_2": {
+  "sounds": [
+   "worldkeepers:sfx/hum_bell_2"
+  ]
+ },
+ "sfx.hum_3": {
+  "sounds": [
+   "worldkeepers:sfx/hum_3"
+  ]
+ },
+ "sfx.hum_bell_3": {
+  "sounds": [
+   "worldkeepers:sfx/hum_bell_3"
+  ]
+ },
+ "sfx.hum_4": {
+  "sounds": [
+   "worldkeepers:sfx/hum_4"
+  ]
+ },
+ "sfx.hum_bell_4": {
+  "sounds": [
+   "worldkeepers:sfx/hum_bell_4"
+  ]
+ },
+ "sfx.hum_5": {
+  "sounds": [
+   "worldkeepers:sfx/hum_5"
+  ]
+ },
+ "sfx.hum_bell_5": {
+  "sounds": [
+   "worldkeepers:sfx/hum_bell_5"
+  ]
+ },
+ "sfx.hum_6": {
+  "sounds": [
+   "worldkeepers:sfx/hum_6"
+  ]
+ },
+ "sfx.hum_bell_6": {
+  "sounds": [
+   "worldkeepers:sfx/hum_bell_6"
+  ]
+ },
+ "sfx.hum_7": {
+  "sounds": [
+   "worldkeepers:sfx/hum_7"
+  ]
+ },
+ "sfx.hum_bell_7": {
+  "sounds": [
+   "worldkeepers:sfx/hum_bell_7"
+  ]
+ },
+ "voice.growl.idle": {
+  "subtitle": "Something growls",
+  "sounds": [
+   "worldkeepers:voice/growl/idle_1",
+   "worldkeepers:voice/growl/idle_2",
+   "worldkeepers:voice/growl/idle_3"
+  ]
+ },
+ "voice.growl.hurt": {
+  "subtitle": "Something snarls",
+  "sounds": [
+   "worldkeepers:voice/growl/hurt_1",
+   "worldkeepers:voice/growl/hurt_2",
+   "worldkeepers:voice/growl/hurt_3"
+  ]
+ },
+ "voice.growl.death": {
+  "subtitle": "Something howls and falls",
+  "sounds": [
+   "worldkeepers:voice/growl/death"
+  ]
+ },
+ "voice.squeak.idle": {
+  "subtitle": "Something squeaks",
+  "sounds": [
+   "worldkeepers:voice/squeak/idle_1",
+   "worldkeepers:voice/squeak/idle_2",
+   "worldkeepers:voice/squeak/idle_3"
+  ]
+ },
+ "voice.squeak.hurt": {
+  "subtitle": "Something squeals",
+  "sounds": [
+   "worldkeepers:voice/squeak/hurt_1",
+   "worldkeepers:voice/squeak/hurt_2",
+   "worldkeepers:voice/squeak/hurt_3"
+  ]
+ },
+ "voice.squeak.death": {
+  "subtitle": "Something squeaks its last",
+  "sounds": [
+   "worldkeepers:voice/squeak/death"
+  ]
+ },
+ "voice.metal.idle": {
+  "subtitle": "Metal grinds",
+  "sounds": [
+   "worldkeepers:voice/metal/idle_1",
+   "worldkeepers:voice/metal/idle_2",
+   "worldkeepers:voice/metal/idle_3"
+  ]
+ },
+ "voice.metal.hurt": {
+  "subtitle": "Metal clangs",
+  "sounds": [
+   "worldkeepers:voice/metal/hurt_1",
+   "worldkeepers:voice/metal/hurt_2",
+   "worldkeepers:voice/metal/hurt_3"
+  ]
+ },
+ "voice.metal.death": {
+  "subtitle": "Something falls to pieces",
+  "sounds": [
+   "worldkeepers:voice/metal/death"
+  ]
+ },
+ "voice.paper.idle": {
+  "subtitle": "Paper rustles behind you",
+  "sounds": [
+   "worldkeepers:voice/paper/idle_1",
+   "worldkeepers:voice/paper/idle_2",
+   "worldkeepers:voice/paper/idle_3"
+  ]
+ },
+ "voice.paper.hurt": {
+  "subtitle": "Paper rips",
+  "sounds": [
+   "worldkeepers:voice/paper/hurt_1",
+   "worldkeepers:voice/paper/hurt_2",
+   "worldkeepers:voice/paper/hurt_3"
+  ]
+ },
+ "voice.paper.death": {
+  "subtitle": "Something crumples up",
+  "sounds": [
+   "worldkeepers:voice/paper/death"
+  ]
+ },
+ "voice.bell.idle": {
+  "subtitle": "Something chimes",
+  "sounds": [
+   "worldkeepers:voice/bell/idle_1",
+   "worldkeepers:voice/bell/idle_2",
+   "worldkeepers:voice/bell/idle_3"
+  ]
+ },
+ "voice.bell.hurt": {
+  "subtitle": "A cracked chime",
+  "sounds": [
+   "worldkeepers:voice/bell/hurt_1",
+   "worldkeepers:voice/bell/hurt_2",
+   "worldkeepers:voice/bell/hurt_3"
+  ]
+ },
+ "voice.bell.death": {
+  "subtitle": "The last chime fades",
+  "sounds": [
+   "worldkeepers:voice/bell/death"
+  ]
+ },
+ "voice.stone.idle": {
+  "subtitle": "Stone grinds on stone",
+  "sounds": [
+   "worldkeepers:voice/stone/idle_1",
+   "worldkeepers:voice/stone/idle_2",
+   "worldkeepers:voice/stone/idle_3"
+  ]
+ },
+ "voice.stone.hurt": {
+  "subtitle": "Stone cracks",
+  "sounds": [
+   "worldkeepers:voice/stone/hurt_1",
+   "worldkeepers:voice/stone/hurt_2",
+   "worldkeepers:voice/stone/hurt_3"
+  ]
+ },
+ "voice.stone.death": {
+  "subtitle": "Something crumbles",
+  "sounds": [
+   "worldkeepers:voice/stone/death"
+  ]
+ },
+ "voice.wood.idle": {
+  "subtitle": "Wood creaks",
+  "sounds": [
+   "worldkeepers:voice/wood/idle_1",
+   "worldkeepers:voice/wood/idle_2",
+   "worldkeepers:voice/wood/idle_3"
+  ]
+ },
+ "voice.wood.hurt": {
+  "subtitle": "Wood cracks",
+  "sounds": [
+   "worldkeepers:voice/wood/hurt_1",
+   "worldkeepers:voice/wood/hurt_2",
+   "worldkeepers:voice/wood/hurt_3"
+  ]
+ },
+ "voice.wood.death": {
+  "subtitle": "Something falls like a tree",
+  "sounds": [
+   "worldkeepers:voice/wood/death"
+  ]
+ },
+ "voice.ghost.idle": {
+  "subtitle": "Something sighs",
+  "sounds": [
+   "worldkeepers:voice/ghost/idle_1",
+   "worldkeepers:voice/ghost/idle_2",
+   "worldkeepers:voice/ghost/idle_3"
+  ]
+ },
+ "voice.ghost.hurt": {
+  "subtitle": "Something wails",
+  "sounds": [
+   "worldkeepers:voice/ghost/hurt_1",
+   "worldkeepers:voice/ghost/hurt_2",
+   "worldkeepers:voice/ghost/hurt_3"
+  ]
+ },
+ "voice.ghost.death": {
+  "subtitle": "Something lets go",
+  "sounds": [
+   "worldkeepers:voice/ghost/death"
+  ]
+ },
+ "voice.bird.idle": {
+  "subtitle": "Something chirps",
+  "sounds": [
+   "worldkeepers:voice/bird/idle_1",
+   "worldkeepers:voice/bird/idle_2",
+   "worldkeepers:voice/bird/idle_3"
+  ]
+ },
+ "voice.bird.hurt": {
+  "subtitle": "Something squawks",
+  "sounds": [
+   "worldkeepers:voice/bird/hurt_1",
+   "worldkeepers:voice/bird/hurt_2",
+   "worldkeepers:voice/bird/hurt_3"
+  ]
+ },
+ "voice.bird.death": {
+  "subtitle": "Something squawks and drops",
+  "sounds": [
+   "worldkeepers:voice/bird/death"
+  ]
+ },
+ "voice.bug.idle": {
+  "subtitle": "Something clicks",
+  "sounds": [
+   "worldkeepers:voice/bug/idle_1",
+   "worldkeepers:voice/bug/idle_2",
+   "worldkeepers:voice/bug/idle_3"
+  ]
+ },
+ "voice.bug.hurt": {
+  "subtitle": "Something hisses",
+  "sounds": [
+   "worldkeepers:voice/bug/hurt_1",
+   "worldkeepers:voice/bug/hurt_2",
+   "worldkeepers:voice/bug/hurt_3"
+  ]
+ },
+ "voice.bug.death": {
+  "subtitle": "Something curls up",
+  "sounds": [
+   "worldkeepers:voice/bug/death"
+  ]
+ },
+ "voice.talk_1": {
+  "sounds": [
+   "worldkeepers:voice/talk_1_1",
+   "worldkeepers:voice/talk_1_2",
+   "worldkeepers:voice/talk_1_3",
+   "worldkeepers:voice/talk_1_4",
+   "worldkeepers:voice/talk_1_5",
+   "worldkeepers:voice/talk_1_6"
+  ]
+ },
+ "voice.talk_2": {
+  "sounds": [
+   "worldkeepers:voice/talk_2_1",
+   "worldkeepers:voice/talk_2_2",
+   "worldkeepers:voice/talk_2_3",
+   "worldkeepers:voice/talk_2_4",
+   "worldkeepers:voice/talk_2_5",
+   "worldkeepers:voice/talk_2_6"
+  ]
+ },
+ "voice.talk_3": {
+  "sounds": [
+   "worldkeepers:voice/talk_3_1",
+   "worldkeepers:voice/talk_3_2",
+   "worldkeepers:voice/talk_3_3",
+   "worldkeepers:voice/talk_3_4",
+   "worldkeepers:voice/talk_3_5",
+   "worldkeepers:voice/talk_3_6"
+  ]
+ },
+ "voice.talk_4": {
+  "sounds": [
+   "worldkeepers:voice/talk_4_1",
+   "worldkeepers:voice/talk_4_2",
+   "worldkeepers:voice/talk_4_3",
+   "worldkeepers:voice/talk_4_4",
+   "worldkeepers:voice/talk_4_5",
+   "worldkeepers:voice/talk_4_6"
+  ]
+ },
+ "voice.laugh": {
+  "subtitle": "Laughter",
+  "sounds": [
+   "worldkeepers:voice/laugh_1",
+   "worldkeepers:voice/laugh_2"
+  ]
+ },
+ "voice.hm": {
+  "sounds": [
+   "worldkeepers:voice/hm_1",
+   "worldkeepers:voice/hm_2"
+  ]
+ },
+ "voice.gasp": {
+  "sounds": [
+   "worldkeepers:voice/gasp_1",
+   "worldkeepers:voice/gasp_2"
+  ]
+ },
+ "ambient.firstmark": {
+  "sounds": [
+   {
+    "name": "worldkeepers:ambient/firstmark",
+    "stream": true
+   }
+  ]
+ },
+ "ambient.museum": {
+  "sounds": [
+   {
+    "name": "worldkeepers:ambient/museum",
+    "stream": true
+   }
+  ]
+ },
+ "ambient.workshop": {
+  "sounds": [
+   {
+    "name": "worldkeepers:ambient/workshop",
+    "stream": true
+   }
+  ]
+ },
+ "ambient.buried_sun": {
+  "sounds": [
+   {
+    "name": "worldkeepers:ambient/buried_sun",
+    "stream": true
+   }
+  ]
+ },
+ "ambient.last_migration": {
+  "sounds": [
+   {
+    "name": "worldkeepers:ambient/last_migration",
+    "stream": true
+   }
+  ]
+ },
+ "ambient.sleeping_kingdom": {
+  "sounds": [
+   {
+    "name": "worldkeepers:ambient/sleeping_kingdom",
+    "stream": true
+   }
+  ]
+ },
+ "ambient.bone_orchard": {
+  "sounds": [
+   {
+    "name": "worldkeepers:ambient/bone_orchard",
+    "stream": true
+   }
+  ]
+ },
+ "ambient.borrowed_moon": {
+  "sounds": [
+   {
+    "name": "worldkeepers:ambient/borrowed_moon",
+    "stream": true
+   }
+  ]
+ },
+ "ambient.seventh_expedition": {
+  "sounds": [
+   {
+    "name": "worldkeepers:ambient/seventh_expedition",
+    "stream": true
+   }
+  ]
+ },
+ "ambient.false_heaven": {
+  "sounds": [
+   {
+    "name": "worldkeepers:ambient/false_heaven",
+    "stream": true
+   }
+  ]
+ },
+ "ambient.empty_throne": {
+  "sounds": [
+   {
+    "name": "worldkeepers:ambient/empty_throne",
+    "stream": true
+   }
+  ]
+ },
+ "sfx.victory": {
+  "subtitle": "Victory",
+  "sounds": [
+   {
+    "name": "worldkeepers:sfx/victory",
+    "attenuation_distance": 64
+   }
+  ]
+ },
+ "sfx.relic": {
+  "subtitle": "A relic",
+  "sounds": [
+   "worldkeepers:sfx/relic"
+  ]
+ },
+ "sfx.elite": {
+  "subtitle": "Something stronger is here",
+  "sounds": [
+   {
+    "name": "worldkeepers:sfx/elite",
+    "attenuation_distance": 48
+   }
+  ]
+ },
+ "sfx.encore": {
+  "subtitle": "Encore",
+  "sounds": [
+   {
+    "name": "worldkeepers:sfx/encore",
+    "attenuation_distance": 48
+   }
+  ]
+ },
+ "sfx.feat": {
+  "subtitle": "A feat",
+  "sounds": [
+   "worldkeepers:sfx/feat"
+  ]
+ },
+ "sfx.level_up": {
+  "sounds": [
+   "worldkeepers:sfx/level_up"
+  ]
+ },
+ "sfx.place": {
+  "sounds": [
+   "worldkeepers:sfx/place"
+  ]
+ },
+ "sfx.nightfall": {
+  "subtitle": "Night falls",
+  "sounds": [
+   "worldkeepers:sfx/nightfall"
+  ]
+ },
+ "sfx.near_death": {
+  "subtitle": "Your heart pounds",
+  "sounds": [
+   "worldkeepers:sfx/near_death"
+  ]
+ },
+ "sfx.chest_rare": {
+  "sounds": [
+   "worldkeepers:sfx/chest_rare"
+  ]
+ },
+ "music.title": {
+  "sounds": [
+   {
+    "name": "worldkeepers:music/title",
+    "stream": true
+   }
+  ]
+ },
+ "music.firstmark": {
+  "sounds": [
+   {
+    "name": "worldkeepers:music/firstmark",
+    "stream": true,
+    "volume": 0.7
+   }
+  ]
+ },
+ "music.museum": {
+  "sounds": [
+   {
+    "name": "worldkeepers:music/museum",
+    "stream": true,
+    "volume": 0.7
+   }
+  ]
+ },
+ "music.workshop": {
+  "sounds": [
+   {
+    "name": "worldkeepers:music/workshop",
+    "stream": true,
+    "volume": 0.7
+   }
+  ]
+ },
+ "music.buried_sun": {
+  "sounds": [
+   {
+    "name": "worldkeepers:music/buried_sun",
+    "stream": true,
+    "volume": 0.7
+   }
+  ]
+ },
+ "music.last_migration": {
+  "sounds": [
+   {
+    "name": "worldkeepers:music/last_migration",
+    "stream": true,
+    "volume": 0.7
+   }
+  ]
+ },
+ "music.sleeping_kingdom": {
+  "sounds": [
+   {
+    "name": "worldkeepers:music/sleeping_kingdom",
+    "stream": true,
+    "volume": 0.7
+   }
+  ]
+ },
+ "music.bone_orchard": {
+  "sounds": [
+   {
+    "name": "worldkeepers:music/bone_orchard",
+    "stream": true,
+    "volume": 0.7
+   }
+  ]
+ },
+ "music.borrowed_moon": {
+  "sounds": [
+   {
+    "name": "worldkeepers:music/borrowed_moon",
+    "stream": true,
+    "volume": 0.7
+   }
+  ]
+ },
+ "music.seventh_expedition": {
+  "sounds": [
+   {
+    "name": "worldkeepers:music/seventh_expedition",
+    "stream": true,
+    "volume": 0.7
+   }
+  ]
+ },
+ "music.false_heaven": {
+  "sounds": [
+   {
+    "name": "worldkeepers:music/false_heaven",
+    "stream": true,
+    "volume": 0.7
+   }
+  ]
+ },
+ "music.empty_throne": {
+  "sounds": [
+   {
+    "name": "worldkeepers:music/empty_throne",
+    "stream": true,
+    "volume": 0.7
+   }
+  ]
+ },
+ "music.ending_inherit": {
+  "sounds": [
+   {
+    "name": "worldkeepers:music/ending_inherit",
+    "stream": true
+   }
+  ]
+ },
+ "music.ending_release": {
+  "sounds": [
+   {
+    "name": "worldkeepers:music/ending_release",
+    "stream": true
+   }
+  ]
+ },
+ "music.ending_destroy": {
+  "sounds": [
+   {
+    "name": "worldkeepers:music/ending_destroy",
+    "stream": true
+   }
+  ]
+ },
+ "music.ending_complete": {
+  "sounds": [
+   {
+    "name": "worldkeepers:music/ending_complete",
+    "stream": true
+   }
+  ]
+ },
+ "music.boss": {
+  "sounds": [
+   {
+    "name": "worldkeepers:music/boss",
+    "stream": true,
+    "volume": 0.84
+   }
+  ]
+ },
+ "music.boss_big": {
+  "sounds": [
+   {
+    "name": "worldkeepers:music/boss_big",
+    "stream": true,
+    "volume": 0.84
+   }
+  ]
+ },
+ "music.final": {
+  "sounds": [
+   {
+    "name": "worldkeepers:music/final",
+    "stream": true,
+    "volume": 0.84
+   }
+  ]
+ },
+ "music.boss_blank": {
+  "sounds": [
+   {
+    "name": "worldkeepers:music/boss_blank",
+    "stream": true,
+    "volume": 0.84
+   }
+  ]
+ },
+ "music.night_shift": {
+  "sounds": [
+   {
+    "name": "worldkeepers:music/night_shift",
+    "stream": true,
+    "volume": 0.84
+   }
+  ]
+ },
+ "music.boss_firstmark": {
+  "sounds": [
+   {
+    "name": "worldkeepers:music/boss_firstmark",
+    "stream": true,
+    "volume": 0.84
+   }
+  ]
+ },
+ "music.boss_museum": {
+  "sounds": [
+   {
+    "name": "worldkeepers:music/boss_museum",
+    "stream": true,
+    "volume": 0.84
+   }
+  ]
+ },
+ "music.boss_workshop": {
+  "sounds": [
+   {
+    "name": "worldkeepers:music/boss_workshop",
+    "stream": true,
+    "volume": 0.84
+   }
+  ]
+ },
+ "music.boss_buried_sun": {
+  "sounds": [
+   {
+    "name": "worldkeepers:music/boss_buried_sun",
+    "stream": true,
+    "volume": 0.84
+   }
+  ]
+ },
+ "music.boss_last_migration": {
+  "sounds": [
+   {
+    "name": "worldkeepers:music/boss_last_migration",
+    "stream": true,
+    "volume": 0.84
+   }
+  ]
+ },
+ "music.boss_sleeping_kingdom": {
+  "sounds": [
+   {
+    "name": "worldkeepers:music/boss_sleeping_kingdom",
+    "stream": true,
+    "volume": 0.84
+   }
+  ]
+ },
+ "music.boss_bone_orchard": {
+  "sounds": [
+   {
+    "name": "worldkeepers:music/boss_bone_orchard",
+    "stream": true,
+    "volume": 0.84
+   }
+  ]
+ },
+ "music.boss_borrowed_moon": {
+  "sounds": [
+   {
+    "name": "worldkeepers:music/boss_borrowed_moon",
+    "stream": true,
+    "volume": 0.84
+   }
+  ]
+ },
+ "music.boss_seventh_expedition": {
+  "sounds": [
+   {
+    "name": "worldkeepers:music/boss_seventh_expedition",
+    "stream": true,
+    "volume": 0.84
+   }
+  ]
+ },
+ "music.boss_false_heaven": {
+  "sounds": [
+   {
+    "name": "worldkeepers:music/boss_false_heaven",
+    "stream": true,
+    "volume": 0.84
+   }
+  ]
+ },
+ "music.boss_empty_throne": {
+  "sounds": [
+   {
+    "name": "worldkeepers:music/boss_empty_throne",
+    "stream": true,
+    "volume": 0.84
+   }
+  ]
+ },
+ "music.miniboss": {
+  "sounds": [
+   {
+    "name": "worldkeepers:music/miniboss",
+    "stream": true,
+    "volume": 0.84
+   },
+   {
+    "name": "worldkeepers:music/boss",
+    "stream": true,
+    "volume": 0.84
+   },
+   {
+    "name": "worldkeepers:music/boss_big",
+    "stream": true,
+    "volume": 0.84
+   },
+   {
+    "name": "worldkeepers:music/final",
+    "stream": true,
+    "volume": 0.84
+   }
+  ]
+ },
+ "music.court": {
+  "sounds": [
+   {
+    "name": "worldkeepers:music/court",
+    "stream": true,
+    "volume": 0.84
+   },
+   {
+    "name": "worldkeepers:music/boss_empty_throne",
+    "stream": true,
+    "volume": 0.84
+   }
+  ]
+ },
+ "music.first_draft": {
+  "sounds": [
+   {
+    "name": "worldkeepers:music/first_draft",
+    "stream": true,
+    "volume": 0.84
+   }
+  ]
+ }
+}

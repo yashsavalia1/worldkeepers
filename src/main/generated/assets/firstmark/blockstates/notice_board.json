@@ -1,0 +1,1 @@
+{"variants":{"facing=north":{"model":"firstmark:block/notice_board","y":0},"facing=east":{"model":"firstmark:block/notice_board","y":90},"facing=south":{"model":"firstmark:block/notice_board","y":180},"facing=west":{"model":"firstmark:block/notice_board","y":270}}}

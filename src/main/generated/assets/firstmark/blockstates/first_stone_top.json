@@ -1,0 +1,1 @@
+{"variants":{"facing=north":{"model":"firstmark:block/first_stone_top","y":0},"facing=east":{"model":"firstmark:block/first_stone_top","y":90},"facing=south":{"model":"firstmark:block/first_stone_top","y":180},"facing=west":{"model":"firstmark:block/first_stone_top","y":270}}}

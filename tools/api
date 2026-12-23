@@ -1,0 +1,3 @@
+#!/bin/sh
+# tools/api net.minecraft.world.entity.Mob [filter]: signatures of a game class
+cd "$(dirname "$0")/.." && "$(/usr/libexec/java_home -v 21)/bin/javap" -protected -cp "$(paste -sd: dev/clientRuntime.cp)" "$1" | grep -iE "${2:-.}" | sed 's/java\.lang\.//g; s/net\.minecraft\.//g'

@@ -1,0 +1,1 @@
+{"variants":{"facing=north":{"model":"toolbox:block/ember_spark","y":0},"facing=east":{"model":"toolbox:block/ember_spark","y":90},"facing=south":{"model":"toolbox:block/ember_spark","y":180},"facing=west":{"model":"toolbox:block/ember_spark","y":270}}}

@@ -1,0 +1,1 @@
+{"variants":{"facing=north":{"model":"firstmark:block/ferry_bell","y":0},"facing=east":{"model":"firstmark:block/ferry_bell","y":90},"facing=south":{"model":"firstmark:block/ferry_bell","y":180},"facing=west":{"model":"firstmark:block/ferry_bell","y":270}}}

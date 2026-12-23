@@ -1,0 +1,1 @@
+{"variants":{"facing=north":{"model":"sleeping_kingdom:block/mantel_clock","y":0},"facing=east":{"model":"sleeping_kingdom:block/mantel_clock","y":90},"facing=south":{"model":"sleeping_kingdom:block/mantel_clock","y":180},"facing=west":{"model":"sleeping_kingdom:block/mantel_clock","y":270}}}

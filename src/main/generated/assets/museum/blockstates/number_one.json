@@ -1,0 +1,1 @@
+{"variants":{"facing=north":{"model":"museum:block/number_one","y":0},"facing=east":{"model":"museum:block/number_one","y":90},"facing=south":{"model":"museum:block/number_one","y":180},"facing=west":{"model":"museum:block/number_one","y":270}}}

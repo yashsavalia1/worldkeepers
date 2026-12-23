@@ -1,0 +1,1 @@
+{"variants":{"facing=north":{"model":"workshop:block/heart_bone","y":0},"facing=east":{"model":"workshop:block/heart_bone","y":90},"facing=south":{"model":"workshop:block/heart_bone","y":180},"facing=west":{"model":"workshop:block/heart_bone","y":270}}}

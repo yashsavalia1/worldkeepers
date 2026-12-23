@@ -1,0 +1,1 @@
+{"variants":{"facing=north":{"model":"empty_throne:block/post_door_2","y":0},"facing=east":{"model":"empty_throne:block/post_door_2","y":90},"facing=south":{"model":"empty_throne:block/post_door_2","y":180},"facing=west":{"model":"empty_throne:block/post_door_2","y":270}}}

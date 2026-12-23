@@ -1,0 +1,405 @@
+package dev.worldkeepers.test;
+
+import dev.worldkeepers.core.Keeper;
+import dev.worldkeepers.skills.SkillProbe;
+import dev.worldkeepers.skills.SkillSystem;
+import dev.worldkeepers.skills.Tree;
+import net.fabricmc.fabric.api.gametest.v1.FabricGameTest;
+import net.minecraft.core.BlockPos;
+import net.minecraft.gametest.framework.GameTest;
+import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.Mob;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.phys.Vec3;
+
+import java.util.List;
+
+public final class SkillTests implements FabricGameTest {
+    private static ServerPlayer player(GameTestHelper t, String clazz) {
+        for (int x = 0; x < 8; x++) for (int z = 0; z < 8; z++) t.setBlock(x, 1, z, Blocks.STONE);
+        ServerPlayer p = t.makeMockServerPlayerInLevel();
+        Vec3 at = t.absoluteVec(new Vec3(4, 2, 2));
+        p.teleportTo(t.getLevel(), at.x, at.y, at.z, 0, 0);
+        p.getAbilities().invulnerable = false;
+        p.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, new ItemStack(Items.IRON_SWORD));
+        SkillProbe.choose(p, clazz);
+        return p;
+    }
+
+    private static Mob husk(GameTestHelper t, int x, int z) {
+        Mob m = t.spawnWithNoFreeWill(EntityType.HUSK, new BlockPos(x, 2, z));
+        m.setPersistenceRequired();
+        return m;
+    }
+
+    /** Everything, whatever it costs. */
+    private static void all(ServerPlayer p) {
+        CompoundTag tree = Keeper.of(p).sub("tree");
+        Tree.of(Keeper.of(p).tag()).all().forEach(n -> tree.putBoolean(n.id(), true));
+        SkillProbe.refresh(p);
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void budget(GameTestHelper t) {
+        t.assertTrue(Tree.SOURCES.values().stream().mapToInt(i -> i).sum() == 100, "sources give 100");
+        t.assertTrue(Tree.CLASSES.size() == 6, "six classes");
+        for (Tree.Clazz c : Tree.CLASSES.values()) {
+            t.assertTrue(c.all().stream().mapToInt(Tree.Node::cost).sum() == 160, c.id() + " costs 160");
+            // Each branch alone can be finished with 51 points, and never two.
+            for (Tree.Branch b : c.branches()) {
+                CompoundTag k = new CompoundTag();
+                k.putString("class", c.id());
+                k.putInt("level", 40);
+                CompoundTag points = new CompoundTag(), flags = new CompoundTag();
+                Tree.SOURCES.forEach(points::putInt);
+                flags.putBoolean("final_technique", true);
+                k.put("points", points);
+                k.put("flags", flags);
+                k.put("tree", new CompoundTag());
+                for (Tree.Node n : c.all()) {
+                    if (!n.id().equals("basic") && !n.branch().equals(b.id())) continue;
+                    t.assertTrue(Tree.why(k, n.id()) == null, n.id() + ": " + Tree.why(k, n.id()));
+                    k.getCompound("tree").putBoolean(n.id(), true);
+                }
+                t.assertTrue(Tree.spent(k) == 51, b.id() + " costs " + Tree.spent(k));
+                t.assertTrue(Tree.free(k) < 50, "a second final technique is out of reach");
+                t.assertFalse(Tree.loose(k, "basic"), "nothing hangs in the air");
+            }
+        }
+        t.succeed();
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void pointsAndClassChange(GameTestHelper t) {
+        ServerPlayer p = player(t, "swordsman");
+        CompoundTag k = Keeper.of(p).tag();
+        SkillSystem.addPoint(p, "boss", "a");
+        SkillSystem.addPoint(p, "boss", "a");
+        for (int i = 0; i < 30; i++) SkillSystem.addPoint(p, "story", "s" + i);
+        t.assertTrue(Tree.points(k, "boss") == 1 && Tree.points(k, "story") == 10, "each key once, never above the limit");
+        float health = p.getMaxHealth();
+        SkillSystem.addXp(p, 1_000_000);
+        t.assertTrue(Keeper.of(p).level() == 40 && p.getMaxHealth() == health + 20, "level 40 has 20 hearts, is " + p.getMaxHealth());
+        int before = Tree.free(k);
+        t.assertTrue(SkillProbe.buy(p, "basic") && SkillProbe.buy(p, "perfect_parry") && !SkillProbe.buy(p, "riposte"), "order of the tree");
+        t.assertTrue(Tree.free(k) == before - 4, "paid");
+        SkillProbe.choose(p, "mage");
+        t.assertTrue(Tree.free(Keeper.of(p).tag()) == before && Tree.spent(Keeper.of(p).tag()) == 0, "points come back");
+        SkillProbe.leave(p);
+        t.succeed();
+    }
+
+    /** The first 60 ticks a new player cannot be hurt at all. */
+    private static final int SAFE = 65;
+
+    @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 250)
+    public void parry(GameTestHelper t) {
+        ServerPlayer p = player(t, "swordsman");
+        Mob m = husk(t, 4, 4);
+        SkillProbe.give(p, "basic", "perfect_parry", "riposte");
+        t.runAfterDelay(SAFE, () -> {
+            float health = p.getHealth();
+            t.assertTrue(SkillProbe.cast(p, "perfect_parry", true), "cast");
+            p.hurt(p.damageSources().mobAttack(m), 6);
+            t.assertTrue(p.getHealth() == health, "parried, lost " + (health - p.getHealth()));
+            t.assertTrue(SkillProbe.dazed(m), "attacker staggers");
+        });
+        t.runAfterDelay(SAFE + 15, () -> {
+            float health = p.getHealth();
+            p.hurt(p.damageSources().mobAttack(m), 6);
+            t.assertTrue(p.getHealth() == health, "a staggering enemy cannot hurt");
+        });
+        t.runAfterDelay(SAFE + 70, () -> {
+            float health = p.getHealth();
+            p.hurt(p.damageSources().mobAttack(m), 6);
+            t.assertTrue(p.getHealth() < health, "without a parry it hurts");
+            SkillProbe.leave(p);
+            t.succeed();
+        });
+    }
+
+    private static void everything(GameTestHelper t, String clazz) {
+        ServerPlayer p = player(t, clazz);
+        all(p);
+        Mob a = husk(t, 4, 5), b = husk(t, 5, 5), c = husk(t, 3, 6);
+        for (Mob m : List.of(a, b, c)) {
+            m.getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.MAX_HEALTH).setBaseValue(140);
+            m.setHealth(140);
+        }
+        // Three circles, a pet, a trap and a knife have to be there before the last techniques.
+        List<String> order = new java.util.ArrayList<>(List.of("circle", "circle", "circle", "spark_frost_flame", "spark_frost_flame", "snare", "totem", "call", "pin"));
+        order.removeIf(id -> !Tree.CLASSES.get(clazz).nodes().containsKey(id));
+        Tree.CLASSES.get(clazz).all().stream().filter(Tree.Node::active).map(Tree.Node::id).forEach(order::add);
+        boolean[] hurt = new boolean[1];
+        for (int i = 0; i < order.size(); i++) {
+            String id = order.get(i);
+            t.runAfterDelay(SAFE + i * 12L, () -> {
+                // Techniques throw them about. The next one needs somebody in front of the player.
+                for (int n = 0; n < 3; n++) {
+                    Mob m = List.of(a, b, c).get(n);
+                    hurt[0] |= m.getHealth() < 140;
+                    m.setHealth(140);
+                    m.setDeltaMovement(Vec3.ZERO);
+                    Vec3 v = t.absoluteVec(new Vec3(3.5 + n * .8, 2, 5.5));
+                    m.teleportTo(v.x, v.y, v.z);
+                }
+                p.setHealth(p.getMaxHealth());
+                Vec3 at = t.absoluteVec(new Vec3(4, 2, 2));
+                p.teleportTo(t.getLevel(), at.x, at.y, at.z, 0, 0);
+                t.assertTrue(SkillProbe.cast(p, id, true), id + " can be cast");
+                SkillProbe.arrow(p, a);
+                p.attack(b);
+                p.hurt(p.damageSources().mobAttack(c), 2);
+            });
+            t.runAfterDelay(SAFE + 6 + i * 12L, () -> SkillProbe.cast(p, id, false));
+        }
+        t.runAfterDelay(SAFE + 30 + order.size() * 12L, () -> {
+            t.assertTrue(hurt[0], "somebody was hurt");
+            for (Mob m : List.of(a, b, c)) if (m.isAlive()) m.hurt(p.damageSources().playerAttack(p), 9999);
+        });
+        t.runAfterDelay(SAFE + 60 + order.size() * 12L, () -> {
+            SkillProbe.leave(p);
+            t.succeed();
+        });
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 700, batch = "s1") public void swordsman(GameTestHelper t) { everything(t, "swordsman"); }
+    @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 700, batch = "s2") public void archer(GameTestHelper t) { everything(t, "archer"); }
+    @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 700, batch = "s3") public void mage(GameTestHelper t) { everything(t, "mage"); }
+    @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 700, batch = "s4") public void assassin(GameTestHelper t) { everything(t, "assassin"); }
+    @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 700, batch = "s5") public void guardian(GameTestHelper t) { everything(t, "guardian"); }
+    @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 700, batch = "s6") public void summoner(GameTestHelper t) { everything(t, "summoner"); }
+
+    @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 300, batch = "s7")
+    public void abilities(GameTestHelper t) {
+        ServerPlayer p = player(t, "mage");
+        husk(t, 4, 6);
+        List<String> ids = List.copyOf(Tree.ABILITIES.keySet());
+        for (int i = 0; i < ids.size(); i++) {
+            String id = ids.get(i);
+            t.runAfterDelay(2 + i * 6L, () -> SkillProbe.ability(p, id));
+        }
+        t.runAfterDelay(100, () -> {
+            SkillProbe.leave(p);
+            t.succeed();
+        });
+    }
+
+    /** Next to a giant all healing that comes by itself is a heart at first and three health a minute. A friend still gets everything. */
+    @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 300, batch = "s9")
+    public void mending(GameTestHelper t) {
+        ServerPlayer p = player(t, "summoner"), friend = player(t, "swordsman");
+        Mob m = husk(t, 4, 6);
+        float free = 0;
+        for (int i = 0; i < 5; i++) {
+            p.setHealth(1);
+            free += SkillProbe.mend(p, p, 1);
+        }
+        t.assertTrue(free == 5, "an ordinary enemy does not disturb: " + free);
+        m.getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.MAX_HEALTH).setBaseValue(1000);
+        float[] got = {0};
+        // The giant is looked for twice a second.
+        t.onEachTick(() -> {
+            if (t.getTick() < 12 || t.getTick() > 200) return;
+            p.setHealth(1);
+            got[0] += SkillProbe.mend(p, p, 1);
+        });
+        t.runAfterDelay(200, () -> {
+            t.assertTrue(got[0] > 2 && got[0] < 2.7, "ten seconds next to a giant give " + got[0]);
+            friend.setHealth(1);
+            t.assertTrue(SkillProbe.mend(p, friend, 5) == 5, "a friend is healed in full");
+            m.discard();
+        });
+        var bosses = new dev.worldkeepers.mob.WkMob[1];
+        t.runAfterDelay(201, () -> {
+            bosses[0] = dev.worldkeepers.mob.MobSystem.spawn(t.getLevel(), "buried_sun:mother_soot", t.absolutePos(new BlockPos(4, 2, 14)));
+            bosses[0].setNoAi(true);
+        });
+        t.runAfterDelay(215, () -> {
+            float asleep = 0;
+            for (int i = 0; i < 5; i++) {
+                p.setHealth(1);
+                asleep += SkillProbe.mend(p, p, 1);
+            }
+            t.assertTrue(bosses[0].resting() && asleep == 5, "a sleeping boss does not disturb: " + asleep);
+            bosses[0].begin(p);
+        });
+        t.runAfterDelay(227, () -> {
+            float awake = 0;
+            for (int i = 0; i < 20; i++) {
+                p.setHealth(1);
+                awake += SkillProbe.mend(p, p, 1);
+            }
+            bosses[0].discard();
+            t.assertTrue(awake <= 2, "the limit holds as soon as it is awake: " + awake);
+            SkillProbe.leave(p);
+            SkillProbe.leave(friend);
+            t.succeed();
+        });
+    }
+
+    /** What a technique puts in place of a hit has to weigh the same against somebody whose bar stands for much more. */
+    @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 4000, batch = "s10")
+    public void techniqueArrows(GameTestHelper t) {
+        ServerPlayer p = player(t, "archer");
+        p.setGameMode(net.minecraft.world.level.GameType.SURVIVAL);
+        p.addEffect(new net.minecraft.world.effect.MobEffectInstance(net.minecraft.world.effect.MobEffects.DAMAGE_RESISTANCE, 400, 4));
+        var boss = dev.worldkeepers.mob.MobSystem.spawn(t.getLevel(), "museum:long_afternoon", t.absolutePos(new BlockPos(4, 2, 10)));
+        // Only the chunk of the test itself ticks, and the boss often stands in the next one.
+        var here = new net.minecraft.world.level.ChunkPos(boss.blockPosition());
+        java.util.function.Consumer<Boolean> ticks = on -> net.minecraft.world.level.ChunkPos.rangeClosed(here, 1).forEach(c -> t.getLevel().setChunkForced(c.x, c.z, on));
+        ticks.accept(true);
+        boss.begin(p);
+        // Nothing touches it while it still speaks.
+        t.onEachTick(() -> {
+            if (boss.isRemoved() || boss.tickCount < 120) return;
+            var state = boss.state();
+            float[] lost = new float[2];
+            for (int i = 0; i < 2; i++) {
+                float before = boss.getHealth();
+                SkillProbe.struck(p, boss, i);
+                lost[i] = before - boss.getHealth();
+            }
+            double times = boss.whole() / boss.getMaxHealth();
+            boss.discard();
+            ticks.accept(false);
+            SkillProbe.leave(p);
+            t.assertTrue(times > 1.5 && lost[0] > 0, "not the right boss for this: " + times + ", " + lost[0] + ", " + state + " after " + boss.tickCount);
+            t.assertTrue(lost[1] > lost[0] * .6 && lost[1] < lost[0] * 1.4, "a plain arrow takes " + lost[0] + " of the bar, the one of a technique " + lost[1]);
+            t.succeed();
+        });
+    }
+
+    /** Pressing again without letting go once kept it up for ever. */
+    @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 200, batch = "s10")
+    public void braceEnds(GameTestHelper t) {
+        ServerPlayer p = player(t, "guardian");
+        SkillProbe.give(p, "brace");
+        t.assertTrue(SkillProbe.cast(p, "brace", true) && SkillProbe.on(p, "brace"), "does not brace");
+        t.runAfterDelay(70, () -> SkillProbe.cast(p, "brace", true));
+        t.runAfterDelay(130, () -> {
+            boolean on = SkillProbe.on(p, "brace");
+            SkillProbe.leave(p);
+            t.assertTrue(!on, "it never ends");
+            t.succeed();
+        });
+    }
+
+    private static final class Solo {
+        ServerPlayer p;
+        String name;
+        List<Tree.Node> keys;
+        List<Mob> foes = new java.util.ArrayList<>();
+        int end, next, hold, basic;
+        String held = "";
+        Vec3 from;
+        float worst = 1;
+    }
+
+    /** Every branch of every class, level 20, standing still among four enemies of five good hits each and a big one of 22. Nobody helps. */
+    @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 1700, batch = "alone", required = true)
+    public void alone(GameTestHelper t) {
+        List<Solo> all = new java.util.ArrayList<>();
+        var level = t.getLevel();
+        // WK_ALONE=mage/reader,archer/trapper measures these branches eighteen times each.
+        String only = System.getenv("WK_ALONE");
+        for (Tree.Clazz c : Tree.CLASSES.values()) for (Tree.Branch b : c.branches()) for (int k = only == null ? 17 : only.contains(c.id() + "/" + b.id()) ? 0 : 18; k < 18; k++) {
+            BlockPos o = t.absolutePos(BlockPos.ZERO).offset(all.size() % 6 * 48, 30, 60 + all.size() / 6 * 48);
+            for (int x = -11; x <= 11; x++) for (int z = -11; z <= 11; z++) for (int y = 0; y < 12; y++) if (y % 11 == 0 || Math.max(Math.abs(x), Math.abs(z)) == 11) level.setBlock(o.offset(x, y, z), (y == 0 ? Blocks.STONE : Blocks.BARRIER).defaultBlockState(), 2);
+            for (int x = -1; x <= 1; x++) for (int z = -1; z <= 1; z++) level.setChunkForced((o.getX() >> 4) + x, (o.getZ() >> 4) + z, true);
+            Solo s = new Solo();
+            s.name = c.id() + "/" + b.id();
+            s.p = t.makeMockServerPlayerInLevel();
+            s.p.teleportTo(level, o.getX() + .5, o.getY() + 1, o.getZ() + .5, 0, 0);
+            s.p.getAbilities().invulnerable = false;
+            SkillProbe.choose(s.p, c.id());
+            SkillSystem.addXp(s.p, 5000);
+            CompoundTag tree = Keeper.of(s.p).sub("tree");
+            c.all().stream().filter(n -> n.kind() == Tree.Kind.TRUNK && !n.id().equals("mastery3") || n.branch().equals(b.id())).forEach(n -> tree.putBoolean(n.id(), true));
+            SkillProbe.refresh(s.p);
+            s.from = s.p.position();
+            var arms = net.minecraft.core.registries.BuiltInRegistries.ITEM.stream().map(ItemStack::new).filter(i -> c.weapons().getFirst().equals(SkillProbe.type(i))).sorted(java.util.Comparator.comparingInt(i -> Math.abs(dev.worldkeepers.combat.CombatSystem.tier(i) - 3))).toList();
+            s.p.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, arms.getFirst());
+            s.p.setHealth(s.p.getMaxHealth());
+            s.keys = c.all().stream().filter(n -> n.active() && n.branch().equals(b.id())).toList();
+            all.add(s);
+            t.runAfterDelay(SAFE, () -> {
+                for (int i = 0; i < 5; i++) {
+                    Mob m = EntityType.HUSK.create(level);
+                    m.getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.MAX_HEALTH).setBaseValue(Math.max(i == 4 ? 150 : 1, SkillProbe.power(s.p) * (i == 4 ? 22 : 5)));
+                    m.getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.ATTACK_DAMAGE).setBaseValue(s.p.getMaxHealth() * (i == 4 ? .2 : .1));
+                    if (i == 4) m.getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.SCALE).setBaseValue(1.8);
+                    m.setHealth(m.getMaxHealth());
+                    Vec3 v = Vec3.atBottomCenterOf(o.above()).add(new Vec3(8, 0, 0).yRot(i * 1.2566f));
+                    m.moveTo(v.x, v.y, v.z);
+                    m.setPersistenceRequired();
+                    m.setTarget(s.p);
+                    level.addFreshEntity(m);
+                    s.foes.add(m);
+                }
+            });
+        }
+        t.onEachTick(() -> {
+            int now = (int) t.getTick() - SAFE;
+            for (Solo s : all) {
+                if (s.end != 0 || s.foes.isEmpty() || now < 2) continue;
+                s.foes.removeIf(m -> !m.isAlive());
+                s.worst = Math.min(s.worst, s.p.getHealth() / s.p.getMaxHealth());
+                if (s.foes.isEmpty() || !s.p.isAlive() || now > 1500) {
+                    s.end = s.foes.isEmpty() ? now : -now;
+                    System.out.printf("ALONE %-22s %s %5.1f s, lowest health %3.0f%%, left %.0f hits, pushed %.1f%n", s.name, s.end > 0 ? "won " : "LOST", now / 20.0, s.worst * 100, s.foes.stream().mapToDouble(Mob::getHealth).sum() / SkillProbe.power(s.p), s.p.position().distanceTo(s.from));
+                    s.foes.forEach(Mob::discard);
+                    s.foes.clear();
+                    continue;
+                }
+                fight(s, now);
+            }
+            if (all.stream().allMatch(s -> s.end != 0)) {
+                all.forEach(s -> SkillProbe.leave(s.p));
+                String lost = String.join(", ", all.stream().filter(s -> s.end < 0).map(s -> s.name).toList());
+                t.assertTrue(lost.isEmpty(), "cannot win alone: " + lost);
+                t.succeed();
+            }
+        });
+    }
+
+    private static void fight(Solo s, int now) {
+        ServerPlayer p = s.p;
+        p.doTick();
+        Mob near = s.foes.stream().min(java.util.Comparator.comparingDouble(p::distanceToSqr)).orElseThrow();
+        s.foes.forEach(m -> {
+            if (m.getTarget() == null) m.setTarget(p);
+        });
+        p.lookAt(net.minecraft.commands.arguments.EntityAnchorArgument.Anchor.EYES, near.position().add(0, near.getBbHeight() * .6, 0));
+        if (!s.held.isEmpty()) {
+            if (now < s.hold) return;
+            SkillProbe.press(p, s.held, false);
+            s.held = "";
+        }
+        if (now >= s.next) for (int i = 0; i < s.keys.size(); i++) {
+            Tree.Node n = s.keys.get((now / 8 + i) % s.keys.size());
+            if (!SkillProbe.press(p, n.id(), true)) continue;
+            s.next = now + 8;
+            if (n.hold()) {
+                s.held = n.id();
+                s.hold = now + 45;
+            }
+            return;
+        }
+        String type = SkillProbe.type(p.getMainHandItem());
+        if (now < s.basic) return;
+        if (type.equals("bow")) {
+            SkillProbe.draw(p);
+            s.basic = now + 24;
+        } else if (type.equals("staff") || type.equals("catalyst")) {
+            p.gameMode.useItem(p, p.level(), p.getMainHandItem(), net.minecraft.world.InteractionHand.MAIN_HAND);
+            s.basic = now + 20;
+        }
+        if (p.distanceTo(near) < 3.4 && p.getAttackStrengthScale(.5f) > .95f) p.attack(near);
+    }
+}

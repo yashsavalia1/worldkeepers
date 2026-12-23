@@ -1,0 +1,1 @@
+{"variants":{"facing=north":{"model":"workshop:block/gap_plank","y":0},"facing=east":{"model":"workshop:block/gap_plank","y":90},"facing=south":{"model":"workshop:block/gap_plank","y":180},"facing=west":{"model":"workshop:block/gap_plank","y":270}}}

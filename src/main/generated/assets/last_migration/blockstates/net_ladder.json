@@ -1,0 +1,1 @@
+{"variants":{"facing=east":{"model":"last_migration:block/net_ladder","y":90},"facing=north":{"model":"last_migration:block/net_ladder"},"facing=south":{"model":"last_migration:block/net_ladder","y":180},"facing=west":{"model":"last_migration:block/net_ladder","y":270}}}

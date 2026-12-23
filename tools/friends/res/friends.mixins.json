@@ -1,0 +1,1 @@
+{"required":true,"package":"friends.mixin","compatibilityLevel":"JAVA_21","mixins":["WorldsMixin"],"injectors":{"defaultRequire":1}}

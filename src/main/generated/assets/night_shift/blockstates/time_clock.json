@@ -1,0 +1,1 @@
+{"variants":{"facing=north":{"model":"night_shift:block/time_clock","y":0},"facing=east":{"model":"night_shift:block/time_clock","y":90},"facing=south":{"model":"night_shift:block/time_clock","y":180},"facing=west":{"model":"night_shift:block/time_clock","y":270}}}

@@ -1,0 +1,1 @@
+{"variants":{"facing=north":{"model":"empty_throne:block/ward_bed_b","y":0},"facing=east":{"model":"empty_throne:block/ward_bed_b","y":90},"facing=south":{"model":"empty_throne:block/ward_bed_b","y":180},"facing=west":{"model":"empty_throne:block/ward_bed_b","y":270}}}

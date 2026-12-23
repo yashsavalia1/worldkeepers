@@ -1,0 +1,15 @@
+{
+  "required": false,
+  "package": "dev.worldkeepers.client.mixin.title",
+  "compatibilityLevel": "JAVA_21",
+  "mixins": [],
+  "client": [
+    "MinecraftMixin",
+    "ScreenMixin",
+    "ButtonMixin",
+    "PauseMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 0
+  }
+}

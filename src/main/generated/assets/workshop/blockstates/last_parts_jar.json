@@ -1,0 +1,1 @@
+{"variants":{"facing=north":{"model":"workshop:block/last_parts_jar","y":0},"facing=east":{"model":"workshop:block/last_parts_jar","y":90},"facing=south":{"model":"workshop:block/last_parts_jar","y":180},"facing=west":{"model":"workshop:block/last_parts_jar","y":270}}}

@@ -1,0 +1,84 @@
+{
+  "schemaVersion": 1,
+  "id": "worldkeepers",
+  "version": "${version}",
+  "name": "Worldkeepers",
+  "description": "Who keeps the worlds alive? A story RPG across ten worlds.",
+  "authors": [
+    "Worldkeepers"
+  ],
+  "license": "All rights reserved",
+  "icon": "assets/worldkeepers/icon.png",
+  "environment": "*",
+  "entrypoints": {
+    "main": [
+      "dev.worldkeepers.Worldkeepers"
+    ],
+    "client": [
+      "dev.worldkeepers.client.WorldkeepersClient"
+    ]
+  },
+  "mixins": [
+    "worldkeepers.block.mixins.json",
+    "worldkeepers.world.mixins.json",
+    "worldkeepers.mob.mixins.json",
+    "worldkeepers.story.mixins.json",
+    "worldkeepers.combat.mixins.json",
+    {
+      "config": "worldkeepers.block.client.mixins.json",
+      "environment": "client"
+    },
+    {
+      "config": "worldkeepers.world.client.mixins.json",
+      "environment": "client"
+    },
+    {
+      "config": "worldkeepers.mob.client.mixins.json",
+      "environment": "client"
+    },
+    {
+      "config": "worldkeepers.story.client.mixins.json",
+      "environment": "client"
+    },
+    {
+      "config": "worldkeepers.combat.client.mixins.json",
+      "environment": "client"
+    },
+    {
+      "config": "worldkeepers.title.client.mixins.json",
+      "environment": "client"
+    },
+    {
+      "config": "worldkeepers.client.mixins.json",
+      "environment": "client"
+    },
+    "worldkeepers.skills.mixins.json",
+    {
+      "config": "worldkeepers.skills.client.mixins.json",
+      "environment": "client"
+    },
+    "worldkeepers.ui.mixins.json",
+    {
+      "config": "worldkeepers.ui.client.mixins.json",
+      "environment": "client"
+    },
+    "worldkeepers.ride.mixins.json",
+    {
+      "config": "worldkeepers.ride.client.mixins.json",
+      "environment": "client"
+    },
+    "worldkeepers.gear.mixins.json",
+    "worldkeepers.workshop.mixins.json",
+    {
+      "config": "worldkeepers.gear.client.mixins.json",
+      "environment": "client"
+    }
+  ],
+  "depends": {
+    "fabricloader": ">=0.16.0",
+    "minecraft": "~1.21.1",
+    "java": ">=21",
+    "fabric-api": "*",
+    "trinkets": ">=3.10.0"
+  }
+}

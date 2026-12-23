@@ -1,0 +1,14 @@
+{
+  "required": true,
+  "package": "dev.worldkeepers.mixin.block",
+  "compatibilityLevel": "JAVA_21",
+  "mixins": [
+    "BounceMixin",
+    "ClimbMixin",
+    "JsonScanMixin"
+  ],
+  "client": [],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}

@@ -1,0 +1,174 @@
+{
+  "ModSettings": {
+    "first_run": false,
+    "enable_updates_check": false,
+    "enable_profiles": false,
+    "villager_trading_enable": false
+  },
+  "GuiSettings": {
+    "enable_inventory_editor_button": false,
+    "enable_inventory_settings_button": false,
+    "enable_profiles_ui": false,
+    "enable_profiles_announcement": false,
+    "show_fast_rename_checkbox": false,
+    "show_continuous_crafting_checkbox": false,
+    "show_sort_in_columns_button": false,
+    "show_sort_in_rows_button": false
+  },
+  "AutoRefillSettings": {
+    "refill_armor": false,
+    "refill_before_tool_break": false,
+    "auto_refill_match_nbt": true,
+    "auto_refill_match_custom_name": true,
+    "auto_refill_enable_indicator_icons": false,
+    "auto_refill_enable_horbar_indicator_icons": false,
+    "visual_durability_notification": false,
+    "audio_durability_notification": false,
+    "visual_replace_success_notification": false,
+    "audio_replace_success_notification": false,
+    "visual_replace_failed_notification": false,
+    "audio_replace_failed_notification": false
+  },
+  "Hotkeys": {
+    "sort_inventory": {
+      "main": {
+        "keys": "BUTTON_3"
+      }
+    },
+    "reload_custom_configs": {
+      "main": {
+        "keys": ""
+      }
+    },
+    "open_config_menu": {
+      "main": {
+        "keys": ""
+      }
+    },
+    "sort_inventory_in_columns": {
+      "main": {
+        "keys": ""
+      }
+    },
+    "sort_inventory_in_rows": {
+      "main": {
+        "keys": ""
+      }
+    },
+    "move_all_items": {
+      "main": {
+        "keys": ""
+      }
+    },
+    "throw_all_items": {
+      "main": {
+        "keys": ""
+      }
+    },
+    "scroll_to_chest": {
+      "main": {
+        "keys": ""
+      }
+    },
+    "scroll_to_inventory": {
+      "main": {
+        "keys": ""
+      }
+    },
+    "open_gui_editor": {
+      "main": {
+        "keys": ""
+      }
+    },
+    "auto_refill_game_toggle_for_slot": {
+      "main": {
+        "keys": ""
+      }
+    },
+    "apply_profile": {
+      "main": {
+        "keys": ""
+      }
+    },
+    "next_profile": {
+      "main": {
+        "keys": ""
+      }
+    },
+    "prev_profile": {
+      "main": {
+        "keys": ""
+      }
+    },
+    "save_as_profile": {
+      "main": {
+        "keys": ""
+      }
+    },
+    "dump_item_nbt_to_chat": {
+      "main": {
+        "keys": ""
+      }
+    },
+    "copy_components": {
+      "main": {
+        "keys": ""
+      }
+    },
+    "copy_item_id": {
+      "main": {
+        "keys": ""
+      }
+    },
+    "profile_1": {
+      "main": {
+        "keys": ""
+      }
+    },
+    "profile_2": {
+      "main": {
+        "keys": ""
+      }
+    },
+    "profile_3": {
+      "main": {
+        "keys": ""
+      }
+    },
+    "profile_4": {
+      "main": {
+        "keys": ""
+      }
+    },
+    "profile_5": {
+      "main": {
+        "keys": ""
+      }
+    },
+    "profile_6": {
+      "main": {
+        "keys": ""
+      }
+    },
+    "profile_7": {
+      "main": {
+        "keys": ""
+      }
+    },
+    "profile_8": {
+      "main": {
+        "keys": ""
+      }
+    },
+    "profile_9": {
+      "main": {
+        "keys": ""
+      }
+    },
+    "profile_10": {
+      "main": {
+        "keys": ""
+      }
+    }
+  }
+}

@@ -1,0 +1,20 @@
+{
+  "required": true,
+  "package": "dev.worldkeepers.mixin.workshop",
+  "compatibilityLevel": "JAVA_21",
+  "mixins": [
+    "DispenserMixin",
+    "ExplosionMixin",
+    "FireMixin",
+    "FluidMixin",
+    "HopperMixin",
+    "LavaMixin",
+    "MayInteractMixin",
+    "PistonMixin",
+    "UseOnMixin"
+  ],
+  "client": [],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}

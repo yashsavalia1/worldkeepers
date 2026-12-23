@@ -1,0 +1,1 @@
+{"variants":{"facing=north":{"model":"sleeping_kingdom:block/rumpled_head","y":0},"facing=east":{"model":"sleeping_kingdom:block/rumpled_head","y":90},"facing=south":{"model":"sleeping_kingdom:block/rumpled_head","y":180},"facing=west":{"model":"sleeping_kingdom:block/rumpled_head","y":270}}}

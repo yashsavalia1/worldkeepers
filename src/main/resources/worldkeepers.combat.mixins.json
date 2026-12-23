@@ -1,0 +1,13 @@
+{
+  "required": true,
+  "package": "dev.worldkeepers.mixin.combat",
+  "compatibilityLevel": "JAVA_21",
+  "mixins": [
+    "LivingEntityMixin",
+    "ServerPlayerMixin"
+  ],
+  "client": [],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}

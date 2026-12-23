@@ -1,0 +1,1 @@
+{"variants":{"facing=north":{"model":"pantry:block/rope_post","y":0},"facing=east":{"model":"pantry:block/rope_post","y":90},"facing=south":{"model":"pantry:block/rope_post","y":180},"facing=west":{"model":"pantry:block/rope_post","y":270}}}

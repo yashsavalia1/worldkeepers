@@ -1,0 +1,1 @@
+{"variants":{"facing=north":{"model":"trades:block/wall_landing_stage","y":0},"facing=east":{"model":"trades:block/wall_landing_stage","y":90},"facing=south":{"model":"trades:block/wall_landing_stage","y":180},"facing=west":{"model":"trades:block/wall_landing_stage","y":270}}}

@@ -1,0 +1,19 @@
+{
+  "required": true,
+  "package": "dev.worldkeepers.mixin.world",
+  "compatibilityLevel": "JAVA_21",
+  "mixins": [
+    "BlockItemMixin",
+    "ChunkGeneratorMixin",
+    "ChunkMapMixin",
+    "CeilingEntityMixin",
+    "CeilingJumpMixin",
+    "MinecraftServerMixin",
+    "NaturalSpawnerMixin",
+    "WorldGenRegionMixin"
+  ],
+  "client": [],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}

@@ -1,0 +1,12 @@
+{
+  "showFoodValuesInTooltip": true,
+  "showFoodValuesInTooltipAlways": true,
+  "showSaturationHudOverlay": true,
+  "showFoodValuesHudOverlay": true,
+  "showFoodValuesHudOverlayWhenOffhand": true,
+  "showFoodExhaustionHudUnderlay": false,
+  "showFoodHealthHudOverlay": true,
+  "showFoodDebugInfo": true,
+  "showVanillaAnimationsOverlay": true,
+  "maxHudOverlayFlashAlpha": 0.6499999761581421
+}

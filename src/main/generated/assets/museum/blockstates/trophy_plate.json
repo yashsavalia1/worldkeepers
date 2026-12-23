@@ -1,0 +1,1 @@
+{"variants":{"facing=north":{"model":"museum:block/trophy_plate","y":0},"facing=east":{"model":"museum:block/trophy_plate","y":90},"facing=south":{"model":"museum:block/trophy_plate","y":180},"facing=west":{"model":"museum:block/trophy_plate","y":270}}}

@@ -1,0 +1,12 @@
+{
+  "required": true,
+  "package": "dev.worldkeepers.mixin.ui",
+  "compatibilityLevel": "JAVA_21",
+  "mixins": [
+    "PlayerMixin"
+  ],
+  "client": [],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}

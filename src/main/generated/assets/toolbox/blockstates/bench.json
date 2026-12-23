@@ -1,0 +1,1 @@
+{"variants":{"facing=north":{"model":"toolbox:block/bench","y":0},"facing=east":{"model":"toolbox:block/bench","y":90},"facing=south":{"model":"toolbox:block/bench","y":180},"facing=west":{"model":"toolbox:block/bench","y":270}}}

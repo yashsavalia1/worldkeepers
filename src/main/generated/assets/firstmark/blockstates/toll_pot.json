@@ -1,0 +1,1 @@
+{"variants":{"facing=north":{"model":"firstmark:block/toll_pot","y":0},"facing=east":{"model":"firstmark:block/toll_pot","y":90},"facing=south":{"model":"firstmark:block/toll_pot","y":180},"facing=west":{"model":"firstmark:block/toll_pot","y":270}}}

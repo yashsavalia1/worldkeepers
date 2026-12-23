@@ -1,0 +1,1 @@
+{"variants":{"facing=north":{"model":"museum:block/strongbox","y":0},"facing=east":{"model":"museum:block/strongbox","y":90},"facing=south":{"model":"museum:block/strongbox","y":180},"facing=west":{"model":"museum:block/strongbox","y":270}}}

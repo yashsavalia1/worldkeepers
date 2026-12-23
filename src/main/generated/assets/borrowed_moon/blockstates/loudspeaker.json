@@ -1,0 +1,1 @@
+{"variants":{"facing=north":{"model":"borrowed_moon:block/loudspeaker","y":0},"facing=east":{"model":"borrowed_moon:block/loudspeaker","y":90},"facing=south":{"model":"borrowed_moon:block/loudspeaker","y":180},"facing=west":{"model":"borrowed_moon:block/loudspeaker","y":270}}}

@@ -1,0 +1,1 @@
+{"variants":{"facing=north":{"model":"pantry:block/banner_prop","y":0},"facing=east":{"model":"pantry:block/banner_prop","y":90},"facing=south":{"model":"pantry:block/banner_prop","y":180},"facing=west":{"model":"pantry:block/banner_prop","y":270}}}

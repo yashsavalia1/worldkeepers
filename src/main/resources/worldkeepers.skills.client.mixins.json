@@ -1,0 +1,18 @@
+{
+  "required": true,
+  "package": "dev.worldkeepers.client.mixin.skills",
+  "compatibilityLevel": "JAVA_21",
+  "mixins": [],
+  "client": [
+    "SlowMotionMixin",
+    "RideTravelMixin",
+    "RideModelMixin",
+    "RideBodyMixin",
+    "RideCameraMixin",
+    "RideTiltMixin",
+    "RideFovMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}

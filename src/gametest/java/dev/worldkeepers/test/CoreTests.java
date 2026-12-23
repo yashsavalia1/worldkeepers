@@ -1,0 +1,77 @@
+package dev.worldkeepers.test;
+
+import com.google.gson.JsonParser;
+import dev.worldkeepers.core.Facts;
+import dev.worldkeepers.core.Fx;
+import dev.worldkeepers.core.Net;
+import io.netty.buffer.Unpooled;
+import net.fabricmc.fabric.api.gametest.v1.FabricGameTest;
+import net.fabricmc.loader.api.FabricLoader;
+import net.minecraft.gametest.framework.GameTest;
+import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.RegistryFriendlyByteBuf;
+import net.minecraft.network.codec.StreamCodec;
+import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
+import net.minecraft.world.phys.Vec3;
+
+import java.lang.reflect.Array;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.*;
+
+public final class CoreTests implements FabricGameTest {
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void facts(GameTestHelper t) {
+        var server = t.getLevel().getServer();
+        var when = JsonParser.parseString("{'test:x':['keep','free'],'test:y':'unknown'}").getAsJsonObject();
+        Facts.set(server, "test:x", null);
+        t.assertFalse(Facts.test(when, server), "missing fact");
+        Facts.set(server, "test:x", "free");
+        t.assertTrue(Facts.test(when, server), "list match and unknown");
+        Facts.set(server, "test:x", null);
+        t.succeed();
+    }
+
+    /** Every packet of the mod with nothing in it goes out and comes back whole. One that cannot be written stays here. */
+    @GameTest(template = EMPTY_STRUCTURE)
+    @SuppressWarnings("unchecked")
+    public void emptyPackets(GameTestHelper t) throws Exception {
+        int seen = 0;
+        for (Class<?> c : packets()) {
+            Object[] least = Arrays.stream(c.getRecordComponents()).map(r -> least(r.getType())).toArray();
+            var codec = (StreamCodec<RegistryFriendlyByteBuf, CustomPacketPayload>) c.getField("CODEC").get(null);
+            var buf = new RegistryFriendlyByteBuf(Unpooled.buffer(), t.getLevel().registryAccess());
+            codec.encode(buf, (CustomPacketPayload) c.getDeclaredConstructors()[0].newInstance(least));
+            CustomPacketPayload back = codec.decode(buf);
+            t.assertTrue(back.getClass() == c && buf.readableBytes() == 0, c + " came back as " + back + " with " + buf.readableBytes() + " bytes left");
+            seen++;
+        }
+        t.assertTrue(seen > 25, "only " + seen + " packets found");
+        t.assertTrue(Fx.fits(t.getLevel().registryAccess(), new Net.Gauge(0, "")), "an empty gauge fits");
+        t.assertFalse(Fx.fits(t.getLevel().registryAccess(), new Net.Gauge(0, null)), "a null fits");
+        t.succeed();
+    }
+
+    private static Object least(Class<?> type) {
+        return type == String.class ? "" : type == Vec3.class ? Vec3.ZERO : type == List.class ? List.of() : type == Map.class ? Map.of() : type == CompoundTag.class ? new CompoundTag()
+                : type.isArray() ? Array.newInstance(type.getComponentType(), 0) : Array.get(Array.newInstance(type, 1), 0);
+    }
+
+    private static List<Class<?>> packets() throws Exception {
+        List<Class<?>> out = new ArrayList<>();
+        for (Path root : FabricLoader.getInstance().getModContainer("worldkeepers").orElseThrow().getRootPaths()) {
+            Path base = root.resolve("dev/worldkeepers");
+            if (!Files.isDirectory(base)) continue;
+            try (var files = Files.walk(base)) {
+                for (Path f : files.toList()) {
+                    String name = root.relativize(f).toString().replace('/', '.').replace('\\', '.');
+                    if (!name.endsWith(".class") || name.contains(".mixin.") || name.contains(".client.") || name.contains(".test.")) continue;
+                    Class<?> c = Class.forName(name.substring(0, name.length() - 6), false, CoreTests.class.getClassLoader());
+                    if (c.isRecord() && CustomPacketPayload.class.isAssignableFrom(c)) out.add(c);
+                }
+            }
+        }
+        return out;
+    }
+}

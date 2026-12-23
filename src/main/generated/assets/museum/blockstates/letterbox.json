@@ -1,0 +1,1 @@
+{"variants":{"facing=north":{"model":"museum:block/letterbox","y":0},"facing=east":{"model":"museum:block/letterbox","y":90},"facing=south":{"model":"museum:block/letterbox","y":180},"facing=west":{"model":"museum:block/letterbox","y":270}}}

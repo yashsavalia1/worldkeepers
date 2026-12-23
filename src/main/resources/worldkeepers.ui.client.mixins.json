@@ -1,0 +1,17 @@
+{
+  "required": true,
+  "package": "dev.worldkeepers.client.mixin.ui",
+  "compatibilityLevel": "JAVA_21",
+  "mixins": [],
+  "client": [
+    "BigTitle",
+    "BossBars",
+    "Chat",
+    "EffectIcons",
+    "OneMusic",
+    "Toasts"
+  ],
+  "injectors": {
+    "defaultRequire": 0
+  }
+}

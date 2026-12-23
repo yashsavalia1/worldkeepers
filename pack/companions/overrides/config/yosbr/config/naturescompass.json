@@ -1,0 +1,33 @@
+{
+  "common": {
+    "allowTeleport": false,
+    "maxNextSearches": 25,
+    "displayCoordinates": false,
+    "maxSamples": 50000,
+    "radiusModifier": 2500,
+    "sampleSpaceModifier": 16,
+    "biomeBlacklist": [
+      "worldkeepers:*",
+      "firstmark:*",
+      "museum:*",
+      "workshop:*",
+      "buried_sun:*",
+      "last_migration:*",
+      "sleeping_kingdom:*",
+      "bone_orchard:*",
+      "borrowed_moon:*",
+      "seventh_expedition:*",
+      "false_heaven:*",
+      "empty_throne:*"
+    ],
+    "defaultXpLevels": 0,
+    "perBiomeXpLevels": {},
+    "compassDurability": 0
+  },
+  "client": {
+    "displayWithChatOpen": true,
+    "fixBiomeNames": true,
+    "overlayLineOffset": 9,
+    "overlaySide": "LEFT"
+  }
+}

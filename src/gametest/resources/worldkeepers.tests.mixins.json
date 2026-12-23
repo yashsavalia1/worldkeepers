@@ -1,0 +1,12 @@
+{
+  "required": true,
+  "package": "dev.worldkeepers.mixin.test",
+  "compatibilityLevel": "JAVA_21",
+  "mixins": [
+    "TrinketSyncMixin",
+    "NestedDelayMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}

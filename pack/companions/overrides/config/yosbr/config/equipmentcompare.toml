@@ -1,0 +1,14 @@
+[client]
+	[client.visual_options]
+		max_comparisons = 1
+		override_badge_text = true
+		badge_text = "Worn"
+		badge_text_color = 4294967295
+		badge_bg = 4028769579
+		badge_border_start = 4291335999
+		badge_border_end = 4286208548
+	[client.control_options]
+		default_on = false
+		strict = false
+		blacklist = []
+		compare_accessories = false

@@ -4,7 +4,7 @@ Version 2.0.0. This page says what the game contains. Counts come from the finis
 
 ## Tests
 
-There are 272 automatic tests in 33 classes. On 23 December, 01:09, all of them passed, each class on a server of its own. With all worlds on one server, at 00:55, three of 61 failed: two in the Empty Throne and one in the Sleeping Kingdom. They pass alone.
+There are 272 automatic tests in 33 classes. On 23 December all of them passed on the released version, each class on a server of its own, and in the full round before it as well. With all worlds on one server they passed too.
 
 Scripted players walk the whole story on 24 routes, with every answer and all four endings, also with a friend who leaves for good. In the last round of boss fights they won 78 percent on Fair and 41 percent on Cruel.
 

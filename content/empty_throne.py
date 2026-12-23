@@ -27,40 +27,40 @@ W = world('empty_throne', 'The Empty Throne', act=4, subtitle='Somebody has alwa
     ])
 
 # --- blocks ---------------------------------------------------------------------------------------------------------
-block('night_lawn', 'Palace lawn', 'grass', ['#35654f', '#2a5241', '#4a7c62'], hard=.6)
-block('heights_turf', 'Worn heights', 'grass', ['#6f7f78', '#5d6c66', '#8d9299'], hard=.6)
-block('hollow_moss', 'Hollow moss', 'moss', ['#26415a', '#1f3348', '#3a5d78'], hard=.5)
-block('letter_peat', 'Letter peat', 'letters', ['#a8946f', '#d8cdb4', '#6d5a40'], hard=.6, tool='shovel')
-block('ledger_brick', 'Ledger brick', 'bricks', ['#c9bfa8', '#b5aa91', '#8f856f'], shape='set')
-block('gilt_moulding', 'Gilt moulding', 'gold', [GILT, '#d6bd7e', '#8a7140'], shape='set')
-block('waxed_parquet', 'Waxed parquet', 'parquet', ['#7a5233', '#8f6340', '#5d3d25'], shape='set', slip=.68)
-block('green_baize', 'Green baize', 'baize', [GREEN, '#386a53', '#264a39'], shape='set')
-block('wine_cloth', 'Wine cloth', 'cloth', [WINE, '#7f3547', '#54202d'], shape='set')
-block('wine_carpet', 'Wine carpet', 'carpet', [WINE, '#7f3547', GILT])
-block('cold_hearthstone', 'Cold hearthstone', 'stone', [HEARTH, '#7b8087', '#a3a8ae'], shape='set')
-block('ward_wall', 'Ward plaster', 'plaster', ['#31415f', WARD, '#435676'], shape='set')
-block('palace_roof', 'Palace slate', 'roof_tiles', ['#54404f', '#41303f', '#6e5668'], shape='set')
-block('ward_glass', 'Frosted ward glass', 'glass', ['#b9cfe0', '#d8e6f0', '#8ba9c4'])
-block('lamp_glass', 'Lamp glass', 'glass', ['#f7e3ae', '#fff3cf', '#d9bd77'], light=5, hard=-1, drops=None)
-block('hall_light_out', 'Hall light, out', 'lamp', ['#4a4a55', '#3a3a44', '#8a7140'], hard=.5, drops='hall_light')
-block('dust_sheet', 'Dust sheet', 'cloth', ['#cfcabd', '#bdb7a8', '#e2ddd0'])
+block('night_lawn', 'Palace Lawn', 'grass', ['#35654f', '#2a5241', '#4a7c62'], hard=.6)
+block('heights_turf', 'Worn Heights', 'grass', ['#6f7f78', '#5d6c66', '#8d9299'], hard=.6)
+block('hollow_moss', 'Hollow Moss', 'moss', ['#26415a', '#1f3348', '#3a5d78'], hard=.5)
+block('letter_peat', 'Letter Peat', 'letters', ['#a8946f', '#d8cdb4', '#6d5a40'], hard=.6, tool='shovel')
+block('ledger_brick', 'Ledger Brick', 'bricks', ['#c9bfa8', '#b5aa91', '#8f856f'], shape='set')
+block('gilt_moulding', 'Gilt Moulding', 'gold', [GILT, '#d6bd7e', '#8a7140'], shape='set')
+block('waxed_parquet', 'Waxed Parquet', 'parquet', ['#7a5233', '#8f6340', '#5d3d25'], shape='set', slip=.68)
+block('green_baize', 'Green Baize', 'baize', [GREEN, '#386a53', '#264a39'], shape='set')
+block('wine_cloth', 'Wine Cloth', 'cloth', [WINE, '#7f3547', '#54202d'], shape='set')
+block('wine_carpet', 'Wine Carpet', 'carpet', [WINE, '#7f3547', GILT])
+block('cold_hearthstone', 'Cold Hearthstone', 'stone', [HEARTH, '#7b8087', '#a3a8ae'], shape='set')
+block('ward_wall', 'Ward Plaster', 'plaster', ['#31415f', WARD, '#435676'], shape='set')
+block('palace_roof', 'Palace Slate', 'roof_tiles', ['#54404f', '#41303f', '#6e5668'], shape='set')
+block('ward_glass', 'Frosted Ward Glass', 'glass', ['#b9cfe0', '#d8e6f0', '#8ba9c4'])
+block('lamp_glass', 'Lamp Glass', 'glass', ['#f7e3ae', '#fff3cf', '#d9bd77'], light=5, hard=-1, drops=None)
+block('hall_light_out', 'Hall Light, Out', 'lamp', ['#4a4a55', '#3a3a44', '#8a7140'], hard=.5, drops='hall_light')
+block('dust_sheet', 'Dust Sheet', 'cloth', ['#cfcabd', '#bdb7a8', '#e2ddd0'])
 block('margin_paper', 'The Margin', 'blueprint', [PAPER, '#c6d5e2', BLUE], shape='set', sound='paper', light=3)
 block('chalk_line', 'Chalk', 'chalk', [CHALK, '#d8e2ea', BLUE], sound='paper', light=4)
-block('hall_light', 'Hall light', 'lamp', ['#ffe2a0', '#fff3cf', GILT], light=15, glow=True)
-block('green_paint', 'Green paint', 'plaster', ['#3f8a5f', '#4fa070', '#2f6f4a'], text='It is only paint. It is still wet, every morning.')
-block('state_timber', 'State timber', 'planks', ['#a67c52', '#8f6840', '#c2976a'], shape='set', text='The same wood as the chair. Nobody planned that.')
-block('worn_timber', 'Timber worn smooth', 'smooth', ['#d2b086', '#c9a77c', '#dfc29c'], text='People keep resting a hand here.')
-block('brass_tile', 'Brass tile', 'roof_tiles', ['#a8703a', '#8a5628', '#c98f4e'], shape='set')
-block('frost_tile', 'Frost tile', 'roof_tiles', ['#8fb0c4', '#6f93aa', '#b8d2e0'], shape='set')
-block('night_tile', 'Night tile', 'roof_tiles', ['#3a4a86', '#2a3666', '#5468ac'], shape='set')
-block('lit_window', 'Window with somebody in', 'glass', ['#ffd98a', '#fff0c0', '#d9a24a'], light=10, glow=True)
-block('dark_window', 'Window, nobody in', 'glass', ['#2a3350', '#3a4668', '#1a2036'])
-block('rose_window', 'Rose glass', 'glass', ['#ff9a5c', '#ffd070', '#c04a5a'], light=13, glow=True)
-block('gilt_seam', 'Gilt seam', 'ore', [GILT, '#a8946f', '#d6bd7e'], ore=('gilt_lead', 18, 74, 9), hard=2.4)
-block('patience_dock', 'Patience dock', 'plant', ['#5f8a5a', '#7fa86f', '#8a4a5a'])
-block('evening_poppy', 'Evening poppy', 'flower', ['#7a86c8', '#4c5a9a', '#3d5a48'], light=4)
-block('queue_daisy', 'Queue daisy', 'flower', ['#f2ecd8', GILT, '#4f7f5f'])
-block('grid_post', 'Construction line', 'plant', [BLUE, '#6f97bd', '#c6d5e2'], sound='paper')
+block('hall_light', 'Hall Light', 'lamp', ['#ffe2a0', '#fff3cf', GILT], light=15, glow=True)
+block('green_paint', 'Green Paint', 'plaster', ['#3f8a5f', '#4fa070', '#2f6f4a'], text='It is only paint. It is still wet, every morning.')
+block('state_timber', 'State Timber', 'planks', ['#a67c52', '#8f6840', '#c2976a'], shape='set', text='The same wood as the chair. Nobody planned that.')
+block('worn_timber', 'Timber Worn Smooth', 'smooth', ['#d2b086', '#c9a77c', '#dfc29c'], text='People keep resting a hand here.')
+block('brass_tile', 'Brass Tile', 'roof_tiles', ['#a8703a', '#8a5628', '#c98f4e'], shape='set')
+block('frost_tile', 'Frost Tile', 'roof_tiles', ['#8fb0c4', '#6f93aa', '#b8d2e0'], shape='set')
+block('night_tile', 'Night Tile', 'roof_tiles', ['#3a4a86', '#2a3666', '#5468ac'], shape='set')
+block('lit_window', 'Window with Somebody In', 'glass', ['#ffd98a', '#fff0c0', '#d9a24a'], light=10, glow=True)
+block('dark_window', 'Window, Nobody In', 'glass', ['#2a3350', '#3a4668', '#1a2036'])
+block('rose_window', 'Rose Glass', 'glass', ['#ff9a5c', '#ffd070', '#c04a5a'], light=13, glow=True)
+block('gilt_seam', 'Gilt Seam', 'ore', [GILT, '#a8946f', '#d6bd7e'], ore=('gilt_lead', 18, 74, 9), hard=2.4)
+block('patience_dock', 'Patience Dock', 'plant', ['#5f8a5a', '#7fa86f', '#8a4a5a'])
+block('evening_poppy', 'Evening Poppy', 'flower', ['#7a86c8', '#4c5a9a', '#3d5a48'], light=4)
+block('queue_daisy', 'Queue Daisy', 'flower', ['#f2ecd8', GILT, '#4f7f5f'])
+block('grid_post', 'Construction Line', 'plant', [BLUE, '#6f97bd', '#c6d5e2'], sound='paper')
 
 prop = lambda id, name, model, colors=(PAPER, INK), **k: block(id, name, k.pop('look', 'smooth'), list(colors), shape='prop', model=model, **k)
 
@@ -72,26 +72,26 @@ def seat(wood, dark, arm=True):
     return legs + [B((2, 9, 2), (12, 2, 12), wood, 'wood')] + back + arms
 
 
-prop('plain_chair', 'A plain wooden chair', seat('#a67c52', '#86603d'), ('#a67c52', '#86603d'), hard=-1, drops=None, sound='wood', use='empty_throne:chair')
-prop('visitor_chair', 'Visitor\'s chair', seat('#7a5233', '#5d3d25', arm=False), ('#7a5233', '#5d3d25'), sound='wood', tool='axe', use='empty_throne:sit')
-prop('white_door', 'A white door, still locked', [B((0, 0, 6), (16, 31, 4), '#fbfaf4', 'plain'), B((2, 3, 5.5), (12, 11, 1), '#eeeade', 'plain'), B((2, 17, 5.5), (12, 11, 1), '#eeeade', 'plain'), B((13, 14, 4), (2, 2, 2), GILT, 'metal'), B((12.5, 11, 5), (2, 2, 1), INK, 'plain')],
+prop('plain_chair', 'A Plain Wooden Chair', seat('#a67c52', '#86603d'), ('#a67c52', '#86603d'), hard=-1, drops=None, sound='wood', use='empty_throne:chair')
+prop('visitor_chair', 'Visitor\'s Chair', seat('#7a5233', '#5d3d25', arm=False), ('#7a5233', '#5d3d25'), sound='wood', tool='axe', use='empty_throne:sit')
+prop('white_door', 'A White Door, Still Locked', [B((0, 0, 6), (16, 31, 4), '#fbfaf4', 'plain'), B((2, 3, 5.5), (12, 11, 1), '#eeeade', 'plain'), B((2, 17, 5.5), (12, 11, 1), '#eeeade', 'plain'), B((13, 14, 4), (2, 2, 2), GILT, 'metal'), B((12.5, 11, 5), (2, 2, 1), INK, 'plain')],
      ('#fbfaf4', '#eeeade'), hard=-1, drops=None, sound='wood', light=9, use='empty_throne:door')
-prop('three_pegs', 'Three wooden pegs', [B((3, 0, 4), (2, 5, 2), '#b98a5a', 'wood'), B((7, 0, 8), (2, 5, 2), '#b98a5a', 'wood'), B((11, 0, 5), (2, 5, 2), '#b98a5a', 'wood'), B((2.5, 5, 3.5), (3, 1, 3), '#86603d', 'wood'), B((6.5, 5, 7.5), (3, 1, 3), '#86603d', 'wood'), B((10.5, 5, 4.5), (3, 1, 3), '#86603d', 'wood')],
+prop('three_pegs', 'Three Wooden Pegs', [B((3, 0, 4), (2, 5, 2), '#b98a5a', 'wood'), B((7, 0, 8), (2, 5, 2), '#b98a5a', 'wood'), B((11, 0, 5), (2, 5, 2), '#b98a5a', 'wood'), B((2.5, 5, 3.5), (3, 1, 3), '#86603d', 'wood'), B((6.5, 5, 7.5), (3, 1, 3), '#86603d', 'wood'), B((10.5, 5, 4.5), (3, 1, 3), '#86603d', 'wood')],
      ('#b98a5a', '#86603d'), hard=-1, drops=None, sound='wood', light=6, use='empty_throne:pegs')
-prop('page_stand', 'The Page, back side up', [B((7, 0, 7), (2, 12, 2), '#5d3d25', 'wood'), B((4, 0, 4), (8, 1, 8), '#5d3d25', 'wood'), B((2, 12, 3), (12, 1, 11), '#7a5233', 'wood'), B((3, 13, 4), (10, .6, 9), PAPER, 'letters')],
+prop('page_stand', 'The Page, Back Side Up', [B((7, 0, 7), (2, 12, 2), '#5d3d25', 'wood'), B((4, 0, 4), (8, 1, 8), '#5d3d25', 'wood'), B((2, 12, 3), (12, 1, 11), '#7a5233', 'wood'), B((3, 13, 4), (10, .6, 9), PAPER, 'letters')],
      (PAPER, '#7a5233'), hard=-1, drops=None, sound='paper', light=9, use='empty_throne:page_stand')
-prop('bell_pull', 'Bell pull', [B((7, 4, 14), (2, 12, 1), WINE, 'cloth'), B((6, 1, 13.5), (4, 4, 2), GILT, 'metal'), B((5, 14, 13), (6, 2, 3), GILT, 'metal')], (WINE, GILT), solid=False, sound='chain', use='empty_throne:bell_pull')
-prop('rope_post', 'Rope and post', [B((6, 0, 6), (4, 1, 4), GILT, 'metal'), B((7, 1, 7), (2, 14, 2), GILT, 'metal'), B((6.5, 14, 6.5), (3, 2, 3), '#d6bd7e', 'metal'), B((0, 9, 7.5), (7, 2, 1), WINE, 'cloth'), B((9, 9, 7.5), (7, 2, 1), WINE, 'cloth')], (GILT, WINE), sound='metal', use='empty_throne:rope')
+prop('bell_pull', 'Bell Pull', [B((7, 4, 14), (2, 12, 1), WINE, 'cloth'), B((6, 1, 13.5), (4, 4, 2), GILT, 'metal'), B((5, 14, 13), (6, 2, 3), GILT, 'metal')], (WINE, GILT), solid=False, sound='chain', use='empty_throne:bell_pull')
+prop('rope_post', 'Rope and Post', [B((6, 0, 6), (4, 1, 4), GILT, 'metal'), B((7, 1, 7), (2, 14, 2), GILT, 'metal'), B((6.5, 14, 6.5), (3, 2, 3), '#d6bd7e', 'metal'), B((0, 9, 7.5), (7, 2, 1), WINE, 'cloth'), B((9, 9, 7.5), (7, 2, 1), WINE, 'cloth')], (GILT, WINE), sound='metal', use='empty_throne:rope')
 FIREPLACE = [B((0, 0, 8), (16, 3, 8), HEARTH, 'stone'), B((0, 3, 9), (3, 11, 7), HEARTH, 'stone'), B((13, 3, 9), (3, 11, 7), HEARTH, 'stone'), B((0, 14, 8), (16, 2, 8), '#a3a8ae', 'stone'), B((3, 3, 15), (10, 11, 1), '#3a3d42', 'stone'), B((3, 3, 10), (10, 2, 3), '#4a3a2c', 'wood')]
-prop('cold_fire', 'Cold fireplace', FIREPLACE + [B((5, 5, 11), (6, 1, 2), '#8a8a8a', 'paper')], (HEARTH, '#4a3a2c'), use='empty_throne:light_fire')
+prop('cold_fire', 'Cold Fireplace', FIREPLACE + [B((5, 5, 11), (6, 1, 2), '#8a8a8a', 'paper')], (HEARTH, '#4a3a2c'), use='empty_throne:light_fire')
 prop('lit_fire', 'Fireplace', FIREPLACE + [B((4, 5, 10), (3, 7, 3), '#ff9a3c', 'glow', glow=True), B((7, 5, 11), (3, 9, 3), '#ffd070', 'glow', glow=True), B((10, 5, 10), (2, 5, 3), '#ff7a2c', 'glow', glow=True)], ('#ff9a3c', HEARTH), light=15, use='empty_throne:light_fire')
 
 HOUSE = lambda wall, roof, win, lift=0, glow=False: [B((3, 0, 4), (10, 6, 8), wall, 'plain'), B((2, 6 + lift, 3), (12, 2, 10), roof, 'wood'), B((4, 8 + lift, 5), (8, 2, 6), roof, 'wood'), B((10, 9 + lift, 9), (2, 3, 2), '#8a5a4a', 'stone'),
                                                      B((5, 2, 3.5), (2, 2, 1), win, 'plain', glow=glow), B((9, 2, 3.5), (2, 2, 1), win, 'plain', glow=glow)]
-prop('tiny_house', 'Model house', HOUSE('#efe0c2', '#8a4a3a', '#ffd070', glow=True), ('#efe0c2', '#8a4a3a'), light=7, hard=-1, drops=None, sound='wood', use='empty_throne:work')
-prop('tiny_house_cold', 'Model house, gone out', HOUSE('#a9bccb', '#5d7488', '#26303a'), ('#a9bccb', '#5d7488'), hard=-1, drops=None, sound='wood', use='empty_throne:work')
-prop('tiny_house_loose', 'Model house, roof coming off', HOUSE('#efe0c2', '#8a4a3a', '#ffd070', lift=4, glow=True), ('#efe0c2', '#8a4a3a'), light=5, hard=-1, drops=None, sound='wood', use='empty_throne:work')
-prop('tiny_house_lost', 'Model house, given up', [B((3, 0, 4), (10, 2, 8), '#7f8a92', 'stone'), B((4, 2, 6), (3, 1, 4), '#5d7488', 'wood'), B((9, 2, 5), (3, 2, 3), '#5d7488', 'wood')], ('#7f8a92', '#5d7488'), hard=-1, drops=None, sound='wood')
+prop('tiny_house', 'Model House', HOUSE('#efe0c2', '#8a4a3a', '#ffd070', glow=True), ('#efe0c2', '#8a4a3a'), light=7, hard=-1, drops=None, sound='wood', use='empty_throne:work')
+prop('tiny_house_cold', 'Model House, Gone Out', HOUSE('#a9bccb', '#5d7488', '#26303a'), ('#a9bccb', '#5d7488'), hard=-1, drops=None, sound='wood', use='empty_throne:work')
+prop('tiny_house_loose', 'Model House, Roof Coming Off', HOUSE('#efe0c2', '#8a4a3a', '#ffd070', lift=4, glow=True), ('#efe0c2', '#8a4a3a'), light=5, hard=-1, drops=None, sound='wood', use='empty_throne:work')
+prop('tiny_house_lost', 'Model House, Given Up', [B((3, 0, 4), (10, 2, 8), '#7f8a92', 'stone'), B((4, 2, 6), (3, 1, 4), '#5d7488', 'wood'), B((9, 2, 5), (3, 2, 3), '#5d7488', 'wood')], ('#7f8a92', '#5d7488'), hard=-1, drops=None, sound='wood')
 
 def BED(head, cover, hair, up=0):
     metal = [B((x, 0, 0), (2, 6, 2), '#c9ced6', 'metal') for x in (1, 13)] + [B((x, 0, 28), (2, 14, 2), '#c9ced6', 'metal') for x in (1, 13)] + [B((3, 11, 28.5), (10, 2, 1), '#c9ced6', 'metal')]
@@ -99,19 +99,19 @@ def BED(head, cover, hair, up=0):
     return [B((1, 3, 0), (14, 4, 29), '#e8e4d8', 'cloth'), B((3, 7, 19), (10, 2, 8), '#fbfaf4', 'cloth'), B((.6, 4, 0), (14.8, 3.6, 18), cover, 'cloth')] + metal + sleeper
 
 
-prop('ward_bed', 'Ward bed', BED(SKIN, '#435676', '#6a5140'), ('#435676', '#e8e4d8'), hard=-1, drops=None, sound='wool', use='empty_throne:sleeper')
-prop('ward_bed_b', 'Ward bed', BED('#b98a6a', '#54709a', '#2e2620'), ('#54709a', '#e8e4d8'), hard=-1, drops=None, sound='wool', use='empty_throne:sleeper')
-prop('ward_bed_awake', 'Ward bed, somebody awake', BED(SKIN, '#8a9ab5', '#6a5140', up=4) + [B((6, 14, 19.6), (1, 1, .5), INK, 'plain'), B((9, 14, 19.6), (1, 1, .5), INK, 'plain')], ('#8a9ab5', '#e8e4d8'), light=4, hard=-1, drops=None, sound='wool', use='empty_throne:work')
-prop('ward_bed_empty', 'Empty bed', BED(None, '#54709a', '#6a5140'), ('#54709a', '#e8e4d8'), sound='wool', text='Made with hospital corners. Nobody has slept in it for 199 years.')
+prop('ward_bed', 'Ward Bed', BED(SKIN, '#435676', '#6a5140'), ('#435676', '#e8e4d8'), hard=-1, drops=None, sound='wool', use='empty_throne:sleeper')
+prop('ward_bed_b', 'Ward Bed', BED('#b98a6a', '#54709a', '#2e2620'), ('#54709a', '#e8e4d8'), hard=-1, drops=None, sound='wool', use='empty_throne:sleeper')
+prop('ward_bed_awake', 'Ward Bed, Somebody Awake', BED(SKIN, '#8a9ab5', '#6a5140', up=4) + [B((6, 14, 19.6), (1, 1, .5), INK, 'plain'), B((9, 14, 19.6), (1, 1, .5), INK, 'plain')], ('#8a9ab5', '#e8e4d8'), light=4, hard=-1, drops=None, sound='wool', use='empty_throne:work')
+prop('ward_bed_empty', 'Empty Bed', BED(None, '#54709a', '#6a5140'), ('#54709a', '#e8e4d8'), sound='wool', text='Made with hospital corners. Nobody has slept in it for 199 years.')
 for i, c in enumerate(('#8a4a3a', '#3b6a52', '#54709a', GILT)):
-    prop(f'post_door_{i}', 'Sorting door', [B((0, 0, 11), (16, 31, 4), c, 'wood'), B((2, 3, 10.5), (12, 11, 1), c, 'wood'), B((2, 22, 10.5), (12, 6, 1), PAPER, 'letters'), B((5, 17, 10), (6, 2, 1), GILT, 'metal'), B((13, 14, 9.5), (1, 2, 2), GILT, 'metal')], (c, GILT), hard=-1, drops=None, sound='wood', use='empty_throne:work')
-prop('teapot', 'The teapot in your care', [B((1, 0, 1), (14, 1, 14), '#7a5233', 'wood'), B((4, 1, 5), (7, 6, 6), '#a9c4b4', 'plain'), B((6, 7, 7), (3, 1, 2), '#8aa898', 'plain'), B((11, 3, 7), (3, 2, 2), '#a9c4b4', 'plain'), B((2, 2, 7), (2, 4, 2), '#a9c4b4', 'plain'), B((11, 1, 2), (3, 3, 3), '#fbfaf4', 'plain')], ('#a9c4b4', '#7a5233'), sound='glass', hard=-1, drops=None, use='empty_throne:teapot')
-prop('practice_dummy', 'Practice dummy', [B((7, 0, 7), (2, 12, 2), '#7a5233', 'wood'), B((4, 10, 5), (8, 11, 6), '#c9b48a', 'cloth'), B((0, 17, 7), (16, 2, 2), '#7a5233', 'wood'), B((5, 21, 5), (6, 6, 6), '#d8c8a0', 'cloth'), B((6, 13, 4.5), (4, 5, .6), PAPER, 'letters')], ('#c9b48a', PAPER), sound='wool', use='empty_throne:dummy')
-prop('petition_heap', 'Heap of petitions', [B((1, 0, 2), (13, 2, 11), '#e2dac6', 'letters'), B((3, 2, 3), (10, 2, 9), PAPER, 'letters'), B((5, 4, 5), (7, 1, 6), '#d8cdb4', 'letters'), B((9, 5, 7), (2, .6, 2), WINE, 'plain')], (PAPER, '#d8cdb4'), hard=.4, sound='paper', solid=False, drops='letter_peat', use='empty_throne:petition')
-prop('desk_bell', 'Visitors\' bell', [B((5, 0, 5), (6, 1, 6), GILT, 'metal'), B((6, 1, 6), (4, 3, 4), '#d6bd7e', 'metal'), B((7.5, 4, 7.5), (1, 1, 1), INK, 'metal')], (GILT, '#d6bd7e'), sound='metal', solid=False, use='empty_throne:visitors_bell')
-prop('lamp_eye', 'Viewing glass', [B((7, 0, 7), (2, 11, 2), BRASS, 'metal'), B((4, 0, 4), (8, 1, 8), '#7a5233', 'wood'), B((5, 11, 1), (6, 6, 12), BRASS, 'metal'), B((4, 10, 0), (8, 8, 2), '#8a7140', 'metal'), B((6, 12, 13), (4, 4, 2), '#b9cfe0', 'glass')], (BRASS, '#7a5233'), sound='metal', use='empty_throne:lamp_view')
-prop('pencil_stub', 'A pencil, for scale', [B((5, 0, 5), (6, 26, 6), '#d9a23c', 'stripes'), B((6, 26, 6), (4, 3, 4), '#e8cfa0', 'wood'), B((7, 29, 7), (2, 2, 2), INK, 'plain')], ('#d9a23c', INK), sound='wood', tool='axe')
-prop('hat_stand', 'Hat stand', [B((7, 0, 7), (2, 26, 2), '#5d3d25', 'wood'), B((4, 0, 4), (8, 1, 8), '#5d3d25', 'wood'), B((3, 22, 7), (10, 1, 2), '#5d3d25', 'wood'), B((1, 20, 5), (5, 3, 6), WINE, 'cloth'), B((11, 21, 6), (4, 2, 4), GREEN, 'cloth')], ('#5d3d25', WINE), sound='wood', text='Eleven coats. Eleven people went upstairs to help.')
+    prop(f'post_door_{i}', 'Sorting Door', [B((0, 0, 11), (16, 31, 4), c, 'wood'), B((2, 3, 10.5), (12, 11, 1), c, 'wood'), B((2, 22, 10.5), (12, 6, 1), PAPER, 'letters'), B((5, 17, 10), (6, 2, 1), GILT, 'metal'), B((13, 14, 9.5), (1, 2, 2), GILT, 'metal')], (c, GILT), hard=-1, drops=None, sound='wood', use='empty_throne:work')
+prop('teapot', 'The Teapot in Your Care', [B((1, 0, 1), (14, 1, 14), '#7a5233', 'wood'), B((4, 1, 5), (7, 6, 6), '#a9c4b4', 'plain'), B((6, 7, 7), (3, 1, 2), '#8aa898', 'plain'), B((11, 3, 7), (3, 2, 2), '#a9c4b4', 'plain'), B((2, 2, 7), (2, 4, 2), '#a9c4b4', 'plain'), B((11, 1, 2), (3, 3, 3), '#fbfaf4', 'plain')], ('#a9c4b4', '#7a5233'), sound='glass', hard=-1, drops=None, use='empty_throne:teapot')
+prop('practice_dummy', 'Practice Dummy', [B((7, 0, 7), (2, 12, 2), '#7a5233', 'wood'), B((4, 10, 5), (8, 11, 6), '#c9b48a', 'cloth'), B((0, 17, 7), (16, 2, 2), '#7a5233', 'wood'), B((5, 21, 5), (6, 6, 6), '#d8c8a0', 'cloth'), B((6, 13, 4.5), (4, 5, .6), PAPER, 'letters')], ('#c9b48a', PAPER), sound='wool', use='empty_throne:dummy')
+prop('petition_heap', 'Heap of Petitions', [B((1, 0, 2), (13, 2, 11), '#e2dac6', 'letters'), B((3, 2, 3), (10, 2, 9), PAPER, 'letters'), B((5, 4, 5), (7, 1, 6), '#d8cdb4', 'letters'), B((9, 5, 7), (2, .6, 2), WINE, 'plain')], (PAPER, '#d8cdb4'), hard=.4, sound='paper', solid=False, drops='letter_peat', use='empty_throne:petition')
+prop('desk_bell', 'Visitors\' Bell', [B((5, 0, 5), (6, 1, 6), GILT, 'metal'), B((6, 1, 6), (4, 3, 4), '#d6bd7e', 'metal'), B((7.5, 4, 7.5), (1, 1, 1), INK, 'metal')], (GILT, '#d6bd7e'), sound='metal', solid=False, use='empty_throne:visitors_bell')
+prop('lamp_eye', 'Viewing Glass', [B((7, 0, 7), (2, 11, 2), BRASS, 'metal'), B((4, 0, 4), (8, 1, 8), '#7a5233', 'wood'), B((5, 11, 1), (6, 6, 12), BRASS, 'metal'), B((4, 10, 0), (8, 8, 2), '#8a7140', 'metal'), B((6, 12, 13), (4, 4, 2), '#b9cfe0', 'glass')], (BRASS, '#7a5233'), sound='metal', use='empty_throne:lamp_view')
+prop('pencil_stub', 'A Pencil, for Scale', [B((5, 0, 5), (6, 26, 6), '#d9a23c', 'stripes'), B((6, 26, 6), (4, 3, 4), '#e8cfa0', 'wood'), B((7, 29, 7), (2, 2, 2), INK, 'plain')], ('#d9a23c', INK), sound='wood', tool='axe')
+prop('hat_stand', 'Hat Stand', [B((7, 0, 7), (2, 26, 2), '#5d3d25', 'wood'), B((4, 0, 4), (8, 1, 8), '#5d3d25', 'wood'), B((3, 22, 7), (10, 1, 2), '#5d3d25', 'wood'), B((1, 20, 5), (5, 3, 6), WINE, 'cloth'), B((11, 21, 6), (4, 2, 4), GREEN, 'cloth')], ('#5d3d25', WINE), sound='wood', text='Eleven coats. Eleven people went upstairs to help.')
 
 
 def figure(skin, hair, top, legs, tall=28, hat=None, skirt=False, seated=False, extra=()):
@@ -134,46 +134,46 @@ FIGURES = dict(
     f=('I brought a stool. Best thing I ever did.', figure('#e2c0a4', '#e8e4d8', '#6a7a8a', '#4a5260', 26, seated=True, extra=[B((5, 0, 7), (6, 5, 5), '#7a5233', 'wood')])),
     g=('She was born by the second rope.', figure('#c99a78', '#3a2a20', '#9a7a9a', '#5a4a6a', 27, skirt=True, extra=[B((5, 13, 3), (6, 4, 3), PAPER, 'cloth'), B((9, 14, 2.6), (3, 3, 3), SKIN, 'skin')])),
     h=('I have forgotten what it was. I will know when I get there.', figure('#6f4a36', '#1a1614', '#4f7f5f', '#2f3a34', 29, extra=[B((11, 12, 4), (4, 5, 1), PAPER, 'letters')])))
-for k, (line, model) in FIGURES.items(): prop(f'waiting_{k}', 'Somebody waiting', model, (SKIN, '#54709a'), hard=-1, drops=None, sound='wool', text=line)
-prop('sleeping_child', 'Somebody asleep', [B((2, 0, 1), (12, 3, 14), '#c26a3a', 'cloth'), B((5, 2, 11), (6, 5, 5), SKIN, 'skin'), B((4.6, 5, 11), (6.8, 2.4, 5.4), '#8a4a2a', 'plain')], ('#c26a3a', SKIN), hard=-1, drops=None, sound='wool')
-prop('white_coat', 'A white coat', [B((4, 5, 10), (8, 12, 3), '#f4f1e8', 'cloth'), B((2, 8, 10), (2, 9, 3), '#f4f1e8', 'cloth'), B((12, 8, 10), (2, 9, 3), '#f4f1e8', 'cloth'), B((0, 4, 8), (16, 1, 7), '#7a5233', 'wood'), B((1, 0, 9), (2, 4, 5), '#5d3d25', 'wood'), B((13, 0, 9), (2, 4, 5), '#5d3d25', 'wood')], ('#f4f1e8', '#7a5233'), hard=-1, drops=None, sound='wool')
+for k, (line, model) in FIGURES.items(): prop(f'waiting_{k}', 'Somebody Waiting', model, (SKIN, '#54709a'), hard=-1, drops=None, sound='wool', text=line)
+prop('sleeping_child', 'Somebody Asleep', [B((2, 0, 1), (12, 3, 14), '#c26a3a', 'cloth'), B((5, 2, 11), (6, 5, 5), SKIN, 'skin'), B((4.6, 5, 11), (6.8, 2.4, 5.4), '#8a4a2a', 'plain')], ('#c26a3a', SKIN), hard=-1, drops=None, sound='wool')
+prop('white_coat', 'A White Coat', [B((4, 5, 10), (8, 12, 3), '#f4f1e8', 'cloth'), B((2, 8, 10), (2, 9, 3), '#f4f1e8', 'cloth'), B((12, 8, 10), (2, 9, 3), '#f4f1e8', 'cloth'), B((0, 4, 8), (16, 1, 7), '#7a5233', 'wood'), B((1, 0, 9), (2, 4, 5), '#5d3d25', 'wood'), B((13, 0, 9), (2, 4, 5), '#5d3d25', 'wood')], ('#f4f1e8', '#7a5233'), hard=-1, drops=None, sound='wool')
 
 # --- items ----------------------------------------------------------------------------------------------------------
-item('knotted_cord', 'The knotted cord', 'cord', ['#d8cdb4', '#8a7140', WINE], 'Use it for the power of the chosen knot. Crouch and use it to choose another. Crouch and stand still to answer a call. Use it on a friend to hand over a knot.', kind='key', use='empty_throne:cord', stack=1)
-item('ticket_212', 'Ticket, number 212', 'ticket', [PAPER, WINE], 'Torn exactly along the line.', kind='key', stack=1)
+item('knotted_cord', 'The Knotted Cord', 'cord', ['#d8cdb4', '#8a7140', WINE], 'Use it for the power of the chosen knot. Crouch and use it to choose another. Crouch and stand still to answer a call. Use it on a friend to hand over a knot.', kind='key', use='empty_throne:cord', stack=1)
+item('ticket_212', 'Ticket, Number 212', 'ticket', [PAPER, WINE], 'Torn exactly along the line.', kind='key', stack=1)
 item('page', 'The Page', 'letter', [PAPER, BLUE, INK], 'On the front, eight peoples once signed "We say no". The back has nine empty lines. Use it to read them.', kind='key', use='empty_throne:page', stack=1)
-item('chalk_cord', 'The chalk cord', 'cord', [CHALK, '#c6d5e2', BLUE], 'It is only a drawing. It still has nine knots.', kind='curio')
-item('gilt_lead', 'Gilt lead', 'ingot', [GILT, '#8a7140', '#6f7178'], 'Looks like gold, weighs like lead.')
-item('seal_of_office', 'Seal of office', 'seal', [WINE, GILT], 'Six people have been waiting to put this down.')
-item('thank_you_note', 'Thank-you note', 'letter', [PAPER, '#4f7f5f'], 'In 300 years no ruler ever got one.')
-item('livery_cloth', 'Livery cloth', 'cloth', [WINE, GILT], 'Pressed every morning. Worn by nobody.')
-item('candle_wax', 'Chandelier wax', 'dust', [WAX, '#cbb98a'], 'Still warm, somewhere in the middle.')
-item('silver_tray', 'Silver tray', 'coin', ['#c9ced6', '#8d9299'], 'Somebody carried a message on it, at a run.')
-item('puppet_glove', 'Puppet glove', 'cloth', ['#fbfaf4', '#c9c9c9'], 'It gives a small wave now and then.')
-item('dock_leaf', 'Patience dock leaf', 'leaf', ['#5f8a5a', '#8a4a5a'], 'Grows where people stand for a long time.')
-item('ticket_half', 'Half a ticket', 'ticket', [PAPER, '#8a7140'], 'The bottom half. The question is on it, in small careful letters.', kind='key', stack=1)
-item('green_brush', 'Basil\'s other brush', 'tool', ['#3f8a5f', '#7a5233'], 'Use it on the Margin. It is only paint.', kind='tool', use='empty_throne:paint', stack=1)
-item('hannes_coat', 'A long felt coat', 'cloth', ['#b5563a', '#5a3a30', GILT], 'Twenty-four buttons. It was made for somebody broad.', kind='key', stack=1)
-item('returned_slip', 'A loan slip', 'letter', ['#dfe4ea', '#3a5a8a'], 'Stamped RETURNED, dated today.', kind='key', stack=1)
-item('osberts_note', 'Osbert\'s note', 'letter', ['#f2e6c8', '#8a5a9a'], '"The lamp is lit. O."', kind='key', stack=1)
-item('second_cup', 'The second cup', 'cup', ['#e8dcc8', '#6f8a5a'], 'Medlar sets two every morning and does not know why.', kind='key', stack=1)
-item('bide_key', 'A house key', 'key', ['#8a7140', '#5d3d25'], 'Third door past the well. The house is still there.', kind='key', stack=1)
-item('agnes_letter', 'A letter from Agnes', 'letter', ['#efe2cc', '#b5402f'], '"Dear Dinah, you said you had arrived safely. Then what?"', kind='key', stack=1)
-item('lamp_wick', 'Lamp wick', 'thread', [WAX, '#ff9a3c'], 'Phyllis counts them. There were ten.', kind='key')
-item('odd_seeds', 'Seeds nobody can name', 'seed', ['#7fa86f', '#ffd070'], 'A pocketful. They were not there last night.', kind='curio')
-item('loose_string', 'A piece of string', 'thread', ['#d8cdb4', '#8a7140'], '"String. Was importent."', kind='curio')
+item('chalk_cord', 'The Chalk Cord', 'cord', [CHALK, '#c6d5e2', BLUE], 'It is only a drawing. It still has nine knots.', kind='curio')
+item('gilt_lead', 'Gilt Lead', 'ingot', [GILT, '#8a7140', '#6f7178'], 'Looks like gold, weighs like lead.')
+item('seal_of_office', 'Seal of Office', 'seal', [WINE, GILT], 'Six people have been waiting to put this down.')
+item('thank_you_note', 'Thank-you Note', 'letter', [PAPER, '#4f7f5f'], 'In 300 years no ruler ever got one.')
+item('livery_cloth', 'Livery Cloth', 'cloth', [WINE, GILT], 'Pressed every morning. Worn by nobody.')
+item('candle_wax', 'Chandelier Wax', 'dust', [WAX, '#cbb98a'], 'Still warm, somewhere in the middle.')
+item('silver_tray', 'Silver Tray', 'coin', ['#c9ced6', '#8d9299'], 'Somebody carried a message on it, at a run.')
+item('puppet_glove', 'Puppet Glove', 'cloth', ['#fbfaf4', '#c9c9c9'], 'It gives a small wave now and then.')
+item('dock_leaf', 'Patience Dock Leaf', 'leaf', ['#5f8a5a', '#8a4a5a'], 'Grows where people stand for a long time.')
+item('ticket_half', 'Half a Ticket', 'ticket', [PAPER, '#8a7140'], 'The bottom half. The question is on it, in small careful letters.', kind='key', stack=1)
+item('green_brush', 'Basil\'s Other Brush', 'tool', ['#3f8a5f', '#7a5233'], 'Use it on the Margin. It is only paint.', kind='tool', use='empty_throne:paint', stack=1)
+item('hannes_coat', 'A Long Felt Coat', 'cloth', ['#b5563a', '#5a3a30', GILT], 'Twenty-four buttons. It was made for somebody broad.', kind='key', stack=1)
+item('returned_slip', 'A Loan Slip', 'letter', ['#dfe4ea', '#3a5a8a'], 'Stamped RETURNED, dated today.', kind='key', stack=1)
+item('osberts_note', 'Osbert\'s Note', 'letter', ['#f2e6c8', '#8a5a9a'], '"The lamp is lit. O."', kind='key', stack=1)
+item('second_cup', 'The Second Cup', 'cup', ['#e8dcc8', '#6f8a5a'], 'Medlar sets two every morning and does not know why.', kind='key', stack=1)
+item('bide_key', 'A House Key', 'key', ['#8a7140', '#5d3d25'], 'Third door past the well. The house is still there.', kind='key', stack=1)
+item('agnes_letter', 'A Letter from Agnes', 'letter', ['#efe2cc', '#b5402f'], '"Dear Dinah, you said you had arrived safely. Then what?"', kind='key', stack=1)
+item('lamp_wick', 'Lamp Wick', 'thread', [WAX, '#ff9a3c'], 'Phyllis counts them. There were ten.', kind='key')
+item('odd_seeds', 'Seeds Nobody Can Name', 'seed', ['#7fa86f', '#ffd070'], 'A pocketful. They were not there last night.', kind='curio')
+item('loose_string', 'A Piece of String', 'thread', ['#d8cdb4', '#8a7140'], '"String. Was importent."', kind='curio')
 
-food('waiting_tea', 'Waiting-room tea', 'cup', ['#a9c4b4', '#8a5a30'], 3, .6, [('regeneration', 6, 0), ('speed', 40, 0)], 'Made at nine this morning, or on some other morning.')
-food('gate_loaf', 'Gate loaf', 'bread', ['#c9944f', '#8a5a30'], 8, .9, [('regeneration', 10, 0)], 'Still warm. Nobody will say who bakes it.')
-food('dock_soup', 'Dock soup', 'bowl', ['#7fa86f', '#7a5233'], 7, .8, [('resistance', 60, 0)], 'Eaten standing up, for 600 years.')
-food('coronation_cake', 'Coronation cake', 'bread', ['#fbf4e4', WINE], 10, 1., [('absorption', 90, 1), ('strength', 40, 0)], 'Baked for a day that did not happen. It has kept very well.')
+food('waiting_tea', 'Waiting-room Tea', 'cup', ['#a9c4b4', '#8a5a30'], 3, .6, [('regeneration', 6, 0), ('speed', 40, 0)], 'Made at nine this morning, or on some other morning.')
+food('gate_loaf', 'Gate Loaf', 'bread', ['#c9944f', '#8a5a30'], 8, .9, [('regeneration', 10, 0)], 'Still warm. Nobody will say who bakes it.')
+food('dock_soup', 'Dock Soup', 'bowl', ['#7fa86f', '#7a5233'], 7, .8, [('resistance', 60, 0)], 'Eaten standing up, for 600 years.')
+food('coronation_cake', 'Coronation Cake', 'bread', ['#fbf4e4', WINE], 10, 1., [('absorption', 90, 1), ('strength', 40, 0)], 'Baked for a day that did not happen. It has kept very well.')
 
 family('sovereign', 'Sovereign', 'state', [GILT, GREEN, WINE], metal='gilt_lead', boss='seal_of_office', puzzle='thank_you_note', text='What you beat leaves its service. You can hold three and call them in. When they have served, they bow and go.',
-       sword='Sovereign sword', bow='Sovereign bow', staff='Sovereign staff', daggers='Sovereign daggers', hammer='Sovereign hammer', catalyst='Sovereign catalyst')
-armour('livery', 'Livery of office', [WINE, GILT, GREEN], heavy='State plate', medium='Usher\'s coat', light='Night gown', effect='empty_throne:livery', text='Answering a call shields you for three seconds.')
+       sword='Sovereign Sword', bow='Sovereign Bow', staff='Sovereign Staff', daggers='Sovereign Daggers', hammer='Sovereign Hammer', catalyst='Sovereign Catalyst', scythe='Sovereign Scythe', gauntlets='Sovereign Gauntlets', flail='Sovereign Flail', cannon='Sovereign Cannon')
+armour('livery', 'Livery of Office', [WINE, GILT, GREEN], heavy='State Plate', medium='Usher\'s Coat', light='Night Gown', effect='empty_throne:livery', text='Answering a call shields you for three seconds.')
 accessory('number_212', 'Number 212', 'ticket', [PAPER, GREEN], effect='empty_throne:number_212', text='After you have stood still for three seconds, your first blow counts double. It is your turn.')
-accessory('edmunds_plumb', 'Edmund\'s plumb line', 'charm', ['#8d9299', GILT], effect='empty_throne:edmunds_plumb', slot='belt', text='Nothing can push you while you stand still.')
-accessory('noras_corner', 'Nora\'s sheet corner', 'cloth', ['#e8e4d8', '#54709a'], effect='empty_throne:noras_corner', text='When something heals you, a friend nearby gets half of it as well.')
+accessory('edmunds_plumb', 'Edmund\'s Plumb Line', 'charm', ['#8d9299', GILT], effect='empty_throne:edmunds_plumb', slot='belt', text='Nothing can push you while you stand still.')
+accessory('noras_corner', 'Nora\'s Sheet Corner', 'cloth', ['#e8e4d8', '#54709a'], effect='empty_throne:noras_corner', text='When something heals you, a friend nearby gets half of it as well.')
 
 recipe('gilt_lead', 1, 'gold_ingot*1', 'iron_ingot*2', 'candle_wax*1')
 recipe('thank_you_note', 1, 'dock_leaf*2', 'minecraft:paper*1', 'livery_cloth*1')
@@ -215,7 +215,7 @@ PETITIONS = [
     'Nothing came up this year. Nothing came up last year. I still water it.', 'Could the old dog have one more spring.', 'We would like to be allowed to finish.',
     'I dreamed the ferry would not come. It did not come. Should I have said?', 'Tell me whether to sell the cow.', 'I would rather not know. Please pass that on to whoever does the knowing.',
     'I have nearly made a chair. It has three legs and I am tired.', 'Is somebody going to use this half of the bridge?', 'Is there something I can do?']
-collect('petitions', 'Unread petitions', PETITIONS, 'letter', [PAPER, WINE, INK], n=27, reward=['thank_you_note*3', 'gilt_lead*8', 'xp:400'], text='Three for every duty. None of them was ever opened. All of them are polite.')
+collect('petitions', 'Unread Petitions', PETITIONS, 'letter', [PAPER, WINE, INK], n=27, reward=['thank_you_note*3', 'gilt_lead*8', 'xp:400'], text='Three for every duty. None of them was ever opened. All of them are polite.')
 
 # --- creatures ------------------------------------------------------------------------------------------------------
 legs4 = lambda x, z, h, w, c, pat='wood': [P(f'leg{i}', (sx * x, h, sz * z), [B((-w / 2, -h, -w / 2), (w, h, w), c, pat)], role='leg') for i, (sx, sz) in enumerate(((1, 1), (-1, -1), (-1, 1), (1, -1)))]
@@ -271,11 +271,11 @@ mob('placeholder', 'Placeholder', hits=4, hurts='light', speed=1.05, traits=['bl
 
 mob('footstool', 'Footstool', mood='calm', hits=2, hurts='light', speed=1.1, traits=['follows_player'], voice='small', text='Four short legs and a cushion. You may stand on it.', box=(.9, .6),
     body=[P('body', (0, 6, 0), [B((-7, 0, -6), (14, 3, 12), '#7a5233', 'wood'), B((-6.5, 3, -5.5), (13, 3, 11), WINE, 'cloth'), B((-1, 6, -1), (2, 1, 2), GILT, 'metal')], role='body'), P('tassel', (0, 9, 6), [B((-1, -4, 0), (2, 5, 1), GILT, 'cloth')], parent='body', role='tail')] + legs4(5, 4, 6, 3, '#5d3d25'))
-mob('queue_goose', 'Queue goose', mood='neutral', hits=3, hurts='light', speed=1.0, traits=['follows_player', 'pack'], voice='bird', text='It lines up behind you. There will be more of them.',
+mob('queue_goose', 'Queue Goose', mood='neutral', hits=3, hurts='light', speed=1.0, traits=['follows_player', 'pack'], voice='bird', text='It lines up behind you. There will be more of them.',
     body=bird('#f2ecd8', '#c9c4b0', beak='#d98a3a'), attacks=[atk('melee', windup=16, range=2, tell='HONK!', power=.6)], drops=[('feather', 1, 2, .8)])
-mob('post_dove', 'Post dove', mood='shy', move='fly', hits=1, hurts='light', speed=1.0, size=.7, traits=['flees'], voice='bird', text='It brings the letter you need. Later.', drops=[('feather', 0, 1, .5), ('petitions', 0, 1, .08)],
+mob('post_dove', 'Post Dove', mood='shy', move='fly', hits=1, hurts='light', speed=1.0, size=.7, traits=['flees'], voice='bird', text='It brings the letter you need. Later.', drops=[('feather', 0, 1, .5), ('petitions', 0, 1, .08)],
     body=bird('#e8e4f0', '#b9b4c9', beak='#8d9299') + [P('letter', (0, 5, -7), [B((-4, -3, -1), (8, 5, 1), PAPER, 'letters')], role='sway')])
-mob('lamp_moth', 'Lamp moth', mood='shy', move='fly', hits=1, hurts='light', speed=.9, voice='small', text='It sits on the glass of the world that needs you most.', box=(.7, .5),
+mob('lamp_moth', 'Lamp Moth', mood='shy', move='fly', hits=1, hurts='light', speed=.9, voice='small', text='It sits on the glass of the world that needs you most.', box=(.7, .5),
     body=[P('body', (0, 6, 0), [B((-1.5, -1.5, -5), (3, 3, 10), '#c9b48a', 'fur'), B((-1, 0, -6), (2, 2, 2), '#ffd070', 'glow', glow=True)], role='bob')] + [P(f'wing{s}', (s * 1.5, 7, 0), [B((0 if s > 0 else -11, 0, -6), (11, .5, 9), '#efe0c2', 'spots'), B((0 if s > 0 else -8, 0, 3), (8, .5, 6), '#d9bd77', 'spots')], parent='body', role='wing') for s in (-1, 1)], drops=[('glowstone_dust', 0, 1, .4)])
 
 # --- minibosses -----------------------------------------------------------------------------------------------------
@@ -352,12 +352,12 @@ boss('ruler_dinah', 'Dinah Cope', 'the Foremost', DINAH, hurts='heavy', speed=1.
             phase(.3, [atk('custom', hook='empty_throne:door_punch', windup=24, cooldown=50, range=60, tell='WHICH DOOR?', pose='swing', color=BRUISE), atk('charge', windup=16, cooldown=60, range=18, speed=1.7, length=18, tell='AGAIN!', color=BRUISE)], say='Twice! I did it twice! Did you see?')])
 
 # --- two more for the stairs ------------------------------------------------------------------------------------------
-mob('stair_sweep', 'Stair sweep', hits=5, hurts='normal', speed=1.05, traits=['pack'], voice='wood', gesture='charge', text='A broom in a Household coat. The staff went on holiday, their brooms did not. It sweeps from the top down, and you are on the stairs.',
+mob('stair_sweep', 'Stair Sweep', hits=5, hurts='normal', speed=1.05, traits=['pack'], voice='wood', gesture='charge', text='A broom in a Household coat. The staff went on holiday, their brooms did not. It sweeps from the top down, and you are on the stairs.',
     body=[P('body', (0, 14, 0), [B((-3, 0, -2), (6, 12, 4), GREEN, 'cloth'), B((-3.5, 9, -2.5), (7, 3, 5), GILT, 'metal'), B((-1, 12, -1), (2, 9, 2), '#7a5233', 'wood')], role='body'), P('head', (0, 35, 0), [B((-3, 0, -3), (6, 5, 6), '#c9b48a', 'wood'), B((-4, 5, -4), (8, 2, 8), GREEN, 'cloth'), B((-2, 2, -3.5), (1, 1, 1), INK, 'plain'), B((1, 2, -3.5), (1, 1, 1), INK, 'plain')], role='head'),
           P('broom', (0, 14, 0), [B((-1, -8, -1), (2, 8, 2), '#7a5233', 'wood'), B((-6, -14, -2), (12, 6, 4), '#d8b868', 'stripes')], role='sway'), P('arm_l', (-4, 24, 0), [B((-2, -9, -1), (2, 9, 2), GREEN, 'cloth')], role='arm'), P('arm_r', (4, 24, 0), [B((0, -9, -1), (2, 9, 2), GREEN, 'cloth')], role='arm')],
     attacks=[atk('push', windup=22, cooldown=80, range=6, radius=5, tell='SWOOSH!', color='#d8b868', power=.7), atk('melee', windup=18, range=3, arc=140, tell='SWEEP!')], drops=[('livery_cloth', 0, 2, .6), ('gilt_lead', 0, 1, .3)])
 FINGER = lambda n, x, z, l: P(n, (x, 9, z), [B((-1.5, -9, -1.5), (3, 9, 3), CHALK, 'chalk'), B((-1.5, -1, -l), (3, 3, l), '#dfe6ea', 'chalk')], role='leg')
-mob('drawing_hand', 'Drawing hand', hits=7, hurts='heavy', speed=.95, size=1.5, move='climb', traits=['climbs', 'blanks'], voice='paper', gesture='grab', text='It was drawn first, so that it could draw the rest. Then somebody rubbed out the arm.',
+mob('drawing_hand', 'Drawing Hand', hits=7, hurts='heavy', speed=.95, size=1.5, move='climb', traits=['climbs', 'blanks'], voice='paper', gesture='grab', text='It was drawn first, so that it could draw the rest. Then somebody rubbed out the arm.',
     body=[P('palm', (0, 9, 0), [B((-7, 0, -5), (14, 5, 13), CHALK, 'chalk'), B((-5, 1, 8), (10, 4, 4), '#c6d5e2', 'chalk'), B((-4, 2, 12), (8, 2, 3), BLUE, 'plain')], role='body'), FINGER('leg_a', -6, -5, 6), FINGER('leg_b', -2, -6, 8), FINGER('leg_c', 2, -6, 8), FINGER('leg_d', 6, -5, 6), FINGER('leg_e', 8, 3, 3), P('pencil', (0, 14, -4), [B((-1, 0, -12), (2, 2, 18), '#d9a23c', 'stripes'), B((-.5, .5, -15), (1, 1, 3), INK, 'plain')], parent='palm', role='bob')],
     attacks=[atk('slam', windup=26, cooldown=90, range=6, radius=4, tell='FLAT HAND!', color=CHALK), atk('lines', windup=22, cooldown=110, range=14, count=3, length=12, width=1, tell='SCRIBBLE!', color=BLUE), atk('grab', windup=22, cooldown=130, range=4, ticks=24, tell='SNATCH!', power=.6)], drops=[('chalk_cord', 0, 1, .05), ('petitions', 0, 1, .4)])
 
@@ -426,7 +426,7 @@ mob('draft_youth', 'A lanky youth with bandaged fingers', body=person('#d8b095',
     atk('shoot', windup=20, cooldown=60, range=20, look='second_cup', count=3, spread=30, arc=True, tell='OOPS!', color=BRUISE, power=.8), atk('rain', windup=26, cooldown=110, range=20, count=6, radius=9, look='waxed_parquet', tell='HA HA HA!', color=BRUISE, power=.8), atk('melee', windup=18, range=3, arc=90, tell='SORRY!', color=BRUISE)], **FIG)
 mob('draft_faceless', 'Somebody you have not met', hits=36, speed=.95, voice='paper', size=1.2, text='Two worlds are still waiting. This one has no face yet.', body=[P('body', (0, 12, 0), [B((-4, 0, -2), (8, 12, 4), '#b8bcc0', 'chalk')], role='body'), P('head', (0, 24, 0), [B((-4, 0, -4), (8, 8, 8), '#c9cdd0', 'chalk')], role='head'),
           P('arm_l', (-4, 24, 0), [B((-4, -12, -2), (4, 12, 4), '#b8bcc0', 'chalk')], role='arm'), P('arm_r', (4, 24, 0), [B((0, -12, -2), (4, 12, 4), '#b8bcc0', 'chalk')], role='arm'), P('leg_l', (-2, 12, 0), [B((-2, -12, -2), (4, 12, 4), '#a8acb0', 'chalk')], role='leg'), P('leg_r', (2, 12, 0), [B((-2, -12, -2), (4, 12, 4), '#a8acb0', 'chalk')], role='leg')], attacks=[atk('melee', windup=20, tell='...')])
-mob('called_outline', 'A name, called', hits=3, hurts='light', speed=1.0, voice='paper', traits=[], text='Something you have beaten, in chalk. It does its one trick and goes.', body=[P('body', (0, 6, 0), [B((-6, 0, -6), (12, 12, 12), CHALK, 'chalk'), B((-6.4, 5, -6.4), (13, 1, 13), BLUE, 'plain')], role='bob')], attacks=[atk('charge', windup=20, cooldown=60, range=12, tell='PRESENT!'), atk('melee', windup=16, range=2.6, tell='HERE!')])
+mob('called_outline', 'A Name, Called', hits=3, hurts='light', speed=1.0, voice='paper', traits=[], text='Something you have beaten, in chalk. It does its one trick and goes.', body=[P('body', (0, 6, 0), [B((-6, 0, -6), (12, 12, 12), CHALK, 'chalk'), B((-6.4, 5, -6.4), (13, 1, 13), BLUE, 'plain')], role='bob')], attacks=[atk('charge', windup=20, cooldown=60, range=12, tell='PRESENT!'), atk('melee', windup=16, range=2.6, tell='HERE!')])
 
 from empty_throne_builds import *  # noqa: E402,F403
 from empty_throne_people import *  # noqa: E402,F403

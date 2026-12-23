@@ -5,6 +5,7 @@ import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import com.mojang.blaze3d.platform.InputConstants;
 import dev.worldkeepers.Worldkeepers;
+import dev.worldkeepers.client.mixin.ui.ActionLine;
 import dev.worldkeepers.client.story.StoryClient;
 import dev.worldkeepers.client.title.CreditsScreen;
 import dev.worldkeepers.client.title.Gallery;
@@ -20,6 +21,9 @@ import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.fabricmc.fabric.api.client.rendering.v1.WorldRenderEvents;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.Font;
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.network.chat.Component;
 import org.lwjgl.glfw.GLFW;
 
 import java.util.List;
@@ -200,7 +204,35 @@ public final class UiClient {
     /** GUI pixels the chat goes up, so that it lies on no other words. */
     public static int lift() {
         Minecraft mc = Minecraft.getInstance();
-        return Math.max(Math.max(StoryClient.lift(mc), StoryClient.hearts(mc)), ((dev.worldkeepers.client.mixin.ui.ActionLine) mc.gui).worldkeepers$left() > 0 ? 36 : 0);
+        int said = StoryClient.lift(mc), hearts = StoryClient.hearts(mc);
+        if (((ActionLine) mc.gui).worldkeepers$left() <= 0) return Math.max(said, hearts);
+        return said > 0 ? said + action * 10 + 6 : Math.max(hearts, 26 + action * 10);
+    }
+
+    private static int action = 1;
+
+    /** The line above the hotbar on a dark strip, in as many rows as it needs, and above the sheet of whoever speaks. x 0 is the middle. */
+    public static void action(GuiGraphics g, Font font, Component text, int color) {
+        var rows = font.split(text, Math.min(320, g.guiWidth() - 24));
+        int said = StoryClient.lift(Minecraft.getInstance()), wide = 0, y = 6 - rows.size() * 10 - (said > 0 ? said - 25 : 0);
+        action = rows.size();
+        for (var row : rows) wide = Math.max(wide, font.width(row));
+        g.fill(-wide / 2 - 4, y - 3, wide / 2 + 4, y + rows.size() * 10 + 1, (color >>> 24) * 170 / 255 << 24 | 0x0B0A0C);
+        for (int i = 0; i < rows.size(); i++) g.drawString(font, rows.get(i), -font.width(rows.get(i)) / 2, y + i * 10, color);
+    }
+
+    /** Where the chat begins at the top, in GUI pixels. 0 without one. */
+    public static float chat;
+
+    /** How far down our things at the left edge reach, in GUI pixels. */
+    public static float under() {
+        return Math.max(Hud.covered > 7 ? Hud.covered : 0, Hud.praised == null ? 0 : Hud.praised[3]) * Hud.scale();
+    }
+
+    /** How far they reach to the right. 0 when they end above y. */
+    public static float beside(float y) {
+        float k = Hud.scale();
+        return Math.max(Hud.covered > 7 && Hud.covered * k > y ? Hud.wide * k : 0, Hud.praised != null && Hud.praised[3] * k > y ? Hud.praised[2] * k : 0);
     }
 
     /** What our compass covers at the top, in GUI pixels, or null. For mods that draw there too. */

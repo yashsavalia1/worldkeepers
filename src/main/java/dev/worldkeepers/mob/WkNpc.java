@@ -1,5 +1,6 @@
 package dev.worldkeepers.mob;
 
+import dev.worldkeepers.story.Talks;
 import net.minecraft.world.level.pathfinder.Path;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.StairBlock;
@@ -43,6 +44,11 @@ public class WkNpc extends WkMob {
     private int listening;
     private Player guest;
     private String said = "";
+    /** Blocks between somebody who walks about and any player. */
+    private static final double ROOM = 2;
+    /** The stroll of this person, and not a way somebody else sends them. */
+    private Path walk;
+    private int crowded;
 
     public WkNpc(EntityType<? extends WkNpc> type, Level level) {
         super(type, level);
@@ -95,7 +101,7 @@ public class WkNpc extends WkMob {
         }
         Player near = level.getNearestPlayer(getX(), getY(), getZ(), 7, e -> !e.isSpectator());
         if (listening > 0 && guest != null && guest.isAlive() && guest.distanceToSqr(this) < 64) {
-            listening--;
+            if (!Talks.with(guest, this)) listening--;
             getNavigation().stop();
             face(guest.position(), 12);
             getLookControl().setLookAt(guest);
@@ -104,7 +110,10 @@ public class WkNpc extends WkMob {
         if (def().has("follows_player")) {
             // Whoever leads this companion with its navigation keeps the last word.
             if (getNavigation().isDone()) mind.idle();
-        } else if (home != null && !def().move.equals("still")) stroll(near);
+        } else if (home != null && !def().move.equals("still")) {
+            stroll(near);
+            giveWay(near);
+        }
         else if (home != null && near != null) face(near.position(), 4);
         if (near == null) return;
         if (getNavigation().isDone()) {
@@ -120,12 +129,55 @@ public class WkNpc extends WkMob {
     private void stroll(Player near) {
         double d = home.distToCenterSqr(position());
         if (d > 14 * 14) {
-            teleportTo(home.getX() + .5, home.getY(), home.getZ() + .5);
+            if (room(home.getBottomCenter()) >= ROOM) teleportTo(home.getX() + .5, home.getY(), home.getZ() + .5);
         } else if (getNavigation().isDone() && (d > 25 || near == null && random.nextInt(130) == 0 || near != null && random.nextInt(400) == 0)) {
             Vec3 p = d > 25 ? home.getBottomCenter() : home.getBottomCenter().add(random.nextInt(7) - 3, 0, random.nextInt(7) - 3);
-            Path way = getNavigation().createPath(p.x, p.y, p.z, 0);
-            if (way != null && tidy(level(), blockPosition(), way)) getNavigation().moveTo(way, .7);
+            walk(p);
         }
+    }
+
+    private boolean walk(Vec3 to) {
+        Path way = getNavigation().createPath(to.x, to.y, to.z, 0);
+        if (way == null || !way.canReach() || !tidy(level(), blockPosition(), way) || taken(way.getTarget().getBottomCenter())) return false;
+        // Whoever already stands too close may only go further away.
+        double least = Math.min(ROOM, room(position()) - .3);
+        for (int i = 1; i < way.getNodeCount(); i++) if (room(way.getNodePos(i).getBottomCenter()) < least) return false;
+        walk = way;
+        return getNavigation().moveTo(way, .7);
+    }
+
+    /** Whether another person stands here, or is on the way here. */
+    private boolean taken(Vec3 at) {
+        return !level().getEntitiesOfClass(WkNpc.class, getBoundingBox().inflate(9, 3, 9), o -> o != this && o.isAlive()
+            && (o.position().subtract(at).horizontalDistance() < 1.3 || o.walk != null && !o.getNavigation().isDone() && o.walk.getTarget().getBottomCenter().distanceTo(at) < 1.3)).isEmpty();
+    }
+
+    /** Waits for a player who comes across the way, and makes room for one who stands too close. */
+    private void giveWay(Player near) {
+        boolean goes = !getNavigation().isDone() && getNavigation().getPath() == walk;
+        double room = room(position());
+        if (goes && room < ROOM + .3 && room(walk.getNextNodePos().getBottomCenter()) < room) {
+            getNavigation().stop();
+            goes = false;
+        }
+        crowded = goes || room > ROOM - .5 ? 0 : crowded + 1;
+        if (crowded < 10 || crowded % 10 != 0) return;
+        for (int i = 0; i < 8; i++) {
+            Vec3 to = blockPosition().offset(random.nextInt(7) - 3, 0, random.nextInt(7) - 3).getBottomCenter();
+            if (to.distanceToSqr(home.getBottomCenter()) < 36 && room(to) >= ROOM + .2 && walk(to)) return;
+        }
+    }
+
+    /** Blocks to the nearest player. What a new player sees first counts as taken, too. */
+    private double room(Vec3 at) {
+        double least = 99;
+        for (Player p : level().players()) if (!p.isSpectator() && Math.abs(p.getY() - at.y) < 3) least = Math.min(least, p.position().subtract(at).horizontalDistance());
+        return level().dimension() == Level.OVERWORLD ? Math.min(least, view(level().getSharedSpawnPos(), at)) : least;
+    }
+
+    /** A new player arrives looking south: the four blocks round the point three blocks before them stay free. */
+    static double view(BlockPos start, Vec3 at) {
+        return Math.max(0, start.south(3).getBottomCenter().subtract(at).horizontalDistance() - 4 + ROOM);
     }
 
     /** People climb stairs and hills, not anvils, tables and counters. */

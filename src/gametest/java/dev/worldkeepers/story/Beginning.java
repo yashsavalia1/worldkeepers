@@ -220,6 +220,14 @@ public final class Beginning {
             }
             t.assertTrue(count(p, "worldkeepers:keeper_hammer") == 1, (left ? "left" : "right") + " click with " + thing + " twice: " + count(p, "worldkeepers:keeper_hammer") + " hammers");
         }
+        // Lost: only the weapon of the own class comes back, and once a day.
+        for (String clazz : List.of("mage", "guardian")) for (int i = 0; i < 3; i++) {
+            Keeper.of(p).tag().putString("class", clazz);
+            if (i == 0) Keeper.of(p).tag().remove("firstmark:lent");
+            p.getInventory().clearContent();
+            AttackBlockCallback.EVENT.invoker().interact(p, t.getLevel(), InteractionHand.MAIN_HAND, at, Direction.NORTH);
+            t.assertTrue(count(p, "worldkeepers:keeper_hammer") == (clazz.equals("guardian") && i == 0 ? 1 : 0), clazz + ", lost " + (i + 1) + " times: " + count(p, "worldkeepers:keeper_hammer") + " hammers");
+        }
         leave(p);
         t.succeed();
     }

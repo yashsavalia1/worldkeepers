@@ -351,7 +351,10 @@ public final class FirstmarkExtra {
             return true;
         });
         Hooks.use("firstmark:roll_call", (p, level, pos, stack) -> {
-            if (camp > level.getGameTime()) return true;
+            if (camp > level.getGameTime()) {
+                Firstmark.word(level, pos, "SHH", 0x9AA0A8, null);
+                return true;
+            }
             if (!Firstmark.pay(p, Items.TORCH) && !Firstmark.pay(p, Firstmark.item("firstmark:tallow"))) {
                 Firstmark.word(level, pos, "NEEDS A TORCH", 0x9AA0A8, "sfx.deny");
                 return true;
@@ -399,6 +402,11 @@ public final class FirstmarkExtra {
             level.sendParticles(ParticleTypes.SPLASH, pos.getX() + .5, pos.getY() + 1, pos.getZ() + .5, 20, .3, .2, .3, .1);
             Firstmark.word(level, pos, w[0], 0x6AA0FF, "sfx.pop");
             Hooks.run(p, List.of(w).subList(1, w.length));
+            return true;
+        });
+        Hooks.use("firstmark:strongman", (p, level, pos, stack) -> {
+            Firstmark.word(level, pos, "HIT IT!", 0xF2B950, "sfx.hit_wood");
+            Firstmark.tell(p, "Left click it. Jump first: a blow on the way down rings higher.");
             return true;
         });
         AttackBlockCallback.EVENT.register((player, l, hand, pos, side) -> {

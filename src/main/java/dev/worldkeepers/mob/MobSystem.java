@@ -192,7 +192,7 @@ public final class MobSystem {
 
     /** Any mob, boss or person by full content id. A person moves here if there already is one. Null if unknown. */
     public static WkMob spawn(ServerLevel level, String id, BlockPos pos) {
-        if (MobDef.of(id).kind.equals("npc")) return MobData.of(level.getServer()).settle(level, id, pos);
+        if (MobDef.of(id).kind.equals("npc")) return MobData.of(level.getServer()).settle(level, id, pos, 0);
         WkMob m = create(level, id, pos);
         if (m != null) level.addFreshEntity(m);
         return m;
@@ -214,7 +214,13 @@ public final class MobSystem {
         BlockPos pos = WorldSystem.find(server, pointOrSite);
         ServerLevel level = Worldkeepers.level(server, pointOrSite.substring(0, Math.max(0, pointOrSite.indexOf(':'))));
         if (pos == null || level == null) Worldkeepers.LOG.error("{} has no place {}", npcId, pointOrSite);
-        else place(level, npcId, pos);
+        else if (MobDef.of(npcId) == MobDef.NONE) Worldkeepers.LOG.error("Unknown person {}", npcId);
+        else MobData.of(server).settle(level, npcId, pos, 4);
+    }
+
+    /** Whether somebody may appear here: no player within so many blocks. */
+    public static boolean free(ServerLevel level, BlockPos pos, double room) {
+        return MobData.free(level, pos, room);
     }
 
     /** This person is gone for good, also where nobody has the chunk loaded. */

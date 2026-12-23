@@ -41,7 +41,7 @@ public enum Difficulty {
     /** Share of the damage a boss keeps. On the two hardest its longer life and shorter pauses alone cost a player far more, and long fights add everything up. */
     double boss(String kind) {
         boolean big = kind.equals("boss");
-        return this == CRUEL ? big ? .78 : .9 : this == MERCILESS ? big ? .55 : .65 : 1;
+        return this == CRUEL ? big ? .74 : .9 : this == MERCILESS ? big ? .55 : .65 : 1;
     }
 
     public static Difficulty of(MinecraftServer server) {

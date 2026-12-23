@@ -116,11 +116,18 @@ final class WkRenderer extends EntityRenderer<WkMob> {
         return Mth.clamp((9 - d) / 4, 0, 1);
     }
 
+    /** Somebody harmless who walks into the player does not fill the picture. */
+    private static boolean inside(WkMob m, MobDef def) {
+        var mc = net.minecraft.client.Minecraft.getInstance();
+        return (def.kind.equals("npc") || def.mood.equals("calm") || def.mood.equals("shy")) && mc.options.getCameraType().isFirstPerson() && mc.player != null && mc.player.getVehicle() != m
+            && m.getBoundingBox().inflate(.1).contains(mc.gameRenderer.getMainCamera().getPosition());
+    }
+
     @Override
     public void render(WkMob m, float yaw, float partial, PoseStack pose, MultiBufferSource buffers, int light) {
         MobDef def = m.shown();
         float seen = seen(m);
-        if (def == MobDef.NONE || seen <= .02f) return;
+        if (def == MobDef.NONE || seen <= .02f || inside(m, def)) return;
         WkModel model = WkModel.of(def);
         WkModel.Anim a = anim(m, partial);
         model.pose(a);

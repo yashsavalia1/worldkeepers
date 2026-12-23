@@ -40,7 +40,7 @@ import java.util.*;
 final class Travel {
     private static final Map<UUID, Long> INSIDE = new HashMap<>();
     private record Journey(ServerPlayer player, ServerLevel from) {}
-    private static final Map<UUID, Journey> MOVING = new HashMap<>();
+    static final Map<UUID, Journey> MOVING = new HashMap<>();
     private static Map<String, GlobalPos> index = Map.of();
 
     private Travel() {}

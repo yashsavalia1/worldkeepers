@@ -146,13 +146,13 @@ The six rulers are in section 7. Their courts call them by office. Everybody els
 
 | Hostile | Shape | The one thing it does | How to beat it | Drops |
 | --- | --- | --- | --- | --- |
-| **Doorward** | A walking door in livery, with feet | Blocks. Nothing hurts it from the front | Knock. It opens to see who it is | Hinge, livery cloth |
-| **Errand** | Thin, stooped, runs with a silver tray | Carries a call to you. If it arrives, a knot rings | Stop it before it gets there, or take the tray | Tray, coins |
+| **Doorward** | A walking door in livery, with feet | Blocks. Nothing hurts it from the front | Knock. It opens to see who it is | Hinge, Livery Cloth |
+| **Errand** | Thin, stooped, runs with a Silver Tray | Carries a call to you. If it arrives, a knot rings | Stop it before it gets there, or take the tray | Tray, coins |
 | **Kneeler** | Armour as big as a shed, on one knee | Gets up only when you turn your back | Never look away. A friend can do the looking | Gilt Lead |
-| **Train** | A long red cloak with nobody in it | Wraps your legs and drags you to whatever is nearest | Stand on its hem | Livery cloth |
+| **Train** | A long red cloak with nobody in it | Wraps your legs and drags you to whatever is nearest | Stand on its hem | Livery Cloth |
 | **Candlecrab** | A chandelier on eight brass legs | Drops from the ceiling and leaves burning wax | Look up. Shoot the chain | Wax, brass |
 | **Stand-in** | A puppet dressed as a ruler, waving | Waves in time, and each wave throws you back. Hides among harmless ones | Watch which one waves at *you* | Glove |
-| **Backlog** | A slug made of unopened letters | Grows by one size for each call you ignore | Answer calls near it, and it falls apart into post | Letter peat |
+| **Backlog** | A slug made of unopened letters | Grows by one size for each call you ignore | Answer calls near it, and it falls apart into post | Letter Peat |
 
 **Local Draft: Placeholder.** A chalk person with an empty square for a head. It stands where somebody ought to be. Touch it and you change places with it.
 
@@ -530,17 +530,17 @@ This is not an exception. The campaign asks for two of three, twice. **In versio
 
 | Working block | What it does |
 | --- | --- |
-| **Bell pull** | Calls one friend. They see where you are, and may refuse |
+| **Bell Pull** | Calls one friend. They see where you are, and may refuse |
 | **Velvet rope** | Enemies on foot line up behind it for ten seconds. Works once each |
-| **Letter peat** | Burns very long. Sometimes there is a readable petition in it |
+| **Letter Peat** | Burns very long. Sometimes there is a readable petition in it |
 
 | Material | Source |
 | --- | --- |
 | **Gilt Lead** (metal) | Looks like gold, weighs like lead. Kneelers, coronation tables, seams in the peat |
 | **Seal of Office** (boss material) | Rulers and the First Draft |
 | **Thank-you Note** (puzzle material) | Answer an old petition properly, and a reply comes back. In 300 years no ruler ever got one |
-| **Patience dock** (plant) | Grows where people stand for a long time. Calms: calls come later |
-| **Waiting-room tea, gate loaf** (food) | Tea shortens prices, bread restores health slowly while you move |
+| **Patience Dock** (plant) | Grows where people stand for a long time. Calms: calls come later |
+| **Waiting-room Tea, Gate Loaf** (food) | Tea shortens prices, bread restores health slowly while you move |
 
 ### Sovereign weapons
 
@@ -559,11 +559,11 @@ This is not an exception. The campaign asks for two of three, twice. **In versio
 
 **Armour: the Livery of Office.** State plate (heavy), usher's coat (medium), night gown (light). Set effect: answering a call also shields you for three seconds.
 
-**Accessories:** *Number 212* (once a day you act first) · *Edmund's plumb* (nothing can push you while you stand still) · *Nora's sheet corner* (a friend you carry a knot for heals when you do).
+**Accessories:** *Number 212* (once a day you act first) · *Edmund's plumb* (nothing can push you while you stand still) · *Nora's Sheet Corner* (a friend you carry a knot for heals when you do).
 
-**Travel gear:** *sedan chair* (two Footstools carry it, a friend can ride) · *pocket bell pull* (marks one door, takes you back to it once).
+**Travel gear:** *sedan chair* (two Footstools carry it, a friend can ride) · *pocket Bell Pull* (marks one door, takes you back to it once).
 
-**Half-done things** for the Finish ability: a statue of a seventh ruler, a bridge of rolled-up carpet, a coronation cake, a lift between two courts.
+**Half-done things** for the Finish ability: a statue of a seventh ruler, a bridge of rolled-up carpet, a Coronation Cake, a lift between two courts.
 
 ## 11. Collectibles and the ability that goes home
 
@@ -613,7 +613,7 @@ This is not an exception. The campaign asks for two of three, twice. **In versio
 - **Say "here".** When Walter reads out a player's own name, crouching answers him and he loses his place. Staying silent pulls the player in.
 - **Two of twelve.** Nobody can win an hour of the rulers' work outright. The result always says that two were lost, and the ruler says "So do we. Every night."
 - **An empty queue number that counts.** At the release the title shows 211 plus everybody this player has ever talked to, "and a goose".
-- **Changing your mind.** After Inherit or Destroy the Page stays good. Nine signatures and one click on the stand, with either button, turn either ending into the fourth.
+- **Changing your mind.** After Inherit or Destroy the Page stays good. Nine signatures and one click on the stand, with either button, turn either ending into the fourth. After Release nothing can be changed, but the nine names can still be laid on the empty chair. That ends "Nine Lines".
 
 ## Second round
 

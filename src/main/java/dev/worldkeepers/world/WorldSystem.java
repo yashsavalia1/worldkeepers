@@ -136,12 +136,12 @@ public final class WorldSystem {
             Keeper.of(p).flag("arrived", true);
             Travel.warp(p, "firstmark");
         });
-        // Without a bed one wakes where one first came in. Coming out of the Nether or the End, the game would choose the roof over the spawn point.
+        // Without a bed one wakes where one first came in, or after a death at a nearer place without monsters. Coming out of the Nether or the End, the game would choose the roof over the spawn point.
         ServerPlayerEvents.AFTER_RESPAWN.register((old, now, alive) -> {
             Plan plan = Plan.of(old.level());
             boolean out = plan == null;
             if (out) plan = Plan.of(now.level());
-            if ((!alive || out) && now.getRespawnPosition() == null && plan != null && !plan.flat) Travel.warp(now, plan.ns);
+            if ((!alive || out) && now.getRespawnPosition() == null && plan != null && !plan.flat) Travel.warp(now, alive ? plan.ns : dev.worldkeepers.story.Rescue.wake(old, plan.ns));
         });
         CommandRegistrationCallback.EVENT.register((dispatcher, access, env) -> dispatcher.register(Commands.literal("wk").requires(s -> s.hasPermission(2))
                 .then(Commands.literal("warp").then(Commands.argument("target", StringArgumentType.greedyString())
@@ -420,6 +420,10 @@ public final class WorldSystem {
     }
 
     /** Where the return stone leads: the bound place, else the city. */
+    public static boolean travels(ServerPlayer player) {
+        return Travel.MOVING.containsKey(player.getUUID());
+    }
+
     public static void home(ServerPlayer player) {
         Travel.home(player);
     }

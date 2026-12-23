@@ -17,7 +17,12 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.Vec3;
+import net.minecraft.world.level.block.CropBlock;
+import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.effect.MobEffects;
+import net.minecraft.world.effect.MobEffectInstance;
 
+import java.util.Map;
 import java.util.List;
 
 public final class SkillTests implements FabricGameTest {
@@ -189,16 +194,64 @@ public final class SkillTests implements FabricGameTest {
     @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 300, batch = "s7")
     public void abilities(GameTestHelper t) {
         ServerPlayer p = player(t, "mage");
-        husk(t, 4, 6);
-        List<String> ids = List.copyOf(Tree.ABILITIES.keySet());
-        for (int i = 0; i < ids.size(); i++) {
-            String id = ids.get(i);
-            t.runAfterDelay(2 + i * 6L, () -> SkillProbe.ability(p, id));
+        Keeper k = Keeper.of(p);
+        BlockPos wheat = new BlockPos(1, 2, 5);
+        t.setBlock(wheat.below(), Blocks.FARMLAND);
+        t.setBlock(wheat, Blocks.WHEAT);
+        t.setBlock(6, 1, 6, Blocks.BONE_BLOCK);
+        t.setBlock(3, 1, 1, Blocks.MAGMA_BLOCK);
+        t.spawnWithNoFreeWill(EntityType.VILLAGER, new BlockPos(7, 2, 3));
+        Tree.ABILITIES.keySet().forEach(id -> k.flag("ability_" + id, true));
+        // The magma warms only somebody who has chosen to vent.
+        k.tag().putString("ability", "vent");
+        var said = new java.util.ArrayList<String>();
+        Mob[] m = new Mob[1];
+        Map<String, java.util.function.BooleanSupplier> changed = new java.util.LinkedHashMap<>();
+        changed.put("nap", () -> SkillProbe.on(p, "nap") && p.hasEffect(MobEffects.INVISIBILITY) && !t.getLevel().getEntitiesOfClass(Helper.class, p.getBoundingBox().inflate(2), h -> p.getUUID().equals(h.getOwnerUUID())).isEmpty());
+        changed.put("ask_the_way", () -> !k.sub("search").getString("id").isEmpty());
+        changed.put("finish", () -> t.getBlockState(wheat).getValue(CropBlock.AGE) == 7);
+        changed.put("vent", () -> SkillProbe.count(p, "heat") == 0 && m[0].isOnFire());
+        changed.put("roadmaking", () -> SkillProbe.count(p, "noroad") == 1);
+        changed.put("ear_to_the_ground", () -> said.stream().anyMatch(x -> x.matches("You feel [1-9]\\d* buried things\\.")));
+        changed.put("shift", () -> m[0].getAttributeValue(Attributes.GRAVITY) < .05 && SkillProbe.count(p, "stone") == 1);
+        changed.put("size_up", () -> SkillProbe.on(p, "sized") && SkillProbe.count(p, "sizedwho") == m[0].getId());
+        changed.put("ring_out", () -> !m[0].hasEffect(MobEffects.GLOWING) && !m[0].isOnFire());
+        changed.put("go_halves", () -> SkillProbe.on(p, "halves"));
+        changed.put("again", () -> !t.getLevel().getEntitiesOfClass(dev.worldkeepers.mob.WkMob.class, p.getBoundingBox().inflate(20), e -> e.getTags().contains("museum_echo")).isEmpty());
+        t.assertTrue(changed.keySet().equals(Tree.ABILITIES.keySet()), "abilities without a line here, or lines without one: " + changed.keySet() + " " + Tree.ABILITIES.keySet());
+        t.startSequence().thenWaitUntil(() -> t.assertTrue(SkillProbe.count(p, "heat") >= 25, "the magma does not warm: " + SkillProbe.count(p, "heat"))).thenExecute(() -> {
+            p.setOnGround(true);
+            changed.forEach((id, there) -> {
+                // Nobody sleeps next to a foe.
+                if (m[0] == null && !id.equals("nap")) {
+                    SkillProbe.ability(p, "nap");
+                    t.assertTrue(!SkillProbe.on(p, "nap") && !p.hasEffect(MobEffects.INVISIBILITY), "the second tap does not wake");
+                    m[0] = husk(t, 4, 6);
+                    m[0].addEffect(new MobEffectInstance(MobEffects.GLOWING, 600));
+                }
+                t.assertFalse(there.getAsBoolean(), id + " looks done before it is used");
+                said.addAll(told(p, () -> SkillProbe.ability(p, id)));
+                t.assertTrue(there.getAsBoolean(), id + " changed nothing. Last words: " + said);
+            });
+        }).thenIdle(100).thenExecute(() -> SkillProbe.leave(p)).thenSucceed();
+    }
+
+    /** What stands above the hotbar while this runs. */
+    private static List<String> told(ServerPlayer p, Runnable run) {
+        try {
+            var line = net.minecraft.server.network.ServerCommonPacketListenerImpl.class.getDeclaredField("connection");
+            var pipe = net.minecraft.network.Connection.class.getDeclaredField("channel");
+            line.setAccessible(true);
+            pipe.setAccessible(true);
+            var channel = (io.netty.channel.embedded.EmbeddedChannel) pipe.get(line.get(p.connection));
+            channel.flush();
+            channel.outboundMessages().clear();
+            run.run();
+            channel.flush();
+            return channel.outboundMessages().stream().filter(x -> x instanceof net.minecraft.network.protocol.game.ClientboundSystemChatPacket).map(x -> ((net.minecraft.network.protocol.game.ClientboundSystemChatPacket) x).content().getString()).toList();
+        } catch (ReflectiveOperationException e) {
+            throw new IllegalStateException(e);
         }
-        t.runAfterDelay(100, () -> {
-            SkillProbe.leave(p);
-            t.succeed();
-        });
     }
 
     /** Next to a giant all healing that comes by itself is a heart at first and three health a minute. A friend still gets everything. */

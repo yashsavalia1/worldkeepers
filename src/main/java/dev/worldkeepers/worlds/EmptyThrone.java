@@ -144,6 +144,8 @@ public final class EmptyThrone {
     private static final List<Blow> BLOWS = new ArrayList<>();
     static final List<WkMob> PAIR = new ArrayList<>();
     private static final Map<String, Long> FELL = new HashMap<>();
+    /** When both rulers of a court were last seen on their feet. */
+    private static final Map<String, Long> STOOD = new HashMap<>();
     private static final Set<String> STOPPED = new HashSet<>();
     static final TreeMap<Integer, Consumer<ServerLevel>> SCRIPT = new TreeMap<>();
     private static String playing = "", lastKill = NS + ":errand";
@@ -283,6 +285,7 @@ public final class EmptyThrone {
             EmptyThroneExtra.forget();
             PAIR.clear();
             FELL.clear();
+            STOOD.clear();
             STOPPED.clear();
             playing = "";
             scene = stage = falls = 0;
@@ -872,6 +875,7 @@ public final class EmptyThrone {
         MinecraftServer s = l.getServer();
         List<String> two = RULERS.get(court);
         WkMob a = MobSystem.find(l, boss(two.get(0))), b = MobSystem.find(l, boss(two.get(1)));
+        if (awake(a) && awake(b)) STOOD.put(court, l.getGameTime());
         for (int i = 0; i < 2; i++) {
             WkMob me = i == 0 ? a : b, other = i == 0 ? b : a;
             String name = two.get(i);
@@ -899,7 +903,12 @@ public final class EmptyThrone {
             STOPPED.removeAll(two);
             boolean won = two.stream().allMatch(r -> Facts.get(s, NS + ":boss_ruler_" + r).equals("beaten"));
             if (won && !known(s, "court_" + court)) won(l, court);
-            else if (FELL.remove(court) != null && !won) Facts.set(s, NS + ":fell_" + court, null);
+            else {
+                Long stood = STOOD.remove(court);
+                // After a rematch only whoever did not run away or die is still in the hall.
+                if (won) players(l, point(s, court + "_hall").getCenter(), 64).forEach(p -> together(p, stood));
+                if (FELL.remove(court) != null && !won) Facts.set(s, NS + ":fell_" + court, null);
+            }
         }
     }
 
@@ -922,10 +931,18 @@ public final class EmptyThrone {
         if (how.equals("complete")) dev.worldkeepers.ui.Feats.earn(p, NS + ":nine_names");
     }
 
+    /** Ten seconds, and one more look at the hall on either side. */
+    private static void together(ServerPlayer p, Long stood) {
+        if (stood == null || p.level().getGameTime() - stood > 240) return;
+        Hooks.signal(p, NS + ":both_at_once");
+        dev.worldkeepers.ui.Feats.earn(p, NS + ":both_at_once");
+    }
+
     private static void won(ServerLevel l, String court) {
         MinecraftServer s = l.getServer();
         String first = known(s, "fell_" + court) ? Facts.get(s, NS + ":fell_" + court) : RULERS.get(court).getFirst();
-        Long fell = FELL.remove(court);
+        Long stood = STOOD.remove(court);
+        FELL.remove(court);
         Facts.set(s, NS + ":court_" + court, first);
         for (String f : List.of("first_court", "second_court", "third_court")) {
             if (known(s, f)) continue;
@@ -935,10 +952,7 @@ public final class EmptyThrone {
         Facts.set(s, NS + ":odd", first + "@" + s.overworld().getDayTime() / 24000);
         for (ServerPlayer p : l.players()) {
             dev.worldkeepers.ui.Feats.count(p, NS + ":three_courts", 1);
-            if (fell != null && l.getGameTime() - fell <= 220) {
-                Hooks.signal(p, NS + ":both_at_once");
-                dev.worldkeepers.ui.Feats.earn(p, NS + ":both_at_once");
-            }
+            together(p, stood);
             Keeper.of(p).flag(NS + ":cord", true);
             if (p.getInventory().countItem(item("knotted_cord")) == 0) Hooks.run(p, List.of("give:" + NS + ":knotted_cord"));
             int t = 60;
@@ -1217,10 +1231,29 @@ public final class EmptyThrone {
                 bar(p, f[0].equals("page_stand") ? "Nine worlds, nine signatures. You have " + n + "." : f[1], 0xEFE9DC);
                 Hooks.run(p, List.of("vote:" + NS + ":ending"));
             } else if ((how.equals("inherit") || how.equals("destroy")) && n == 9) Facts.set(p.server, NS + ":ending", "complete");
+            else if (how.equals("release") && n == 9 && f[0].equals("chair")) lay(p, pos);
+            else if (how.equals("release") && n < 9) bar(p, "That is decided. The Page has " + n + " of nine names.", 0xEFE9DC);
             else if (how.equals("inherit") || how.equals("destroy")) bar(p, "The Page is still good. You have " + n + " of nine names.", 0xEFE9DC);
             else bar(p, f[0].equals("chair") ? "It is a kitchen chair, worn on one arm." : how.equals(Facts.UNKNOWN) ? "Not yet. Listen first." : "That is decided. It cannot be changed now.", 0xA67C52);
             return true;
         });
+    }
+
+    /** Nothing is left to decide after the release. The nine names still get their place. */
+    private static void lay(ServerPlayer p, BlockPos seat) {
+        boolean page = p.getInventory().countItem(item("page")) > 0;
+        if (!page && Facts.questState.apply(p, NS + ":the_page").equals("done")) {
+            bar(p, "Nine names lie on the seat. Nobody has to sit on them.", 0xEFE9DC);
+            return;
+        }
+        p.getInventory().clearOrCountMatchingItems(i -> i.is(item("page")), -1, p.inventoryMenu.getCraftSlots());
+        say(p, "You lay the nine names on the empty seat. Nobody rules any more. The nine lines stay, as a promise.");
+        p.serverLevel().sendParticles(ParticleTypes.END_ROD, seat.getX() + .5, seat.getY() + 1.2, seat.getZ() + .5, 40, .4, .6, .4, .03);
+        for (int i = 1; i <= 7; i++) {
+            int note = i;
+            Sched.in(i * 7, () -> hum(p, note));
+        }
+        Hooks.signal(p, NS + ":laid");
     }
 
     private static double dist(MinecraftServer s, String point, BlockPos pos) {

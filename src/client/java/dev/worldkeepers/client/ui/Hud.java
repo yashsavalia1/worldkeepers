@@ -46,7 +46,9 @@ public final class Hud {
     private static final int PRAISE = 130, COMBO = 26;
     private static final Deque<Praise> PRAISES = new ArrayDeque<>();
     private static final Map<Integer, Float> HEALTH = new HashMap<>();
-    private static int praiseAge, left, wide, covered, comboAge = COMBO, comboStep;
+    private static int praiseAge, left, comboAge = COMBO, comboStep;
+    /** How far right and down our things at the left edge reach. */
+    static int wide, covered;
     /** Ticks until the large title counts as gone. */
     static int titled;
     /** An arrival: this long nothing but the view, then the name of the world, then everything else. */
@@ -105,6 +107,11 @@ public final class Hud {
         waiting = open;
     }
 
+    /** The room in the middle beside what lies at the left edge. */
+    private static int free(int w) {
+        return Math.max(80, Math.min(w - 40, w - 2 * wide));
+    }
+
     /** The large title of the game in the hand of this one, above everything that comes from the right. */
     static void title(GuiGraphics g, String title, String line, int color, float a) {
         titled = 5;
@@ -112,7 +119,7 @@ public final class Hud {
         saidAge = 0;
         Font font = Minecraft.getInstance().font;
         float k = scale();
-        int w = (int) (g.guiWidth() / k), free = Math.max(40, arriving() || !UiOptions.now.tracker || UiClient.tracked() == null ? w - 40 : w - 270);
+        int w = (int) (g.guiWidth() / k), free = free(w);
         g.pose().pushPose();
         g.pose().scale(k, k, 1);
         float size = Math.min(20, 20 * free / Math.max(1, Paper.lettersWidth(title, 20))), wide = Paper.lettersWidth(title, size), x = (w - wide) / 2, y = 37;
@@ -186,8 +193,9 @@ public final class Hud {
         return name != null && !Content.str(name, "name", "").equals(title);
     }
 
-    /** Where the last title or name of a place stood. */
+    /** Where the last title or name of a place stood, and the sheet of praise in the frame before. */
     private static float[] written;
+    static float[] praised;
 
     static boolean naming() {
         return titled > 0 || showing != null;
@@ -328,6 +336,8 @@ public final class Hud {
         if (covered > 7) taken.add(new float[]{0, 0, wide, covered});
         if (UiOptions.now.compass && !bossBars) taken.add(new float[]{w / 2f - 74, 0, w / 2f + 74, 30});
         if (written != null && naming()) taken.add(written);
+        if (praised != null) taken.add(praised);
+        praised = null;
         float[] map = Next.map(mc);
         if (map != null) taken.add(new float[]{map[0] / k - 4, 0, w, map[3] / k + 16});
         Next.signs(g, mc, w, h, partial, taken);
@@ -336,7 +346,7 @@ public final class Hud {
         // Under a page these would only be half seen.
         boolean arriving = arriving() || mc.screen != null && !(mc.screen instanceof net.minecraft.client.gui.screens.ChatScreen);
         if (arriving) left = 7;
-        else if (Next.asked > 0) card(g, mc, w, h);
+        else if (Next.asked > 0 && Next.asked < Next.SHOW) card(g, mc, w, h);
         else if (UiOptions.now.tracker) tracker(g, mc.font, w, h, bossBars);
         // The compass takes the middle 150 pixels, the bars of the bosses a little more.
         int room = Math.max(48, Math.min(190, w / 2 - (bossBars ? 93 : 75) - 26));
@@ -408,8 +418,11 @@ public final class Hud {
         float t = praiseAge + partial, in = Mth.clamp(t / 8, 0, 1), out = Mth.clamp((PRAISE - t) / 10, 0, 1), slide = (1 - (1 - in) * (1 - in)) * out;
         int y = left;
         g.pose().pushPose();
-        g.pose().translate(-(1 - slide) * (wide + 60), 0, 0);
+        // Nearer than the words of a sign that may lie there.
+        g.pose().translate(-(1 - slide) * (wide + 60), 0, 2);
         Paper.panel(g, x, y, wide + 48, tall);
+        g.pose().translate(0, 0, 1);
+        praised = new float[]{0, y - 4, (x + wide + 56) * slide, y + tall + 6};
         // The stamp comes down when the sheet has arrived.
         float down = near ? 1 : Mth.clamp((t - 7) / 4, 0, 1), big = (near ? 20 : 26) * (1 + (1 - down) * 1.4f);
         if (near || t > 7) Paper.icon(g, near ? "star" : record ? "crown" : "star", x + 22 - big / 2, y + tall / 2f - big / 2, big, alpha(0xFFFFFF, near ? .55f : down));
@@ -440,7 +453,8 @@ public final class Hud {
         String where = q == null ? "" : MapStore.follow != null ? "The compass follows your own mark." : Next.where(mc, UiClient.target()), more = q == null ? "" : "Again: the journal.";
         // Many things at once: the nearest at full length, the others by who and where, and what is left over is in the journal.
         List<String> steps = new ArrayList<>(all);
-        int space = h - 60 - (where.isEmpty() ? 0 : Paper.height(where, room - 14) + 15);
+        // Wide enough to touch the hearts, it ends above them.
+        int space = h - (x + room + 16 > w / 2 - 95 ? 102 : 60) - (where.isEmpty() ? 0 : Paper.height(where, room - 14) + 15);
         if (q != null && deep(steps, room) > space) {
             List<JsonObject> open = UiClient.openSteps(q);
             for (int i = 1; i < steps.size(); i++) {
@@ -648,7 +662,7 @@ public final class Hud {
         String name = Content.str(showing, "name", ""), line = Content.str(showing, "line", "");
         boolean world = Content.flag(showing, "world", false);
         float size = world ? 22 : 15, wide = Paper.lettersWidth(name, size);
-        if (wide > w - 40) size *= (w - 40) / wide;
+        size = Math.min(size, size * free(w) / Math.max(1, wide));
         wide = Paper.lettersWidth(name, size);
         float a = Mth.clamp((NAME_TICKS - t) / 18, 0, 1), x = (w - wide) / 2, y = Math.max(h * .19f, 76);
         String shown = name.substring(0, Mth.clamp((int) (t / 18 * name.length()) + 1, 0, name.length()));
@@ -661,7 +675,7 @@ public final class Hud {
         if (line.isEmpty()) return;
         Font font = Minecraft.getInstance().font;
         int ty = (int) under + 5, fade = alpha(0xFFFFFF, a * Mth.clamp((t - 14) / 10, 0, 1));
-        for (String part : wrap(font, line, Math.max(40, w - 24))) {
+        for (String part : wrap(font, line, free(w))) {
             g.drawString(font, part, (w - font.width(part)) / 2, ty, fade, true);
             ty += 10;
         }

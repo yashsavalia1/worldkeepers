@@ -2,6 +2,7 @@ package dev.worldkeepers.client.mixin.ui;
 
 import dev.worldkeepers.client.ui.UiClient;
 import net.minecraft.client.DeltaTracker;
+import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.Gui;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.network.chat.Component;
@@ -10,6 +11,7 @@ import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.Redirect;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 /** Large titles are written like everything else on paper. */
@@ -39,5 +41,11 @@ abstract class BigTitle {
         float a = Mth.clamp(Math.min(gone / Math.max(1, titleFadeInTime), left / Math.max(1, titleFadeOutTime)), 0, 1);
         UiClient.title(g, title, subtitle, a);
         ci.cancel();
+    }
+
+    @Redirect(method = "renderOverlayMessage", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/GuiGraphics;drawStringWithBackdrop(Lnet/minecraft/client/gui/Font;Lnet/minecraft/network/chat/Component;IIII)I"))
+    private int worldkeepers$strip(GuiGraphics g, Font font, Component text, int x, int y, int width, int color) {
+        UiClient.action(g, font, text, color);
+        return 0;
     }
 }

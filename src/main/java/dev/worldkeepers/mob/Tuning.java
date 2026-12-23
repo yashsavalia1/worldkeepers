@@ -19,7 +19,7 @@ final class Tuning {
                 borrowed_moon:bailiff 1.31 1.61 1.00
                 borrowed_moon:borrower 1.06 1.32 1.00
                 borrowed_moon:fathom 0.90 1.10 1.00
-                borrowed_moon:hale 3.02 1.26 0.65
+                borrowed_moon:hale 2.50 1.26 0.65
                 borrowed_moon:kettle 1.92 1.36 1.00
                 borrowed_moon:reverend 2.97 1.69 0.65
                 borrowed_moon:seamwright 2.70 1.38 0.65
@@ -30,7 +30,7 @@ final class Tuning {
                 buried_sun:old_forty 3.10 1.82 0.85
                 buried_sun:old_grist 2.60 3.00 0.65
                 buried_sun:shut_off_man 1.65 1.72 0.85
-                buried_sun:sunkeeper 1.13 1.15 1.00
+                buried_sun:sunkeeper 1.07 1.15 1.00
                 buried_sun:the_index 1.22 1.81 1.00
                 buried_sun:the_lodger 0.93 1.61 1.00
                 empty_throne:arrears 2.65 1.15 1.00
@@ -51,7 +51,7 @@ final class Tuning {
                 empty_throne:ruler_walter 1.02 1.00 1.20
                 empty_throne:sedan 2.70 1.81 0.65
                 empty_throne:understudy 2.26 2.01 0.65
-                false_heaven:bellkeeper 0.95 1.52 1.25
+                false_heaven:bellkeeper 0.99 1.52 1.25
                 false_heaven:clapper 1.09 1.35 1.00
                 false_heaven:hand_of_renewal 1.38 1.32 1.00
                 false_heaven:host 2.59 1.50 1.00
@@ -75,7 +75,7 @@ final class Tuning {
                 last_migration:follower 1.04 1.05 1.00
                 last_migration:left_luggage 0.77 1.55 1.00
                 last_migration:loose_nell 1.35 2.02 0.85
-                last_migration:number_six 0.95 1.00 1.00
+                last_migration:number_six 0.92 1.00 1.00
                 last_migration:second_lamp 1.86 1.98 0.85
                 last_migration:turnpike 2.26 2.21 1.00
                 museum:attendant 2.08 1.53 1.00
@@ -93,12 +93,12 @@ final class Tuning {
                 seventh_expedition:footnote 1.54 1.40 0.85
                 seventh_expedition:ilse 1.22 1.10 1.00
                 seventh_expedition:old_lesson 1.29 1.44 1.00
-                seventh_expedition:regulator 0.75 1.28 1.25
+                seventh_expedition:regulator 0.66 1.28 1.25
                 seventh_expedition:sixth_hill 1.68 1.65 1.00
                 seventh_expedition:standing_order 1.45 1.39 1.00
                 sleeping_kingdom:commodores_pike 1.60 1.13 1.00
                 sleeping_kingdom:head_of_table 1.58 1.55 1.00
-                sleeping_kingdom:knocker_up 0.88 1.68 1.00
+                sleeping_kingdom:knocker_up 0.83 1.68 1.00
                 sleeping_kingdom:long_queue 0.66 1.35 1.00
                 sleeping_kingdom:osbert 0.67 1.10 1.00
                 sleeping_kingdom:under_bed_nine 0.99 1.60 1.00

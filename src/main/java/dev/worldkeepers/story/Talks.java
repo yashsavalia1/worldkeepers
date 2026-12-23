@@ -7,6 +7,7 @@ import dev.worldkeepers.core.Hooks;
 import dev.worldkeepers.core.Keeper;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.player.Player;
 
 import java.util.*;
 
@@ -230,6 +231,11 @@ public final class Talks {
     private static boolean far(ServerPlayer p, Session s) {
         Entity e = s.entity < 0 ? p : p.level().getEntity(s.entity);
         return e == null || e.distanceToSqr(p) > 144;
+    }
+
+    /** Whether this player has the talk or the shop of this person open. */
+    public static boolean with(Player p, Entity who) {
+        return java.util.stream.Stream.of(TALK, SHOP).map(m -> m.get(p.getUUID())).anyMatch(s -> s != null && s.entity == who.getId());
     }
 
     static void forget(UUID player) {

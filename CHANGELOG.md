@@ -2,6 +2,17 @@
 
 Everything so far is an early version. 0.2.0 was first published as 2.0.0.
 
+## 0.2.4
+
+- **People keep out of your face.** Whoever walks about stays two blocks away from you, waits or makes room, and nobody is put down where you stand. Two merchants stood right on the arrival spot.
+- **Every target in Marta's yard says what it holds** and how to use it once it is yours. The paper about the difficulty explains the levels and recommends Fair. A class weapon you lost comes back once a day at its target.
+- About 15 small faults in Firstmark: the lantern and the third stone answer, some quest pages are clearer.
+- **Two abilities work that did nothing by their key:** Finish, the prize of the Workshop, and Vent outside of the Buried Sun. A try of Finish without the missing part no longer costs the day.
+- **Bosses a main quest needs** were played again with the gear you own at that point: Hale, the Regulator, the Knocker-Up and the Sunkeeper hit less hard, the Bellkeeper a little harder. On Fair none of them is close to impossible any more. On Cruel all bosses hit five percent less hard, an average player with the gear of that point wins about two fights in five.
+- **After a death on the first road you wake nearer to your grave:** at the waystation, Reed Crossing or Nethercote, if you have been near one of them and have no bed. From the survey marker that is 240 blocks of way instead of 430.
+- **Nothing lies on top of what somebody says:** quest signs, cards, titles, chat and hints keep clear of each other. The line that tells how to beat a special creature has a dark strip, and the forge shows all costs when it opens.
+- **Every side quest of the Empty Throne can be finished after every ending:** "Nine Lines", "An Hour Off", "Hold This" and "Green Paint" stopped for good after some of them. The rulers of the Court of Sky can be fought again, and rematches count for "Both at Once".
+
 ## 0.2.3
 
 **Your worlds get all of this, you need no new one.** Houses, streets and lamps are mended when you come near them. What you built, broke or left in a grave stays as it is.

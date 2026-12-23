@@ -504,7 +504,7 @@ def small(f, size):
 # --- the Court of Sky: one palace, and half of it has sunk ------------------------------------------------------------
 def wing(g, x0, y0, z0, x1, z1, lit='yellow_stained_glass_pane', roof='frost_tile', wall=BRICK):
     """One wing, three storeys of eight. Both wings are the same; only y0 differs."""
-    g.hollow(x0, y0, z0, x1, y0 + 25, z1, wall, floor='waxed_parquet', roof='waxed_parquet', t=2)
+    g.hollow(x0, y0, z0, x1, y0 + 25, z1, wall, floor='waxed_parquet', roof='waxed_parquet', t=2); g.box(x0 + 2, y0 + 1, z0 + 2, x1 - 2, y0 + 1, z1 - 2, 'air')
     for k in (8, 16): g.box(x0 + 2, y0 + k, z0 + 2, x1 - 2, y0 + k, z1 - 2, 'waxed_parquet')
     for k in (7, 15, 25): g.walls(x0, y0 + k, z0, x1, y0 + k, z1, 'gilt_moulding')
     for y in (2, 10, 18):
@@ -553,7 +553,7 @@ def court_sky(g):
     g.set(100, G + 2, 71, 'azalea'); g.set(106, G + 2, 69, 'azalea'); g.box(97, G + 1, 71, 109, G + 1, 71, 'packed_mud')
     g.mark('npc:hanne', 111, G + 1, 72); g.mark('npc:edmund', 95, G + 1, 70); g.mark('point:work_sky', 103, G + 1, 79); g.arch(87, G + 1, 80, 3, 5, 'gilt_moulding', W_, 3); g.box(85, G + 1, 79, 86, G + 4, 81, 'air')
     for x, z in ((93, 82), (113, 82), (93, 63), (113, 63)): candelabra(g, x, G + 1, z)
-    g.hanging_lamp(103, G + 7, 70, 2, 'hall_light'); g.stove(116, G + 1, 66, W_, 'cold_hearthstone', 6); g.set(92, G + 1, 84, 'practice_dummy'); g.mark('sign:Practice dummy. Do not hit it on Tuesdays, it is his day off.', 92, G + 3, 86)
+    g.hanging_lamp(103, G + 7, 70, 2, 'hall_light'); g.stove(116, G + 1, 66, W_, 'cold_hearthstone', 6); g.set(107, G + 1, 86, 'gilt_moulding'); g.set(107, G + 2, 86, face('desk_bell', N)); g.set(92, G + 1, 84, 'practice_dummy'); g.mark('sign:Practice dummy. Do not hit it on Tuesdays, it is his day off.', 92, G + 3, 86)
     # landings, cloakroom, bread
     g.hanging_lamp(103, G + 7, 45, 2, 'hall_light'); g.hanging_lamp(94, G + 7, 35, 2, 'hall_light'); g.hanging_lamp(112, G + 7, 35, 2, 'hall_light'); g.stairs(115, G + 1, 50, 8, 'waxed_parquet', N, 3); g.box(114, G + 8, 40, 116, G + 8, 49, 'air'); g.table(100, G + 1, 50, 4, 2, 'dark_oak'); g.mark('item:gate_loaf', 101, G + 2, 50)
     for x in range(90, 108, 3): g.set(x, G + 1, 27, 'hat_stand')

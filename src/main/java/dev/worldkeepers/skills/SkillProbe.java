@@ -76,6 +76,19 @@ public final class SkillProbe {
         return Fight.state(p).on(key);
     }
 
+    public static int count(ServerPlayer p, String key) {
+        return Fight.state(p).n(key);
+    }
+
+    public static boolean held(LivingEntity e) {
+        return Fight.held(e);
+    }
+
+    /** Circles, traps, domes and lines that lie out there. */
+    public static java.util.List<String> places(ServerPlayer p) {
+        return Fight.state(p).zones.stream().map(z -> z.kind).toList();
+    }
+
     /** One arrow at somebody. */
     public static void arrow(ServerPlayer p, LivingEntity t) {
         if (Keeper.of(p).tag().getString("class").equals("archer")) Archer.shoot(p, p.getEyePosition(), Fight.mid(t).subtract(p.getEyePosition()), .3);
@@ -92,8 +105,11 @@ public final class SkillProbe {
         Helper.spawn(p, s, "bird", at.add(0, 1.6, 0), 0);
     }
 
+    /** Like the key, with this one learnt and chosen. */
     public static void ability(ServerPlayer p, String id) {
-        Abilities.run(p, Fight.state(p), id);
+        Keeper.of(p).flag("ability_" + id, true);
+        Keeper.of(p).tag().putString("ability", id);
+        Abilities.use(p);
     }
 
     public static void leave(ServerPlayer p) {

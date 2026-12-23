@@ -69,12 +69,33 @@ public final class Rescue {
         Hooks.doer("lost", (p, arg) -> lost(p));
         ServerPlayerEvents.AFTER_RESPAWN.register((old, now, alive) -> {
             restore(now);
-            // By then the way to the arrival of a world is done.
-            if (!alive) Sched.in(60, () -> {
-                String text = now.isAlive() && !now.hasDisconnected() ? fell(now) : "";
-                if (!text.isEmpty()) StorySystem.toast(now, "late", "Up again", text, List.of());
-            });
+            if (!alive) up(now, 60);
         });
+    }
+
+    /** Says where the things lie, seen from where one wakes: not before the way there is over, which takes long on a slow computer. */
+    private static void up(ServerPlayer p, int ticks) {
+        Sched.in(ticks, () -> {
+            if (!p.isAlive() || p.hasDisconnected()) return;
+            if (WorldSystem.travels(p)) {
+                up(p, 20);
+                return;
+            }
+            String text = fell(p);
+            if (!text.isEmpty()) StorySystem.toast(p, "late", "Up again", text, List.of());
+        });
+    }
+
+    /** Places in the valley where no monsters come up, and the lit spot in each where one wakes. */
+    private static final Map<String, String> HAVENS = Map.of("firstmark:old_waystation", "point:firstmark:old_waystation", "firstmark:reed_crossing", "point:firstmark:crossing",
+            "firstmark:nethercote", "point:firstmark:nethercote_green");
+
+    /** Where somebody without a bed wakes: in the valley the nearest haven they have come by, if the city is not nearer, elsewhere the arrival. */
+    public static String wake(ServerPlayer old, String ns) {
+        if (!ns.equals("firstmark") || !Worldkeepers.ns(old.level()).equals(ns)) return ns;
+        CompoundTag seen = Keeper.of(old).sub("seen"), by = Keeper.of(old).sub("havens");
+        return WorldSystem.sites(old.server, ns).stream().filter(s -> s.id().equals("firstmark:city") || HAVENS.containsKey(s.id()) && (by.getBoolean(s.id()) || seen.getBoolean("site:" + s.id())))
+                .min(Comparator.comparingDouble(s -> s.center().distSqr(old.blockPosition()))).map(s -> HAVENS.getOrDefault(s.id(), ns)).orElse(ns);
     }
 
     static void index() {
@@ -140,6 +161,9 @@ public final class Rescue {
         Inventory inv = p.getInventory();
         for (int i = 0; i < inv.getContainerSize(); i++) if (!inv.getItem(i).isEmpty()) held(p, inv.getItem(i));
         if (p.isAlive()) restore(p);
+        // The first road leads by a few steps beside the waystation, so walking by is enough.
+        WorldSystem.Site by = WorldSystem.siteAt(p.serverLevel(), p.blockPosition(), 24);
+        if (by != null && HAVENS.containsKey(by.id())) Keeper.of(p).sub("havens").putBoolean(by.id(), true);
     }
 
     static boolean owns(ServerPlayer p, String id) {

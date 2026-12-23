@@ -19,10 +19,10 @@ import java.util.Locale;
 /** Four sheets on the table. Opens once per save for whoever runs it, and from the settings at any time. */
 public class DifficultyScreen extends Screen {
     enum Pick {
-        GENTLE("Gentle", "heart", "The worlds lean lightly. They are glad you came.", Paper.GREEN),
-        FAIR("Fair", "sword", "The worlds lean on you as on everybody. They warn you first.", Paper.BLUE),
-        CRUEL("Cruel", "skull", "The worlds lean hard. Pack soup.", 0xFFB56A1E),
-        MERCILESS("Merciless", "crown", "The worlds use their whole weight. Nobody holds anything back.", Paper.RED);
+        GENTLE("Gentle", "heart", "For the story. The worlds lean lightly, and most people win every fight.", Paper.GREEN),
+        FAIR("Fair", "sword", "Real fights with fair warnings. Most people win most bosses.", Paper.BLUE),
+        CRUEL("Cruel", "skull", "For people who know the worlds. They lean hard, and most people lose more bosses than they win.", 0xFFB56A1E),
+        MERCILESS("Merciless", "crown", "Most people lose most bosses here, good players too. Not for a first journey.", Paper.RED);
 
         final String label, icon, text;
         final int color;
@@ -122,6 +122,10 @@ public class DifficultyScreen extends Screen {
             float size = Math.min(12, 12 * (w - 18) / Paper.lettersWidth(p.label, 12));
             Paper.letters(g, p.label, x + (w - Paper.lettersWidth(p.label, size)) / 2, top + 52, size, on ? p.color : Paper.INK);
             Paper.text(g, p.text, x + 11, top + 70, w - 19, Paper.INK);
+            if (p == Pick.FAIR) {
+                g.fill(x + 8, top + h - 21, x + w - 8, top + h - 8, p.color);
+                Paper.centered(g, "Recommended", x + 10, top + h - 18, w - 20, Paper.WHITE);
+            }
             if (on) {
                 g.renderOutline(x + 4, top + 4, w - 8, h - 8, p.color);
                 Paper.icon(g, "check", x + w - 20, top + 14, 13, 0xFFFFFFFF);

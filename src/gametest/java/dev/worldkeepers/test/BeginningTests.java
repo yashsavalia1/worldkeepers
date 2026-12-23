@@ -69,6 +69,16 @@ public final class BeginningTests implements FabricGameTest {
         there(t, Road::kinder);
     }
 
+    @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 200, batch = "beginning_arrive")
+    public void arrive(GameTestHelper t) {
+        Road.arrive(t, t.makeMockServerPlayerInLevel());
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 4100, batch = "beginning_room")
+    public void room(GameTestHelper t) {
+        Road.room(t, t.makeMockServerPlayerInLevel());
+    }
+
     @GameTest(template = EMPTY_STRUCTURE, batch = "beginning_tidy")
     public void tidy(GameTestHelper t) {
         Road.tidy(t);

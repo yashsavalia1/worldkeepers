@@ -1073,7 +1073,7 @@ KEYS = ("Worldkeepers: What now?", "Worldkeepers: Journal", "Worldkeepers: Map",
 
 
 @scene(real=1)
-def tour(games):
+def tour(games, part="firstmark museum workshop"):
     """The first hour as a new player gets it from a server, in pictures: every step, person, creature, screen and builder's place up to the first choice. Faults are noted, nothing stops it. build/friends/tour.json names the pictures."""
     s = Server(); games.append(s); s.view(8, 8); s.pace("on"); port = free_port(); s.port(port); a = Client("Ada"); games.append(a)
     shots, notes, met = [], [], set(); world = lambda n: json.loads((friends.MAIN / f"wk/{n}.json").read_text())
@@ -1151,24 +1151,45 @@ def tour(games):
 
     try:
         a.connect(port); a.until("is in the world", lambda x: x.get("pos"), 90)
-        for i in range(12): time.sleep(2); x = shot(f"first look, second {i * 2}")
+        for i in range(12 if "firstmark" in part else 1): time.sleep(2); x = shot(f"first look, second {i * 2}")
         for i in range(4):
             if not a.state()["screen"]: break
             print("     screen:", a.press("nothing at all")); a.press("Normal|Fair|Continue|Start|Begin|Sign|Done|OK|Take.*"); time.sleep(1.5); shot(f"after the first screen, {i}")
-        a.screen(); s.cmd("", "effect give Ada resistance infinite 4 true"); s.cmd("", "gamerule doDaylightCycle false"); s.cmd("", "time set 3000"); time.sleep(5); shot("the square"); around("the square")
-        quest("firstmark", "firstmark:second_map", "marker"); quest("firstmark", "firstmark:six_targets"); quest("firstmark", "firstmark:second_map", "report"); places("firstmark")
-        s.warp("Ada", "museum"); time.sleep(6)
-        for i in range(3): shot(f"arriving in the museum {i}"); time.sleep(2)
-        quest("museum", "museum:mind_the_rope"); places("museum")
-        s.warp("Ada", "workshop"); time.sleep(6)
-        for i in range(3): shot(f"arriving in the workshop {i}"); time.sleep(2)
-        quest("workshop", "workshop:one_short", "vote"); s.vote("Ada", "workshop:drawers"); time.sleep(1.5); shot("the first choice"); a.story("pick", "free"); time.sleep(3); shot("the first choice, picked"); a.screen(); places("workshop")
+        a.screen(); s.cmd("", "effect give Ada resistance infinite 4 true"); s.cmd("", "gamerule doDaylightCycle false"); s.cmd("", "time set 3000"); time.sleep(5); shot("the square")
+        if "firstmark" in part:
+            around("the square"); quest("firstmark", "firstmark:second_map", "marker"); quest("firstmark", "firstmark:six_targets"); quest("firstmark", "firstmark:second_map", "report"); places("firstmark")
+        if "museum" in part:
+            s.warp("Ada", "museum"); time.sleep(6)
+            for i in range(3): shot(f"arriving in the museum {i}"); time.sleep(2)
+            quest("museum", "museum:mind_the_rope"); places("museum")
+        if "workshop" in part:
+            s.warp("Ada", "workshop"); time.sleep(6)
+            for i in range(3): shot(f"arriving in the workshop {i}"); time.sleep(2)
+            quest("workshop", "workshop:one_short", "vote"); s.vote("Ada", "workshop:drawers"); time.sleep(1.5); shot("the first choice"); a.story("pick", "free"); time.sleep(3); shot("the first choice, picked"); a.screen(); places("workshop")
         for k in KEYS:
             try: a.click(k); time.sleep(1.2); shot(f"key {k}"); a.screen()
             except RuntimeError as e: note(f"key {k}: {e}")
         ok("the connection held", a.state().get("pos"))
     finally: (friends.OUT / "tour.json").write_text(json.dumps({"shots": shots, "notes": notes}))
     button(a); a.until("is out", lambda x: "pos" not in x, 20); a.stop(); s.stop()
+
+
+@scene(real=1)
+def tour_firstmark(games):
+    """The first third of `tour`, for when the memory does not last."""
+    tour(games, "firstmark")
+
+
+@scene(real=1)
+def tour_museum(games):
+    """The second third of `tour`."""
+    tour(games, "museum")
+
+
+@scene(real=1)
+def tour_workshop(games):
+    """The last third of `tour`."""
+    tour(games, "workshop")
 
 
 @scene(real=1, server=False)
@@ -1233,31 +1254,53 @@ def again(games):
 
 
 @scene(real=1)
-def smithy(games):
-    """From every act to the lit forge with the Gate Key, one weapon out of that world's material, and back through its frame: with the keys and buttons a player has. build/friends/again.json names the pictures."""
+def smithy(games, acts=(1, 2, 3, 4)):
+    """In survival, once in every act: the material comes out of the story step, the Gate Key leads home, the forge makes one weapon of it, it is in the hand, and the frame leads back. Keys and buttons a player has. build/friends/again.json names the pictures."""
     s = Server(); games.append(s); s.view(8, 8); port = free_port(); s.port(port); a = Client("Ada"); games.append(a); shots = []
 
     def shot(label):
         n = f"again_{len(shots):03}"; a.shot(n); time.sleep(.15); shots.append([n, label, a.state().get("screen", "")]); (friends.OUT / "again.json").write_text(json.dumps({"shots": shots, "notes": []}))
 
-    a.connect(port); a.until("is in the world", lambda x: x.get("pos"), 90); time.sleep(6); a.screen(); s.cmd("", "effect give Ada resistance infinite 4 true")
-    s.fact("workshop:gate", "open"); s.fact("workshop:forge", "lit"); done = []
-    for act, world, needs in ((1, "buried_sun", ()), (2, "bone_orchard", ("buried_sun", "last_migration")), (3, "false_heaven", ("bone_orchard", "borrowed_moon")), (4, "empty_throne", ("false_heaven",))):
+    def through(quest):
+        s.run("Ada", f"start:{quest}"); s.ticks(5); last = ""
+        for _ in range(16):
+            last = s.quest("Ada", quest)
+            if last in ("done", "new", "locked"): break
+            s.step("Ada", quest); time.sleep(1.1)
+        return last
+
+    a.connect(port); a.until("is in the world", lambda x: x.get("pos"), 90); time.sleep(6); a.screen()
+    for c in ("gamemode survival Ada", "effect give Ada resistance infinite 4 true", "effect give Ada saturation infinite 1 true", "gamerule doDaylightCycle false", "time set 3000"): s.cmd("", c)
+    s.fact("workshop:gate", "open"); s.fact("workshop:forge", "lit")
+    for act, world, needs, quests in ((1, "buried_sun", (), ("cold_line",)), (2, "bone_orchard", ("buried_sun", "last_migration"), ("heel", "since_sunday")), (3, "false_heaven", ("bone_orchard", "borrowed_moon"), ("ever_well",)), (4, "empty_throne", ("false_heaven",), ("take_a_number",))):
+        if act not in acts: continue
         for w in needs: s.fact(f"{w}:gate", "open"); s.fact(f"{w}:resolution", "share")
-        s.fact(f"{world}:gate", "open"); s.warp("Ada", world); time.sleep(7); a.screen(); s.cmd("", "clear Ada")
+        s.fact(f"{world}:gate", "open"); s.warp("Ada", world); time.sleep(7); a.screen(); s.cmd("", "clear Ada"); s.cmd("", "give Ada workshop:gate_key"); a.slot(0); time.sleep(1)
         fam = next(f for f in json.loads((friends.MAIN / f"wk/{world}.json").read_text())["families"] if f.get("boss"))
-        s.cmd("", "give Ada workshop:gate_key"); a.slot(0); time.sleep(1)
-        for k, n in (("boss", 2), ("puzzle", 1), ("metal", 8)): s.cmd("", f"give Ada {fam[k]} {n}")
-        time.sleep(1); a.hold("use", 2); time.sleep(7); x = a.state(); ok(f"act {act}: the Gate Key leads home", x["ns"] == "workshop", x["ns"]); shot(f"act {act}, home with the key")
+        for q in quests: end = through(f"{world}:{q}"); print(f"     {q}: {end}")
+        time.sleep(1.5); a.screen(); bag = s.bag("Ada"); has = [bag.get(fam[k], 0) for k in ("boss", "puzzle", "metal")]
+        ok(f"act {act}: the story step gives 2, 1 and 8", has[0] >= 2 and has[1] >= 1 and has[2] >= 8, (has, bag)); shot(f"act {act}, the material")
+        a.slot(0); time.sleep(.5); a.hold("use", 2); time.sleep(7); x = a.state(); ok(f"act {act}: the Gate Key leads home", x["ns"] == "workshop", x["ns"]); a.screen(); shot(f"act {act}, home with the key")
         s.at("Ada", "workshop:forge_mouth", 1); time.sleep(3); where = s.front("Ada", "worldkeepers:forge"); time.sleep(1.5); shot(f"act {act}, before the forge ({where})"); a.hold("use", 2); time.sleep(1.5)
-        ok(f"act {act}: the forge opens", a.state()["screen"] == "ForgeScreen", a.state()["screen"]); shot(f"act {act}, the forge")
-        print("     buttons:", a.press("Forge it")); time.sleep(2); shot(f"act {act}, after Forge it"); bag = s.bag("Ada"); made = [i for i in bag if i.split(":")[0] == world and i not in (fam["boss"], fam["puzzle"], fam["metal"])]
-        ok(f"act {act}: one weapon, and the material is spent", len(made) == 1 and fam["boss"] not in bag and fam["metal"] not in bag, bag); a.screen()
-        try: s.at("Ada", "workshop:gate_ring", 1); time.sleep(3); s.at("Ada", f"workshop:gate:{world}", 0); time.sleep(6)
-        except RuntimeError as e: print("     gate:", e)
-        if a.state()["ns"] == "workshop": print("     pane:", s.front("Ada", "worldkeepers:gate", 6)); time.sleep(1); shot(f"act {act}, before the frame"); a.hold("forward", 25); time.sleep(8)
-        ok(f"act {act}: back through the frame", a.state()["ns"] == world, a.state()["ns"]); shot(f"act {act}, back")
+        ok(f"act {act}: the forge opens", a.state()["screen"] == "ForgeScreen", a.state()["screen"]); shot(f"act {act}, the forge"); was = s.bag("Ada")
+        print("     buttons:", a.press("Forge it")); time.sleep(2); shot(f"act {act}, after Forge it"); bag = s.bag("Ada"); made = [i for i in bag if bag[i] > was.get(i, 0)]
+        ok(f"act {act}: the first page makes one weapon of this world, and the material is spent", len(made) == 1 and made[0].startswith(world) and [was[fam[k]] - bag.get(fam[k], 0) for k in ("boss", "puzzle", "metal")] == [2, 1, 8], (made, was, bag)); a.screen(); time.sleep(.5)
+        held = ""
+        for i in range(9):
+            a.slot(i); time.sleep(.4); held = str(s.cmd("", "data get entity Ada SelectedItem.id"))
+            if made and made[0] in held: break
+        ok(f"act {act}: the weapon is in the hand", made and made[0] in held, held); a.look(0, 5); time.sleep(.5); a.hold("attack", 4); time.sleep(.3); shot(f"act {act}, {made} in the hand"); time.sleep(1)
+        s.at("Ada", "workshop:gate_ring", 1); time.sleep(3); where = s.front("Ada", "worldkeepers:gate", 48, world)
+        if where == "nowhere": s.at("Ada", "workshop:spare", 1); time.sleep(3); where = s.front("Ada", "worldkeepers:gate", 40, world)   # the last one is in the house
+        time.sleep(1.5); shot(f"act {act}, before the frame ({where})"); a.hold("forward", 25); time.sleep(8)
+        ok(f"act {act}: back through the frame", a.state()["ns"] == world, a.state()["ns"]); a.screen(); shot(f"act {act}, back")
     button(a); a.until("is out", lambda x: "pos" not in x, 20); a.stop(); s.stop()
+
+
+@scene(real=1)
+def fourth(games):
+    """Only the last act of `smithy`."""
+    smithy(games, (4,))
 
 
 @scene(real=1)
@@ -1288,4 +1331,28 @@ def beginning(games):
     for key, name in (("Worldkeepers: What now?", "what_now"), ("Character and construction plan", "plan"), ("Worldkeepers: Journal", "journal"), ("Worldkeepers: Map", "map")): a.click(key); time.sleep(1.3); shot(name); a.screen(); time.sleep(.3)
     s.cmd("", "time set 18000"); time.sleep(1.5); shot("night")
     s.cmd("", "time set 3000"); s.cmd("Ada", "summon minecraft:horse ~2 ~ ~ {Tame:1b,NoAI:1b,Tags:[\"r\"],SaddleItem:{id:\"minecraft:saddle\",count:1}}"); s.cmd("", "ride Ada mount @e[tag=r,limit=1]"); time.sleep(1); a.click("key.togglePerspective"); time.sleep(1); shot("ride_behind"); a.click("key.togglePerspective"); time.sleep(1); shot("ride_front"); a.click("key.togglePerspective")
+    button(a); a.until("is out", lambda x: "pos" not in x, 20); a.stop(); s.stop()
+
+
+@scene(real=1)
+def yard(games):
+    """Who stands in the first view and how close people come, the six targets before and after a hit, the difficulty paper. build/friends/yard_*.png"""
+    s = Server(); games.append(s); s.view(8, 8); s.pace("on"); port = free_port(); s.port(port); a = Client("Ada"); games.append(a); n = [0]
+    def shot(label): time.sleep(.3); a.shot(f"yard_{n[0]:02}_{label}"); n[0] += 1; time.sleep(.2); return a.state()
+    a.connect(port); a.until("is in the world", lambda x: x.get("pos"), 90); time.sleep(4); shot("arrived"); a.screen()
+    s.cmd("", "op Ada"); s.cmd("", "gamemode survival Ada"); s.cmd("", "effect give Ada resistance infinite 4 true"); s.cmd("", "gamerule doDaylightCycle false"); s.cmd("", "time set 3000")
+    close = 0
+    for i in range(45):
+        time.sleep(1); close += "passed" in str(s.cmd("Ada", "execute if entity @e[type=worldkeepers:npc,distance=..1.5]")).lower()
+        if i % 15 == 14: shot(f"start_{i}")
+    ok("nobody comes closer than 1.5 blocks to a player who stands still", close == 0, f"{close} of 45 seconds")
+    a.click("Worldkeepers: Journal"); time.sleep(1.5); a.point(208, -126); time.sleep(1); shot("settings"); print("     settings:", a.press("Difficulty.*")); time.sleep(1); ok("the paper is open", a.state()["screen"] == "DifficultyScreen", a.state()["screen"]); shot("paper")
+    for x, name in ((-198, "gentle"), (66, "cruel"), (198, "merciless")): a.point(x, 0); time.sleep(.8); shot(f"paper_{name}")
+    a.screen(); time.sleep(.5); a.screen()
+    for _ in range(4):
+        if s.gaze("Ada", "firstmark:targets", 6) != "again": break
+        time.sleep(2.5)
+    time.sleep(1.5); shot("targets"); s.cmd("Ada", "tp @s ~ ~ ~ ~50 0"); time.sleep(1); shot("targets_side")
+    for _ in range(3): s.gaze("Ada", "firstmark:targets", 3); time.sleep(.6)
+    s.cmd("Ada", "tp @s ~ ~ ~ -90 8"); time.sleep(.6); a.hold("forward", 6); time.sleep(.8); s.cmd("Ada", "tp @s ~ ~ ~ -70 20"); time.sleep(.6); shot("close"); a.hold("attack", 2); time.sleep(.2); shot("jump"); shot("jump_2"); time.sleep(1.5); shot("yours"); print("     bag:", s.bag("Ada"))
     button(a); a.until("is out", lambda x: "pos" not in x, 20); a.stop(); s.stop()

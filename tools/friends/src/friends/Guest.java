@@ -135,16 +135,6 @@ public final class Guest implements ClientModInitializer {
         return "open";
     }
 
-    /** Presses the first button with this label. Returns the title and all labels of the screen it was on. */
-    static Object press(String[] a) {
-        if (mc().screen == null) return "";
-        List<net.minecraft.client.gui.components.Button> all = new ArrayList<>();
-        for (var c : mc().screen.children()) if (c instanceof net.minecraft.client.gui.components.Button b) all.add(b);
-        String names = mc().screen.getTitle().getString() + " " + all.stream().map(b -> b.getMessage().getString()).toList();
-        all.stream().filter(b -> b.getMessage().getString().matches(a[0])).findFirst().ifPresent(net.minecraft.client.gui.components.Button::onPress);
-        return names;
-    }
-
     /** A left click on the open screen, both numbers in dots of the interface away from its middle. */
     static Object point(String[] a) {
         var s = mc().screen;
@@ -153,6 +143,16 @@ public final class Guest implements ClientModInitializer {
         boolean hit = s.mouseClicked(x, y, 0);
         s.mouseReleased(x, y, 0);
         return hit;
+    }
+
+    /** Presses the first button with this label that can be pressed. Returns the title and all labels of the screen it was on. */
+    static Object press(String[] a) {
+        if (mc().screen == null) return "";
+        List<net.minecraft.client.gui.components.Button> all = new ArrayList<>();
+        for (var c : mc().screen.children()) if (c instanceof net.minecraft.client.gui.components.Button b) all.add(b);
+        String names = mc().screen.getTitle().getString() + " " + all.stream().map(b -> b.getMessage().getString()).toList();
+        all.stream().filter(b -> b.active && b.getMessage().getString().matches(a[0])).findFirst().ifPresent(net.minecraft.client.gui.components.Button::onPress);
+        return names;
     }
 
     /** The check of all written words, see Texts. */

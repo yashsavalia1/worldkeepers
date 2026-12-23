@@ -33,6 +33,9 @@ final class MobData extends SavedData {
         long refill;
         /** Fell while its partner still fights. */
         boolean down;
+        /** People only: blocks this place has to be from every player before somebody is put there, and whether somebody waits for that. Not saved. */
+        double room = 2;
+        boolean waits;
     }
 
     private record Trail(GlobalPos at, BlockState state, long until) {}
@@ -53,22 +56,33 @@ final class MobData extends SavedData {
 
     /** The one place of a person or boss. Moves the loaded one, or makes a new one. */
     WkMob settle(ServerLevel level, String id, BlockPos pos) {
+        return settle(level, id, pos, 2);
+    }
+
+    /** Nobody is put down closer to a player than this. Whoever would be, comes as soon as there is room. */
+    static boolean free(ServerLevel level, BlockPos pos, double room) {
+        return level.getNearestPlayer(pos.getX() + .5, pos.getY(), pos.getZ() + .5, room, false) == null;
+    }
+
+    WkMob settle(ServerLevel level, String id, BlockPos pos, double room) {
         Place p = places.computeIfAbsent(id, k -> new Place());
         WkMob old = null;
         if (p.uuid != null) for (ServerLevel l : level.getServer().getAllLevels()) if (l.getEntity(p.uuid) instanceof WkMob m) old = m;
         p.id = id;
         p.at = GlobalPos.of(level.dimension(), pos.immutable());
         p.gone = p.down = false;
+        p.room = room;
+        p.waits = MobDef.of(id).kind.equals("npc") && !free(level, pos, room);
         setDirty();
         if (old != null && old.isAlive() && old.level() == level) {
             old.home = p.at.pos();
             old.getNavigation().stop();
-            old.teleportTo(pos.getX() + .5, pos.getY(), pos.getZ() + .5);
+            if (!p.waits) old.teleportTo(pos.getX() + .5, pos.getY(), pos.getZ() + .5);
             return old;
         }
         if (old != null) old.discard();
         p.uuid = null;
-        return loaded(level, pos) ? move(level, p) : null;
+        return !p.waits && loaded(level, pos) ? move(level, p) : null;
     }
 
     private WkMob move(ServerLevel level, Place p) {
@@ -168,7 +182,11 @@ final class MobData extends SavedData {
                 continue;
             }
             Entity now = p.uuid == null ? null : level.getEntity(p.uuid);
-            if (now == null || !now.isAlive()) move(level, p);
+            boolean gone = now == null || !now.isAlive();
+            if (!gone && !p.waits || MobDef.of(p.id).kind.equals("npc") && !free(level, p.at.pos(), p.room)) continue;
+            p.waits = false;
+            if (gone) move(level, p);
+            else now.teleportTo(p.at.pos().getX() + .5, p.at.pos().getY(), p.at.pos().getZ() + .5);
         }
         stones.forEach((at, id) -> {
             ServerLevel level = server.getLevel(at.dimension());

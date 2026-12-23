@@ -45,19 +45,26 @@ public final class Paper {
 
     /** A sheet with a drawn border. Keep content 10 px away from the edge. */
     public static void panel(GuiGraphics g, int x, int y, int w, int h) {
-        sprite(g, "panel", x - 4, y - 4, w + 8, h + 8);
+        ground(g, "panel", x, y, w, h);
     }
 
     /** A small plain note, for the HUD and for lists. */
     public static void slip(GuiGraphics g, int x, int y, int w, int h, float alpha) {
         g.setColor(1, 1, 1, alpha);
-        sprite(g, "slip", x - 4, y - 4, w + 8, h + 8);
+        ground(g, "slip", x, y, w, h);
         g.setColor(1, 1, 1, 1);
     }
 
     /** A red note for something that is wrong or urgent. Text on it is {@link #WHITE}. */
     public static void alert(GuiGraphics g, int x, int y, int w, int h) {
-        sprite(g, "alert", x - 4, y - 4, w + 8, h + 8);
+        ground(g, "alert", x, y, w, h);
+    }
+
+    /** ImmediatelyFast collects what the HUD draws and sorts it by texture: without a cut before and after it, a sheet covers its own icons. */
+    private static void ground(GuiGraphics g, String name, int x, int y, int w, int h) {
+        g.flush();
+        sprite(g, name, x - 4, y - 4, w + 8, h + 8);
+        g.flush();
     }
 
     /** Only the blue lines, for pictures and lists inside a panel. */

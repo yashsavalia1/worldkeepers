@@ -80,8 +80,9 @@ final class Abilities {
             return;
         }
         Hooks.Use theirs = Hooks.USES.get(a.world() + ":" + id);
-        if (theirs != null) {
-            if (theirs.use(p, level, null, ItemStack.EMPTY)) Hooks.signal(p, "ability:" + id);
+        // One that says no leaves it to the form that works everywhere.
+        if (theirs != null && theirs.use(p, level, null, ItemStack.EMPTY)) {
+            Hooks.signal(p, "ability:" + id);
             return;
         }
         CompoundTag rest = Keeper.of(p).sub("rest");
@@ -114,10 +115,7 @@ final class Abilities {
             }
             case "ring_out" -> ring(p);
             case "go_halves" -> halves(p, s);
-            default -> {
-                say(p, "Nothing happens here.");
-                yield false;
-            }
+            default -> false;
         };
     }
 
@@ -155,7 +153,9 @@ final class Abilities {
         ServerLevel level = p.serverLevel();
         Hooks.Use here = Hooks.USES.get(Worldkeepers.ns(level) + ":finish");
         BlockPos at = p.pick(6, 0, false) instanceof BlockHitResult b && b.getType() != HitResult.Type.MISS ? b.getBlockPos() : p.blockPosition();
-        if (here != null && here.use(p, level, at, ItemStack.EMPTY)) return done(p, at, "DONE!");
+        BlockState was = level.getBlockState(at);
+        // Without the missing part it only says so, and that does not cost the day.
+        if (here != null && here.use(p, level, at, ItemStack.EMPTY)) return level.getBlockState(at) != was && done(p, at, "DONE!");
         if (level.getBlockEntity(at) instanceof AbstractFurnaceBlockEntity oven) {
             for (int i = 0; i < 1600; i++) AbstractFurnaceBlockEntity.serverTick(level, at, level.getBlockState(at), oven);
             return done(p, at, "DING!");

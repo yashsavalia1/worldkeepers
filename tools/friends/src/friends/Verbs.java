@@ -728,14 +728,14 @@ final class Verbs {
 
     // --- looking around ------------------------------------------------------------------------------------------------
 
-    /** Puts a player in front of the nearest block of this kind, looking at it: front Ada worldkeepers:forge [radius]. */
+    /** Puts a player in front of the nearest block of this kind, looking at it: front Ada worldkeepers:forge [radius] [the world behind a gate]. */
     static Object front(String[] a) {
         ServerPlayer p = p(a[0]);
         ServerLevel l = p.serverLevel();
         int r = a.length > 2 ? Integer.parseInt(a[2]) : 24;
         BlockPos best = null;
         for (BlockPos b : BlockPos.betweenClosed(p.blockPosition().offset(-r, -8, -r), p.blockPosition().offset(r, 12, r)))
-            if (BuiltInRegistries.BLOCK.getKey(l.getBlockState(b).getBlock()).toString().equals(a[1]) && (best == null || b.distSqr(p.blockPosition()) < best.distSqr(p.blockPosition()))) best = b.immutable();
+            if (BuiltInRegistries.BLOCK.getKey(l.getBlockState(b).getBlock()).toString().equals(a[1]) && (a.length < 4 || l.getBlockEntity(b) instanceof dev.worldkeepers.world.Gate.Entry g && g.to.equals(a[3])) && (best == null || b.distSqr(p.blockPosition()) < best.distSqr(p.blockPosition()))) best = b.immutable();
         if (best == null) return "nowhere";
         Vec3 at = Vec3.atCenterOf(best);
         for (double d : new double[]{2, 2.6, 1.5}) for (int i = 0; i < 16; i++) for (int up : new int[]{0, -1, 1, -2}) {

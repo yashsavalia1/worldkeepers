@@ -9,8 +9,9 @@ from pathlib import Path
 HERE = Path(__file__).resolve(); ROOT = HERE.parents[2]; HOME = Path.home(); GRADLE = HOME / ".gradle/caches"
 
 SEALED = r'''#!/bin/bash
-# sealed.sh COMMAND...   Two at a time, and only while there is memory.
-R=$HOME/wkproof; mkdir -p $R; L=; exec 9> $R/lock; flock -n 9 || { L=2; exec 9> $R/lock2; flock -n 9 || { echo "two runs are on"; exit 9; }; }
+# sealed.sh COMMAND...   Two at a time, a third waits, and only while there is memory.
+R=$HOME/wkproof; mkdir -p $R; L=; T=0
+until exec 9> $R/lock$L; flock -n 9; do [ -z "$L" ] && L=2 || { L=; T=$((T+1)); [ $T -eq 1 ] && echo "both places are taken, waiting"; [ $T -gt 540 ] && exit 9; sleep 5; }; done
 mkdir -p $R/run$L $R/home$L; chmod 700 $R/run$L
 # One start at a time. Then every free place of the test servers is taken until the game has its memory, or they start into the gap.
 exec 8> $R/start; flock 8
@@ -21,7 +22,8 @@ H=$!; exec 8>&-
 nice -n 10 unshare --user --map-current-user --keep-caps --mount --net --pid --fork --kill-child --mount-proc bash -c "
 for d in /dev/snd /run/user /run/dbus /tmp/.X11-unix; do mount -t tmpfs none \$d; done; chmod 1777 /tmp/.X11-unix; ip link set lo up; echo 1000 > /proc/self/oom_score_adj
 exec env -i PATH=/usr/bin HOME=$R/home$L USER=$USER LANG=C.UTF-8 ALSOFT_DRIVERS=null WK_SERVER=$WK_SERVER XDG_RUNTIME_DIR=$R/run$L dbus-run-session -- kwin_wayland --virtual --xwayland --no-lockscreen --no-global-shortcuts --width 1280 --height 720 --socket wayland-wktest --exit-with-session $R/session$L.sh" 9>&- &
-P=$!; while kill -0 $P 2>/dev/null; do sleep 2; [ "$(awk '/MemAvailable/{print int($2/1048576)}' /proc/meminfo)" -ge 6 ] || { echo "STOPPED: less than 6 GB available"; kill -9 $P; }; done; kill $H 2> /dev/null; wait $P
+P=$!; trap 'kill -9 $P 2> /dev/null; exit 9' TERM INT HUP
+while kill -0 $P 2>/dev/null; do sleep 2; [ "$(awk '/MemAvailable/{print int($2/1048576)}' /proc/meminfo)" -ge 6 ] || { echo "STOPPED: less than 6 GB available"; kill -9 $P; }; done; kill $H 2> /dev/null; wait $P
 '''
 
 
@@ -29,6 +31,8 @@ def there():
     """Runs on the other computer: friends.py, but what was compiled comes from the Mac."""
     sys.path.insert(0, str(ROOT / "tools")); import friends
     sys.modules["friends"] = friends; friends.compile_all = lambda: None
+    # Every closed run counts its processes from 1, so a ticket of a run that was ended would look alive in the next one for good.
+    import tempfile; friends.check.LOCKS = Path(tempfile.mkdtemp(prefix="locks"))
     friends.check.NOISE = re.compile(friends.check.NOISE.pattern + "|UnknownHost|Microphone|TargetDataLine|Temporary failure in name", re.I)   # what a closed session cannot have
     unpack = friends.unpack
 

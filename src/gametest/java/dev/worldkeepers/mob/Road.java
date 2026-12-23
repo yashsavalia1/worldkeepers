@@ -74,6 +74,74 @@ public final class Road {
         t.succeed();
     }
 
+    /** Nobody is put down on a player. They wait until there is room, whether they come new or from somewhere else. */
+    public static void arrive(GameTestHelper t, ServerPlayer p) {
+        BlockPos at = t.absolutePos(new BlockPos(2, 2, 2));
+        var level = t.getLevel();
+        for (BlockPos b : BlockPos.betweenClosed(at.offset(-9, -1, -9), at.offset(9, -1, 9))) level.setBlock(b, Blocks.STONE.defaultBlockState(), 2);
+        p.teleportTo(level, at.getX() + .5, at.getY(), at.getZ() + .5, 0, 0);
+        MobSystem.place(level, "links:hugh", at);
+        t.assertTrue(MobSystem.find(level, "links:hugh") == null, "he came into the player");
+        t.runAfterDelay(60, () -> {
+            t.assertTrue(MobSystem.find(level, "links:hugh") == null, "he did not wait");
+            p.teleportTo(level, at.getX() + 6.5, at.getY(), at.getZ() + .5, 0, 0);
+        });
+        t.runAfterDelay(90, () -> {
+            WkMob hugh = MobSystem.find(level, "links:hugh");
+            t.assertTrue(hugh != null && hugh.blockPosition().closerThan(at, 5), "there was room, and he did not come");
+            MobSystem.place(level, "links:hugh", p.blockPosition());
+            t.assertTrue(hugh.distanceTo(p) > 1.9, "he jumped into the player, " + hugh.distanceTo(p));
+            p.teleportTo(level, at.getX() + .5, at.getY(), at.getZ() + 6.5, 0, 0);
+        });
+        t.runAfterDelay(120, () -> {
+            t.assertTrue(MobSystem.find(level, "links:hugh").blockPosition().closerThan(at.east(6), 3), "he did not come after all");
+            MobSystem.remove(level.getServer(), "links:hugh");
+            t.succeed();
+        });
+    }
+
+    /** Nobody who walks about comes closer than two blocks, they make room, and whoever is talked to stays. */
+    public static void room(GameTestHelper t, ServerPlayer p) {
+        BlockPos at = t.absolutePos(new BlockPos(2, 2, 2));
+        var level = t.getLevel();
+        for (BlockPos b : BlockPos.betweenClosed(at.offset(-9, -1, -9), at.offset(9, -1, 9))) level.setBlock(b, Blocks.STONE.defaultBlockState(), 2);
+        for (BlockPos b : BlockPos.betweenClosed(at.offset(-9, 0, -9), at.offset(9, 3, 9))) level.setBlock(b, Blocks.AIR.defaultBlockState(), 2);
+        MobSystem.place(level, "links:stan", at);
+        WkNpc stan = (WkNpc) MobSystem.find(level, "links:stan");
+        MobSystem.place(level, "links:olive", at.south(2));
+        WkNpc olive = (WkNpc) MobSystem.find(level, "links:olive");
+        double[] least = {99};
+        int[] inside = {0};
+        int[] walked = {0};
+        p.teleportTo(level, at.getX() + 3.5, at.getY(), at.getZ() + .5, 0, 0);
+        t.onEachTick(() -> {
+            if (t.getTick() > 1 && t.getTick() < 3600) least[0] = Math.min(least[0], stan.position().subtract(p.position()).horizontalDistance());
+            if (!stan.getNavigation().isDone()) walked[0]++;
+            if (t.getTick() < 3600 && stan.getNavigation().isDone() && olive.getNavigation().isDone() && stan.distanceTo(olive) < .8) inside[0]++;
+        });
+        t.runAfterDelay(3600, () -> {
+            t.assertTrue(walked[0] > 20, "he walked for " + walked[0] + " ticks only");
+            t.assertTrue(least[0] > 1.8, "he came as close as " + least[0]);
+            t.assertTrue(inside[0] < 10, "two people stood in each other for " + inside[0] + " ticks");
+            p.teleportTo(level, stan.getX() + .6, stan.getY(), stan.getZ(), 0, 0);
+        });
+        t.runAfterDelay(3700, () -> {
+            double far = stan.position().subtract(p.position()).horizontalDistance();
+            t.assertTrue(far > 1.8, "he makes no room, " + far);
+            p.teleportTo(level, stan.getX() + .8, stan.getY(), stan.getZ(), 0, 0);
+            stan.mobInteract(p, net.minecraft.world.InteractionHand.MAIN_HAND);
+        });
+        t.runAfterDelay(4000, () -> {
+            double far = stan.position().subtract(p.position()).horizontalDistance();
+            t.assertTrue(far < 1.2, "he walks away from a talk, " + far);
+            BlockPos start = new BlockPos(0, 64, 0);
+            t.assertTrue(WkNpc.view(start, new Vec3(.5, 64, .5)) < 2 && WkNpc.view(start, new Vec3(.5, 64, 6.5)) < 2 && WkNpc.view(start, new Vec3(2.5, 64, -.8)) > 2, "the first view");
+            MobSystem.remove(level.getServer(), "links:stan");
+            MobSystem.remove(level.getServer(), "links:olive");
+            t.succeed();
+        });
+    }
+
     /** The traveller sits on the back, turns with the pony, and stands when it is over. */
     public static void pony(GameTestHelper t, ServerPlayer p) {
         BlockPos at = t.absolutePos(new BlockPos(2, 2, 2));

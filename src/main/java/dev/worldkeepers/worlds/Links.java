@@ -64,7 +64,7 @@ final class Links {
     private static final List<String> WHO = List.of("pedlar", "carrier", "hugh", "tansy", "olive", "lyle");
     /** Where they stand in each world, in the order of WHO. Stan stands next to Hugh. */
     private static final Map<String, List<String>> STANDS = Map.ofEntries(
-            Map.entry("firstmark", List.of("market", "inn_door", "first_stone", "school", "well", "elm")),
+            Map.entry("firstmark", List.of("market", "inn_door", "square_pond", "school", "well", "elm")),
             Map.entry("museum", List.of("doormat", "hall_gate", "reading_room", "label_ferry", "hall_bell_a", "hall_bell_b")),
             Map.entry("workshop", List.of("gate_ring", "tag_wall", "garden", "pump_yard", "stove", "attic")),
             Map.entry("buried_sun", List.of("landing", "stair_foot", "kettle_corner", "coal_stairs", "west_furnace", "pilot")),
@@ -142,10 +142,12 @@ final class Links {
             if (ns.equals(WHERE.get(who))) continue;
             BlockPos at = WorldSystem.find(server, ns + ":" + points.get(i));
             if (at == null || at.distSqr(p.blockPosition()) > 96 * 96 || !level.isLoaded(at) || watched(server, who)) continue;
+            BlockPos stand = ground(level, at, 0), second = ground(level, at, 2);
+            if (!MobSystem.free(level, stand, 4) || !MobSystem.free(level, second, 4)) continue;
             WHERE.put(who, ns);
-            MobSystem.place(level, NS + who, ground(level, at, 0));
+            MobSystem.place(level, NS + who, stand);
             if (who.equals("hugh")) {
-                MobSystem.place(level, NS + "stan", ground(level, at, 2));
+                MobSystem.place(level, NS + "stan", second);
                 Facts.set(server, NS + "friends", ns);
             }
         }

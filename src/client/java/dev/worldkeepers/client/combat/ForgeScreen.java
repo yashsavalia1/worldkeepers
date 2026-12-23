@@ -169,7 +169,7 @@ public final class ForgeScreen extends Screen {
             boolean enough = have >= c.need() || minecraft.player.getAbilities().instabuild;
             ItemStack icon = new ItemStack(BuiltInRegistries.ITEM.get(ResourceLocation.parse(c.item())));
             g.renderItem(icon, dx, ty);
-            if (mx >= dx && mx < dx + dw && my >= ty && my < ty + 18) tip = icon;
+            if (mx >= dx && mx < dx + 18 && my >= ty && my < ty + 18) tip = icon;
             Paper.line(g, have + "/" + c.need() + " " + icon.getHoverName().getString(), dx + 20, ty, dw - 22, enough ? Paper.INK : Paper.RED);
             Paper.line(g, Forge.where(c.item()), dx + 20, ty + 10, dw - 22, Paper.FAINT);
             ty += 20;

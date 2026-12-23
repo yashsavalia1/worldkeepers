@@ -118,7 +118,8 @@ final class Next {
     }
 
     static void tick(Minecraft mc, String signature) {
-        if (asked > 0) asked--;
+        // The card waits until the title has gone.
+        if (asked > 0 && !(asked == SHOW && Hud.naming())) asked--;
         if (mc.player.tickCount % 4 == 0) look(mc);
         UiClient.Target t = UiClient.target();
         double far = t == null || !t.ns().equals(UiClient.here()) ? Double.MAX_VALUE : t.distance(mc);
@@ -367,7 +368,12 @@ final class Next {
             x = side < 0 ? half + 12 : w - half - 12;
             y = side < 0 ? h * .52f : h * .74f;
         }
-        y = Mth.clamp(y, tall + 4, h - 62);
+        // Above the sheet of whoever speaks.
+        int said = StoryClient.lift(Minecraft.getInstance());
+        float low = said > 0 ? h - (said + 40) / Hud.scale() : h - 40;
+        // The chat is 320 wide.
+        float over = UiClient.chat > 0 && x - half < 330 / Hud.scale() ? UiClient.chat / Hud.scale() - 3 : h;
+        y = Mth.clamp(y, tall + 4, Math.max(tall + 4, Math.min(Math.min(low, over), h - 62)));
         // Whatever lies there already is not covered.
         for (int turn = 0; turn < 3; turn++) for (float[] o : taken) if (x + half > o[0] && x - half < o[2] && y > o[1] && y - tall < o[3]) {
             if (!first && r > 0 && o.length > 4) return;
@@ -377,7 +383,7 @@ final class Next {
             else if (left > -50 && x + left - half > 0) x += left;
             else y = o[3] + tall + 2;
         }
-        if (y > h - 40) return;
+        if (y > low) return;
         taken.add(new float[]{x - half, y - tall, x + half, y, 1});
         y += bob;
         if (side == 0) {

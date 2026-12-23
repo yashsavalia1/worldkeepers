@@ -1,5 +1,7 @@
 package dev.worldkeepers.worlds;
 
+import net.minecraft.world.entity.item.ItemEntity;
+import dev.worldkeepers.combat.CombatSystem;
 import net.minecraft.world.InteractionHand;
 import dev.worldkeepers.story.StorySystem;
 import dev.worldkeepers.skills.SkillSystem;
@@ -54,10 +56,10 @@ import net.minecraft.world.phys.Vec3;
 import java.util.*;
 
 /** The Overworld: roads and rumours, the Lost Mile, and the nights when Firstmark is attacked. */
-final class Firstmark {
+public final class Firstmark {
     private static final String CITY = "firstmark:city", ROAD_OPEN = "overworld:road_open", LAMPS = "firstmark:lamps", NIGHT = "firstmark:night", MILE = "firstmark:lost_mile";
     private static final Set<String> DRAFTS = Set.of("worldkeepers:scribble", "worldkeepers:outline", "worldkeepers:smudge", "worldkeepers:eraser", "firstmark:wrongpost");
-    private static final String[] ROUND = {"survey_marker", "turnaround", "museum_porch", "nethercote", "reed_crossing", "ilses_camp"};
+    private static final String[] ROUND = {"survey_marker", "turnaround", "museum_porch", "nethercote", "reed_crossing", "ilses_camp"}, SPOKEN = {"the survey marker", "the Turnaround", "the porch", "Nethercote", "Reed Crossing", "Ilse's camp"};
     private static final String[] INCH = {"inch_1", "inch_2", "arch", "smithy", "stables", "bell"};
     private static final Map<WkMob, List<Vec3>> SPOTS = new WeakHashMap<>();
     private static final Set<UUID> WAKING = new HashSet<>();
@@ -297,6 +299,9 @@ final class Firstmark {
             if ((round & 1 << i) != 0 || site == null || !site.box().inflatedBy(6).isInside(p.blockPosition())) continue;
             round |= 1 << i;
             word(level, p.blockPosition().above(), Integer.bitCount(round) + " OF 6", 0xF2B950, "sfx.quest_step");
+            List<String> left = new ArrayList<>();
+            for (int k = 0; k < 6; k++) if ((round & 1 << k) == 0) left.add(SPOKEN[k]);
+            if (!left.isEmpty()) tell(p, "Still to ride before sundown: " + String.join(", ", left) + ".");
         }
         if (round == 63) {
             round = 0;
@@ -320,11 +325,15 @@ final class Firstmark {
         }
     }
 
+    /** These answer to a blow as to a right click. */
+    private static final List<String> KNOCKS = List.of("firstmark:target_sword", "firstmark:target_bow", "firstmark:target_staff", "firstmark:target_daggers", "firstmark:target_hammer", "firstmark:target_catalyst", "firstmark:third_stone", "firstmark:dropped_lantern");
+
     private static void uses() {
+        CombatSystem.ANSWERS.addAll(KNOCKS);
         for (String t : List.of("sword", "bow", "staff", "daggers", "hammer", "catalyst")) Hooks.use("firstmark:target_" + t, (p, level, pos, stack) -> target(p, level, pos, t));
         AttackBlockCallback.EVENT.register((player, level, hand, pos, side) -> {
             String id = BuiltInRegistries.BLOCK.getKey(level.getBlockState(pos).getBlock()).toString();
-            if (player instanceof ServerPlayer p && id.startsWith("firstmark:target_")) target(p, p.serverLevel(), pos, id.substring(17));
+            if (player instanceof ServerPlayer p && KNOCKS.contains(id)) Hooks.USES.get(id.replace("dropped_", "")).use(p, p.serverLevel(), pos, p.getMainHandItem());
             return InteractionResult.PASS;
         });
         Hooks.use("firstmark:bell", (p, level, pos, stack) -> {
@@ -438,22 +447,41 @@ final class Firstmark {
     private static boolean target(ServerPlayer p, ServerLevel level, BlockPos pos, String type) {
         word(level, pos, List.of("BONK!", "THWACK!", "OOF!", "STRAW!").get(level.random.nextInt(4)), 0xF2B950, "sfx.hit_wood");
         level.sendParticles(ParticleTypes.CRIT, pos.getX() + .5, pos.getY() + .8, pos.getZ() + .5, 8, .3, .3, .3, .1);
-        lend(p, type);
+        lend(p, pos, type);
         return true;
     }
 
     /** The first weapon of each class. */
-    private static final Map<String, String> TRADE = Map.of("swordsman", "sword", "archer", "bow", "mage", "staff", "assassin", "daggers", "guardian", "hammer", "summoner", "catalyst");
+    public static final Map<String, String> TRADE = Map.of("swordsman", "sword", "archer", "bow", "mage", "staff", "assassin", "daggers", "guardian", "hammer", "summoner", "catalyst");
     private static final EquipmentSlot[] BODY = {EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET};
 
-    /** For the first blow at a target: something to try out, kept in the bag. */
-    private static void lend(ServerPlayer p, String type) {
+    /** How each of them is used, in one line. */
+    private static final Map<String, String> HOW = Map.of("sword", "Left click three times, the third is heavy. Right click guards.", "bow", "Hold right click and let go.", "staff", "Left click: bolts. Hold right click: the big one.",
+        "daggers", "Left click: fast cuts. Right click: dash.", "hammer", "Left click: slam. Right click blocks.", "catalyst", "Left click: a wisp. Right click: call a helper.");
+
+    /** For the first blow at a target: its weapon, to keep. Whoever lost the one of their own class gets another, once a day. */
+    private static void lend(ServerPlayer p, BlockPos pos, String type) {
         Keeper k = Keeper.of(p);
         String flag = "firstmark:target_" + type;
-        if (k.flag(flag)) return;
+        long day = p.server.overworld().getDayTime() / 24000 + 1;
+        boolean lost = k.flag(flag) && type.equals(TRADE.get(k.tag().getString("class"))) && k.tag().getLong("firstmark:lent") != day;
+        if (k.flag(flag) && !lost) return;
         k.flag(flag, true);
         if (has(p, type)) return;
-        Hooks.run(p, List.of("give:worldkeepers:keeper_" + type + "*1", "say:" + (type.equals("daggers") ? "Daggers" : "A " + type) + ", to try out. Yours to keep, in your bag."));
+        k.tag().putLong("firstmark:lent", day);
+        ServerLevel level = p.serverLevel();
+        ItemStack stack = new ItemStack(item("worldkeepers:keeper_" + type));
+        Vec3 from = Vec3.atCenterOf(pos).add(0, .8, 0), way = p.getEyePosition().subtract(from).scale(.09);
+        // Only to look at: the weapon itself is in the bag already.
+        ItemEntity jump = new ItemEntity(level, from.x, from.y, from.z, stack.copy(), way.x, way.y + .3, way.z);
+        jump.setNeverPickUp();
+        level.addFreshEntity(jump);
+        Sched.in(12, () -> {
+            jump.discard();
+            Fx.sound(level, p.position(), Sounds.get("sfx.equip"), 1, 1);
+        });
+        StorySystem.give(p, stack);
+        Hooks.run(p, List.of("say:" + (type.equals("daggers") ? "Daggers" : "A " + type) + ". Yours to keep, in your bag. " + HOW.get(type)));
     }
 
     /** Bram's ladle is a hammer too, but only borrowed. */
@@ -502,7 +530,7 @@ final class Firstmark {
         equip(p, k);
         if (paid.getBoolean("firstmark:six_targets")) return;
         paid.putBoolean("firstmark:six_targets", true);
-        Hooks.run(p, List.of("xp:300", "give:worldkeepers:coin*6", "give:minecraft:cooked_beef*4", "say:Marta blows the ink dry. There is an advance on your wages, and something to eat."));
+        Hooks.run(p, List.of("xp:300", "give:worldkeepers:coin*6", "give:minecraft:cooked_beef*4", "say:Marta blows the ink dry. There is an advance on your wages, and something to eat. In her yard stand six targets, each with a weapon. Hit one, keep it: all six are for you."));
     }
 
     /** Whoever leaves for the first boss with no class hears once where to get one. The step stays in "What now?". */

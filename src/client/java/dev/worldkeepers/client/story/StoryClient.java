@@ -249,11 +249,21 @@ public final class StoryClient {
         int wide = (int) (g.guiWidth() / s), high = (int) (g.guiHeight() / s), width = Math.max(40, Math.min(280, wide - 40));
         int name = l.name.isEmpty() ? 0 : 10, height = mc.font.split(Component.literal(l.text), width - 20).size() * 10 + name + 16;
         int x = (wide - width) / 2, y = high - (int) (aboveHearts(mc) / s) - height;
+        // What we show at the left edge may reach down here: then the sheet stands beside it.
+        int edge = (int) Math.ceil(UiClient.beside(y * s) / s);
+        if (edge > x) {
+            x = edge;
+            width = Math.max(100, Math.min(width, wide - 4 - x));
+            height = mc.font.split(Component.literal(l.text), width - 20).size() * 10 + name + 16;
+            y = high - (int) (aboveHearts(mc) / s) - height;
+        }
         said = (int) (g.guiHeight() - y * s);
         saidAt = mc.level.getGameTime();
         g.pose().pushPose();
         g.pose().scale(s, s, 1);
+        g.pose().translate(0, 0, 2);
         Paper.slip(g, x, y, width, height, 1);
+        g.pose().translate(0, 0, 1);
         if (name > 0) Paper.line(g, l.name, x + 10, y + 8, width - 20, Paper.BLUE);
         Paper.text(g, l.text.substring(0, Math.min(l.text.length(), lineAge * 2)), x + 10, y + 8 + name, width - 20, Paper.INK);
         g.pose().popPose();

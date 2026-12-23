@@ -131,13 +131,9 @@ public final class ForgeTests implements FabricGameTest {
         paid.merge(of[0], of.length < 2 ? 1 : Integer.parseInt(of[1]), Integer::sum);
     }
 
-    /** No weapon useless, none twice as good as the rest. Takes minutes, so only when asked for: WK_BENCH=1 python3 check test Forge */
+    /** No weapon useless, none twice as good as the rest. */
     @GameTest(template = EMPTY_STRUCTURE, batch = "balance", timeoutTicks = 400000)
     public void balance(GameTestHelper t) {
-        if (System.getenv("WK_BENCH") == null) {
-            t.succeed();
-            return;
-        }
         ServerPlayer p = CombatTests.player(t);
         Bench.start(t, p, Bench.all(), all -> {
             CombatTests.leave(p);
@@ -151,6 +147,7 @@ public final class ForgeTests implements FabricGameTest {
             });
             System.out.println("BALANCE usual " + usual + ", outside: " + bad);
             t.runAfterDelay(1, () -> {
+                t.assertTrue(best.keySet().containsAll(CombatSystem.WEAPONS.keySet()), "weapons were left out, measured are " + best.size());
                 t.assertTrue(bad.isEmpty(), bad.toString());
                 t.succeed();
             });

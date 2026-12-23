@@ -136,7 +136,7 @@ public final class Screenplay {
         float y = h * (win ? .6f : .66f), wide = Paper.lettersWidth(card.title(), size), pop = win ? 1 + .25f * (1 - ease(t / 5)) : 1;
         // A dark band behind it, soft to both sides, so that it reads in snow as well.
         var font = Minecraft.getInstance().font;
-        float reach = Math.max(Math.max(wide, 120), Math.max(font.width(card.line()), font.width(card.note()))) * .5f + 50;
+        float reach = Math.max(Math.max(wide, 120), Math.max(font.width(card.line()), font.width(card.note()))) * .5f + 60;
         for (int i = 0; i < 24; i++) {
             float x0 = w / 2f - reach + i * reach / 12, soft = 1 - Math.abs(i - 11.5f) / 12;
             g.fill((int) x0, (int) y - 7, (int) (x0 + reach / 12), (int) (y + size + (card.note().isEmpty() ? 18 : 31)), (int) (a * 150 * Math.min(1, soft * 2)) << 24 | 0x0B0A0C);

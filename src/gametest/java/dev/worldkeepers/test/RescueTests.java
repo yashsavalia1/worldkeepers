@@ -7,20 +7,37 @@ import dev.worldkeepers.core.Facts;
 import dev.worldkeepers.core.Hooks;
 import dev.worldkeepers.core.Keeper;
 import dev.worldkeepers.story.*;
+import dev.worldkeepers.world.WorldSystem;
+import dev.worldkeepers.worlds.RoadLamps;
+import net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents;
 import net.fabricmc.fabric.api.gametest.v1.FabricGameTest;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.network.protocol.game.ServerboundClientCommandPacket;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.level.GameRules;
+import net.minecraft.world.level.LightLayer;
+import net.minecraft.world.level.block.BedBlock;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.state.properties.BedPart;
 
 import java.lang.reflect.Method;
+import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
+import java.util.concurrent.locks.LockSupport;
+import java.util.function.Supplier;
 
 import static dev.worldkeepers.core.Content.*;
 
@@ -160,14 +177,174 @@ public final class RescueTests implements FabricGameTest {
         t.succeed();
     }
 
+    /** Whoever falls on the first road wakes at the waystation, if they have been there, and not back in the city. */
+    @GameTest(template = EMPTY_STRUCTURE, batch = "rescue3")
+    public void aNearerPlaceToWake(GameTestHelper t) throws ReflectiveOperationException {
+        ServerPlayer p = t.makeMockServerPlayerInLevel();
+        var home = p.position();
+        var marker = WorldSystem.site(p.server, MARKER).center();
+        var city = WorldSystem.site(p.server, "firstmark:city").center();
+        p.setPos(marker.getCenter());
+        t.assertTrue(Rescue.wake(p, "firstmark").equals("firstmark"), "wakes where they have never been");
+        var box = WorldSystem.site(p.server, WAYSTATION).box();
+        Method second = Rescue.class.getDeclaredMethod("second", ServerPlayer.class);
+        second.setAccessible(true);
+        p.setPos(box.maxX() + 11, box.minY() + 5, box.minZ() + 5);
+        second.invoke(null, p);
+        p.setPos(marker.getCenter());
+        t.assertTrue(Rescue.wake(p, "firstmark").equals("point:" + WAYSTATION), "whoever walked by the waystation wakes at " + Rescue.wake(p, "firstmark"));
+        Keeper.of(p).tag().remove("havens");
+        for (var s : WorldSystem.sites(p.server, "firstmark")) {
+            Keeper.of(p).sub("seen").putBoolean("site:" + s.id(), true);
+            p.setPos(s.center().getCenter());
+            String to = Rescue.wake(p, "firstmark");
+            var at = WorldSystem.locate(p.server, to);
+            t.assertTrue(to.equals("firstmark") || at != null && flag(WorldSystem.siteAt(p.serverLevel(), at.pos(), 0).json(), "safe", false), "from " + s.id() + " one wakes at " + to + ", which is no safe place");
+        }
+        p.setPos(marker.getCenter());
+        String near = Rescue.wake(p, "firstmark"), other = Rescue.wake(p, "museum");
+        p.setPos(city.getCenter());
+        String in = Rescue.wake(p, "firstmark");
+        p.setPos(home);
+        p.server.getPlayerList().remove(p);
+        t.assertTrue(near.equals("point:" + WAYSTATION), "beside the marker one wakes at " + near);
+        t.assertTrue(in.equals("firstmark") && other.equals("museum"), "in the city " + in + ", from another world " + other);
+        t.succeed();
+    }
+
+    private static final String MARKER = "firstmark:survey_marker", WAYSTATION = "firstmark:old_waystation";
+
+    /** WK_LAND=1: real deaths beside the survey marker at night. A stranger wakes in the city, whoever knows the waystation wakes there in peace, and a bed wins over both. */
+    @GameTest(template = EMPTY_STRUCTURE, batch = "rescue_road", timeoutTicks = 2_000_000)
+    public void diesOnTheRoad(GameTestHelper t) {
+        if (System.getenv("WK_LAND") == null) {
+            t.succeed();
+            return;
+        }
+        ServerLevel l = t.getLevel();
+        var server = l.getServer();
+        server.setDifficulty(net.minecraft.world.Difficulty.NORMAL, true);
+        server.getGameRules().getRule(GameRules.RULE_DAYLIGHT).set(false, server);
+        server.getGameRules().getRule(GameRules.RULE_DOMOBSPAWNING).set(true, server);
+        l.setDayTime(15000);
+        BlockPos marker = WorldSystem.site(server, MARKER).center(), way = WorldSystem.site(server, WAYSTATION).center(), city = WorldSystem.site(server, "firstmark:city").center();
+        ServerPlayer[] p = {dev.worldkeepers.mob.Dummy.join(l, "Roadie")};
+        List<String> hits = new ArrayList<>();
+        ServerLivingEntityEvents.ALLOW_DAMAGE.register((e, source, amount) -> {
+            if (e == p[0]) hits.add(source.getMsgId() + " by " + source.getEntity());
+            return true;
+        });
+        List<Supplier<List<String>>> told = new ArrayList<>();
+        List<BlockPos> woke = new ArrayList<>();
+        BlockPos[] fell = new BlockPos[1], bed = new BlockPos[1];
+        var s = t.startSequence().thenWaitUntil(() -> arrived(t, p[0]));
+        for (String round : List.of("stranger", "road", "waystation", "waystation", "bed")) {
+            if (round.equals("road")) s = s.thenWaitUntil(() -> t.assertFalse(RoadLamps.way(server).isEmpty(), "no first road yet")).thenExecute(() -> {
+                // Only follows the first road and never turns in at the waystation.
+                BlockPos near = RoadLamps.way(server).stream().map(BlockPos::containing).min(java.util.Comparator.comparingDouble(b -> flat(b, way))).orElseThrow();
+                System.out.printf(Locale.ROOT, "WOKE\tthe first road passes %.0f blocks from the middle of the waystation%n", flat(near, way));
+                put(p[0], near);
+            }).thenWaitUntil(() -> {
+                stand(t, p[0]);
+                t.assertTrue(Keeper.of(p[0]).sub("havens").getBoolean(WAYSTATION), "the first road does not lead by the waystation");
+                t.assertFalse(Keeper.of(p[0]).sub("seen").getBoolean("site:" + WAYSTATION), "stood in the waystation");
+            });
+            if (round.equals("waystation")) s = s.thenExecute(() -> put(p[0], way)).thenWaitUntil(() -> {
+                stand(t, p[0]);
+                t.assertTrue(Keeper.of(p[0]).sub("seen").getBoolean("site:" + WAYSTATION), "being at the waystation does not count as a visit");
+            });
+            s = s.thenExecute(() -> put(p[0], marker)).thenWaitUntil(() -> stand(t, p[0])).thenExecute(() -> {
+                if (round.equals("bed")) {
+                    bed[0] = p[0].blockPosition().offset(6, 0, 0);
+                    for (int x = -2; x <= 2; x++) for (int z = -2; z <= 3; z++) for (int y = -1; y <= 2; y++) l.setBlockAndUpdate(bed[0].offset(x, y, z), (y < 0 ? Blocks.STONE : Blocks.AIR).defaultBlockState());
+                    var foot = Blocks.RED_BED.defaultBlockState().setValue(BedBlock.FACING, Direction.SOUTH);
+                    l.setBlock(bed[0], foot.setValue(BedBlock.PART, BedPart.FOOT), 18);
+                    l.setBlock(bed[0].south(), foot.setValue(BedBlock.PART, BedPart.HEAD), 18);
+                    p[0].setRespawnPosition(l.dimension(), bed[0].south(), 0, false, false);
+                }
+                told.clear();
+                told.add(told(p[0]));
+                fell[0] = p[0].blockPosition();
+                p[0].invulnerableTime = 0;
+                p[0].hurt(l.damageSources().fellOutOfWorld(), Float.MAX_VALUE);
+                t.assertTrue(p[0].isDeadOrDying(), "still alive");
+            }).thenIdle(20).thenExecute(() -> {
+                p[0].connection.handleClientCommand(new ServerboundClientCommandPacket(ServerboundClientCommandPacket.Action.PERFORM_RESPAWN));
+                p[0] = p[0].connection.player;
+                hits.clear();
+                t.assertTrue(p[0].isAlive(), "did not wake");
+            }).thenWaitUntil(() -> arrived(t, p[0])).thenExecute(() -> {
+                woke.add(p[0].blockPosition());
+                hits.clear();
+            }).thenIdle(200).thenExecute(() -> {
+                BlockPos at = woke.getLast();
+                double toWay = flat(at, way), toCity = flat(at, city), back = flat(at, fell[0]);
+                int light = l.getBrightness(LightLayer.BLOCK, at);
+                var after = l.getEntitiesOfClass(Mob.class, p[0].getBoundingBox().inflate(48), m -> m.getTarget() == p[0]);
+                String line = told.getFirst().get().stream().filter(x -> x.contains("Up again")).findFirst().orElse("nothing");
+                System.out.printf(Locale.ROOT, "WOKE\t%s\tat %s\t%.0f from the waystation, %.0f from the city, %.0f to the grave\tlight %d\thit %s\tafter them %s\t%s%n", round, at.toShortString(), toWay, toCity, back, light, hits, after, line);
+                switch (round) {
+                    case "stranger" -> t.assertTrue(toCity < 100, "a stranger to the waystation does not wake in the city but at " + at);
+                    case "road", "waystation" -> {
+                        var site = WorldSystem.siteAt(l, at, 0);
+                        t.assertTrue(site != null && site.id().equals(WAYSTATION), "not inside the waystation but at " + at);
+                        t.assertTrue(light >= 8, "one wakes in the dark, light " + light);
+                    }
+                    default -> t.assertTrue(flat(at, bed[0]) < 5, "the bed does not win: " + at + ", bed " + bed[0]);
+                }
+                t.assertTrue(hits.isEmpty() && after.isEmpty() && p[0].getHealth() == p[0].getMaxHealth(), round + ": no peace after waking: hit " + hits + ", after them " + after);
+                t.assertTrue(line.contains("It is " + Math.round(back) + " blocks ") || back < 12 && line.contains("right here"), round + ": the grave is " + Math.round(back) + " blocks away, but it says " + line);
+            });
+        }
+        s.thenExecute(() -> {
+            t.assertTrue(flat(woke.get(1), marker) < flat(woke.get(0), marker) - 100, "the waystation saves no walk");
+            server.getPlayerList().remove(p[0]);
+        }).thenSucceed();
+    }
+
+    @SuppressWarnings("unchecked")
+    private static Supplier<List<String>> told(ServerPlayer p) {
+        try {
+            Method m = EmptyThroneTests.class.getDeclaredMethod("told", ServerPlayer.class, String.class);
+            m.setAccessible(true);
+            return (Supplier<List<String>>) m.invoke(null, p, "toast");
+        } catch (ReflectiveOperationException e) {
+            throw new IllegalStateException(e);
+        }
+    }
+
+    private static double flat(BlockPos a, BlockPos b) {
+        return Math.hypot(a.getX() - b.getX(), a.getZ() - b.getZ());
+    }
+
+    private static void arrived(GameTestHelper t, ServerPlayer p) {
+        LockSupport.parkNanos(1_000_000);
+        t.assertFalse(WorldSystem.travels(p), "still travelling");
+        p.serverLevel().getChunkSource().move(p);
+    }
+
+    private static void put(ServerPlayer p, BlockPos at) {
+        p.teleportTo(p.serverLevel(), at.getX() + .5, 250, at.getZ() + .5, 0, 0);
+        p.serverLevel().getChunkSource().move(p);
+    }
+
+    /** Down to the ground as soon as there is one. */
+    private static void stand(GameTestHelper t, ServerPlayer p) {
+        LockSupport.parkNanos(1_000_000);
+        t.assertTrue(p.serverLevel().isPositionEntityTicking(p.blockPosition()), "no land yet");
+        BlockPos at = p.serverLevel().getHeightmapPos(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, p.blockPosition());
+        if (p.getY() > at.getY() + 1) p.teleportTo(p.getX(), at.getY(), p.getZ());
+    }
+
     @GameTest(template = EMPTY_STRUCTURE, batch = "rescue4")
     public void fullBag(GameTestHelper t) {
         ServerPlayer p = t.makeMockServerPlayerInLevel();
         // Otherwise a full bag swallows everything, as in creative mode.
         p.getAbilities().instabuild = false;
         for (int i = 0; i < 41; i++) p.getInventory().setItem(i, new ItemStack(Items.STONE_SWORD));
-        StorySystem.give(p, StorySystem.stack(KEY));
-        t.runAfterDelay(10, () -> {
+        // On real land a new player is first taken to the city.
+        t.runAfterDelay(40, () -> StorySystem.give(p, StorySystem.stack(KEY)));
+        t.runAfterDelay(50, () -> {
             var drop = p.serverLevel().getEntitiesOfClass(ItemEntity.class, p.getBoundingBox().inflate(12)).stream().filter(e -> e.getItem().is(item(KEY))).findFirst();
             t.assertTrue(drop.isPresent(), "it lies at the feet");
             drop.get().discard();

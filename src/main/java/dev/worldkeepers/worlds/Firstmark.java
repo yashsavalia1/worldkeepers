@@ -1,5 +1,10 @@
 package dev.worldkeepers.worlds;
 
+import net.minecraft.world.InteractionHand;
+import dev.worldkeepers.story.StorySystem;
+import dev.worldkeepers.skills.SkillSystem;
+import dev.worldkeepers.combat.Weapon;
+import dev.worldkeepers.combat.Type;
 import com.google.gson.JsonObject;
 import dev.worldkeepers.Worldkeepers;
 import dev.worldkeepers.core.*;
@@ -17,6 +22,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleOptions;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
@@ -30,6 +36,7 @@ import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.animal.horse.Horse;
 import net.minecraft.world.entity.player.Player;
@@ -96,6 +103,8 @@ final class Firstmark {
             }
             if (id.equals("boss:firstmark:bandit_chief")) Feats.earn(p, "firstmark:big_hal");
             if (id.equals("firstmark:pony")) pony(p);
+            if (id.equals("firstmark:coat")) coat(p);
+            if (id.startsWith("class:")) equip(p, Keeper.of(p));
             if (id.equals("firstmark:run")) FirstmarkExtra.Run.begin(p);
             if (id.equals("firstmark:plumb")) FirstmarkExtra.swing();
             if (id.equals("firstmark:militia")) Facts.set(p.server, Night.MILITIA, String.valueOf(Math.min(6, Night.militia(p.server) + 1)));
@@ -207,6 +216,9 @@ final class Firstmark {
             k.flag("firstmark:noted", true);
             Hooks.run(p, List.of("give:worldkeepers:travel_map*1", "give:firstmark:road_note*1", "say:Post! You are hard to find. The map lady says you left without this."));
         }
+        // Just joined, and the screen may still be loading.
+        if (p.tickCount > 100) signed(p, k);
+        unready(p, k, home);
         WorldSystem.Site porch = WorldSystem.site(s, "firstmark:museum_porch");
         // Only the road gets there. Walking over the grass ends where the road begins to go round.
         if (porch != null && !p.isCreative() && !Facts.get(s, ROAD_OPEN).equals("yes") && porch.center().distSqr(p.blockPosition()) < 48 * 48) {
@@ -424,14 +436,81 @@ final class Firstmark {
     }
 
     private static boolean target(ServerPlayer p, ServerLevel level, BlockPos pos, String type) {
-        String flag = "firstmark:target_" + type;
         word(level, pos, List.of("BONK!", "THWACK!", "OOF!", "STRAW!").get(level.random.nextInt(4)), 0xF2B950, "sfx.hit_wood");
         level.sendParticles(ParticleTypes.CRIT, pos.getX() + .5, pos.getY() + .8, pos.getZ() + .5, 8, .3, .3, .3, .1);
-        if (Keeper.of(p).flag(flag)) return true;
-        Keeper.of(p).flag(flag, true);
-        Hooks.run(p, type.equals("bow") ? List.of("give:worldkeepers:keeper_bow*1", "give:minecraft:arrow*24") : List.of("give:worldkeepers:keeper_" + type + "*1"));
-        Hooks.signal(p, "firstmark:target");
+        lend(p, type);
         return true;
+    }
+
+    /** The first weapon of each class. */
+    private static final Map<String, String> TRADE = Map.of("swordsman", "sword", "archer", "bow", "mage", "staff", "assassin", "daggers", "guardian", "hammer", "summoner", "catalyst");
+    private static final EquipmentSlot[] BODY = {EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET};
+
+    /** For the first blow at a target: something to try out, kept in the bag. */
+    private static void lend(ServerPlayer p, String type) {
+        Keeper k = Keeper.of(p);
+        String flag = "firstmark:target_" + type;
+        if (k.flag(flag)) return;
+        k.flag(flag, true);
+        if (has(p, type)) return;
+        Hooks.run(p, List.of("give:worldkeepers:keeper_" + type + "*1", "say:" + (type.equals("daggers") ? "Daggers" : "A " + type) + ", to try out. Yours to keep, in your bag."));
+    }
+
+    /** Bram's ladle is a hammer too, but only borrowed. */
+    private static boolean has(ServerPlayer p, String type) {
+        Item ladle = item("firstmark:good_ladle");
+        return p.getInventory().contains(s -> s.getItem() instanceof Weapon w && w.type == Type.of(type) && !s.is(ladle));
+    }
+
+    /** What a class comes with, once for each: its weapon in the hand, and Marta's set. Whoever chose before 0.2.2 gets it later. */
+    private static void equip(ServerPlayer p, Keeper k) {
+        String id = k.tag().getString("class"), type = TRADE.get(id), once = "firstmark:class_" + id;
+        if (type == null || p.isDeadOrDying()) return;
+        boolean road = Facts.get(p.server, ROAD_OPEN).equals("yes"), had = has(p, type);
+        if (!road) coat(p);
+        if (k.flag(once)) return;
+        k.flag(once, true);
+        if (!had) {
+            ItemStack old = p.getMainHandItem();
+            p.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(item("worldkeepers:keeper_" + type)));
+            if (!old.isEmpty()) StorySystem.give(p, old);
+        }
+        if (!had || !road) SkillSystem.card(p, id);
+    }
+
+    /** Marta puts it on. Where somebody already wears something it goes into the bag. */
+    private static void coat(ServerPlayer p) {
+        if (Keeper.of(p).flag("firstmark:coat")) return;
+        Keeper.of(p).flag("firstmark:coat", true);
+        for (EquipmentSlot slot : BODY) {
+            String id = "worldkeepers:keeper_medium_" + switch (slot) {
+                case HEAD -> "helmet";
+                case CHEST -> "chestplate";
+                case LEGS -> "leggings";
+                default -> "boots";
+            };
+            if (p.getItemBySlot(slot).isEmpty()) p.setItemSlot(slot, new ItemStack(item(id)));
+            else Hooks.run(p, List.of("give:" + id + "*1"));
+        }
+        Fx.sound(p.level(), p.position(), Sounds.get("sfx.equip"), 1, 1);
+    }
+
+    /** Once for everybody who has a class, however long ago they chose it: the wages of the old side quest. */
+    private static void signed(ServerPlayer p, Keeper k) {
+        CompoundTag paid = k.sub("paid");
+        if (!TRADE.containsKey(k.tag().getString("class"))) return;
+        equip(p, k);
+        if (paid.getBoolean("firstmark:six_targets")) return;
+        paid.putBoolean("firstmark:six_targets", true);
+        Hooks.run(p, List.of("xp:120", "give:worldkeepers:coin*6", "give:minecraft:cooked_beef*4", "say:Marta blows the ink dry. There is an advance on your wages, and something to eat."));
+    }
+
+    /** Whoever leaves for the first boss with no class hears once where to get one. The step stays in "What now?". */
+    private static void unready(ServerPlayer p, Keeper k, double home) {
+        if (home < 150 || !k.tag().getString("class").isEmpty() || k.flag("firstmark:unready") || Facts.get(p.server, ROAD_OPEN).equals("yes")) return;
+        k.flag("firstmark:unready", true);
+        Fx.title(p, Component.literal("You have no class yet"), Component.literal("Marta in Firstmark has one for you"), 10, 90, 20);
+        Hooks.run(p, List.of("say:Go back to Marta, the smith on the east side of Firstmark. She has armour, a weapon and a class for you. Without them the road will win. Press U and follow the light."));
     }
 
     /** One rumour a day. By the next morning somebody has acted on it. */

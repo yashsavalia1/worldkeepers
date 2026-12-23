@@ -211,6 +211,11 @@ public final class UiClient {
         return q == null || t != null && !t.ns().equals(here()) ? lead : q;
     }
 
+    /** "What now?" without the key. */
+    public static void next() {
+        Next.show();
+    }
+
     static JsonObject followed() {
         String id = Content.str(StoryClient.state, "tracked", "");
         for (JsonObject q : Content.objects(StoryClient.state, "quests")) if (!id.isEmpty() && Content.str(q, "id", "").equals(id) && !Content.str(q, "state", "").equals("done")) return q;

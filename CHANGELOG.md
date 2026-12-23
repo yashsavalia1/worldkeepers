@@ -2,6 +2,24 @@
 
 Everything so far is an early version. 0.2.0 was first published as 2.0.0.
 
+## 0.2.2
+
+- **Choosing a class gives you its weapon at once,** in your hand, with a set of armour from Marta. A card says how it is used, and then the next step of the story shows with its light. If you already have a class but no weapon, you get it when you join.
+- **Marta asks for your class** when you talk to her. The main quest no longer needs the targets in her yard: they are where you find the other weapons, and they answer to anything you hit them with.
+- **The light stays on the story.** A side quest no longer takes it away, and it comes back when a side quest is over.
+- Saves that are further on are not sent back. A half done "Six Targets" finishes by itself and pays.
+- With friends, everybody gets their own food, armour, class and maps.
+- The Lost Mile is fitted to what you have by then: a shorter fight, about two wins in three for an average player on Fair.
+- Wild creatures stay out of a boss fight.
+- After two defeats by the same boss on Cruel or Merciless, one line says how to change the difficulty.
+- The traveller sits on their pony instead of standing in front of it.
+- **Far fewer attackers at once.** Before the first boss at most two come at you, later in the first world five, and nobody joins a fight that is already running. Footpads, bandits and Candlesnipes are much rarer. Before the first boss, zombies, skeletons and creepers stay in caves.
+- **No more sudden darkness.** Candlesnipes and other ordinary monsters no longer take your sight. A few bosses still do, and then it shows as an effect.
+- **Weapons hit targets.** Blocks that react to being hit now also react to swords, staffs, ladles and arrows.
+- Skills, drinks and relics that give more reach now work with our weapons, and swinging a bow is no longer stronger than shooting it.
+- Sneaking with a weapon in your hand no longer stops you from using our blocks.
+- On a server, other players can no longer loot your grave.
+
 ## 0.2.1
 
 - **Playing on a server or in a friend's world no longer cuts you off.** Weapon shots, weapon helpers and some foods lost the connection and crashed the game, and leaving a server crashed it every time.
@@ -17,7 +35,7 @@ The same story, in worlds you have to look up at. Make a new world for this vers
 - **Something huge in every world,** and you can go inside: a sun as wide as a small town, a beast with a town on its back, a crane of 130 blocks behind your home, a white tower over paradise. You see it the moment you arrive.
 - **One big moment in every world** that you play instead of watching.
 - **<!--n:places-->154<!--/--> places on the map,** rebuilt with proper roofs, rooms and trees, and many small ones between them: camps, wrecks, graves, jokes, and cellars with a chest worth the way.
-- <!--n:people-->305<!--/--> people to talk to instead of 226, <!--n:creatures-->416<!--/--> creatures instead of 298, <!--n:quests-->220<!--/--> quests instead of 204.
+- <!--n:people-->305<!--/--> people to talk to instead of 226, <!--n:creatures-->416<!--/--> creatures instead of 298, <!--n:quests-->219<!--/--> quests instead of 204.
 
 **Fighting**
 

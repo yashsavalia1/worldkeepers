@@ -95,7 +95,8 @@ public final class Facts extends SavedData {
             } else if (key.equals("level")) {
                 ok = Keeper.of(player).level() >= want.getAsInt();
             } else if (key.equals("class")) {
-                ok = matches(want, Keeper.of(player).tag().getString("class"));
+                String mine = Keeper.of(player).tag().getString("class");
+                ok = matches(want, mine.isEmpty() ? UNKNOWN : mine);
             } else if (key.startsWith("flag:")) {
                 ok = Keeper.of(player).flag(key.substring(5)) == want.getAsBoolean();
             } else {

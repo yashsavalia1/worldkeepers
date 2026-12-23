@@ -224,6 +224,7 @@ public final class StorySystem {
         MARKS.remove(player);
         Talks.forget(player);
         Spots.forget(player);
+        Quests.forget(player);
     }
 
     static boolean near(ServerPlayer p, String npc) {

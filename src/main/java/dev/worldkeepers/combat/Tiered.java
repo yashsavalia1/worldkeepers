@@ -34,9 +34,9 @@ public interface Tiered {
         if (!line.isEmpty()) out.add(Component.literal(line.toString()).withStyle(s -> s.withColor(color)));
     }
 
-    static void next(List<Component> out, int tier, boolean weapon) {
+    static void next(List<Component> out, int tier, String adds) {
         if (tier >= 6) return;
         String lock = Forge.lock(tier + 1, k -> Facts.client.getOrDefault(k, Facts.UNKNOWN));
-        wrap(out, "Next at the forge: " + Balance.TIERS[tier + 1] + ". " + (weapon ? ADDS[tier + 1] : "Stronger.") + (lock == null ? "" : " " + lock), 0x8FA9C4);
+        wrap(out, "Next at the forge: " + Balance.TIERS[tier + 1] + ". " + adds + (lock == null ? "" : " " + lock), 0x8FA9C4);
     }
 }

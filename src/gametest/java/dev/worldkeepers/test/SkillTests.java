@@ -26,8 +26,9 @@ public final class SkillTests implements FabricGameTest {
         Vec3 at = t.absoluteVec(new Vec3(4, 2, 2));
         p.teleportTo(t.getLevel(), at.x, at.y, at.z, 0, 0);
         p.getAbilities().invulnerable = false;
-        p.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, new ItemStack(Items.IRON_SWORD));
         SkillProbe.choose(p, clazz);
+        // The class put its own weapon there.
+        p.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, new ItemStack(Items.IRON_SWORD));
         return p;
     }
 

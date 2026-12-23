@@ -115,7 +115,7 @@ public final class QaStart {
         add(once(p -> {
             List<BlockPos> targets = blocks(p, at(p, "firstmark:targets"), 16, "firstmark:target_");
             targets.forEach(b -> AttackBlockCallback.EVENT.invoker().interact(p, p.serverLevel(), InteractionHand.MAIN_HAND, b, Direction.UP));
-            log("targets " + targets.size() + ", quest " + quest(p, "firstmark:six_targets") + ", has " + bag(p));
+            log("targets " + targets.size() + ", quest " + quest(p, "firstmark:second_map") + ", has " + bag(p));
         }));
         add((p, t) -> {
             if (t == 0) {
@@ -126,7 +126,7 @@ public final class QaStart {
                 use(p, book.getFirst());
             }
             if (t == 40) {
-                log("class screen: " + screen() + ", quest " + quest(p, "firstmark:six_targets"));
+                log("class screen: " + screen() + ", quest " + quest(p, "firstmark:second_map"));
                 snap("a04_class");
             }
             if (t == 46) close();
@@ -891,7 +891,7 @@ public final class QaStart {
             Talks.close(p);
             if (picture == null || !picture.contains("vote")) close();
             else log("vote screen " + screen());
-            log("   then " + quest(p, "firstmark:second_map") + ", " + quest(p, "firstmark:six_targets") + ", " + quest(p, "workshop:one_short") + ", " + quest(p, "museum:mind_the_rope"));
+            log("   then " + quest(p, "firstmark:second_map") + ", " + quest(p, "workshop:one_short") + ", " + quest(p, "museum:mind_the_rope"));
             return true;
         });
     }

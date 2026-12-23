@@ -146,13 +146,17 @@ public final class Shot extends Projectile {
         onTick.accept(this);
         if (isRemoved()) return;
         Vec3 wall = null;
+        BlockHitResult block = null;
         if (!ghost) {
             BlockHitResult b = level().clip(new ClipContext(from, to, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, this));
             if (b.getType() != HitResult.Type.MISS) {
                 if (skip > 0) {
                     skip--;
                     ghost = true;
-                } else to = wall = b.getLocation();
+                } else {
+                    to = wall = b.getLocation();
+                    block = b;
+                }
             }
         }
         Vec3 end = to;
@@ -178,6 +182,11 @@ public final class Shot extends Projectile {
         }
         if (wall != null) {
             level().playSound(null, wall.x, wall.y, wall.z, look() == ORB ? SoundEvents.AMETHYST_BLOCK_BREAK : SoundEvents.ARROW_HIT, getSoundSource(), .7f, 1.2f);
+            // Targets, bells and our traps hear of it, as from any arrow.
+            var state = level().getBlockState(block.getBlockPos());
+            if (Moves.knock(owner, block, true)) state.onProjectileHit(level(), state, block, this);
+            else onHitBlock(block);
+            if (isRemoved()) return;
             end(wall.subtract(v.normalize().scale(.1)));
             return;
         }

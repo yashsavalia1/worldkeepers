@@ -11,6 +11,7 @@ import net.fabricmc.fabric.api.event.player.AttackEntityCallback;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
 import net.fabricmc.fabric.api.object.builder.v1.entity.FabricDefaultAttributeRegistry;
 import net.minecraft.core.Registry;
+import net.minecraft.core.BlockPos;
 import net.minecraft.core.component.DataComponentType;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.RegistryFriendlyByteBuf;
@@ -59,6 +60,8 @@ public final class CombatSystem {
     }
 
     public static final List<Listener> LISTENERS = new ArrayList<>();
+    /** Ids of blocks whose AttackBlockCallback also hears weapons and their shots. A world adds its own in init(). A star at the end takes all that begin like that. */
+    public static final Set<String> ANSWERS = new HashSet<>(Set.of("minecraft:target", "firstmark:target_*", "firstmark:strongman", "seventh_expedition:practice_post"));
     /** More effects per player, as if worn. */
     public static final List<java.util.function.Function<ServerPlayer, List<Hooks.Effect>>> MORE = new ArrayList<>();
     /** One more effect per player, as if worn. For the boons of a Night Shift run. */
@@ -129,6 +132,17 @@ public final class CombatSystem {
             if (w.type == Type.SCYTHE) Heavy.reaped(p, dead);
             w.family.kill(p, held, w.type, dead);
         });
+        LISTENERS.add(new Listener() {
+            /** With a weapon in hand no block ever breaks, and nothing in the game says so. */
+            @Override
+            public void swung(ServerPlayer p, ItemStack weapon, int step, boolean heavy) {
+                Fighter f = Fighter.of(p);
+                BlockPos at = !f.fighting() && p.pick(p.blockInteractionRange(), 1, false) instanceof net.minecraft.world.phys.BlockHitResult h && h.getType() == net.minecraft.world.phys.HitResult.Type.BLOCK && !Moves.answers(p.level().getBlockState(h.getBlockPos())) ? h.getBlockPos() : null;
+                f.dug = at != null && at.equals(f.digs) ? f.dug + 1 : 1;
+                f.digs = at;
+                if (at != null && f.dug % 4 == 0) p.displayClientMessage(net.minecraft.network.chat.Component.literal("Weapons do not dig. Take a tool, or an empty hand."), true);
+            }
+        });
         ServerTickEvents.END_SERVER_TICK.register(server -> server.getPlayerList().getPlayers().forEach(p -> Fighter.of(p).tick()));
         ServerPlayConnectionEvents.JOIN.register((handler, sender, server) -> Relic.joined(handler.player));
         ServerPlayConnectionEvents.DISCONNECT.register((handler, server) -> Fighter.leave(handler.player));
@@ -172,6 +186,12 @@ public final class CombatSystem {
     /** Hurts without waiting for the target's protection after a hit. False if the target may not be hurt. */
     public static boolean strike(ServerPlayer p, LivingEntity target, float damage) {
         return Strike.hurt(p, target, damage, p, net.minecraft.world.damagesource.DamageTypes.PLAYER_ATTACK);
+    }
+
+    /** Ticks since the last blow, given or taken. */
+    public static long quiet(ServerPlayer p) {
+        Fighter f = Fighter.of(p);
+        return f.now - f.combatAt;
     }
 
     /** Whether an armour set or accessory with this effect id is worn. */

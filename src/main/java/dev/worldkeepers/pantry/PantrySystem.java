@@ -139,8 +139,17 @@ public final class PantrySystem {
         add(id, rest, false, use);
     }
 
+    /** For the tooltip: what a right click does with it, when it is not simply used. */
+    static final Map<String, String> HOW = new HashMap<>(Map.of(
+            "excuse_note", "Works by itself while you carry it.",
+            "pocket_cage", "Right click throws it.",
+            "zipline_kit", "Right click a block, then a second one.",
+            "block_paint", "Right click a block paints it.",
+            "copy_stamp", "Crouch and right click two corners. Then right click prints."));
+
     /** Thrown in an arc, does its thing where it lands. */
     static void toss(String id, int rest, int color, BiConsumer<ServerPlayer, Vec3> land) {
+        HOW.put(id, "Right click throws it.");
         once(id, rest, (p, s, pos) -> {
             throwing(p, s, color, (shot, e) -> {}, land);
             return true;

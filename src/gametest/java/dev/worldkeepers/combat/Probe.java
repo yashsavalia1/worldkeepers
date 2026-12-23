@@ -71,6 +71,12 @@ public final class Probe {
         return String.join(", ", wrong);
     }
 
+    public static void swing(ServerPlayer p, ItemStack s) {
+        p.setItemInHand(InteractionHand.MAIN_HAND, s);
+        Fighter.of(p).ready = 0;
+        Moves.swing(p);
+    }
+
     /** Every button of one weapon. */
     public static void use(ServerPlayer p, ItemStack s, int round) {
         Weapon w = (Weapon) s.getItem();
@@ -84,6 +90,12 @@ public final class Probe {
         Moves.release(p, s, w, round == 0 ? 2 : 30);
         p.getCooldowns().removeCooldown(w);
         Moves.special(p, s, w);
+    }
+
+    /** A bow, fully drawn and let go. */
+    public static void loose(ServerPlayer p, ItemStack s) {
+        p.setItemInHand(InteractionHand.MAIN_HAND, s);
+        Moves.release(p, s, (Weapon) s.getItem(), 40);
     }
 
     public static final String NOTHING = "skill did nothing";

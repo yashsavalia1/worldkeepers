@@ -304,4 +304,20 @@ public final class MobTests implements FabricGameTest {
         leave(p);
         t.succeed();
     }
+
+    @GameTest(template = EMPTY_STRUCTURE, batch = "crowd")
+    public void fewFoesForNewcomers(GameTestHelper t) {
+        ServerPlayer p = player(t, new BlockPos(4, 1, 4));
+        Trials.crowd(t, p);
+        leave(p);
+        t.succeed();
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE, batch = "sight")
+    public void onlyBossesTakeTheSight(GameTestHelper t) {
+        ServerPlayer p = player(t, new BlockPos(4, 1, 4));
+        Trials.sight(t, p);
+        leave(p);
+        t.succeed();
+    }
 }

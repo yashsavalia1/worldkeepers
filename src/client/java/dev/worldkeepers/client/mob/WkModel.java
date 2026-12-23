@@ -26,7 +26,7 @@ final class WkModel {
     static final class Anim {
         float age, limb, amount, headYaw, headPitch, act, squash, roll, speed, rise, stateAge = 99, death;
         int pose, windup, active, seed;
-        boolean ground = true, water;
+        boolean ground = true, water, rides;
         String move = "walk";
         State state = State.NORMAL;
         Predicate<String> extras = s -> false;
@@ -176,7 +176,7 @@ final class WkModel {
             amt = 0;
         }
         boolean puppet = !a.held.isEmpty();
-        if (puppet) amt = 0;
+        if (puppet || a.rides) amt = 0;
         float legBlocks = Math.max(.08f, leg * def.size / 16), step = a.limb * .6662f * Mth.clamp(.75f / legBlocks, .35f, 2.2f);
 
         // Anticipation grows slowly, the strike snaps, then everything swings back.
@@ -258,6 +258,8 @@ final class WkModel {
                 tilt += Mth.sin(step) * amt * .045f;
             }
         }
+        // Hands on the reins.
+        if (a.rides && a.pose == 0) armX -= .75f;
         tall += a.squash;
         broad -= a.squash * .55f;
 
@@ -359,6 +361,13 @@ final class WkModel {
                 }
                 case "jaw" -> m.xRot += jaw * .8f;
                 case "leg" -> {
+                    if (a.rides && legs <= 2 && p.depth == 0) {
+                        // Down both sides of the back, knees forward.
+                        m.x += side * 2.4f;
+                        m.xRot -= .75f;
+                        m.zRot -= side * .2f;
+                        break;
+                    }
                     float s = Mth.cos(step + p.phase), up = Math.max(0, Mth.sin(step + p.phase));
                     if (under(p, "leg")) {
                         m.xRot += up * .75f * amt + legFold * .9f;

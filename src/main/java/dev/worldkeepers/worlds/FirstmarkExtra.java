@@ -186,6 +186,9 @@ public final class FirstmarkExtra {
         return d;
     }
 
+    /** Where the feet of a rider would hang through the back of a post pony: its back is 21 pixels high, their legs are 12 long. */
+    public static final Vec3 PONY = new Vec3(0, .6, -.05);
+
     // --- riding ---------------------------------------------------------------------------------------------------------
     /** Carries one player along. Sneaking gets off. */
     public static final class Ride {
@@ -990,7 +993,10 @@ public final class FirstmarkExtra {
                 }
                 default -> {
                     WkMob pony = guest(level, "firstmark:post_pony", at), rider = guest(level, "firstmark:traveller", at);
-                    if (pony != null && rider != null) rider.startRiding(pony, true);
+                    if (pony != null && rider != null) {
+                        pony.seat(PONY);
+                        rider.startRiding(pony, true);
+                    }
                     s.good.add(pony);
                     s.good.add(rider);
                 }

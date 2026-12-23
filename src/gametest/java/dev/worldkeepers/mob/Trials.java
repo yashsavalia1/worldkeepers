@@ -5,7 +5,9 @@ import dev.worldkeepers.core.Hooks;
 import dev.worldkeepers.core.Keeper;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.entity.Entity;
@@ -52,6 +54,43 @@ public final class Trials {
         }
         Difficulty.set(p.server, was);
         m.discard();
+    }
+
+    /** Few at a time before the first boss, more afterwards, and nobody joins while somebody is fighting. */
+    public static void crowd(GameTestHelper t, ServerPlayer p) {
+        ServerLevel level = t.getLevel();
+        String was = dev.worldkeepers.core.Facts.get(p.server, "museum:gate");
+        int[] seen = new int[3];
+        for (int round = 0; round < 3; round++) {
+            Spawner.foes(p).forEach(Entity::discard);
+            dev.worldkeepers.core.Facts.set(p.server, "museum:gate", round == 0 ? "shut" : "open");
+            if (round == 2) MobSystem.spawn(level, plain().id, p.blockPosition().offset(6, 0, 0)).setTarget(p);
+            for (int i = 0; i < 400; i++) Spawner.around(p);
+            seen[round] = Spawner.foes(p).size();
+        }
+        Spawner.foes(p).forEach(Entity::discard);
+        dev.worldkeepers.core.Facts.set(p.server, "museum:gate", was);
+        t.assertTrue(seen[0] > 0 && seen[0] <= 2 && seen[1] > seen[0] && seen[1] <= 5 && seen[2] == 1, "round a newcomer, later, in a fight: " + Arrays.toString(seen));
+    }
+
+    /** Ordinary creatures leave a player's sight alone, only bosses take it. */
+    public static void sight(GameTestHelper t, ServerPlayer p) {
+        List<String> wrong = new ArrayList<>();
+        int bosses = 0;
+        for (MobDef d : MobDef.ALL.values()) for (MobDef.Atk a : d.attacks) {
+            if (!a.kind.equals("dark")) continue;
+            WkMob m = MobSystem.spawn(t.getLevel(), d.id, t.absolutePos(new BlockPos(2, 1, 2)));
+            m.setNoAi(true);
+            m.striker.start(a, p);
+            m.striker.fire(a);
+            boolean dark = p.hasEffect(MobEffects.DARKNESS) || p.hasEffect(MobEffects.BLINDNESS);
+            if (dark != d.boss()) wrong.add(d.id + (dark ? " takes the sight" : " does not"));
+            if (d.boss()) bosses++;
+            p.removeAllEffects();
+            m.discard();
+        }
+        t.assertTrue(bosses > 0, "no boss with it, nothing compared");
+        t.assertTrue(wrong.isEmpty(), String.join(", ", wrong));
     }
 
     /** Every affix fights for a while, is killed and pays. */

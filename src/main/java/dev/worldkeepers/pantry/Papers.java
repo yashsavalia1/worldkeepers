@@ -5,6 +5,7 @@ import dev.worldkeepers.combat.*;
 import dev.worldkeepers.core.*;
 import dev.worldkeepers.mob.MobDef;
 import dev.worldkeepers.ui.Feats;
+import dev.worldkeepers.world.WorldSystem;
 import net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
@@ -233,15 +234,26 @@ public final class Papers {
             point(p, t);
             return false;
         }
-        double a = p.getRandom().nextDouble() * Math.PI * 2, far = 70 + p.getRandom().nextInt(80);
+        int x = 0, z = 0;
+        // Not on somebody's roof or in a place of the story, as long as there is anything else.
+        for (int i = 0; i < 24; i++) {
+            double a = p.getRandom().nextDouble() * Math.PI * 2, far = 70 + p.getRandom().nextInt(80);
+            x = (int) (p.getX() + Math.cos(a) * far);
+            z = (int) (p.getZ() + Math.sin(a) * far);
+            if (!built(level, x, z)) break;
+        }
         t.putString("dim", dim);
-        t.putInt("x", (int) (p.getX() + Math.cos(a) * far));
-        t.putInt("z", (int) (p.getZ() + Math.sin(a) * far));
+        t.putInt("x", x);
+        t.putInt("z", z);
         t.remove("y");
         sound(p, "sfx.map_ping", 1, 1);
         word(level, top(p), "X!", RED, 2);
         point(p, t);
         return true;
+    }
+
+    static boolean built(ServerLevel level, int x, int z) {
+        return WorldSystem.sites(level.getServer(), Worldkeepers.ns(level)).stream().map(s -> s.box().inflatedBy(4)).anyMatch(b -> x >= b.minX() && x <= b.maxX() && z >= b.minZ() && z <= b.maxZ());
     }
 
     private static void point(ServerPlayer p, CompoundTag t) {

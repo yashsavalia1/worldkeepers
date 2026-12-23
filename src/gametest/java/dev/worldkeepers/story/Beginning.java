@@ -1,0 +1,352 @@
+package dev.worldkeepers.story;
+
+import net.minecraft.world.phys.Vec3;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.core.Direction;
+import net.minecraft.core.BlockPos;
+import net.fabricmc.fabric.api.event.player.UseBlockCallback;
+import net.fabricmc.fabric.api.event.player.AttackBlockCallback;
+import com.google.gson.JsonElement;
+import com.google.gson.JsonObject;
+import dev.worldkeepers.core.Content;
+import dev.worldkeepers.core.Facts;
+import dev.worldkeepers.core.Keeper;
+import dev.worldkeepers.mob.Dummy;
+import dev.worldkeepers.skills.SkillSystem;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.item.ItemStack;
+
+import java.lang.reflect.Method;
+import java.util.ArrayList;
+import java.util.List;
+
+/** The way from the first door to the road, as "What now?" tells it. Here because the save and the journal are nobody else's business. */
+public final class Beginning {
+    private static final String QUEST = "firstmark:second_map", SIDE = "firstmark:six_targets";
+
+    private Beginning() {}
+
+    private static ServerPlayer join(GameTestHelper t, String name) {
+        ServerPlayer p = Dummy.join(t.getLevel(), name);
+        p.getInventory().clearContent();
+        return p;
+    }
+
+    /** Other tests write into the same save. */
+    private static Save fresh(ServerPlayer p) {
+        Save save = Save.of(p.server);
+        save.quests.clear();
+        save.pending.clear();
+        save.seen.keySet().removeIf(k -> k.startsWith("firstmark:") || k.contains("class") || k.equals("boss:firstmark:lost_mile"));
+        Facts.set(p.server, "overworld:road_open", null);
+        return save;
+    }
+
+    /** The open steps in the journal of this player, the one with the light first. */
+    private static List<String> now(ServerPlayer p) {
+        List<String> out = new ArrayList<>();
+        for (JsonElement e : Quests.journal(p)) {
+            JsonObject q = e.getAsJsonObject();
+            if (Content.str(q, "id", "").equals(QUEST)) for (JsonObject s : Content.objects(q, "steps")) if (Content.flag(s, "open", false)) out.add(Content.str(s, "id", ""));
+        }
+        return out;
+    }
+
+    private static void is(GameTestHelper t, ServerPlayer p, String when, String... steps) {
+        t.assertTrue(now(p).equals(List.of(steps)), when + ": " + p.getGameProfile().getName() + " is told " + now(p) + " and not " + List.of(steps));
+    }
+
+    private static void talk(ServerPlayer p, String npc) {
+        Talks.open(p, "firstmark:" + npc, -1);
+        Talks.answer(p, 0);
+        Talks.close(p);
+    }
+
+    private static String tracked(ServerPlayer p) {
+        return Keeper.of(p).tag().getString("tracked");
+    }
+
+    private static String hand(ServerPlayer p) {
+        return BuiltInRegistries.ITEM.getKey(p.getMainHandItem().getItem()).toString();
+    }
+
+    private static void choose(ServerPlayer p, String id) {
+        try {
+            Method m = SkillSystem.class.getDeclaredMethod("choose", ServerPlayer.class, String.class);
+            m.setAccessible(true);
+            m.invoke(null, p, id);
+        } catch (ReflectiveOperationException e) {
+            throw new IllegalStateException(e);
+        }
+    }
+
+    private static int count(ServerPlayer p, String id) {
+        return p.getInventory().countItem(BuiltInRegistries.ITEM.get(ResourceLocation.parse(id)));
+    }
+
+    private static int worn(ServerPlayer p) {
+        int n = 0;
+        for (EquipmentSlot s : EquipmentSlot.values()) if (s.isArmor() && BuiltInRegistries.ITEM.getKey(p.getItemBySlot(s).getItem()).getPath().startsWith("keeper_medium_")) n++;
+        return n;
+    }
+
+    /** What the server does once a second in the valley. */
+    private static void wages(ServerPlayer p) {
+        try {
+            Method m = Class.forName("dev.worldkeepers.worlds.Firstmark").getDeclaredMethod("signed", ServerPlayer.class, Keeper.class);
+            m.setAccessible(true);
+            m.invoke(null, p, Keeper.of(p));
+        } catch (ReflectiveOperationException e) {
+            throw new IllegalStateException(e);
+        }
+    }
+
+    private static void leave(ServerPlayer... all) {
+        fresh(all[0]);
+        for (ServerPlayer p : all) p.server.getPlayerList().remove(p);
+    }
+
+    /** One after the other: food, tools and armour, a class with its weapon, the maps, and only then the road. */
+    public static void order(GameTestHelper t) {
+        ServerPlayer p = join(t, "first");
+        fresh(p);
+        Quests.start(p, QUEST);
+        is(t, p, "at the start", "inn");
+        t.assertTrue(Quests.mark(p, "firstmark:bram").equals("?") && !Quests.mark(p, "firstmark:tolly").equals("?"), "only the one who is next has the sign");
+        talk(p, "bram");
+        is(t, p, "after Bram", "smithy");
+        talk(p, "marta");
+        t.assertTrue(worn(p) == 4 && count(p, "minecraft:stone_axe") == 1, "Marta put on " + worn(p) + " pieces");
+        is(t, p, "after Marta", "sign");
+        t.assertTrue(Quests.mark(p, "firstmark:marta").equals("?"), "Marta has no sign above her head although her book is next");
+        // Something else in the hand: it goes into the bag, the weapon into the hand.
+        p.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.CLOCK));
+        choose(p, "mage");
+        t.assertTrue(hand(p).equals("worldkeepers:keeper_staff") && count(p, "minecraft:clock") == 1, "a mage holds " + hand(p) + " and has " + count(p, "minecraft:clock") + " clocks");
+        is(t, p, "with a class", "tolly");
+        t.assertTrue(tracked(p).equals(QUEST), "the light is on " + tracked(p));
+        int coins = count(p, "worldkeepers:coin");
+        wages(p);
+        wages(p);
+        t.assertTrue(count(p, "worldkeepers:coin") == coins + 6 && count(p, "minecraft:cooked_beef") == 4, "the wages of the old side quest came " + (count(p, "worldkeepers:coin") - coins) / 6 + " times");
+        t.assertTrue(count(p, "worldkeepers:keeper_staff") == 1 && worn(p) == 4, "a second set");
+        t.assertTrue(Content.get("quests", SIDE) == null, "the side quest is still there as well");
+        talk(p, "tolly");
+        is(t, p, "after Tolly", "marker");
+        leave(p);
+        t.succeed();
+    }
+
+    /** The order book first, before anybody was spoken to: the class brings the armour too, and nothing is asked twice. */
+    public static void backwards(GameTestHelper t) {
+        ServerPlayer p = join(t, "backwards");
+        fresh(p);
+        Quests.start(p, QUEST);
+        talk(p, "tolly");
+        choose(p, "mage");
+        t.assertTrue(hand(p).equals("worldkeepers:keeper_staff") && worn(p) == 4, "a mage with " + hand(p) + " and " + worn(p) + " pieces");
+        is(t, p, "after Tolly and a class", "inn");
+        talk(p, "bram");
+        talk(p, "marta");
+        t.assertTrue(count(p, "minecraft:stone_axe") == 1 && worn(p) == 4 && count(p, "worldkeepers:keeper_medium_helmet") == 1, "Marta gave the set again, or no tools");
+        is(t, p, "with everything", "marker");
+        leave(p);
+        t.succeed();
+    }
+
+    /** A full bag loses nothing: what was in the hand lies at the feet of its owner, for nobody else and for ever. */
+    public static void full(GameTestHelper t) {
+        ServerPlayer p = join(t, "full");
+        fresh(p);
+        for (int i = 0; i < 36; i++) p.getInventory().setItem(i, new ItemStack(i == p.getInventory().selected ? Items.CLOCK : Items.STICK, i == p.getInventory().selected ? 1 : 64));
+        choose(p, "guardian");
+        int lying = p.serverLevel().getEntitiesOfClass(ItemEntity.class, p.getBoundingBox().inflate(4), e -> e.getItem().is(Items.CLOCK)).stream().mapToInt(e -> e.getItem().getCount()).sum();
+        t.assertTrue(hand(p).equals("worldkeepers:keeper_hammer") && count(p, "minecraft:stick") == 35 * 64, "holds " + hand(p) + " with " + count(p, "minecraft:stick") + " sticks");
+        t.assertTrue(count(p, "minecraft:clock") + lying == 1 || kept(p), "the clock is gone");
+        leave(p);
+        t.succeed();
+    }
+
+    private static boolean kept(ServerPlayer p) {
+        return Keeper.of(p).tag().toString().contains("minecraft:clock");
+    }
+
+    /** The first weapon of every class, once for each, and none for whoever has one of that kind. */
+    public static void later(GameTestHelper t) {
+        ServerPlayer p = join(t, "later");
+        fresh(p);
+        choose(p, "mage");
+        choose(p, "swordsman");
+        t.assertTrue(hand(p).equals("worldkeepers:keeper_sword") && count(p, "worldkeepers:keeper_staff") == 1, "a new swordsman holds " + hand(p));
+        p.getInventory().clearContent();
+        choose(p, "mage");
+        t.assertTrue(count(p, "worldkeepers:keeper_staff") == 0, "a second staff for the same class");
+        p.getInventory().add(new ItemStack(BuiltInRegistries.ITEM.get(ResourceLocation.parse("worldkeepers:keeper_hammer"))));
+        choose(p, "guardian");
+        t.assertTrue(count(p, "worldkeepers:keeper_hammer") == 1, "a second hammer");
+        ServerPlayer ladle = join(t, "ladle");
+        ladle.getInventory().add(new ItemStack(BuiltInRegistries.ITEM.get(ResourceLocation.parse("firstmark:good_ladle"))));
+        choose(ladle, "guardian");
+        t.assertTrue(hand(ladle).equals("worldkeepers:keeper_hammer") && count(ladle, "firstmark:good_ladle") == 1, "with Bram's ladle a guardian holds " + hand(ladle));
+        ladle.server.getPlayerList().remove(ladle);
+        choose(p, "archer");
+        t.assertTrue(hand(p).equals("worldkeepers:keeper_bow"), "an archer holds " + hand(p));
+        leave(p);
+        t.succeed();
+    }
+
+    /** A target answers to every thing in the hand and to both buttons, and lends its weapon once. */
+    public static void targets(GameTestHelper t) {
+        ServerPlayer p = join(t, "targets");
+        fresh(p);
+        BlockPos at = t.absolutePos(new BlockPos(2, 2, 2));
+        t.getLevel().setBlockAndUpdate(at, BuiltInRegistries.BLOCK.get(ResourceLocation.parse("firstmark:target_hammer")).defaultBlockState());
+        for (String thing : List.of("minecraft:air", "firstmark:good_ladle", "worldkeepers:keeper_staff", "worldkeepers:keeper_bow", "minecraft:stone_axe", "minecraft:dirt", "minecraft:bread")) for (boolean left : new boolean[]{true, false}) {
+            p.getInventory().clearContent();
+            Keeper.of(p).flag("firstmark:target_hammer", false);
+            p.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(BuiltInRegistries.ITEM.get(ResourceLocation.parse(thing))));
+            t.assertTrue(thing.equals("minecraft:air") || !p.getMainHandItem().isEmpty(), "no such thing: " + thing);
+            for (int i = 0; i < 2; i++) {
+                if (left) AttackBlockCallback.EVENT.invoker().interact(p, t.getLevel(), InteractionHand.MAIN_HAND, at, Direction.NORTH);
+                else t.assertTrue(UseBlockCallback.EVENT.invoker().interact(p, t.getLevel(), InteractionHand.MAIN_HAND, new BlockHitResult(Vec3.atCenterOf(at), Direction.NORTH, at, false)).consumesAction(), "right click with " + thing + " does nothing");
+            }
+            t.assertTrue(count(p, "worldkeepers:keeper_hammer") == 1, (left ? "left" : "right") + " click with " + thing + " twice: " + count(p, "worldkeepers:keeper_hammer") + " hammers");
+        }
+        leave(p);
+        t.succeed();
+    }
+
+    /** The first real player, on 0.2.1: a mage with a staff, one of six targets counted, the light on the side quest and nowhere to go. */
+    public static void owner(GameTestHelper t) {
+        ServerPlayer p = join(t, "owner");
+        Save save = fresh(p);
+        Save.Quest q = new Save.Quest(), side = new Save.Quest();
+        q.steps.addAll(List.of("inn", "smithy"));
+        side.have.put("hit", 1);
+        save.quests.put(QUEST, q);
+        save.quests.put(SIDE, side);
+        save.seen.put("worldkeepers:class_chosen", 1);
+        Keeper k = Keeper.of(p);
+        for (String f : List.of("fed", "tools", "target_staff")) k.flag("firstmark:" + f, true);
+        k.tag().putString("class", "mage");
+        k.tag().putString("tracked", SIDE);
+        p.getInventory().add(new ItemStack(BuiltInRegistries.ITEM.get(ResourceLocation.parse("worldkeepers:keeper_staff"))));
+        Quests.login(p);
+        t.assertTrue(tracked(p).equals(QUEST), "the light is still on " + tracked(p));
+        wages(p);
+        Quests.second(p.server);
+        is(t, p, "the owner", "tolly");
+        t.assertTrue(worn(p) == 4 && count(p, "worldkeepers:keeper_staff") == 1, "wears " + worn(p) + " pieces and has " + count(p, "worldkeepers:keeper_staff") + " staffs");
+        t.assertTrue(count(p, "worldkeepers:coin") == 6, "the half done side quest paid " + count(p, "worldkeepers:coin"));
+        wages(p);
+        t.assertTrue(count(p, "worldkeepers:coin") == 6, "paid twice");
+        talk(p, "tolly");
+        is(t, p, "the owner after Tolly", "marker");
+        leave(p);
+        t.succeed();
+    }
+
+    /** Saves from before 0.2.2 are not sent back, but hear what is missing. A class without a weapon gets it, once. */
+    public static void old(GameTestHelper t) {
+        ServerPlayer p = join(t, "old");
+        Save save = fresh(p);
+        Save.Quest q = new Save.Quest();
+        q.steps.addAll(List.of("inn", "smithy", "tolly", "marker", "crane"));
+        save.quests.put(QUEST, q);
+        Keeper k = Keeper.of(p);
+        for (String f : List.of("fed", "tools", "mapped")) k.flag("firstmark:" + f, true);
+        Quests.login(p);
+        t.assertTrue(Quests.state(p, QUEST).equals("step:mile"), "the save was sent back to " + Quests.state(p, QUEST));
+        is(t, p, "on the way to the boss", "smithy", "mile");
+        talk(p, "marta");
+        t.assertTrue(worn(p) == 4 && count(p, "minecraft:stone_axe") == 0, "Marta gave " + worn(p) + " pieces, and the tools again");
+        is(t, p, "with armour", "sign", "mile");
+        // Chosen on the old version, which gave nothing with it.
+        k.tag().putString("class", "guardian");
+        wages(p);
+        t.assertTrue(hand(p).equals("worldkeepers:keeper_hammer"), "a guardian from before holds " + hand(p));
+        p.getInventory().clearContent();
+        wages(p);
+        t.assertTrue(count(p, "worldkeepers:keeper_hammer") == 0, "a hammer every second");
+        is(t, p, "ready", "mile");
+
+        // The side quest was done and paid on the old version.
+        ServerPlayer paid = join(t, "paid");
+        Keeper.of(paid).sub("paid").putBoolean(SIDE, true);
+        Keeper.of(paid).tag().putString("class", "archer");
+        wages(paid);
+        t.assertTrue(count(paid, "worldkeepers:coin") == 0, "paid twice");
+
+        // Behind the boss nobody is asked for anything any more, and nobody gets a beginner's coat.
+        ServerPlayer late = join(t, "late");
+        q.steps.addAll(List.of("mile", "peg", "porch"));
+        Facts.set(p.server, "overworld:road_open", "yes");
+        is(t, late, "behind the boss", "inside");
+        Keeper.of(late).tag().putString("class", "mage");
+        wages(late);
+        t.assertTrue(worn(late) == 0 && count(late, "worldkeepers:keeper_staff") == 1, "late: " + worn(late) + " pieces, " + count(late, "worldkeepers:keeper_staff") + " staffs");
+        leave(p, paid, late);
+        t.succeed();
+    }
+
+    /** The quest goes on with the first, and the friend still gets their own of everything. */
+    public static void two(GameTestHelper t) {
+        ServerPlayer a = join(t, "ada"), b = join(t, "bo");
+        fresh(a);
+        Quests.start(a, QUEST);
+        talk(a, "bram");
+        talk(a, "marta");
+        choose(a, "mage");
+        talk(a, "tolly");
+        is(t, a, "ready", "marker");
+        is(t, b, "has done nothing", "inn", "marker");
+        t.assertTrue(Quests.mark(b, "firstmark:bram").equals("?") && !Quests.mark(a, "firstmark:bram").equals("?"), "Bram waits for the wrong one");
+        talk(b, "bram");
+        is(t, b, "after Bram", "smithy", "marker");
+        talk(b, "marta");
+        t.assertTrue(worn(b) == 4, "Marta has a set for one only");
+        is(t, b, "with armour", "sign", "marker");
+        choose(b, "assassin");
+        t.assertTrue(hand(b).equals("worldkeepers:keeper_daggers"), "no weapon for the second");
+        wages(b);
+        t.assertTrue(count(b, "worldkeepers:coin") == 6, "no wages for the second");
+        is(t, b, "with a class", "tolly", "marker");
+        talk(b, "tolly");
+        is(t, b, "ready", "marker");
+        leave(a, b);
+        t.succeed();
+    }
+
+    /** The light stays on the story unless the player moves it, and comes back when the errand is over. */
+    public static void light(GameTestHelper t) {
+        String errand = "firstmark:spoon";
+        ServerPlayer p = join(t, "light");
+        Save save = fresh(p);
+        Quests.start(p, errand);
+        t.assertTrue(tracked(p).equals(errand), "alone it has the light, not " + tracked(p));
+        Quests.start(p, QUEST);
+        t.assertTrue(tracked(p).equals(QUEST), "the story does not take the light");
+        save.quests.remove(errand);
+        Quests.start(p, errand);
+        t.assertTrue(tracked(p).equals(QUEST), "an errand took the light");
+        Keeper.of(p).tag().putString("tracked", "");
+        save.quests.remove(errand);
+        Quests.start(p, errand);
+        t.assertTrue(tracked(p).equals(QUEST), "with no light at all it went to " + tracked(p));
+        Quests.track(p, errand);
+        Quests.second(p.server);
+        t.assertTrue(tracked(p).equals(errand), "the player may follow an errand");
+        save.quests.get(errand).done = true;
+        Quests.second(p.server);
+        t.assertTrue(tracked(p).equals(QUEST), "the errand is over and the light is on " + tracked(p));
+        leave(p);
+        t.succeed();
+    }
+}

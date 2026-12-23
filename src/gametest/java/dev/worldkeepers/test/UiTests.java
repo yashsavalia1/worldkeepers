@@ -217,7 +217,7 @@ public final class UiTests implements FabricGameTest {
             {"by the west gate", "buried_sun:west_seam"}, {"west of the shaft", "buried_sun:west_break"}, {"mines are north-west", "buried_sun:royal_mines"}, {"hot in the west", "buried_sun:first_furnace"},
             {"cold in the north", "buried_sun:winter_garden"}, {"stair in the north", "buried_sun:kings_stair"}, {"south, past the white hills", "buried_sun:sunkeepers_temple"}, {"lift in the south", "buried_sun:sunkeepers_temple"},
             {"pipe out south-east", "buried_sun:the_tap"}, {"pipe in the south-east", "buried_sun:the_tap"}, {"on the way east", "buried_sun:forbidden_archives"}, {"wood is in the east", "buried_sun:forbidden_archives"},
-            {"west gate", "firstmark:gate_west"}, {"east arch", "firstmark:arch"}, {"noise on the east side", "firstmark:marta"},
+            {"west gate", "firstmark:gate_west"}, {"east arch", "firstmark:arch"}, {"noise on the east side", "firstmark:marta"}, {"smith on the east side", "firstmark:marta"},
             {"map shop on the west side", "firstmark:tolly"},
             {"south lawn", "museum:ferry"}, {"north-west lawn", "museum:unfinished_door"}, {"north-east, across the snow", "museum:closed_wing"}, {"closed wing, north-east", "museum:closed_wing"},
             {"window's to the west", "museum:lighthouse"}, {"third gallery, north side", "museum:whale_bell"}, {"biggest bed, east", "bone_orchard:mulch"}, {"shut gate is south-east", "sleeping_kingdom:shut_gate"},

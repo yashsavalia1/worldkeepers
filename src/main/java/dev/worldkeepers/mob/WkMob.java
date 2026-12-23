@@ -716,6 +716,7 @@ public class WkMob extends PathfinderMob {
             return;
         }
         striker.cancel();
+        ejectPassengers();
         super.die(source);
         if (fight != null) fight.died();
         else if (!guest) for (UUID u : took) if (level.getServer().getPlayerList().getPlayer(u) instanceof ServerPlayer p) {
@@ -962,6 +963,20 @@ public class WkMob extends PathfinderMob {
         Vec3 seat = held().get("@");
         if (seat != null) return seat.scale(scale).yRot(-yBodyRot * Mth.DEG_TO_RAD);
         return new Vec3(0, size.height() * .35, size.width() * .5 + .45).yRot(-yBodyRot * Mth.DEG_TO_RAD);
+    }
+
+    /** True on a back made for riding, false while somebody holds it. */
+    public boolean rides() {
+        return getVehicle() instanceof WkMob m && m.held().containsKey("@");
+    }
+
+    /** Whoever sits on a back turns with it. */
+    @Override
+    public void rideTick() {
+        super.rideTick();
+        if (!rides() || !(getVehicle() instanceof WkMob m)) return;
+        setYRot(m.yBodyRot);
+        yBodyRot = m.yBodyRot;
     }
 
     @Override

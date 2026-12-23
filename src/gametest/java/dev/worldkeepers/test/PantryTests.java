@@ -86,6 +86,36 @@ public final class PantryTests implements FabricGameTest {
         return h;
     }
 
+    /** Whatever answers to a click says to which one, in every world. */
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void everyLabelSaysWhichClick(GameTestHelper t) {
+        List<String> mute = new ArrayList<>();
+        for (var item : net.minecraft.core.registries.BuiltInRegistries.ITEM) {
+            if (!(item instanceof dev.worldkeepers.block.WkItem w) || item.components().has(net.minecraft.core.component.DataComponents.FOOD) || dev.worldkeepers.core.Content.str(w.def, "use", "").isEmpty()) continue;
+            if (!(w.def + " " + Finds.how(item)).toLowerCase(Locale.ROOT).matches("(?s).*(right click|left click|works by itself).*")) mute.add(net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(item).toString());
+        }
+        t.assertTrue(mute.isEmpty(), "no click: " + mute);
+        t.succeed();
+    }
+
+    /** No presents before the first win, and every present with a word about it. */
+    @GameTest(template = EMPTY_STRUCTURE, batch = "pantry_parcel")
+    public void parcelsWaitForTheFirstWin(GameTestHelper t) {
+        ServerPlayer p = player(t);
+        var jar = BlockSystem.stack("pantry:bee_jar").getItem();
+        Finds.parcel(p);
+        t.assertTrue(p.getInventory().countItem(jar) == 0, "a parcel for somebody who has beaten nobody");
+        Keeper.of(p).sub("bosses").putInt("firstmark:lost_mile", 1);
+        String gate = Facts.get(p.server, "museum:gate");
+        Facts.set(p.server, "museum:gate", "open");
+        Finds.parcel(p);
+        Finds.parcel(p);
+        Facts.set(p.server, "museum:gate", gate);
+        t.assertTrue(p.getInventory().countItem(jar) == 2 && Keeper.of(p).sub("pantry").getInt("parcels") == 1, "one parcel after the first win, jars: " + p.getInventory().countItem(jar));
+        CombatTests.leave(p);
+        t.succeed();
+    }
+
     /** Once among dummies, once alone. Then everything has to be as before: the floor, the player, no guests, no blocks. */
     @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 12000, batch = "pantry_all")
     public void everythingOnceAmongDummiesAndOnceAlone(GameTestHelper t) {

@@ -140,7 +140,8 @@ public final class Blows {
 
     /** Too big for what lives off ordinary enemies: every boss and miniboss, and whoever stands more than 25 blows. */
     public static boolean huge(LivingEntity e, double power) {
-        return e instanceof WkMob m ? !m.kind().equals("mob") || m.whole() > power * 25 : e.getMaxHealth() > power * 25;
+        // Against the weapon its act expects, or whoever holds none would find everything very big.
+        return e instanceof WkMob m ? !m.kind().equals("mob") || m.whole() > Math.max(power, Balance.weapon(Balance.tier(m.def().act))) * 25 : e.getMaxHealth() > power * 25;
     }
 
     /** Something worn has just saved a life, as it does once in minutes. Then a blow of a very big one may be stopped whole, or it would kill all the same. */

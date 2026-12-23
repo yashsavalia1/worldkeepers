@@ -315,6 +315,7 @@ final class Fight {
         if (beat % 10 == 0) {
             edge(level);
             audience();
+            clear(level);
             if (hot() != heated && (heated = !heated)) {
                 mob.voice("attack", 1.5f);
                 Fx.shake(level, mob.position(), 20, .7f, 8);
@@ -436,6 +437,24 @@ final class Fight {
         mob.state(State.SLEEP, -1);
         mob.striker.poofTo(center());
         gone.forEach(id -> MobData.of(level.getServer()).down(id, false));
+    }
+
+    boolean fights(ServerPlayer p) {
+        return awake && mob.isAlive() && mob.state() != State.KNEEL && within(p, mirror());
+    }
+
+    /** True while a boss fights where this player is. */
+    static boolean near(ServerPlayer p) {
+        return !p.serverLevel().getEntitiesOfClass(WkMob.class, p.getBoundingBox().inflate(64, 32, 64), m -> m.fight != null && m.fight.fights(p)).isEmpty();
+    }
+
+    /** What came along from the open country runs away. A boss brings its own helpers, and its numbers are made for those. */
+    private void clear(ServerLevel level) {
+        double r = mob.def().arena + 8;
+        for (WkMob m : level.getEntitiesOfClass(WkMob.class, new net.minecraft.world.phys.AABB(center(), center()).inflate(r, 24, r), m -> m.natural && !m.minion && m.isAlive() && m.def().mood.equals("hostile"))) {
+            level.sendParticles(ParticleTypes.POOF, m.getX(), m.getY(.5), m.getZ(), 12, .3, .4, .3, .03);
+            m.discard();
+        }
     }
 
     void close() {

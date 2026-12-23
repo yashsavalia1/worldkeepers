@@ -1,5 +1,6 @@
 package dev.worldkeepers.skills;
 
+import dev.worldkeepers.core.Sched;
 import com.google.gson.JsonObject;
 import dev.worldkeepers.Worldkeepers;
 import dev.worldkeepers.core.*;
@@ -143,6 +144,11 @@ public final class SkillSystem {
             PRACTICE.clear();
         });
 
+        // Marta holds out her book. Whoever has signed it does not need to.
+        Hooks.doer("class", (p, arg) -> {
+            if (Tree.of(Keeper.of(p).tag()) == null) practice(p, p.blockPosition());
+        });
+
         AttackBlockCallback.EVENT.register((p, level, hand, pos, dir) -> {
             if (dreams(p)) return InteractionResult.FAIL;
             if (p instanceof ServerPlayer s && Fight.type(p.getItemInHand(hand)) != null) target(s, pos);
@@ -179,6 +185,13 @@ public final class SkillSystem {
         Fx.send(p, new Bar("open", "class", 0));
         // Whoever chose before anybody asked is done too.
         if (Tree.of(Keeper.of(p).tag()) != null) Hooks.signal(p, "worldkeepers:class_chosen");
+    }
+
+    /** What came with the class and how it is used, then the next step of the story with its light. */
+    public static void card(ServerPlayer p, String clazz) {
+        // Their client knows the class and the journal by then.
+        Sched.in(5, () -> Fx.send(p, new Bar("card", clazz, 0)));
+        Sched.in(40, () -> Fx.send(p, new Bar("next", "", 0)));
     }
 
     private static boolean practises(ServerPlayer p) {

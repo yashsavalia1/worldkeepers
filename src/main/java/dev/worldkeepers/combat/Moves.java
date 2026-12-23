@@ -1,15 +1,22 @@
 package dev.worldkeepers.combat;
 
 import dev.worldkeepers.core.Fx;
+import net.fabricmc.fabric.api.event.player.AttackBlockCallback;
 import net.minecraft.core.particles.BlockParticleOption;
 import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
+import net.minecraft.world.InteractionHand;
 import net.minecraft.world.damagesource.DamageTypes;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.EntityHitResult;
+import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 
 import java.util.*;
@@ -35,6 +42,7 @@ final class Moves {
         boolean heavy = step == 2 && w.type.blade();
         f.struck = true;
         CombatSystem.LISTENERS.forEach(l -> l.swung(p, s, step, heavy));
+        knock(p);
         if (w.type.wind == 0) act(p, s, w, step, heavy);
         else {
             Strike.sound(p, p.position(), SoundEvents.PLAYER_ATTACK_SWEEP, .5f, .45f);
@@ -42,6 +50,27 @@ final class Moves {
                 if (now.getMainHandItem().getItem() == w) act(now, now.getMainHandItem(), w, step, heavy);
             });
         }
+    }
+
+    /** With a weapon in hand the game never attacks a block, so a swing or a shot has to say it. See {@link CombatSystem#ANSWERS}. */
+    static boolean answers(BlockState b) {
+        String id = BuiltInRegistries.BLOCK.getKey(b.getBlock()).toString();
+        return CombatSystem.ANSWERS.contains(id) || CombatSystem.ANSWERS.stream().anyMatch(a -> a.endsWith("*") && id.startsWith(a.substring(0, a.length() - 1)));
+    }
+
+    private static void knock(ServerPlayer p) {
+        if (p.pick(p.blockInteractionRange(), 1, false) instanceof BlockHitResult h && h.getType() == HitResult.Type.BLOCK) knock(p, h, false);
+    }
+
+    /** shot: the bolt of a swing that has already knocked here, or three pages at once, count as one knock. */
+    static boolean knock(ServerPlayer p, BlockHitResult h, boolean shot) {
+        if (!answers(p.level().getBlockState(h.getBlockPos()))) return false;
+        Fighter f = Fighter.of(p);
+        if (shot && f.knocked != null && h.getBlockPos().closerThan(f.knocked, 3) && f.now - f.knockedAt < 8) return true;
+        f.knocked = h.getBlockPos();
+        f.knockedAt = f.now;
+        AttackBlockCallback.EVENT.invoker().interact(p, p.level(), InteractionHand.MAIN_HAND, h.getBlockPos(), h.getDirection());
+        return true;
     }
 
     static void act(ServerPlayer p, ItemStack s, Weapon w, int step, boolean heavy) {
@@ -91,12 +120,18 @@ final class Moves {
         }
     }
 
+    /** Reach from skills, drinks and relics. */
+    private static float longer(ServerPlayer p) {
+        return (float) (p.getAttributeValue(Attributes.ENTITY_INTERACTION_RANGE) - p.getAttributeBaseValue(Attributes.ENTITY_INTERACTION_RANGE));
+    }
+
     static void melee(ServerPlayer p, ItemStack s, Weapon w, int step, boolean heavy, float boost) {
         Type t = w.type;
         Family fam = w.family;
         if (fam.swing(p, s, t, step, heavy)) return;
-        float dmg = CombatSystem.damage(s) * t.power * boost * (heavy ? 1.5f : 1);
-        float reach = t.reach + (heavy ? .5f : 0), arc = heavy ? t == Type.SCYTHE ? 360 : Math.max(40, t.arc * .7f) : t.arc;
+        // A bow's power is that of a full draw.
+        float power = t == Type.BOW || t == Type.CROSSBOW ? .4f : t.power, dmg = CombatSystem.damage(s) * power * boost * (heavy ? 1.5f : 1);
+        float reach = t.reach + (heavy ? .5f : 0) + longer(p), arc = heavy ? t == Type.SCYTHE ? 360 : Math.max(40, t.arc * .7f) : t.arc;
         ServerLevel level = p.serverLevel();
         slash(p, w, step, heavy, reach, arc);
         List<LivingEntity> hit = Strike.cone(p, reach, arc);
@@ -139,8 +174,8 @@ final class Moves {
         int charge = w.family.charge(s);
         float k = charge >= 33 ? w.family.spend(p, s) : 1;
         if (charge < 33) charge = 0;
-        Vec3 at = Strike.ground(level, p.position().add(Strike.flat(p.getLookAngle()).scale(2.1)).add(0, .5, 0));
-        float r = (2.5f + charge * .017f) * k, power = dmg * (1 + charge * .009f) * k;
+        Vec3 at = Strike.ground(level, p.position().add(Strike.flat(p.getLookAngle()).scale(2.1 + longer(p) * .5)).add(0, .5, 0));
+        float r = (2.5f + charge * .017f + longer(p) * .5f) * k, power = dmg * (1 + charge * .009f) * k;
         boolean big = charge > 0;
         List<LivingEntity> hit = Strike.around(p, at, r);
         for (LivingEntity e : hit) {

@@ -48,7 +48,7 @@ final class Elite {
         RESTLESS("Restless", 0xF0A030, "hardly ever pauses", null),
         LIGHT_FINGERED("Light-Fingered", 0x90D050, "steals and runs", null),
         CHILLY("Chilly", 0xA0E8FF, "do not stand close to it for long", null),
-        DROWSY("Drowsy", 0x8C7AD8, "close to it your eyes fall shut", null),
+        DROWSY("Drowsy", 0x8C7AD8, "close to it your legs fall asleep", null),
         RELUCTANT("Reluctant", 0xB0A0C0, "does not accept the first time", null),
         /** Not drawn by lot: the treasure thief. */
         LOADED("Loaded", 0xFFD030, "carries what fell through a blank place, and runs. Catch it", null);
@@ -244,7 +244,6 @@ final class Elite {
         if (has(Affix.DROWSY) && clock % 20 == 0) {
             Fx.ring(level, WkMob.dust(0x8C7AD8, 1.4f), mob.position().add(0, .3, 0), 5, 24);
             for (LivingEntity e : level.getEntitiesOfClass(LivingEntity.class, mob.getBoundingBox().inflate(5, 1.5, 5), mob::mayHit)) {
-                e.addEffect(new MobEffectInstance(MobEffects.DARKNESS, 50, 0, false, false), mob);
                 e.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 30, 1, false, false), mob);
             }
         }

@@ -12,6 +12,9 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.tags.FluidTags;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.Difficulty;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.monster.Enemy;
 import net.minecraft.world.level.GameRules;
 import net.minecraft.world.level.block.state.BlockState;
 import org.jetbrains.annotations.Nullable;
@@ -20,7 +23,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 /** Keeps the land around each player alive with what its zone says. */
-final class Spawner {
+public final class Spawner {
     private static final int FOES = 9, FRIENDS = 6;
 
     private record Entry(MobDef mob, double weight, int low, int high) {}
@@ -34,13 +37,31 @@ final class Spawner {
         }
     }
 
-    private static void around(ServerPlayer p) {
+    /** Nobody has beaten the first boss yet. */
+    public static boolean newcomers(ServerLevel level) {
+        return Worldkeepers.ns(level).equals("firstmark") && !Facts.get(level.getServer(), "museum:gate").equals("open");
+    }
+
+    /** How many that attack may be round one player, ours and the game's own together. */
+    static int most(ServerLevel level) {
+        int n = newcomers(level) ? 2 : Worldkeepers.ns(level).equals("firstmark") ? 5 : FOES;
+        return level.getDifficulty() == Difficulty.PEACEFUL ? Math.min(3, n) : n;
+    }
+
+    static List<Mob> foes(ServerPlayer p) {
+        return p.serverLevel().getEntitiesOfClass(Mob.class, p.getBoundingBox().inflate(72, 40, 72), m -> m.isAlive() && (m instanceof WkMob w ? w.def().mood.equals("hostile")
+            : m instanceof Enemy && Math.abs(m.getY() - p.getY()) < 12 && m.distanceToSqr(p) < 40 * 40));
+    }
+
+    static void around(ServerPlayer p) {
         ServerLevel level = p.serverLevel();
         String ns = Worldkeepers.ns(level);
         if (ns.isEmpty()) return;
         List<WkMob> here = level.getEntitiesOfClass(WkMob.class, p.getBoundingBox().inflate(72, 40, 72), m -> m.natural && m.isAlive());
-        long foes = here.stream().filter(m -> m.def().mood.equals("hostile")).count();
-        boolean peaceful = level.getDifficulty() == Difficulty.PEACEFUL, foesFull = foes >= (peaceful ? 3 : FOES), friendsFull = here.size() - foes >= FRIENDS;
+        List<Mob> all = foes(p);
+        int foes = all.size(), most = most(level), friends = (int) here.stream().filter(m -> !m.def().mood.equals("hostile")).count();
+        all.stream().filter(m -> m instanceof WkMob w && w.natural && !w.minion && w.elite == null && w.getTarget() == null && w.distanceToSqr(p) > 24 * 24).limit(Math.max(0, foes - most)).forEach(Entity::discard);
+        boolean peaceful = level.getDifficulty() == Difficulty.PEACEFUL, foesFull = foes >= most || all.stream().anyMatch(m -> m.getTarget() == p), friendsFull = friends >= FRIENDS;
         if (foesFull && friendsFull) return;
         RandomSource random = level.random;
         for (int tries = 0; tries < 4; tries++) {
@@ -51,6 +72,7 @@ final class Spawner {
             if (e == null) continue;
             // On Peaceful a few still walk around, for what they carry and for the quests. They do not start anything.
             int n = peaceful && e.mob.mood.equals("hostile") ? 1 : e.low + random.nextInt(Math.max(1, e.high - e.low + 1)), made = 0;
+            if (e.mob.mood.equals("hostile")) n = Math.min(n, most - foes);
             for (int i = 0; i < n * 3 && made < n; i++) {
                 BlockPos spot = fit(level, e.mob, made == 0 && i < 2 ? at : at.offset(random.nextInt(9) - 4, 0, random.nextInt(9) - 4));
                 if (spot == null || safe(level, spot) || level.hasNearbyAlivePlayer(spot.getX(), spot.getY(), spot.getZ(), 18)) continue;

@@ -1,10 +1,10 @@
 # Status, 2026-12-23
 
-Version 0.2.1. This page says what the game contains. Counts come from the finished game data in `src/main/generated/wk`.
+Version 0.2.2. This page says what the game contains. Counts come from the finished game data in `src/main/generated/wk`.
 
 ## Tests
 
-There are 272 automatic tests in 33 classes. On 23 December all of them passed on the released version, each class on a server of its own, and in the full round before it as well. With all worlds on one server they passed too.
+There are 306 automatic tests in 35 classes. On 23 December all classes except the boss fights ran against this version, each on a server of its own, and passed.
 
 Scripted players walk the whole story on 24 routes, with every answer and all four endings, also with a friend who leaves for good. In the last round of boss fights they won 78 percent on Fair and 41 percent on Cruel.
 

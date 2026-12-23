@@ -513,7 +513,7 @@ final class Striker {
     }
 
     /** The first moment after the wind-up. True when the attack is over with it. */
-    private boolean fire(Atk a) {
+    boolean fire(Atk a) {
         ServerLevel level = level();
         Vec3 me = mob.position(), look = Vec3.directionFromRotation(0, yaw);
         switch (a.kind) {
@@ -641,8 +641,10 @@ final class Striker {
             }
             case "dark" -> {
                 int ticks = a.integer("ticks", 80);
+                // Only bosses take somebody's sight, and it shows as an effect. Everybody else vanishes in smoke.
+                if (!mob.def().boss()) level.sendParticles(ParticleTypes.LARGE_SMOKE, me.x, me.y + .5, me.z, 30, .5, .6, .5, .02);
                 for (LivingEntity e : around(me, 32, 16)) {
-                    e.addEffect(new MobEffectInstance(MobEffects.DARKNESS, ticks + 40, 0, false, false), mob);
+                    if (mob.def().boss()) e.addEffect(new MobEffectInstance(MobEffects.DARKNESS, ticks + 40, 0, false, false, true), mob);
                     if (a.gauge != 0 && e instanceof ServerPlayer p) Hooks.gauge(p, (float) a.gauge);
                 }
                 Fx.sound(level, me, Sounds.get("sfx.dark"), 1.5f, 1);

@@ -23,7 +23,7 @@ Give the game 4 GB.
 This needs Python 3 and the files of this repository together with a built pack, so it is meant for people who build the mod themselves.
 
 1. Run `python3 tools/pack.py`. It builds the mod and the pack.
-2. Close the launcher and run `python3 tools/pack.py install <your .minecraft folder>`. It adds a profile called Worldkeepers and leaves the others alone.
+2. Close the launcher and run `python3 tools/pack.py install <your .minecraft folder>`. It adds a profile called Worldkeepers with the version behind it and leaves the others alone.
 3. Open the launcher, choose Worldkeepers and press Play.
 
 ## A server

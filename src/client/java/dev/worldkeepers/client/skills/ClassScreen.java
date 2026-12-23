@@ -30,7 +30,8 @@ final class ClassScreen extends Screen {
         y = (height - H) / 2;
         take = addRenderableWidget(Paper.button("", x + W - 142, y + H - 24, 134, 16, () -> {
             SkillClient.send("class", picked.id(), 0);
-            minecraft.setScreen(new SkillScreen());
+            // The first time the weapon in the hand comes first, the plan can wait.
+            minecraft.setScreen(Tree.of(Keeper.local) == null ? null : new SkillScreen());
         }));
         label();
     }

@@ -321,7 +321,11 @@ public final class CampaignTests implements FabricGameTest {
                 }
                 Hooks.signal(p, "boss:" + g.id());
             }
-            default -> Hooks.signal(p, g.kind().equals("signal") ? g.id() : g.kind() + ":" + g.id(), g.n());
+            default -> {
+                // The order book writes the class down before it tells anybody.
+                if (g.id().equals("worldkeepers:class_chosen")) Keeper.of(p).tag().putString("class", "swordsman");
+                Hooks.signal(p, g.kind().equals("signal") ? g.id() : g.kind() + ":" + g.id(), g.n());
+            }
         }
         call(Quests.class, "check", new Class[]{MinecraftServer.class, ServerPlayer.class}, p.server, p);
         room();

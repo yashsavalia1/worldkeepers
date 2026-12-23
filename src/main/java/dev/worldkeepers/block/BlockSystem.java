@@ -290,9 +290,11 @@ public final class BlockSystem {
         BlockPos pos = hit.getBlockPos();
         BlockState state = level.getBlockState(pos);
         if (player instanceof ServerPlayer p && LootChest.open(p, pos)) return InteractionResult.SUCCESS;
-        if (player.isSecondaryUseActive() && !player.getMainHandItem().isEmpty()) return InteractionResult.PASS;
         JsonObject def = DEFS.getOrDefault(state.getBlock(), new JsonObject());
         String use = str(def, "use", ""), text = str(def, "text", "");
+        // Tools and blocks have a crouched click of their own. Weapons only have one at a forge, the smith's work.
+        ItemStack held = player.getMainHandItem();
+        if (player.isSecondaryUseActive() && !held.isEmpty() && (!(held.getItem() instanceof dev.worldkeepers.combat.Weapon) || use.equals("worldkeepers:forge"))) return InteractionResult.PASS;
         boolean ours = !use.isEmpty() || !text.isEmpty();
         if (!(player instanceof ServerPlayer p)) return ours ? InteractionResult.SUCCESS : InteractionResult.PASS;
         Hooks.Use hook = Hooks.USES.get(use);

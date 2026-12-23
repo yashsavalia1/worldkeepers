@@ -48,6 +48,8 @@ public final class Quests {
     private static Set<String> GONE;
     /** Players who were dead when a quest ended. Whoever leaves meanwhile is paid at the next login. */
     private static final Set<UUID> OWED = new HashSet<>();
+    /** The step each player was last told to do for themselves, "" for none. */
+    private static final Map<UUID, String> TOLD = new HashMap<>();
     private static int tick, depth;
     private static boolean busy, again;
     static String speaker = "";
@@ -144,9 +146,13 @@ public final class Quests {
 
     /** The first step that is not done, together with its {@code any} neighbours. */
     static List<JsonObject> open(JsonObject json, Save.Quest q) {
-        List<JsonObject> run = new ArrayList<>();
+        List<JsonObject> run = new ArrayList<>(), steps = json == null ? List.of() : objects(json, "steps");
         if (json == null || q.done) return run;
-        for (JsonObject s : objects(json, "steps")) {
+        // A step that joined the story in an update is not asked of a save that is already past it.
+        int past = steps.size() - 1;
+        while (past >= 0 && !q.steps.contains(str(steps.get(past), "id", ""))) past--;
+        while (past > 0 && flag(steps.get(past), "any", false) && flag(steps.get(past - 1), "any", false)) past--;
+        for (JsonObject s : steps.subList(Math.max(0, past), steps.size())) {
             boolean done = q.steps.contains(str(s, "id", ""));
             if (!flag(s, "any", false)) {
                 if (!run.isEmpty()) break;
@@ -154,6 +160,24 @@ public final class Quests {
             } else if (!done) run.add(s);
         }
         return run;
+    }
+
+    /** The first step this player still has to do for themselves, although the quest has gone on. Null if there is none. */
+    private static JsonObject owed(ServerPlayer p, JsonObject json, Save.Quest q) {
+        if (json == null || q.done) return null;
+        for (JsonObject s : objects(json, "steps")) {
+            JsonObject each = obj(s, "each");
+            if (!each.isEmpty() && !q.steps.contains(str(s, "until", "")) && !Facts.test(each, p)) return s;
+        }
+        return null;
+    }
+
+    /** What is open for this player: first what they owe, then what everybody works on. */
+    private static List<JsonObject> open(ServerPlayer p, JsonObject json, Save.Quest q) {
+        List<JsonObject> all = open(json, q);
+        JsonObject mine = owed(p, json, q);
+        if (mine == null || all.contains(mine)) return all;
+        return Stream.concat(Stream.of(mine), all.stream()).toList();
     }
 
     /** Hands out a quest. Too early means it opens by itself later. */
@@ -179,6 +203,9 @@ public final class Quests {
             String now = Keeper.of(p).tag().getString("tracked");
             Save.Quest old = save.quests.get(now);
             if (old == null || old.done || main && !str(get("quests", now) == null ? json : get("quests", now), "cat", "").equals("main")) track(p, id);
+            // An errand never takes the light from the story.
+            String story = Rescue.open(p, save);
+            if (!main && Keeper.of(p).tag().getString("tracked").equals(id) && str(get("quests", story), "cat", "").equals("main")) track(p, story);
             // Up to nine signatures open in the same second. "Nine Lines" speaks for them, the journal lists them.
             if (!id.startsWith("empty_throne:sign_")) StorySystem.toast(p, "start", str(json, "name", id), str(json, "why", ""), List.of());
         }
@@ -333,7 +360,11 @@ public final class Quests {
             // Steps that are already true pass without a word, and so do those that this story leaves out.
             next = next.stream().filter(s -> Facts.test(obj(s, "when"), by) && have(by.server, save, q, s) < goal(s).n).toList();
             String text = String.join("\n", next.stream().map(s -> str(s, "text", "")).toList());
-            if (!text.isEmpty()) for (ServerPlayer p : by.server.getPlayerList().getPlayers()) StorySystem.toast(p, "step", str(json, "name", id), text, List.of());
+            // Whoever owes a step hears about that one instead, see tell().
+            if (!text.isEmpty()) for (ServerPlayer p : by.server.getPlayerList().getPlayers()) if (owed(p, json, q) == null) {
+                TOLD.put(p.getUUID(), "");
+                StorySystem.toast(p, "step", str(json, "name", id), text, List.of());
+            }
         }
         return true;
     }
@@ -387,11 +418,40 @@ public final class Quests {
         }
     }
 
+    /** Tells each player when the step they have to do for themselves changes. */
+    private static void tell(ServerPlayer p, Save save) {
+        String now = "", name = "", text = "";
+        for (var e : save.quests.entrySet()) {
+            JsonObject json = get("quests", e.getKey()), mine = owed(p, json, e.getValue());
+            if (mine == null) continue;
+            now = e.getKey() + "/" + str(mine, "id", "");
+            name = str(json, "name", "");
+            text = str(mine, "text", "");
+            break;
+        }
+        String before = TOLD.put(p.getUUID(), now);
+        if (before != null && !now.isEmpty() && !now.equals(before)) StorySystem.toast(p, "step", name, text, List.of());
+    }
+
+    static void forget(UUID player) {
+        TOLD.remove(player);
+    }
+
     /** What was won while this player was away. */
     static void login(ServerPlayer p) {
         late(p);
         Save.of(p.server).votes.forEach((vote, choice) -> Votes.point(p, vote));
-        if (Keeper.of(p).tag().getString("tracked").isEmpty()) Save.of(p.server).quests.forEach((id, q) -> track(p, id));
+        follow(p, Save.of(p.server));
+    }
+
+    /** The light goes back to the story when what it was on is done, was taken out by an update or cannot go on. */
+    private static void follow(ServerPlayer p, Save save) {
+        String now = Keeper.of(p).tag().getString("tracked");
+        Save.Quest q = save.quests.get(now);
+        JsonObject json = get("quests", now);
+        if (q == null ? also(p).anyMatch(o -> str(o, "id", "").equals(now)) : json != null && !q.done && !open(p, json, q).isEmpty()) return;
+        String next = Rescue.open(p, save);
+        if (next != null) track(p, next);
     }
 
     /** Pays every finished quest this player has no share of yet. */
@@ -445,7 +505,7 @@ public final class Quests {
     /** "?" for people who wait for this player, "!" for people with something new, else "". */
     static String mark(ServerPlayer p, String npc) {
         for (var e : Save.of(p.server).quests.entrySet()) {
-            for (JsonObject s : open(get("quests", e.getKey()), e.getValue())) {
+            for (JsonObject s : open(p, get("quests", e.getKey()), e.getValue())) {
                 Goal g = goal(s);
                 if (g.kind.equals("talk") && g.id.equals(npc) || g.kind.equals("bring") && g.extra.equals(npc) && StorySystem.count(p, g.id) >= g.n) return "?";
             }
@@ -469,10 +529,10 @@ public final class Quests {
     /** True when a talk that begins with this node has an answer that moves an open step. */
     static boolean waits(ServerPlayer p, JsonObject npc, JsonObject first) {
         Set<String> wanted = new HashSet<>();
-        Save.of(p.server).quests.forEach((id, q) -> open(get("quests", id), q).forEach(s -> {
+        Save.of(p.server).quests.forEach((id, q) -> open(p, get("quests", id), q).forEach(s -> {
             Goal g = goal(s);
             switch (g.kind) {
-                case "signal" -> wanted.add("signal:" + g.id);
+                case "signal" -> wanted.add(g.id.equals("worldkeepers:class_chosen") ? "class" : "signal:" + g.id);
                 case "have", "bring" -> wanted.add("give:" + g.id);
                 case "fact" -> wanted.add("set:" + g.id + "=" + g.extra);
                 default -> {}
@@ -506,6 +566,8 @@ public final class Quests {
         List<ServerPlayer> online = List.copyOf(server.getPlayerList().getPlayers());
         for (ServerPlayer p : online) {
             if (!p.isDeadOrDying() && OWED.remove(p.getUUID())) late(p);
+            follow(p, save);
+            tell(p, save);
             for (String id : PLACES) if (!save.seen.containsKey("visit:" + id) && at(p, id)) signal(p, "visit:" + id, 1);
             for (String id : List.copyOf(save.pending)) if (available(p, id, get("quests", id))) start(p, id);
             for (String id : AUTO) {
@@ -546,14 +608,15 @@ public final class Quests {
             o.addProperty("giver", str(json, "giver", ""));
             o.addProperty("state", q.done ? "done" : "active");
             JsonArray steps = new JsonArray();
-            List<JsonObject> open = open(json, q);
+            List<JsonObject> open = open(p, json, q);
+            JsonObject mine = owed(p, json, q);
             for (JsonObject s : objects(json, "steps")) {
-                boolean done = q.steps.contains(str(s, "id", ""));
+                boolean done = s != mine && q.steps.contains(str(s, "id", ""));
                 if (!done && !open.contains(s)) continue;
                 Goal g = goal(s);
                 JsonObject t = new JsonObject();
                 t.addProperty("id", str(s, "id", ""));
-                int have = done ? g.n : Math.min(g.n, g.kind.equals("bring") ? StorySystem.count(p, g.id) : have(p.server, save, q, s));
+                int have = done ? g.n : s == mine ? 0 : Math.min(g.n, g.kind.equals("bring") ? StorySystem.count(p, g.id) : have(p.server, save, q, s));
                 boolean hint = BACKPACK && have < g.n && (g.kind.equals("have") || g.kind.equals("bring"));
                 t.addProperty("text", str(s, "text", "") + (hint ? " (a backpack does not count)" : ""));
                 t.addProperty("need", g.n);

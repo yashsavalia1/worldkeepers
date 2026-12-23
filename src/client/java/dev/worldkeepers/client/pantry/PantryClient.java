@@ -55,6 +55,8 @@ public final class PantryClient {
         ItemTooltipCallback.EVENT.register((s, ctx, type, lines) -> {
             String gift = Foods.gift(s.getItem());
             if (gift != null) lines.add(Math.min(lines.size(), 1), Component.literal(gift).withColor(0xE0A050));
+            String how = Finds.how(s.getItem());
+            if (how != null) lines.add(Component.literal(how).withColor(0xE0A050));
             String where = Finds.where(s.getItem());
             if (where != null) lines.add(Component.literal(where).withColor(0x8A8FA0));
         });

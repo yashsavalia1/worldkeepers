@@ -198,15 +198,16 @@ def pack_check(src, version, mods, marks, words):
     shutil.rmtree(FILES, ignore_errors=True); FILES.mkdir(parents=True)
     shutil.copy2(pack, FILES); shutil.copy2(src / "docs/how-to-play.md", FILES)
     # Named one by one, so that nothing a started server leaves behind gets in.
+    names = ("README.txt", "start.sh", "get-mods.sh", "server.properties", f"mods/{jar_name}", *(f"config/yosbr/config/{n}" for n in ("yigd.json", "travelersbackpack.json5", "AdvancedBackups.properties")))
     with zipfile.ZipFile(FILES / f"Worldkeepers-server-{version}.zip", "w", zipfile.ZIP_DEFLATED) as z:
-        for n in ("README.txt", "start.sh", "get-mods.sh", "server.properties", f"mods/{jar_name}"):
+        for n in names:
             z.write(server / n, f"Worldkeepers-server/{n}")
             if n.startswith("mods/"):
                 if (server / n).read_bytes() != ours: say(f"pack/server/{n}", "is another jar than pack/mods")
             else: scan(f"pack/server/{n}", (server / n).read_bytes(), words, False)
     if f"Worldkeepers {version}, server" not in (server / "README.txt").read_text() or pack.name not in (server / "README.txt").read_text(): say("pack/server/README.txt", f"is not from version {version}: run tools/pack.py")
     for p in server.rglob("*"):
-        if p.is_file() and p.name != ".DS_Store" and str(p.relative_to(server)) not in ("README.txt", "start.sh", "get-mods.sh", "server.properties", f"mods/{jar_name}"): say(f"pack/server/{p.relative_to(server)}", "is foreign, it is not in the download")
+        if p.is_file() and p.name != ".DS_Store" and str(p.relative_to(server)) not in names: say(f"pack/server/{p.relative_to(server)}", "is foreign, it is not in the download")
     notes = re.search(r"<!-- release text -->\n(.+?)<!-- end -->", (src / "docs/release.md").read_text() if (src / "docs/release.md").exists() else "", re.S)
     if notes: (FILES / "notes.md").write_text(re.sub(r"<!--.*?-->", "", notes[1]).replace("{version}", version))
     else: say("docs/release.md", "has no release text")

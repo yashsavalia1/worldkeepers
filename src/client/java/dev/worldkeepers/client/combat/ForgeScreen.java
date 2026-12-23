@@ -190,6 +190,7 @@ public final class ForgeScreen extends Screen {
         int tier = CombatSystem.tier(s);
         if (!(s.getItem() instanceof Tiered t)) return "";
         if (t.line(s) != null) return t.line(s);
+        if (s.getItem() instanceof Armour.Piece a) return Balance.TIERS[tier] + ", all four take off " + (tab == Forge.Tab.UPGRADE ? Armour.stops(a.weight, tier - 1) + " to " : "") + Armour.stops(a.weight, tier);
         if (!(s.getItem() instanceof Weapon v)) return Balance.TIERS[tier] + " armour";
         long now = Math.round(Balance.weapon(tier) * v.type.power);
         return Balance.TIERS[tier] + ", " + (tab == Forge.Tab.UPGRADE ? Math.round(Balance.weapon(tier - 1) * v.type.power) + " to " + now : now) + " damage";

@@ -123,7 +123,7 @@ public final class Weapon extends Item implements Tiered {
                 Tiered.wrap(lore, r.lore, 0x9A94A8);
                 lore.forEach(l -> out.add(l.copy().withStyle(ChatFormatting.ITALIC)));
             }
-            Tiered.next(out, tier, true);
+            Tiered.next(out, tier, tier < 6 ? Tiered.ADDS[tier + 1] : "");
             return;
         }
         out.add(Component.literal(Balance.TIERS[tier] + " " + kind + " · " + Math.round(Balance.weapon(tier) * type.power) + " damage").withStyle(ChatFormatting.GRAY));
@@ -140,6 +140,6 @@ public final class Weapon extends Item implements Tiered {
         List<String> notes = new ArrayList<>();
         family.notes(stack, type, notes);
         notes.forEach(n -> Tiered.wrap(out, n, 0xFFE08A));
-        Tiered.next(out, tier, true);
+        Tiered.next(out, tier, tier < 6 ? Tiered.ADDS[tier + 1] : "");
     }
 }

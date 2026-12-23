@@ -91,6 +91,7 @@ final class Drinks {
     }
 
     private static void drink(String id, int rest, Use use) {
+        PantrySystem.HOW.put(id, "Right click drinks it.");
         once(id, rest, (p, s, at) -> {
             if (!use.go(p, s, at)) return false;
             sound(p, "sfx.cork", 1, 1);

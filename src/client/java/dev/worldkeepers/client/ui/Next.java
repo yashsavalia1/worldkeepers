@@ -54,6 +54,12 @@ final class Next {
         mc.getSoundManager().play(SimpleSoundInstance.forUI(Sounds.get("sfx.map_ping"), 1, .6f));
     }
 
+    static void show() {
+        if (UiClient.tracked() == null) return;
+        asked = SHOW;
+        gentle = false;
+    }
+
     /** Nothing is tracked, but something is open: the story first. */
     private static void follow() {
         JsonObject best = null;

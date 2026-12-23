@@ -633,7 +633,7 @@ final class Gadgets {
             t.putString("color", next.getName());
             s.set(DataComponents.CUSTOM_DATA, CustomData.of(t));
             String name = next.getName().replace('_', ' ');
-            s.set(DataComponents.CUSTOM_NAME, Component.literal("Opinionated Paint, " + name).withStyle(st -> st.withItalic(false).withColor(next.getTextColor())));
+            s.set(DataComponents.CUSTOM_NAME, Component.empty().append(s.getItem().getDescription()).append(", " + name).withStyle(st -> st.withItalic(false).withColor(next.getTextColor())));
             tell(p, "Now " + name + ".");
             sound(p, "sfx.click", 1, 1.2f);
             return false;

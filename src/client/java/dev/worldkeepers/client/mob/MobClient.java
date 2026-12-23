@@ -66,6 +66,7 @@ public final class MobClient {
         ModelLoadingPlugin.register(ctx -> ctx.resolveModel().register(m -> eggs.contains(m.id()) ? m.getOrLoadModel(template) : null));
         scenes();
         showScenes();
+        riders();
     }
 
     /** Draws any body from content at the origin of the pose, without an entity. yaw in degrees like an entity's. */
@@ -162,6 +163,26 @@ public final class MobClient {
                 }
             });
         }), what.getValue());
+    }
+
+    /** The traveller on the post pony: from the side, from the front, walking, and after it is over. */
+    private static void riders() {
+        for (String how : List.of("side", "front", "walk", "off", "dead")) Scenes.add("rider_pony_" + how, mc -> stage(mc, (level, p) -> {
+            mc.execute(() -> mc.options.setCameraType(net.minecraft.client.CameraType.FIRST_PERSON));
+            boolean walks = how.equals("walk");
+            WkMob pony = MobSystem.spawn(level, "firstmark:post_pony", p.blockPosition().offset(walks ? 6 : 0, 0, 4)), rider = MobSystem.spawn(level, "firstmark:traveller", pony.blockPosition());
+            float yaw = how.equals("front") ? 180 : 90;
+            pony.moveTo(pony.getX(), pony.getY(), pony.getZ(), yaw, 0);
+            pony.yBodyRot = pony.yHeadRot = yaw;
+            pony.setNoAi(!walks);
+            pony.seat(dev.worldkeepers.worlds.FirstmarkExtra.PONY);
+            rider.startRiding(pony, true);
+            p.teleportTo(level, p.getX(), p.getY() + .4, p.getZ() - .5, 0, 5);
+            // Along the picture, and round a corner towards the camera.
+            if (walks) for (int i = 0; i < 6; i++) Sched.in(1 + i * 10, () -> pony.getNavigation().moveTo(p.getX() - 4, pony.getY(), p.getZ() + 3.5, 1));
+            if (how.equals("off")) Sched.in(12, rider::stopRiding);
+            if (how.equals("dead")) Sched.in(12, pony::kill);
+        }), how.equals("walk") ? 62 : 50);
     }
 
     private static void stage(Minecraft mc, BiConsumer<ServerLevel, ServerPlayer> build) {

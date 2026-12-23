@@ -124,6 +124,36 @@ public final class MobSystem {
             Show.tick(server);
         });
         net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents.SERVER_STOPPED.register(server -> Show.reset());
+        net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents.AFTER_DEATH.register((e, source) -> {
+            if (e instanceof ServerPlayer p) fell(p);
+        });
+        net.fabricmc.fabric.api.entity.event.v1.ServerPlayerEvents.AFTER_RESPAWN.register((old, now, alive) -> {
+            CompoundTag fell = Keeper.of(now).sub("fell");
+            if (!fell.getBoolean("say")) return;
+            fell.remove("say");
+            now.sendSystemMessage(kinder(now));
+        });
+    }
+
+    private static final int PATIENCE = 2;
+
+    /** Counts defeats at each boss. After the second one on a hard level somebody says that it can be changed, once for each boss. */
+    static void fell(ServerPlayer p) {
+        WkMob boss = p.serverLevel().getEntitiesOfClass(WkMob.class, p.getBoundingBox().inflate(80, 40, 80), m -> m.fight != null && m.fight.fights(p)).stream().findFirst().orElse(null);
+        if (boss == null) return;
+        CompoundTag fell = Keeper.of(p).sub("fell");
+        int n = fell.getInt(boss.contentId()) + 1;
+        fell.putInt(boss.contentId(), n);
+        String told = "told " + boss.contentId();
+        if (n < PATIENCE || fell.getBoolean(told) || Difficulty.of(p.server).ordinal() < Difficulty.CRUEL.ordinal()) return;
+        fell.putBoolean(told, true);
+        fell.putBoolean("say", true);
+    }
+
+    static Component kinder(ServerPlayer p) {
+        boolean may = p.server.isSingleplayerOwner(p.getGameProfile()) || p.hasPermissions(2);
+        String level = Difficulty.of(p.server) == Difficulty.CRUEL ? "Cruel" : "Merciless", how = "press J, then the cog wheel, then Difficulty.";
+        return Component.literal("This world is set to " + level + ", and most people lose here. " + (may ? "You can make it kinder at any time: " + how : "Whoever runs this world can make it kinder at any time: " + how)).withColor(0xF2C14E);
     }
 
     private static void register(MobDef d) {

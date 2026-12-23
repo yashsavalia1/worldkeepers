@@ -28,7 +28,7 @@ The eleventh is **The Empty Throne**. You have seen its stairs at the top of thi
 
 ## What is in it
 
-- **One story, your order.** <!--n:quests-->220<!--/--> quests, <!--n:people-->305<!--/--> people to talk to and <!--n:votes-->12<!--/--> big decisions. The worlds change in front of you, and nobody tells you which answer was right. Four endings.
+- **One story, your order.** <!--n:quests-->219<!--/--> quests, <!--n:people-->305<!--/--> people to talk to and <!--n:votes-->12<!--/--> big decisions. The worlds change in front of you, and nobody tells you which answer was right. Four endings.
 - **<!--n:bosses-->38<!--/--> bosses and <!--n:minibosses-->59<!--/--> minibosses.** Heavy blows announce themselves, so every fight can be read. Four levels of difficulty, from Gentle to Merciless, that you can change at any time. Beaten bosses can be called back for a harder encore.
   ![A king with a shield calls FORWARD, and arrows on the floor show where he will run](docs/pictures/boss.jpg)
 

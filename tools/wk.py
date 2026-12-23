@@ -172,7 +172,7 @@ class Pairs(list):
 
 VERBS = {'start': lambda a: Ref(a, 'quest'), 'signal': full, 'flag': flag, 'give': lambda a: count(a, iref), 'take': lambda a: count(a, iref), 'xp': lambda a: str(num(int(a), 'xp', 0, 1e6)),
          'vote': lambda a: Ref(a, 'vote'), 'wake': lambda a: Ref(a, 'boss'), 'warp': lambda a: a if a in ORDER else Ref(a, 'site'), 'sound': lambda a: a, 'popup': lambda a: a, 'say': lambda a: a,
-         'spawn': lambda a: count(a, lambda i: Ref(i, 'mob')), 'effect': lambda a: a, 'resident': lambda a: Ref(a, 'npc'), 'set': None, 'shop': None, 'lost': None}
+         'spawn': lambda a: count(a, lambda i: Ref(i, 'mob')), 'effect': lambda a: a, 'resident': lambda a: Ref(a, 'npc'), 'set': None, 'shop': None, 'lost': None, 'class': None}
 
 
 def acts(v, what='do'):
@@ -180,7 +180,7 @@ def acts(v, what='do'):
     for x in seq([v] if isinstance(v, str) else v, what):
         verb, _, arg = txt(x, what).partition(':')
         if verb not in VERBS: err(f'{what}: unknown verb {verb!r} in {x!r}{near(verb, VERBS)}  [{" ".join(VERBS)}]'); continue
-        if verb in ('shop', 'lost'): out.append(verb); continue
+        if verb in ('shop', 'lost', 'class'): out.append(verb); continue
         if not arg: err(f'{what}: {x!r} needs something after the colon'); continue
         if verb == 'set':
             k, eq, val = arg.partition('=')
@@ -534,9 +534,10 @@ def npc(id, name, job='', look=[], at='mark', voice=1.0, idle=[], shop=[], talk=
 
 
 @dsl
-def step(id, text, goal, pin=None, done=[], any=False, when=None):
+def step(id, text, goal, pin=None, done=[], any=False, when=None, each=None, until=''):
+    """each: conditions everybody has to meet for themselves. The quest goes on with the first, the others keep the step until the step `until` is done."""
     if not re.fullmatch(r'[a-z0-9_]+', id): err(f'step id {id!r}: only a-z, 0-9 and _')
-    return dict(id=id, text=txt(text, 'text'), goal=goal_(goal), pin=pin and Ref(pin.removeprefix('point:'), 'site', 'point', 'npc', 'zone'), done=acts(done, 'done'), any=bool(any), when=cond(when))
+    return dict(id=id, text=txt(text, 'text'), goal=goal_(goal), pin=pin and Ref(pin.removeprefix('point:'), 'site', 'point', 'npc', 'zone'), done=acts(done, 'done'), any=bool(any), when=cond(when), **(dict(each=cond(each), until=until) if each else {}))
 
 
 def rewards(v):

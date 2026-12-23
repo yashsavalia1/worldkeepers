@@ -44,9 +44,9 @@ public final class Armour {
 
         String text() {
             return switch (this) {
-                case HEAVY -> "Heavy: half of every hit. Your dash is shorter.";
-                case MEDIUM -> "Medium: takes off a good third.";
-                case LIGHT -> "Light: takes off a quarter. Techniques come back a quarter faster.";
+                case HEAVY -> "Heavy: takes the most off a hit. Your dash is shorter.";
+                case MEDIUM -> "Medium: takes off less, and nothing slows down.";
+                case LIGHT -> "Light: takes off the least. Techniques come back a quarter faster.";
             };
         }
     }
@@ -81,13 +81,14 @@ public final class Armour {
             out.add(Component.literal(Balance.TIERS[tier] + " armour").withStyle(ChatFormatting.GRAY));
             Quirks.lines(stack, out);
             Tiered.wrap(out, weight.text(), 0xA8A8A8);
+            Tiered.wrap(out, "All four: " + stops(weight, tier) + " off every hit of our creatures.", 0xA8A8A8);
             String text = Content.str(json, "text", "");
             if (!text.isEmpty()) Tiered.wrap(out, "Three pieces: " + text, 0xFFE08A);
             if (type == Type.CHESTPLATE && Effects.id(Content.str(json, "effect", "")).equals("workshop:extra_seat")) {
                 List<String> seats = stack.getOrDefault(CombatSystem.SEATS, List.of());
                 Tiered.wrap(out, "Seat: " + (seats.isEmpty() ? "empty, fill it at the forge" : Forge.itemName(seats.getFirst())), 0xFFE08A);
             }
-            Tiered.next(out, tier, false);
+            Tiered.next(out, tier, tier < 6 ? "All four: " + stops(weight, tier + 1) + "." : "");
         }
     }
 
@@ -141,6 +142,11 @@ public final class Armour {
         if (!ourCreature) return weight.taken * (float) Math.pow(.93, tier);
         float threat = tier == 0 ? .9f : (float) Balance.threat(tier - 1);
         return Math.min(1, weight.taken * 1.2f / threat);
+    }
+
+    /** In the words of the tooltip and the forge. */
+    public static String stops(Weight weight, int tier) {
+        return Math.round(100 - 100 * taken(weight, tier, true)) + "%";
     }
 
     /** What armour will let through. For whoever has to know before its turn comes. */

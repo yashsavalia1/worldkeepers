@@ -41,6 +41,7 @@ final class PaperToast implements Toast {
             case "done" -> "DONE";
             case "collect" -> "FOUND";
             case "vote" -> "VOTE";
+            case "kit" -> "YOU ARE NOW";
             default -> "NEWS";
         };
     }

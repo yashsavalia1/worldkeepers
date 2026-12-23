@@ -5,6 +5,7 @@ import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import dev.worldkeepers.Worldkeepers;
 import dev.worldkeepers.combat.Blows;
+import dev.worldkeepers.combat.CombatSystem;
 import dev.worldkeepers.core.*;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
@@ -14,7 +15,6 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.stats.Stats;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.storage.loot.LootPool;
@@ -122,6 +122,14 @@ public final class Finds {
         return null;
     }
 
+    /** Which click it wants, or null when it does nothing or already says so. Asked for the things of every world. */
+    public static String how(Item item) {
+        if (!(item instanceof dev.worldkeepers.block.WkItem w) || Content.str(w.def, "use", "").isEmpty() || item.components().has(net.minecraft.core.component.DataComponents.FOOD)) return null;
+        if ((Content.str(w.def, "lore", "") + Content.str(w.def, "text", "")).toLowerCase(java.util.Locale.ROOT).contains("click")) return null;
+        var id = BuiltInRegistries.ITEM.getKey(item);
+        return id.getNamespace().equals("pantry") ? PantrySystem.HOW.getOrDefault(id.getPath(), "Right click uses it.") : "Right click uses it.";
+    }
+
     /** One kind, one or two of it: mostly from here, sometimes carried in from another open road. */
     static ItemStack toy(ServerPlayer p) {
         var r = p.getRandom();
@@ -133,17 +141,21 @@ public final class Finds {
         return stack(id, stack(id, 1).getMaxStackSize() == 1 || RARE.contains(id) ? 1 : 1 + r.nextInt(2));
     }
 
-    private static void parcel(ServerPlayer p) {
+    /** After the first win that opened the Museum and after the third, a quiet minute later: before that a new player has enough to look at. */
+    public static void parcel(ServerPlayer p) {
         CompoundTag t = Keeper.of(p).sub("pantry");
         int had = t.getInt("parcels");
-        long played = p.getStats().getValue(Stats.CUSTOM.get(Stats.PLAY_TIME));
-        if (had >= 2 || played < (had == 0 ? 2400 : 9600)) return;
+        if (had >= 2 || !Facts.get(p.server, "museum:gate").equals("open") || Keeper.of(p).sub("bosses").size() < (had == 0 ? 1 : 3) || CombatSystem.quiet(p) < 1200) return;
         t.putInt("parcels", had + 1);
-        for (ItemStack s : had == 0 ? List.of(stack("confetti", 3), stack("bee_jar", 2), stack("tea_for_two", 1)) : List.of(stack("pocket_cage", 2), stack("treasure_map", 1), stack("merchant_bell", 1), stack("scarecrow", 1))) give(p, s);
+        List<ItemStack> in = had == 0 ? List.of(stack("confetti", 3), stack("bee_jar", 2), stack("tea_for_two", 1)) : List.of(stack("pocket_cage", 2), stack("treasure_map", 1), stack("merchant_bell", 1), stack("scarecrow", 1));
         word(p.serverLevel(), top(p), "PARCEL!", GOLD, 1.8f);
         sound(p, "sfx.slide_down", 1, 1.2f);
         Blows.later(p, 10, o -> sound(o, "sfx.thud", 1, 1.2f));
-        p.sendSystemMessage(Component.literal(had == 0 ? "A parcel lands at your feet. \"Free samples. They are only half done, so they work once. Throw the loud ones. Yours, Pell Quickly.\"" : "Another parcel. \"Still alive, so you must be a customer. Ring the bell when you want more. P. Q.\"").withColor(GOLD));
+        p.sendSystemMessage(Component.literal(had == 0 ? "A parcel for you. \"Free samples. They are only half done, so they work once. Yours, Pell Quickly.\"" : "Another parcel. \"Still alive, so you must be a customer. Ring the bell when you want more. P. Q.\"").withColor(GOLD));
+        for (ItemStack s : in) {
+            p.sendSystemMessage(Component.literal("+ " + s.getCount() + " ").append(s.getHoverName()).append(". " + how(s.getItem())));
+            give(p, s);
+        }
         if (had == 0) p.sendSystemMessage(Component.translatable("Press %s to use one from the belt, hold it to choose.", Component.keybind("Use from the belt (hold for the wheel)")).withColor(0xA0A8B8));
     }
 }

@@ -32,6 +32,12 @@ final class Fighter {
     double speed;
     boolean struck, landing, freeSkill, inEffect, saved;
     LivingEntity target;
+    /** The block a weapon is being swung at, and how often. */
+    net.minecraft.core.BlockPos digs;
+    int dug;
+    /** The last block that was asked to answer. */
+    net.minecraft.core.BlockPos knocked;
+    long knockedAt = -99;
     final Deque<Moment> past = new ArrayDeque<>();
     final List<Waiting> waiting = new ArrayList<>();
     final Map<LivingEntity, Long> marks = new LinkedHashMap<>();

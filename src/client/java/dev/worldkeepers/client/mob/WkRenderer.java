@@ -91,6 +91,7 @@ final class WkRenderer extends EntityRenderer<WkMob> {
         // Whoever comes into view long after an attack does not see it again.
         if (m.actStart == 0 && a.act < 3) a.pose = 0;
         a.state = m.state();
+        a.rides = m.rides();
         a.stateAge = m.stateStart == 0 ? 99 : m.tickCount - m.stateStart + partial;
         a.squash = Mth.lerp(partial, o.before, o.squash);
         a.roll = Mth.lerp(partial, o.rollBefore, o.roll);

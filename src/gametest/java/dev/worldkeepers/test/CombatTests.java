@@ -3,6 +3,7 @@ package dev.worldkeepers.test;
 import dev.worldkeepers.combat.*;
 import dev.worldkeepers.core.Balance;
 import dev.worldkeepers.core.Facts;
+import dev.worldkeepers.core.Keeper;
 import dev.worldkeepers.core.Sched;
 import net.fabricmc.fabric.api.gametest.v1.FabricGameTest;
 import net.minecraft.core.BlockPos;
@@ -234,6 +235,7 @@ public final class CombatTests implements FabricGameTest {
             // Matching gear lets the same share through in every act.
             double base = Balance.enemyDamage(act, "normal") * Armour.taken(Armour.Weight.HEAVY, Balance.tier(act), true);
             t.assertTrue(Math.abs(base - 3.5 * 1.2 * .5) < .01, "act " + act + ": " + base);
+            t.assertTrue(Armour.stops(Armour.Weight.HEAVY, Balance.tier(act)).equals(Math.round(100 - 100 * Armour.taken(Armour.Weight.HEAVY, Balance.tier(act), true)) + "%"), "the label lies");
             t.assertTrue(Armour.taken(Armour.Weight.HEAVY, Balance.tier(act) - 1, true) > Armour.taken(Armour.Weight.HEAVY, Balance.tier(act), true), "better gear");
         }
         ServerPlayer p = player(t);
@@ -251,6 +253,72 @@ public final class CombatTests implements FabricGameTest {
         Probe.effects(p);
         leave(p);
         t.succeed();
+    }
+
+    private static final Map<UUID, Integer> KNOCKS = new HashMap<>();
+
+    /** Blocks on the list hear every weapon exactly once a blow, near and far. Others hear nothing. */
+    @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 500, batch = "answers")
+    public void blocksAnswerToWeapons(GameTestHelper t) {
+        ServerPlayer p = player(t);
+        net.fabricmc.fabric.api.event.player.AttackBlockCallback.EVENT.register((who, level, hand, pos, side) -> {
+            KNOCKS.merge(who.getUUID(), 1, Integer::sum);
+            return net.minecraft.world.InteractionResult.PASS;
+        });
+        CombatSystem.ANSWERS.add("minecraft:chiseled_boo*");
+        StringBuilder wrong = new StringBuilder();
+        List<String> types = List.of("sword", "hammer", "spear", "gauntlets", "bow", "staff", "spellbook", "throwing");
+        for (int i = 0; i < types.size() * 3; i++) {
+            String type = types.get(i / 3);
+            int far = i % 3 == 1 ? 7 : 3, want = i % 3 == 2 ? 0 : 1;
+            boolean shoots = types.indexOf(type) > 3;
+            t.runAfterDelay(1 + i * 14L, () -> {
+                for (int z = 3; z < 12; z++) for (int y = 1; y < 5; y++) for (int x = 2; x < 5; x++) t.setBlock(new BlockPos(x, y, z), z == 2 + far ? want == 0 ? Blocks.STONE : Blocks.CHISELED_BOOKSHELF : Blocks.AIR);
+                BlockPos at = t.absolutePos(new BlockPos(3, 1, 2));
+                p.moveTo(at.getX() + .5, at.getY(), at.getZ() + .5, 0, 0);
+                KNOCKS.remove(p.getUUID());
+                ItemStack s = new ItemStack(CombatSystem.WEAPONS.get("worldkeepers:keeper_" + type));
+                if (type.equals("bow")) Probe.loose(p, s);
+                else Probe.swing(p, s);
+                Sched.in(12, () -> {
+                    int heard = KNOCKS.getOrDefault(p.getUUID(), 0);
+                    if (heard != (far == 7 && !shoots ? 0 : want)) wrong.append(type).append(" at ").append(far).append(want == 0 ? " on stone" : "").append(": ").append(heard).append(", ");
+                });
+            });
+        }
+        t.runAfterDelay(types.size() * 42L + 20, () -> {
+            CombatSystem.ANSWERS.remove("minecraft:chiseled_boo*");
+            leave(p);
+            t.assertTrue(wrong.isEmpty(), wrong.toString());
+            t.succeed();
+        });
+    }
+
+    /** A bow is for shooting: hitting somebody with the wood must not beat a sword. */
+    @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 200, batch = "bow_wood")
+    public void aBowIsNoClub(GameTestHelper t) {
+        ServerPlayer p = player(t);
+        Map<Type, Float> lost = new EnumMap<>(Type.class);
+        List<Type> types = List.of(Type.SWORD, Type.BOW, Type.CROSSBOW);
+        for (int i = 0; i < types.size(); i++) {
+            Type type = types.get(i);
+            t.runAfterDelay(1 + i * 30L, () -> {
+                BlockPos at = t.absolutePos(new BlockPos(3, 1, 2));
+                p.moveTo(at.getX() + .5, at.getY(), at.getZ() + .5, 0, 0);
+                var z = Probe.zombie(t, p, 2);
+                float full = z.getHealth();
+                Probe.swing(p, new ItemStack(CombatSystem.WEAPONS.get("worldkeepers:keeper_" + type.id())));
+                Sched.in(12, () -> {
+                    lost.put(type, full - z.getHealth());
+                    z.discard();
+                });
+            });
+        }
+        t.runAfterDelay(100, () -> {
+            leave(p);
+            t.assertTrue(lost.get(Type.SWORD) > 0 && lost.get(Type.BOW) <= lost.get(Type.SWORD) && lost.get(Type.CROSSBOW) <= lost.get(Type.SWORD), "by hand: " + lost);
+            t.succeed();
+        });
     }
 
     /** A dummy everybody takes for a very big one, or an ordinary one. */
@@ -402,5 +470,24 @@ public final class CombatTests implements FabricGameTest {
             t.assertTrue(kept, "took the potion of something else");
             t.succeed();
         });
+    }
+
+    /** With a weapon in hand the game never attacks a block. A block that answers to a hit must hear of the swing. */
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void weaponsHitTargets(GameTestHelper t) {
+        ServerPlayer p = player(t);
+        String silent = "";
+        for (String id : List.of("firstmark:good_ladle", "worldkeepers:keeper_sword", "worldkeepers:keeper_staff")) {
+            Keeper.of(p).flag("firstmark:target_bow", false);
+            BlockPos at = BlockPos.containing(p.getEyePosition().add(p.getLookAngle().scale(2)));
+            var before = t.getLevel().getBlockState(at);
+            t.getLevel().setBlockAndUpdate(at, BuiltInRegistries.BLOCK.get(ResourceLocation.parse("firstmark:target_bow")).defaultBlockState());
+            Probe.swing(p, new ItemStack(BuiltInRegistries.ITEM.get(ResourceLocation.parse(id))));
+            if (!Keeper.of(p).flag("firstmark:target_bow")) silent += " " + id;
+            t.getLevel().setBlockAndUpdate(at, before);
+        }
+        leave(p);
+        t.assertTrue(silent.isEmpty(), "the target does not feel" + silent);
+        t.succeed();
     }
 }

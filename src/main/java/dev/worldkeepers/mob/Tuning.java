@@ -62,7 +62,7 @@ final class Tuning {
                 firstmark:bandit_chief 0.90 2.26 1.00
                 firstmark:blank_acre 0.76 1.87 1.00
                 firstmark:late_coach 1.84 1.74 1.00
-                firstmark:lost_mile 1.61 2.54 1.00
+                firstmark:lost_mile 1.80 1.55 1.00
                 firstmark:mother_rut 1.16 1.46 1.00
                 firstmark:the_correction 1.35 1.28 1.00
                 firstmark:the_fair_copy 1.10 1.38 1.00

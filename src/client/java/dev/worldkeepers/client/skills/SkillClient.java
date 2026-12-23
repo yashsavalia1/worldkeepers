@@ -1,5 +1,7 @@
 package dev.worldkeepers.client.skills;
 
+import dev.worldkeepers.client.ui.UiClient;
+import dev.worldkeepers.client.story.StoryClient;
 import com.mojang.blaze3d.platform.InputConstants;
 import dev.worldkeepers.client.Paper;
 import dev.worldkeepers.client.Scenes;
@@ -113,8 +115,28 @@ public final class SkillClient {
                 practiceIn = mc.player.level().dimension();
                 mc.setScreen(Tree.of(Keeper.local) == null ? new ClassScreen() : new SkillScreen());
             }
+            case "card" -> {
+                Tree.Clazz c = Tree.CLASSES.get(b.id());
+                if (c != null) StoryClient.card(c.name(), manual(c));
+            }
+            case "next" -> UiClient.next();
             default -> {}
         }
+    }
+
+    /** Normal hit, heavy hit, the first technique with its key. */
+    private static String manual(Tree.Clazz c) {
+        String use = switch (c.weapons().getFirst()) {
+            case "sword" -> "A sword, in your hand.\nLeft click: three hits, the third is heavy.\nRight click: guard.";
+            case "bow" -> "A bow, in your hand.\nHold right click and let go: an arrow. A full draw hits hard.";
+            case "staff" -> "A staff, in your hand.\nLeft click: bolts.\nHold right click: the big one.";
+            case "daggers" -> "Daggers, in your hand.\nLeft click: fast cuts, more from behind.\nRight click: dash.";
+            case "hammer" -> "A hammer, in your hand.\nLeft click: slam.\nRight click: block, and the next slam hits harder.";
+            default -> "A catalyst, in your hand.\nLeft click: a wisp.\nRight click: call a helper.";
+        };
+        Tree.Node first = c.nodes().get(Keeper.local.getCompound("bar").getString("0"));
+        String key = keyName(SLOTS[0]), plan = keyName(PLAN);
+        return use + (first != null ? "\n" + key + ": " + first.name() + ".\n" + plan + ": all techniques." : "\n" + plan + ": spend your first point. The first technique costs 4 in all, then " + key + " uses it.");
     }
 
     private static void tick(Minecraft mc) {

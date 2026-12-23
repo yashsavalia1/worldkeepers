@@ -16,6 +16,8 @@ JAR = f"worldkeepers-{VERSION}.jar"
 MRPACK = PACK / f"{NAME}-{VERSION}.mrpack"
 # The mod yosbr copies this into place once. A root options.txt would reset the player's keys on every update.
 OPTIONS_AT = "config/yosbr/options.txt"
+# yosbr runs on the server as well, but only these are for mods that do.
+SERVER_TOO = tuple(f"config/yosbr/config/{n}" for n in ("yigd.json", "travelersbackpack.json5", "AdvancedBackups.properties"))
 OPTIONS = """version:3955
 renderDistance:16
 simulationDistance:8
@@ -136,7 +138,7 @@ def server(jar, mods, files):
     need = [m for m in mods if m["side"] != "client" and m["required"]]
     write(f"server/mods/{JAR}", jar)
     for rel, data in files.items():
-        if not rel.startswith("config/yosbr/"): write(f"server/{rel}", data)
+        if not rel.startswith("config/yosbr/") or rel in SERVER_TOO: write(f"server/{rel}", data)
     write("server/server.properties", PROPERTIES)
     write("server/start.sh", START)
     write("server/get-mods.sh", '#!/bin/sh\n# Downloads the companion mods a server needs and checks them.\nset -e\ncommand -v shasum >/dev/null || shasum() { shift 2; sha512sum "$@"; }\ncd "$(dirname "$0")/mods"\n' + "".join(f"curl -fL -o {shlex.quote(m['file'])} {shlex.quote(m['url'])}\necho {shlex.quote(m['sha512'] + '  ' + m['file'])} | shasum -a 512 -c -\n" for m in need))
@@ -177,9 +179,18 @@ def switched_off(m, folder, before):
 
 
 def install(folder):
-    mc = Path(folder).expanduser().resolve(); profiles = mc / "launcher_profiles.json"
-    if not profiles.exists(): sys.exit(f"{mc} has no launcher_profiles.json. Start the official launcher once, then close it.")
-    if sys.platform == "darwin" and subprocess.run(["pgrep", "-ix", "launcher|minecraft launcher"], capture_output=True).returncode == 0: sys.exit("Close the Minecraft launcher first, it overwrites its profiles when it quits.")
+    mc = Path(folder).expanduser().resolve()
+    if not (mc / "launcher_profiles.json").exists(): sys.exit(f"{mc} has no launcher_profiles.json. Start the official launcher once, then close it.")
+    if launcher_open(): sys.exit("Close the Minecraft launcher first, it overwrites its profiles when it quits.")
+    put_files(mc); put_profile(mc)
+    print(f"Done. Open the launcher and pick {NAME} {VERSION}. Worlds are saved in {mc / 'worldkeepers/saves'}.")
+
+
+def launcher_open():
+    return sys.platform == "darwin" and subprocess.run(["pgrep", "-ix", "launcher|minecraft launcher"], capture_output=True).returncode == 0
+
+
+def put_files(mc):
     jar = PACK / "mods" / JAR
     if not jar.exists(): sys.exit("Run tools/pack.py first.")
     game = mc / "worldkeepers"; (game / "mods").mkdir(parents=True, exist_ok=True)
@@ -209,13 +220,16 @@ def install(folder):
         if not p.exists():
             p.parent.mkdir(parents=True, exist_ok=True); p.write_bytes(data)
     version.parent.mkdir(parents=True, exist_ok=True); version.write_bytes(fabric)
+
+
+def put_profile(mc):
+    profiles = mc / "launcher_profiles.json"
     backup = profiles.with_name("launcher_profiles.before-worldkeepers.json")
     if not backup.exists(): shutil.copy2(profiles, backup)
     data = json.loads(profiles.read_text()); now = time.strftime("%Y-%m-%dT%H:%M:%S.000Z", time.gmtime())
     old = data.setdefault("profiles", {}).get("worldkeepers", {})
-    data["profiles"]["worldkeepers"] = {"created": now, "icon": "Bookshelf", "javaArgs": JAVA, **old, "name": NAME, "type": "custom", "gameDir": str(game), "lastVersionId": ident, "lastUsed": now}
+    data["profiles"]["worldkeepers"] = {"created": now, "icon": "Bookshelf", "javaArgs": JAVA, **old, "name": f"{NAME} {VERSION}", "type": "custom", "gameDir": str(mc / "worldkeepers"), "lastVersionId": f"fabric-loader-{LOADER}-{MC}", "lastUsed": now}
     tmp = profiles.with_suffix(".tmp"); tmp.write_text(json.dumps(data, indent=2)); tmp.replace(profiles)
-    print(f"Done. Open the launcher and pick {NAME}. Worlds are saved in {game / 'saves'}.")
 
 
 if __name__ == "__main__":

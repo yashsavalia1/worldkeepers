@@ -179,6 +179,11 @@ public final class StoryClient {
         }
     }
 
+    /** What came with the class, and how it is used. */
+    public static void card(String title, String text) {
+        Minecraft.getInstance().getToasts().addToast(new PaperToast("kit", title, text, List.of()));
+    }
+
     private static void show(net.minecraft.client.gui.screens.Screen screen) {
         Minecraft mc = Minecraft.getInstance();
         if (mc.player != null && mc.player.containerMenu != mc.player.inventoryMenu) mc.player.closeContainer();

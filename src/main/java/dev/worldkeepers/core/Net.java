@@ -36,7 +36,7 @@ public final class Net {
     }
 
     /** The oldest version with all the names of blocks, items and creatures of this one. Raise it to the new version when a name is added. */
-    static final String SINCE = "0.2.3";
+    static final String SINCE = "0.3.0";
 
     /** What a player reads whose game is too old for this server. Null lets them in. heard: the channels of that game. */
     public static String refusal(Set<ResourceLocation> heard, String since) {

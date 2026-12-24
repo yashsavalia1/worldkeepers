@@ -5,14 +5,17 @@ import dev.worldkeepers.Worldkeepers;
 import dev.worldkeepers.core.*;
 import dev.worldkeepers.mob.MobSystem;
 import dev.worldkeepers.mob.WkMob;
+import dev.worldkeepers.story.StorySystem;
 import dev.worldkeepers.world.WorldSystem;
 import net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents;
+import net.fabricmc.fabric.api.entity.event.v1.ServerPlayerEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleOptions;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.network.chat.Component;
 import net.minecraft.network.protocol.game.ClientboundBlockUpdatePacket;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
@@ -40,10 +43,11 @@ final class BuriedSun {
     static final float NEED = 50, COST = 40;
     private static final Set<String> HOT = Set.of("warm_stone_full", "heat_socket_full", "sun_tile_hot", "steam_grate", "lamp_shell", "lamp_vein", "lamp_core", "lamp_spot", "sunstream", "sunstream_slab", "sunfall", "geyser");
     private static final Set<String> TAKES = Set.of("heat_socket", "warm_stone", "pilot_light", "chamber_gauge", "proving_target", "engine_cup");
-    private static final float[] COOLS = {4, 2.2f, 1.2f}, FROM = {15, 41, 71}, TO = {40, 70, 100};
+    private static final float[] COOLS = {3, 1.2f, .6f}, FROM = {15, 41, 71}, TO = {40, 70, 100};
     private static final String[] WANT = {"COOL", "STEADY", "HOT"};
     private static final int[] TINTS = {ICE, GOLD, 0xE0401A};
     private static final float[] CHAMBER = new float[3];
+    private static final String[] STREETS = {"FIRST", "SECOND", "THIRD", "FOURTH", "FIFTH", "SIXTH"};
     private static final Map<UUID, Map<String, Long>> TIMES = new HashMap<>();
 
     private BuriedSun() {}
@@ -72,11 +76,19 @@ final class BuriedSun {
             TIMES.clear();
             Arrays.fill(CHAMBER, 0);
         });
+        // Whoever froze or boiled to death does not begin again frozen or boiling.
+        ServerPlayerEvents.AFTER_RESPAWN.register((old, p, alive) -> {
+            if (!alive) set(p, 50);
+        });
         ServerPlayConnectionEvents.DISCONNECT.register((h, s) -> TIMES.remove(h.player.getUUID()));
         ServerLivingEntityEvents.AFTER_DAMAGE.register((hit, source, base, taken, blocked) -> {
             if (source.getEntity() instanceof ServerPlayer p && here(p) && heat(p) >= 75 && Hooks.mayHurt(p, hit)) hit.igniteForSeconds(3);
         });
         Hooks.onSignal((p, id, n) -> {
+            if (id.equals(NS + "heatglass_given")) teach(p, "vent", "HOW TO VENT", "1. Stand close to fire or lava until your Heat is over 50.\n2. Crouch (Shift) twice, quickly. Or hold the Heatglass and right-click.\n3. Hot air bursts out. It costs 40 Heat, fills brass cups and burns enemies.", "heatglass", "heat_socket_full");
+            if (id.equals(NS + "heard_knock")) Sched.in(200, () -> {
+                if (!p.hasDisconnected() && here(p)) teach(p, "train", "THE KETTLE LINE", "Too far to walk? Right-click the bell at the station in front of Stoke, and the train takes you one stop.\nThe Archives: 2 stops.\nThe Mines: crouch when you right-click, 2 stops the other way.", "ticket_bell");
+            });
             if (id.equals("boss:" + NS + "king_upstairs") && fact(p, "king").equals(Facts.UNKNOWN)) Facts.set(p.server, NS + "king", "struck");
         });
         Facts.onChange((server, key, old, now) -> {
@@ -116,6 +128,9 @@ final class BuriedSun {
         @Override
         public void enter(ServerPlayer p) {
             show(p);
+            Sched.in(160, () -> {
+                if (!p.hasDisconnected() && here(p)) teach(p, "heat", "YOUR HEAT", "The Heat bar shows how warm you are. 50 is just right.\nUnder 25 you are slow and weak. At 0 and at 100 you lose health.\nFire and lava make you hotter, ice makes you colder.", "stoke_lantern", "rime_ice");
+            });
             Sched.in(60, () -> {
                 if (!p.hasDisconnected() && here(p) && quest(p, "cold_line").equals("new")) Hooks.run(p, List.of("start:" + NS + "cold_line"));
             });
@@ -154,6 +169,8 @@ final class BuriedSun {
             h += Math.clamp(want - h, -step, step);
             if (now(p) - times(p).getOrDefault("coat", -99L) < 30) h = Math.max(25, h);
             set(p, h);
+            if (h < 25) teach(p, "cold", "YOU ARE TOO COLD", "You are slow and weak now. Stand close to a fire, right-click a glowing warm stone, or drink a Coal Flask.", "warm_stone_full", "hot_flask");
+            else if (h >= 75) teach(p, "glow", "YOU ARE GLOWING", "Over 75 Heat your hits set enemies on fire. Do not reach 100, that hurts you.\nTo cool down: Vent, step into water, or drink a Cooling Flask.", "cooling_flask");
             if (h < 25) {
                 effect(p, MobEffects.MOVEMENT_SLOWDOWN, 40, 0);
                 effect(p, MobEffects.WEAKNESS, 40, 0);
@@ -235,10 +252,12 @@ final class BuriedSun {
         boolean down = p.isShiftKeyDown(), was = t.containsKey("down");
         if (down && !was) {
             t.put("down", now(p));
-            if (now(p) - t.getOrDefault("tap", -99L) <= 8 && heat(p) >= NEED) {
+            if (now(p) - t.getOrDefault("tap", -99L) > 10) t.put("tap", now(p));
+            else {
                 t.remove("tap");
-                vent(p, l);
-            } else t.put("tap", now(p));
+                if (heat(p) >= NEED) vent(p, l);
+                else if (ready(p, "cold_tap", 100)) p.displayClientMessage(Component.literal("You need 50 Heat to Vent, you have " + Math.round(heat(p)) + ". Stand close to a fire"), true);
+            }
         } else if (!down) t.remove("down");
     }
 
@@ -255,11 +274,17 @@ final class BuriedSun {
         add(p, -COST);
         blast(p, l);
         BlockPos best = null;
+        double least = 1e9;
         for (BlockPos b : BlockPos.betweenClosed(p.blockPosition().offset(-4, -2, -4), p.blockPosition().offset(4, 4, 4))) {
             BlockState s = l.getBlockState(b);
             // In the fight the heat belongs to the cold valves.
             if (is(s, "engine_cup") && Optional.ofNullable(MobSystem.find(l, NS + "molten_behemoth")).map(WkMob::getTarget).isPresent()) continue;
-            if (own(s) && TAKES.contains(name(s)) && (best == null || b.distSqr(p.blockPosition()) < best.distSqr(p.blockPosition()))) best = b.immutable();
+            if (!own(s) || !TAKES.contains(name(s))) continue;
+            // An empty warm stone only gets what nothing else nearby wants.
+            double far = b.distSqr(p.blockPosition()) + (name(s).equals("warm_stone") ? 1000 : 0);
+            if (far >= least) continue;
+            least = far;
+            best = b.immutable();
         }
         if (best != null) fill(p, l, best);
         if (near(p, "the_reach", 7)) knock(p, l);
@@ -303,6 +328,7 @@ final class BuriedSun {
             l.setBlockAndUpdate(pos, block(block.replace("_full", "")).defaultBlockState());
             add(p, COST);
             word(p, "+40", ORANGE);
+            if (block.equals("warm_stone_full")) Hooks.signal(p, NS + "stone_taken");
             Fx.sound(l, pos.getCenter(), Sounds.get("sfx.fire"), .7f, 1.2f);
         } else if (heat(p) >= NEED) {
             add(p, -COST);
@@ -328,6 +354,8 @@ final class BuriedSun {
                 socketFight(p, l, at);
             }
             case "pilot_light" -> {
+                // Whoever came hot enough needs no stone.
+                Hooks.signal(p, NS + "stone_taken");
                 Hooks.signal(p, NS + "pilot_lit");
                 Fx.popup(l, at.add(0, 1, 0), "WOOMPH", ORANGE, 1.4f);
                 Fx.sphere(l, ParticleTypes.FLAME, at, 2, 40);
@@ -433,6 +461,9 @@ final class BuriedSun {
                 p.teleportTo(p.getX(), p.getY() + dy, p.getZ());
                 p.resetFallDistance();
                 Fx.sound(l, p.position(), Sounds.get("sfx.bell_small"), 1, 1);
+                if (!in.equals("stoke")) return;
+                int below = BuriedSunExtra.hub(p.server).getY() - p.blockPosition().getY() + 1, street = Math.floorDiv(below - 14, 14);
+                word(p, below < 0 ? "THE LANDING" : street >= 0 && street < 6 ? STREETS[street] + " STREET" : "THE SUMP", GOLD);
             });
             return true;
         }
@@ -441,12 +472,12 @@ final class BuriedSun {
     }
 
     private static boolean fitValve(ServerPlayer p, ServerLevel l, BlockPos pos, ItemStack stack) {
-        Item valve = BuiltInRegistries.ITEM.get(id("relief_valve"));
-        if (!quest(p, "cold_line").equals("step:fit") || p.getInventory().countItem(valve) < 1) {
+        if (!on(p, "cold_line", "fit") || StorySystem.count(p, NS + "relief_valve") < 1) {
             word(p, "IT HISSES AT YOU", ICE);
+            if (!quest(p, "cold_line").equals("done")) p.displayClientMessage(Component.literal("It needs a Relief Valve: 3 Embersteel Ingots and 1 Slag Shard"), true);
             return true;
         }
-        p.getInventory().clearOrCountMatchingItems(s -> s.is(valve), 1, p.inventoryMenu.getCraftSlots());
+        StorySystem.take(p, NS + "relief_valve", 1);
         Fx.popup(l, pos.getCenter().add(0, 1.5, 0), "CLUNK", GOLD, 1.5f);
         Fx.sound(l, pos.getCenter(), Sounds.get("sfx.clang"), 1, .8f);
         Sched.repeat(6, 16, i -> knockOnce(l, pos, i % 2 == 0 ? "ba" : "DUM", ORANGE, i % 2 == 0 ? .5f : .4f));
@@ -502,7 +533,7 @@ final class BuriedSun {
             BlockPos at = WorldSystem.find(p.server, NS + "chamber_" + (i + 1));
             if (at != null && CHAMBER[i] > 0 && p.tickCount % 40 == 0) read(l, at.above(), i);
         }
-        if (!all || !quest(p, "three_fires").equals("step:light")) return;
+        if (!all || !on(p, "three_fires", "light")) return;
         Arrays.fill(CHAMBER, 0);
         Fx.popup(l, p.position().add(0, 3, 0), "IT LIGHTS", ORANGE, 2);
         Fx.sphere(l, ParticleTypes.FLAME, p.position().add(0, 2, 0), 6, 160);
@@ -511,7 +542,7 @@ final class BuriedSun {
     }
 
     private static void breath(ServerPlayer p, ServerLevel l) {
-        if (!quest(p, "one_breath").equals("step:climb")) return;
+        if (!on(p, "one_breath", "climb")) return;
         if (near(p, "stair_foot", 6)) {
             if (times(p).put("breath", now(p)) == null) word(p, "ONE BREATH. GO!", ICE);
         } else if (near(p, "stair_top", 6) && times(p).remove("breath") != null) {
@@ -544,7 +575,7 @@ final class BuriedSun {
 
     /** Said to everybody in the fight, not more than every two minutes. */
     static void hint(WkMob mob, String text) {
-        for (ServerPlayer p : ((ServerLevel) mob.level()).players()) if (p.distanceTo(mob) < 60 && ready(p, text, 2400)) p.displayClientMessage(net.minecraft.network.chat.Component.literal(text), true);
+        for (ServerPlayer p : ((ServerLevel) mob.level()).players()) if (p.distanceTo(mob) < 60 && ready(p, text, 2400)) p.displayClientMessage(Component.literal(text), true);
     }
 
     private static int floor(ServerLevel l, BlockPos at) {
@@ -723,6 +754,30 @@ final class BuriedSun {
 
     static String quest(ServerPlayer p, String id) {
         return Facts.questState.apply(p, NS + id);
+    }
+
+    /** Several steps of a quest can be open at once. */
+    static boolean on(ServerPlayer p, String quest, String step) {
+        return List.of(quest(p, quest).split("\\|")).contains("step:" + step);
+    }
+
+    /** A note with pictures, once for each player, at the moment it first matters. */
+    private static void teach(ServerPlayer p, String id, String title, String text, String... pictures) {
+        var mine = Keeper.of(p).sub("buried_sun");
+        if (mine.getBoolean("told_" + id)) return;
+        mine.putBoolean("told_" + id, true);
+        StorySystem.toast(p, "how", title, text, Arrays.stream(pictures).map(i -> NS + i).toList());
+    }
+
+    /** Whoever has the drawing, in the bag or in the journal, knows the family at the forge. The metal comes with it once. */
+    static void blueprint(ServerPlayer p) {
+        var mine = Keeper.of(p).sub("buried_sun");
+        if (mine.getBoolean("blueprint") || !p.isAlive() || StorySystem.count(p, NS + "greatsword_blueprint") < 1) return;
+        mine.putBoolean("blueprint", true);
+        Keeper.of(p).flag("recipe:" + NS + "solheart", true);
+        Keeper.of(p).sync();
+        Hooks.run(p, List.of("give:" + NS + "embersteel*8"));
+        teach(p, "blueprint", "SOLHEART GREATSWORD", "The forge can now make it. You need 2 Solar Cores, 8 Embersteel and 1 Living Flame.\nThe 8 Embersteel lay beside the blueprint, you have them now.", "solheart_greatsword", "embersteel");
     }
 
     static boolean near(ServerPlayer p, String point, double r) {

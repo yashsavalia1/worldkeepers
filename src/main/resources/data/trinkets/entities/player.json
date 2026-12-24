@@ -9,6 +9,8 @@
     "belt/belt",
     "charm/charm",
     "charm2/charm",
-    "charm3/charm"
+    "charm3/charm",
+    "glider/glider",
+    "hook/hook"
   ]
 }

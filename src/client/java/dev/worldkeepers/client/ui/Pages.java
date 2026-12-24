@@ -52,6 +52,24 @@ final class Pages {
         return py + Paper.text(g, text, px + 15, py, pw - 15, color) + 4;
     }
 
+    /** What a quest pays: a picture, how much, and in the note at the mouse what it is good for. */
+    static int rewards(GuiGraphics g, List<String> rewards, boolean got, int px, int py, int pw, int mx, int my) {
+        List<GoalsPage.Gift> gifts = rewards.stream().map(GoalsPage::gift).filter(java.util.Objects::nonNull).toList();
+        if (gifts.isEmpty()) return py;
+        int cols = pw >= 210 ? 2 : 1, cw = (pw - 8) / cols, tall = 19 + (gifts.size() + cols - 1) / cols * 19;
+        g.fill(px - 1, py + 1, px + pw - 1, py + tall + 3, 0x182F5D8C);
+        Paper.letters(g, got ? "You got" : "Your reward", px + 5, py + 6, 7, Paper.BLUE);
+        for (int i = 0; i < gifts.size(); i++) {
+            GoalsPage.Gift o = gifts.get(i);
+            int x = px + 5 + i % cols * cw, y = py + 17 + i / cols * 19;
+            if (o.item().isEmpty()) Paper.icon(g, o.icon(), x + 1, y + 1, 14, 0xFFFFFFFF);
+            else g.renderItem(o.item(), x, y);
+            Paper.line(g, o.name(), x + 20, y + 5, cw - 26, Paper.INK);
+            if (mx >= x && mx < x + cw - 4 && my >= y && my < y + 18) tip = o.good().isEmpty() ? List.of(o.name()) : List.of(o.name(), o.good());
+        }
+        return py + tall + 9;
+    }
+
     // ---------------------------------------------------------------- creatures
 
     /** Below the picture: numbers, drops, home. */

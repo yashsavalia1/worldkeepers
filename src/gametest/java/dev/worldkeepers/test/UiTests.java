@@ -202,8 +202,8 @@ public final class UiTests implements FabricGameTest {
             if (!Content.str(q, "cat", "").equals("main") || made(id)) return;
             for (JsonObject step : Content.objects(q, "steps")) {
                 String goal = Content.str(step, "goal", "");
-                // Waking up happens in bed, wherever that is.
-                if (Content.str(step, "pin", "").isEmpty() && !goal.startsWith("talk:") && !goal.startsWith("boss:") && !goal.equals("signal:sleeping_kingdom:awake")) lost.add(id + "/" + Content.str(step, "id", ""));
+                // Waking up happens in bed and crafting in the hand, wherever that is.
+                if (Content.str(step, "pin", "").isEmpty() && !goal.startsWith("talk:") && !goal.startsWith("boss:") && !goal.startsWith("craft:") && !goal.equals("signal:sleeping_kingdom:awake") && !goal.equals("signal:sleeping_kingdom:back_in_bed")) lost.add(id + "/" + Content.str(step, "id", ""));
             }
         });
         t.assertTrue(lost.isEmpty(), "steps without a place: " + lost);
@@ -218,7 +218,7 @@ public final class UiTests implements FabricGameTest {
             {"cold in the north", "buried_sun:winter_garden"}, {"stair in the north", "buried_sun:kings_stair"}, {"south, past the white hills", "buried_sun:sunkeepers_temple"}, {"lift in the south", "buried_sun:sunkeepers_temple"},
             {"pipe out south-east", "buried_sun:the_tap"}, {"pipe in the south-east", "buried_sun:the_tap"}, {"on the way east", "buried_sun:forbidden_archives"}, {"wood is in the east", "buried_sun:forbidden_archives"},
             {"west gate", "firstmark:gate_west"}, {"east arch", "firstmark:arch"}, {"noise on the east side", "firstmark:marta"}, {"smith on the east side", "firstmark:marta"},
-            {"map shop on the west side", "firstmark:tolly"},
+            {"map shop on the west side", "firstmark:tolly"}, {"royal mines, north-west", "buried_sun:royal_mines"}, {"view at the north edge", "false_heaven:the_view"},
             {"south lawn", "museum:ferry"}, {"north end", "museum:last_exhibit"}, {"north-west lawn", "museum:unfinished_door"}, {"north-east, across the snow", "museum:closed_wing"}, {"closed wing, north-east", "museum:closed_wing"},
             {"window's to the west", "museum:lighthouse"}, {"third gallery, north side", "museum:whale_bell"}, {"biggest bed, east", "bone_orchard:mulch"}, {"shut gate is south-east", "sleeping_kingdom:shut_gate"},
             {"miller sleeps in the south", "sleeping_kingdom:mill"}, {"lull in the north", "sleeping_kingdom:lull"}, {"maze in the east", "sleeping_kingdom:maze"},

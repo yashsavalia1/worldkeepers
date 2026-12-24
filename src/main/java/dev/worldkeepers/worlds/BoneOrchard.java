@@ -6,6 +6,7 @@ import dev.worldkeepers.core.*;
 import dev.worldkeepers.mob.Danger;
 import dev.worldkeepers.mob.MobSystem;
 import dev.worldkeepers.mob.WkMob;
+import dev.worldkeepers.story.StorySystem;
 import dev.worldkeepers.story.Talks;
 import dev.worldkeepers.ui.Feats;
 import dev.worldkeepers.world.WorldSystem;
@@ -291,7 +292,7 @@ final class BoneOrchard {
     private static String status(Garden garden, String key) {
         Bed b = garden.beds.get(key);
         Giant g = giant(key);
-        if (b == null || b.stage < 0) return g.wants.isEmpty() ? g.name + " is asleep. Water him." : g.wants;
+        if (b == null || b.stage < 0) return g.wants.isEmpty() ? g.name + " is asleep. Right-click his bed with the watering can in your hand." : g.wants;
         if (b.stage >= g.top) return g.name + (g == SMALL ? " has grown. Right-click it." : " has " + part(g, b.stage) + (g.top == 5 ? ". There is a bell at his foot." : ". Right-click the bone to go in."));
         if (b.stage == 4 && g.top == 5) return "Mulch has a head. His eyes are shut. He is waiting to hear what you decide about the others.";
         int left = (int) ((need(b, g) - b.grown) / SEASON_SPEED[season(garden)]);
@@ -301,7 +302,7 @@ final class BoneOrchard {
     private static final Map<String, String> CARES = new LinkedHashMap<>();
 
     static {
-        CARES.put("water", "water");
+        CARES.put("water", "watering can");
         CARES.put("feeding", "bone meal");
         CARES.put("pruning", "shears");
         CARES.put("a stake", "a stick");
@@ -310,7 +311,7 @@ final class BoneOrchard {
 
     private static String faster(Bed b) {
         List<String> left = CARES.keySet().stream().filter(c -> !b.care.contains(c)).map(CARES::get).toList();
-        return left.isEmpty() ? "He has had all the care there is." : "Faster: " + String.join(", ", left) + ".";
+        return left.isEmpty() ? "He has had all the care there is. Now wait." : "Faster: " + String.join(", ", left) + ".";
     }
 
     /** Behind the quest step that waits for a stage: how long it still takes, what makes it faster, what to do until then. Short: beside a second open step the tracker shows five lines. */
@@ -375,14 +376,13 @@ final class BoneOrchard {
             }
         }
         if (b.stage < 0 && !g.seed.isEmpty()) {
-            // People come with a weapon in the hand and the bone in the bag.
-            ItemStack seed = p.getInventory().items.stream().filter(i -> BuiltInRegistries.ITEM.getKey(i.getItem()).toString().equals(g.seed)).findFirst().orElse(p.getOffhandItem());
-            if (!BuiltInRegistries.ITEM.getKey(seed.getItem()).toString().equals(g.seed)) {
+            // People come with a weapon in the hand and the bone in the bag or on the Papers page.
+            if (StorySystem.count(p, g.seed) < 1) {
                 sound(level, Vec3.atCenterOf(pos), "sfx.deny", 1, 1);
                 tell(p, g.wants);
                 return true;
             }
-            use(p, seed);
+            if (!p.hasInfiniteMaterials()) StorySystem.take(p, g.seed, 1);
             b.stage = 0;
             garden.setDirty();
             Facts.set(server, id("stage_" + key), g == SMALL ? null : "seed");
@@ -396,6 +396,7 @@ final class BoneOrchard {
         if (b.stage >= 0) {
             Keeper.of(p).tag().putString("bone_bed", key);
             Hooks.signal(p, id("planted_" + (g == SMALL ? "small" : key)));
+            if (g == SMALL) Keeper.of(p).tag().putString("bone_own", key);
         }
         String act = switch (item) {
             case "watering_can", "minecraft:water_bucket", "minecraft:potion" -> "water";
@@ -981,6 +982,10 @@ final class BoneOrchard {
                 Vec3 v = at("market_folk" + i);
                 level.sendParticles(p, ParticleTypes.END_ROD, true, v.x, v.y + 6, v.z, 14, .1, 2, .1, 0);
             }
+            if (t % 10 == 0) for (ServerPlayer p : players()) if (Facts.questState.apply(p, BoneOrchard.id("tuesday")).contains("step:ribbon") && !Facts.questState.apply(p, BoneOrchard.id("tuesday")).contains("ribbon_back")) {
+                Vec3 v = at("market_ribbon");
+                level.sendParticles(p, ParticleTypes.END_ROD, true, v.x, v.y + 6, v.z, 14, .1, 2, .1, 0);
+            }
             if (from(2, 70, 46)) {
                 walk("folk", path("market_w0_", 5), .1, 0);
                 walk(t % 92 == 0 ? "child" : "folk", path("market_w1_", 5), t % 92 == 0 ? .24 : .11, 0);
@@ -1300,18 +1305,21 @@ final class BoneOrchard {
             return;
         }
         int n = SIT.merge(p.getUUID(), 1, Integer::sum);
-        if (n % 20 != 0 || n > 140) return;
+        if (n % 20 != 0 || n > 120) return;
         BlockPos bed = BlockPos.findClosestMatch(p.blockPosition(), 4, 3, c -> p.level().getBlockState(c).is(block("bone_bed").getBlock())).orElse(null);
         if (bed == null) return;
         Bed b = Garden.of(p.server).beds.get(bedKey(p.serverLevel(), bed));
-        if (b == null || b.stage < 0) {
+        String mine = bedKey(p.serverLevel(), bed);
+        boolean asleep = mine.equals("winnow") || mine.equals("marl") && !Facts.get(p.server, id("marl_known")).equals("unknown");
+        if ((b == null || b.stage < 0) && !asleep) {
             if (n == 20) tell(p, status(Garden.of(p.server), bedKey(p.serverLevel(), bed)));
             return;
         }
         if (n <= 120) {
             sound(p.serverLevel(), p.position(), "sfx.hum_" + n / 20, .8f, 1);
             Fx.popup(p.serverLevel(), p.getEyePosition().add(0, .5, 0), "hm", BONE, .8f);
-        } else {
+        }
+        if (n == 120) {
             String key = bedKey(p.serverLevel(), bed);
             care(p, p.serverLevel(), bed, key, "company");
             CompoundTag hummed = Keeper.of(p).sub("bone_hummed");
@@ -1956,7 +1964,17 @@ final class BoneOrchard {
         waits("still_walking", "feet", "bellwether", 1, plaster);
         waits("still_walking", "ears", "bellwether", 2, plaster);
         waits("still_walking", "eyes", "bellwether", 3, "");
-        waits("anniversary", "evening", "marl", 3, "the Workshop's forge makes armour out of Giantiron.");
+        waits("anniversary", "evening", "marl", 3, "make Giantiron armour at the Workshop's forge.");
+        Hooks.STEPS.put(id("own_bone") + " grow", p -> {
+            Garden garden = Garden.of(p.server);
+            String key = Keeper.of(p).tag().getString("bone_own");
+            Bed b = garden.beds.get(key);
+            if (b == null || b.stage < 0) return "";
+            String at = " Your bed: " + key.substring(key.indexOf('|') + 1) + ".";
+            if (b.stage > 0) return "(It has grown." + at + ")";
+            int minutes = (int) Math.ceil((need(b, SMALL) - b.grown) / SEASON_SPEED[season(garden)] / 60);
+            return "(" + (minutes > 1 ? "About " + minutes + " minutes." : "Less than a minute.") + at + ")";
+        });
         waits("mulch", "knee", "mulch", 2, "go and see something else. He grows without you.");
         waits("mulch", "ribs", "mulch", 3, "go and see something else. He grows without you.");
         waits("mulch", "crown", "mulch", 4, "go and see something else. He grows without you.");

@@ -197,7 +197,7 @@ def nightgate(g, p):
     for x in (6, 14):
         for z in (31, 35): g.set(x, Y, z, p.base + '_wall' if not p.dream else 'lavender_brick_wall'); g.set(x, Y + 1, z, 'lantern')
     if p.dream: g.box(8, G, 32, 12, G, 34, 'hearsay'); g.mark('point:far_side', 4, Y, 33)
-    else: g.mark('point:far_side', 4, Y, 33); g.mark('point:footbridge', 14, Y, 33); g.mark('sign:The bridge is a manner of speaking. Mind the ditch.', 14, Y + 1, 30)
+    else: g.mark('point:far_side', 4, Y, 33); g.mark('point:footbridge', 14, Y, 33); g.mark('point:guests_spot', 24, Y, 37); g.mark('sign:The bridge is a manner of speaking. Mind the ditch.', 14, Y + 1, 30)
     g.box(1, G, 31, 6, G, 35, p.way); g.tree(3, Y, 27, 'oak' if not p.dream else 'cherry', 7); g.set(3, Y, 38, 'barrel[facing=up]'); g.set(4, Y, 38, 'spruce_stairs[facing=south]'); slipper(g, 13 if p.dream else 1, 3, Y, 41)
     # the house: kitchen, stove, one spare bed
     cot(g, p, 17, G, 6, 35, 19, 5, 'south', furnish=False); g.box(18, Y, 7, 34, Y + 4, 18, 'air')
@@ -385,7 +385,7 @@ def lull(g, p):
     g.box(x0 - 3, F + 10, z0 + 3, x0 - 1, F + 17, z1 - 3, 'white_wool'); ruin(g, p, 60, F + 12, z0 - 2, x1 + 2, F + 24, z1 + 2, .32, 21); g.arch(64, F + 1, z1, 5, 6, p.brick, 'south', 1, 'pointed'); g.set(61, F + 4, z1 + 1, 'lantern'); g.set(68, F + 4, z1 + 1, 'lantern')
     if d:
         g.floor(x0 + 1, F, z0 + 1, x1 - 1, z1 - 1, 'birch_planks', checker='smooth_sandstone'); [tea(g, p, x, F + 1, z, 6) for x in (38, 50, 76, 86) for z in (15, 28)]; g.rug(60, F + 1, 14, 68, 32, 'yellow', 'pink')
-        for m, x, z in (('mob:guest:4', 56, 22), ('mob:guest:3', 74, 23), ('npc:enoch', 70, 38), ('mob:host:2', 90, 22)): g.mark(m, x, F + 1, z)
+        for m, x, z in (('mob:guest:4', 56, 22), ('mob:guest:3', 74, 23), ('npc:enoch', 70, 38), ('mob:host', 90, 22)): g.mark(m, x, F + 1, z)
         g.mark('chest:dream_cache', 94, F + 1, 13)
     else:
         n = 0
@@ -412,7 +412,7 @@ def lull(g, p):
         for m, x, y, z in (('mob:guest:4', 70, G + 1, 104), ('mob:guest:3', 40, M_ + 1, 66), ('mob:guest:3', 88, M_ + 1, 66), ('mob:eider:3', 62, G + 1, 90), ('mob:house_cat', 50, M_ + 1, 64)): g.mark(m, x, y, z)
         slipper(g, 17, 34, G + 1, 98); g.box(68, G + 1, 86, 74, G + 1, 89, 'cherry_planks'); [g.set(x, G + 2, 87, 'note_block') for x in (69, 71, 73)]; canvas(g, p, 67, G + 1, 85, 75, 90, 6)
     else:
-        g.mark('npc:enoch_bed', 76, M_ + 1, 60); g.mark('mob:overtired:2', 40, M_ + 1, 66); g.mark('mob:crumb:6', 100, G + 1, 99); g.set(74, M_ + 1, 60, 'bedside_table[facing=south]')
+        g.mark('npc:enoch_bed', 76, M_ + 1, 60); g.mark('mob:overtired', 40, M_ + 1, 66); g.mark('mob:crumb', 100, G + 1, 99); g.set(74, M_ + 1, 60, 'bedside_table[facing=south]')
         hang(g, p, 20, 30, G + 1, 99); hang(g, p, 88, 98, G + 1, 99); g.set(57, U + 1, 39, 'watch_bell[facing=south]'); g.set(57, U, 39, 'stone_bricks')
 
 
@@ -438,7 +438,7 @@ def belfry(g, p):
     for y in (1, 2): g.set(c + 13, T + y, c, 'tied_cupboard[facing=west]')
     g.set(c + 12, T + 1, c + 2, 'bedside_table[facing=west]'); g.mark('point:cupboard', c + 11, T + 1, c); g.bed(c - 12, T + 1, c + 3, 'east', 'light_blue', side=False); g.bed(c - 12, T + 1, c - 4, 'east', 'light_blue', side=False)
     if p.dream: g.mark('boss:knocker_up', c, T + 1, c - 9); g.mark('rematch:knocker_up', c + 6, T + 1, c + 11); slipper(g, 18, c - 9, T + 1, c + 9); [g.set(x, G + 1, c + 12, 'potted_pink_tulip') for x in (c - 3, c + 3)]; g.mark('mob:guest:3', c + 9, G + 1, c + 14)
-    else: g.mark('point:belfry_top', c - 10, T + 1, c); slipper(g, 6, c - 9, T + 1, c + 9); g.mark('sign:Not yet.', c + 11, T + 2, c + 1); g.mark('chest:nightstand', c + 9, T + 1, c - 8); g.mark('mob:linen_moth:3', c, T + 1, c + 9)
+    else: g.mark('point:belfry_top', c - 10, T + 1, c); slipper(g, 6, c - 9, T + 1, c + 9); g.mark('sign:Not yet.', c + 11, T + 2, c + 1); g.mark('chest:nightstand', c + 9, T + 1, c - 8)
     g.mark('point:elias_stool', c + 8, T + 1, c + 4) if not p.dream else None
 
 
@@ -511,9 +511,9 @@ def pine(g, p):
         for m, x, y, z in (('npc:percy', c + 6, T + 2, c), ('npc:winifred', c - 9, G + 1, c + 13), ('mob:guest:3', c + 8, G + 1, c + 13), ('mob:eider:3', c + 12, G + 1, c + 4), ('chest:dream_cache', c - 6, T + 2, c - 6)): g.mark(m, x, y, z)
         slipper(g, 20, c, T + 2, c - 8); tea(g, p, c - 12, G + 1, c + 8, 3)
     else:
-        for m, x, y, z in (('npc:percy_cradle', c + 6, T + 2, c), ('npc:winifred_bed', c - 8, G + 1, c + 13), ('mob:linen_moth:3', c + 12, G + 1, c + 12)): g.mark(m, x, y, z)
+        for m, x, y, z in (('npc:percy_cradle', c + 6, T + 2, c), ('npc:winifred_bed', c - 8, G + 1, c + 13), ('mob:linen_moth', c + 12, G + 1, c + 12)): g.mark(m, x, y, z)
         slipper(g, 8, c, T + 2, c - 8); g.set(c - 11, G + 1, c + 12, 'bedside_table[facing=south]'); hang(g, p, c + 10, c + 22, G + 1, c + 14); hang(g, p, c + 10, c + 22, G + 1, c + 20); g.mark('sign:III. (Washed and ironed.)', c + 16, G + 2, c + 15); g.mark('item:odd_bobbin', c - 12, G + 1, c + 18)
-        for i, (x, z) in enumerate(((c - 16, c + 20), (c - 6, c + 24), (c + 4, c + 20), (c + 4, c + 26))): peg(g, x, G + 1, z)
+        for i, (x, z) in enumerate(((c - 16, c + 20), (c - 6, c + 24), (c + 4, c + 20), (c + 4, c + 26))): peg(g, x, G + 1, z); g.mark(f'point:peg_{i + 1}', x, G + 1, z)
         g.mark('point:thread_wood', c - 6, G + 1, c + 21)
 
 
@@ -529,7 +529,7 @@ def shut_gate(g, p):
     for x in (10, 70): g.lamp_post(x, G, 46, 5, f'{p.wood}_fence', 'lantern'); g.tree(x, Y, 55, 'dead' if not d else 'cherry', 8)
     if d:
         g.where(33, Y, 22, 47, G + 15, 24, lambda X, Y_, Z: (Z == 22 + (np.sin(X * 1.1) > .2)) & (Y_ < G + 14 - abs(X - 40) * .3), 'dust_sheet'); tea(g, p, 36, Y, 28, 8); [canvas(g, p, x, Y, 32, x + 12, 38) for x in (10, 56)]; [tea(g, p, x, Y, 34, 5) for x in (13, 59)]
-        for m, x, z in (('mob:guest:4', 40, 33), ('mob:guest:3', 28, 40), ('mob:host:2', 60, 44)): g.mark(m, x, Y, z)
+        for m, x, z in (('mob:guest:4', 40, 33), ('mob:guest:3', 28, 40), ('mob:host', 60, 44)): g.mark(m, x, Y, z)
         slipper(g, 21, 12, Y, 26); g.mark('point:sheeted_gate', 40, Y, 26)
     else:
         for x in (8, 13, 64, 69): g.bed(x, Y, 23, 'south', 'light_blue', side=False)
@@ -583,7 +583,7 @@ def maze(g, p):
     for x, z in ((22, 22), (32, 22), (22, 32), (32, 32)): g.lamp_post(x, G, z, 4, f'{p.wood}_fence', 'lantern', None)
     for x in (24, 31): g.box(x, G + 1, 51, x, G + 6, 51, p.hedge); g.set(x, G + 7, 51, 'lantern')
     if p.dream: g.mark('npc:maud', 27, G + 1, 25); tea(g, p, 25, G + 1, 29, 4); g.mark('mob:guest:3', 30, G + 1, 27); slipper(g, 23, 5, G + 1, 5); g.mark('chest:dream_cache', 48, G + 1, 5)
-    else: g.mark('npc:maud_bed', 27, G + 1, 26); g.set(29, G + 1, 26, 'bedside_table[facing=west]'); slipper(g, 11, 5, G + 1, 5); g.mark('chest:blanket_box', 48, G + 1, 5); g.mark('mob:yawn:2', 27, G + 1, 40)
+    else: g.mark('npc:maud_bed', 27, G + 1, 26); g.set(29, G + 1, 26, 'bedside_table[facing=west]'); slipper(g, 11, 5, G + 1, 5); g.mark('chest:blanket_box', 48, G + 1, 5); g.mark('mob:yawn', 27, G + 1, 40)
 
 
 @build('maze_wild', (54, 14, 54), 'south', (27, 1, 27))
@@ -619,7 +619,7 @@ def ward_tent(g):
 
 @build('summer_house', (16, 12, 16))
 def summer_house(g):
-    p = DREAM; g.disc(8, 0, 8, 6, p.brick); [g.box(8 + 6 * a, 1, 8 + 6 * b, 8 + 6 * a, 4, 8 + 6 * b, p.frame + '[axis=y]') for a, b in ((.7, .7), (-.7, .7), (.7, -.7), (-.7, -.7), (1, 0), (-1, 0))]; g.hip(3, 5, 3, 13, 13, p.roof, .7); g.hanging_lamp(8, 7, 8, 1); tea(g, p, 7, 1, 7, 3); g.mark('mob:host:2', 8, 1, 12); g.mark('mob:guest:2', 5, 1, 11); g.mark('chest:dream_cache', 11, 1, 5)
+    p = DREAM; g.disc(8, 0, 8, 6, p.brick); [g.box(8 + 6 * a, 1, 8 + 6 * b, 8 + 6 * a, 4, 8 + 6 * b, p.frame + '[axis=y]') for a, b in ((.7, .7), (-.7, .7), (.7, -.7), (-.7, -.7), (1, 0), (-1, 0))]; g.hip(3, 5, 3, 13, 13, p.roof, .7); g.hanging_lamp(8, 7, 8, 1); tea(g, p, 7, 1, 7, 3); g.mark('mob:host', 8, 1, 12); g.mark('mob:guest:2', 5, 1, 11); g.mark('chest:dream_cache', 11, 1, 5)
 
 
 @build('banquet', (30, 14, 24), 'south')
@@ -1193,7 +1193,7 @@ def kings_house(g0, p):
     yard = [(-8, 24), (-14, 30), (-20, 34), (12, 40), (-24, 28), (4, 40)]
     for i, (x, z) in enumerate(yard): tea(g0, p, *G0(x, P + 1, z), 3) if p.dream else sleeper(g0, *G0(x, P + 1, z), 'north')
     hang(g0, p, -30 + M, -18 + M, P + 9, 22 + M); g0.market_stall(*G0(-12, P + 1, 38), 'north', (p.dye, 'white'), 'spruce' if not p.dream else 'cherry'); g0.crates(*G0(26, P + 1, 40), 6); g0.crates(*G0(-30, P + 1, 36), 5)
-    for m, x, y, z in ((('mob:guest:4', 6, P + 1, 30), ('mob:guest:3', -6, P + 1, 33), ('mob:eider:3', 10, P + 1, 21), ('mob:host:2', 10, F + 1, -24)) if p.dream else (('mob:eider:3', 8, P + 1, 30), ('mob:bolster_hound', -10, P + 1, 28), ('mob:house_cat', 38, P + 1, 20), ('mob:overtired:2', -10, F + 15, -6), ('point:palace_cellar', 0, 10, -14), ('point:pantry', 0, 10, -28), ('chest:pantry', 10, 10, -26), ('chest:pantry', -39, P + 1, 29), ('chest:nightstand', 38, P + 1, 28), ('point:way_water', -71, 1, 5), ('point:way_cellar', 70, 1, -20), ('point:way_back', 13, F, -41), ('point:kings_chair', 0, F + 1, -5), ('point:window_chair', 4, F + 1, -6), ('chest:nightstand', -10, F + 15, -26), ('chest:kings_chest', 9, F + 15, -25), ('mob:mare', 0, P + 1, 36))): mark(m, x, y, z)
+    for m, x, y, z in ((('mob:guest:4', 6, P + 1, 30), ('mob:guest:3', -6, P + 1, 33), ('mob:eider:3', 10, P + 1, 21), ('mob:host', 10, F + 1, -24)) if p.dream else (('mob:eider:3', 8, P + 1, 30), ('mob:bolster_hound', -10, P + 1, 28), ('mob:house_cat', 38, P + 1, 20), ('mob:overtired', -10, F + 15, -6), ('point:palace_cellar', 0, 10, -14), ('point:pantry', 0, 10, -28), ('point:stairs_below', -17, 10, -32), ('point:stairs_above', -17, F + 1, -32), ('chest:pantry', 10, 10, -26), ('chest:pantry', -39, P + 1, 29), ('chest:nightstand', 38, P + 1, 28), ('point:way_water', -71, 1, 5), ('point:way_cellar', 70, 1, -20), ('point:way_back', 13, F, -41), ('point:kings_chair', 0, F + 1, -5), ('point:window_chair', 4, F + 1, -6), ('chest:nightstand', -10, F + 15, -26), ('chest:kings_chest', 9, F + 15, -25), ('mob:mare', 0, P + 1, 36))): mark(m, x, y, z)
     mark('sign:Gone to bed. Please knock quietly, or not at all.', 0, F + 1, 9)
     if p.dream: return
     # invisible light washes curtains and windows, so that the bed reads from far away
@@ -1453,7 +1453,7 @@ def kings_bed(g, p):
     slipper_big(g, 44, A(1), C - 14, 'plum_quilt' if d else 'dusty_blue_quilt', 'rose_quilt' if d else 'sheet', 'cloudstuff' if d else 'feather_fill'); g.box(43, A(3), C - 14, 45, A(7), C - 11, 'air'); [g.box(43, A(1), C - 17 + i, 45, A(i), C - 17 + i, q.quilts[i]) for i in (1, 2)]; g.mark('chest:blanket_box' if not d else 'chest:dream_cache', 44, A(3), C + 6)
     for i, (x, z, s) in enumerate(((70, C - 34, 7), (77, C - 32, 5), (72, C - 25, 5), (146, C - 38, 8), (138, C - 34, 5))): toy_block(g, x, A(1), z, s, ('toy_red', 'toy_blue', 'toy_yellow', 'toy_green')[i % 4] if d else ('dusty_rose_quilt', 'dusty_blue_quilt', 'dusty_grey_quilt')[i % 3])
     for x, z in ((88, C + 24), (60, C + 30), (110, C - 30), (24, C + 26), (152, C + 2)): g.sphere(x, A(2), z, 3, 'cloudstuff' if d else 'feather_fill', squash=.7)
-    [g.mark(m, x, A(1), z) for m, x, z in ((('mob:guest:3', 100, C + 4), ('mob:drape:2', 60, C - 4)) if d else (('mob:crumb:6', 96, C - 6), ('mob:dust_bunny:3', 64, C + 10), ('mob:dust_bunny:3', 136, C - 10), ('mob:overtired:2', 30, C + 8)))]
+    [g.mark(m, x, A(1), z) for m, x, z in ((('mob:guest:3', 100, C + 4), ('mob:drape', 60, C - 4)) if d else (('mob:crumb', 96, C - 6), ('mob:dust_bunny', 64, C + 10), ('mob:dust_bunny', 136, C - 10), ('mob:overtired', 30, C + 8)))]
     toys = ('toy_red', 'toy_blue', 'toy_yellow', 'toy_green') if d else ('dusty_rose_quilt', 'dusty_blue_quilt', 'dusty_grey_quilt', 'mossy_cobblestone'); tx, tz = 108, C + 2; ell = lambda a, e=0: (tx + (34 + e) * cos(a), tz + (25 + e) * sin(a))
     for k in range(190):  # a railway that goes round and round
         a = k * 2 * pi / 190; [g.set(*(lambda q: (q[0], A(1), q[1]))(ell(a, e)), 'polished_deepslate_slab[type=bottom]' if d else 'weathered_cut_copper_slab[type=bottom]') for e in (-1.4, 1.4)]; k % 3 or [g.set(*(lambda q: (q[0], A(0), q[1]))(ell(a, e)), 'dark_oak_planks') for e in np.arange(-2.4, 2.5, .6)]
@@ -1478,7 +1478,7 @@ def kings_bed(g, p):
         if g.free(x, A(2), z) and g.free(x, A(9), z): g.box(x, A(0), z, x, A(8), z, p.frame + '[axis=y]'); g.set(x, A(9), z, 'nightlight')
         fairy(g, (x, A(8), z), (x2, A(8), z2), 2, 4)
     g.mark('point:belly', 104, over(104, C) + 1, C); g.mark('point:bed_hem', 40, A(2), C + 53); g.mark('point:bed_crown', KX, A(126), C); g.mark('sign:Please wipe your feet. That is a duvet.' if d else 'sign:His Majesty has retired. (It is pillows. Do not tell the dukes.)', 88, A(2), 134)
-    if not d: g.mark('chest:bed_crown', KX, A(126), C - 6); g.mark('mob:linen_moth:3', KX + 4, A(126), C + 3); g.mark('mob:mare', 90, over(90, C + 34) + 1, C + 34); [sleeper(g, x, over(x, z) + 1, z, 'north') for x, z in ((126, C), (120, C - 26))]; return
+    if not d: g.mark('chest:bed_crown', KX, A(126), C - 6); g.mark('mob:linen_moth', KX + 4, A(126), C + 3); g.mark('mob:mare', 90, over(90, C + 34) + 1, C + 34); [sleeper(g, x, over(x, z) + 1, z, 'north') for x, z in ((126, C), (120, C - 26))]; return
     # --- only dreamed: the moon, the stair to it, and what the king is dreaming
     g.mark('chest:dream_cache', KX, A(126), C + 6); mx, my, mz = 134, A(144), C - 4; g.sphere(mx, my, mz, 13, 'moonrock'); g.sphere(mx, my, mz, 9.4, 'air'); g.where(mx - 10, my - 10, mz - 10, mx + 10, my - 3, mz + 10, lambda X, Y, Z: (X - mx) ** 2 + (Y - my) ** 2 + (Z - mz) ** 2 <= 98, 'white_wool')
     for cx, cy, r in ((-6, 8, 2.2), (8, 6, 1.6), (-9, -3, 1.6), (6, -9, 2.2)): g.where(mx - 13, my - 13, mz, mx + 13, my + 13, mz + 14, lambda X, Y, Z: ((X - mx - cx) ** 2 + (Y - my - cy) ** 2 < r * r) & ((X - mx) ** 2 + (Y - my) ** 2 + (Z - mz) ** 2 > 140) & ((X - mx) ** 2 + (Y - my) ** 2 + (Z - mz) ** 2 < 178), 'candlewax_stone')
@@ -1604,8 +1604,8 @@ def blanket_sea(g, p):
     for i in range(34): z = cz + 9 + i; x = cx + round(3 * sin(i / 6)); g.box(x - 1, G, z, x + 1, G, z, 'white_wool' if d else 'sheet'); g.box(x - 1, G + 1, z, x + 1, G + 3, z, 'air'); g.set(x, G + 3, z, 'light[level=9]')
     for x, z in ((cx - 5, cz + 5), (cx + 5, cz - 5)): g.box(x, G, z, x, G + 5, z, p.frame + '[axis=y]')
     g.shelf(cx - 4, G + 1, cz - 8, 5, 2, 'south'); g.set(cx, G + 1, cz, 'nightlight'); g.set(cx - 7, G + 1, cz - 3, 'nightlight'); [g.sphere(cx + a, G + 1, cz + b, 1.8, m, squash=.6) for a, b, m in ((4, 4, 'rose_quilt' if d else 'sheet'), (-4, 3, 'sky_quilt' if d else 'dusty_blue_quilt'), (5, 0, 'white_wool'))]
-    g.mark('chest:sea_chest' if d else 'chest:dungeon', cx - 1, G + 1, cz - 5); g.mark('mob:drape:2' if d else 'mob:folding_bed:2', cx + 3, G + 1, cz - 3); g.mark('mob:drape' if d else 'mob:dust_bunny:4', cx - 3, G + 1, cz + 3); g.mark('point:under_covers', cx, G + 1, cz + 7); g.mark('sign:Lights out! (Not really. Bring a book.)', cx + 2, G + 2, cz + 8)
-    [g.mark(f'point:surf_{n}', x, int(top[x, 114]) + 1, 114) for n, x in (('from', 28), ('to', 142))]; g.mark('point:sea_middle', 104, int(top[104, 78]) + 1, 78); [g.mark(m, x, int(top[x, z]) + 1, z) for m, x, z in ((('mob:eider:4', 112, 80), ('mob:guest:2', 92, 104), ('mob:drape:2', 96, 44)) if d else (('mob:linen_moth:3', 104, 78), ('mob:overtired:2', 92, 104)))]
+    g.mark('chest:sea_chest' if d else 'chest:dungeon', cx - 1, G + 1, cz - 5); g.mark('mob:drape' if d else 'mob:folding_bed', cx + 3, G + 1, cz - 3); g.mark('mob:drape' if d else 'mob:dust_bunny', cx - 3, G + 1, cz + 3); g.mark('point:under_covers', cx, G + 1, cz + 7); g.mark('sign:Lights out! (Not really. Bring a book.)', cx + 2, G + 2, cz + 8)
+    [g.mark(f'point:surf_{n}', x, int(top[x, 114]) + 1, 114) for n, x in (('from', 28), ('to', 142))]; g.mark('point:sea_middle', 104, int(top[104, 78]) + 1, 78); [g.mark(m, x, int(top[x, z]) + 1, z) for m, x, z in ((('mob:eider:4', 112, 80), ('mob:guest:2', 92, 104), ('mob:drape', 96, 44)) if d else (('mob:linen_moth', 104, 78), ('mob:overtired', 92, 104)))]
     if not d: [hang(g, p, 14 + 20 * i, 30 + 20 * i, G + 1, 128) for i in range(3)]; g.mark('sign:Wash day. Everybody\'s. It got away from us.', 60, G + 2, 132)
     else: g.mark('sign:The Blanket Sea. Shoes off. Swell from the west.', 60, G + 2, 134)
 
@@ -1692,7 +1692,7 @@ def pool_edge(g, p):
 QUILTS = ('sky_quilt', 'rose_quilt', 'mint_quilt', 'plum_quilt')
 
 
-def cellar(g, x0, z0, x1, z1, y, p, chest='chest:dungeon', mobs=('mob:crumb:4', 'mob:folding_bed:2')):
+def cellar(g, x0, z0, x1, z1, y, p, chest='chest:dungeon', mobs=('mob:crumb', 'mob:folding_bed')):
     """Two rooms and a passage under the ground, reached by a ladder in the first. y: floor."""
     m = (x0 + x1) // 2; g.hollow(x0, y, z0, m - 2, y + 5, z1, p.stone, floor='chalkstone' if not p.dream else 'birch_planks'); g.hollow(m + 1, y, z0, x1, y + 5, z1, p.stone, floor='chalkstone' if not p.dream else 'birch_planks'); c = (z0 + z1) // 2; g.box(m - 2, y + 1, c, m + 1, y + 2, c, 'air'); g.box(m - 1, y, c, m, y, c, p.base); g.box(m - 1, y + 3, c, m, y + 3, c, p.base)
     for z in (c - 1, c + 1): g.box(m - 1, y + 1, z, m, y + 2, z, p.base)
@@ -1735,7 +1735,7 @@ def toy_corner(g, p):
     # a castle of blocks, hollow, with a door
     for x, z in ((8, 8), (22, 8), (8, 20), (22, 20)): [toy_block(g, x, G + 1 + 6 * i, z, 6, (red, blue, yellow, green)[(x + z + i) % 4]) for i in range(2 + (x == 8) + (z == 8))]
     g.box(13, G + 1, 9, 22, G + 11, 12, yellow); g.box(13, G + 1, 21, 22, G + 11, 24, red); g.box(9, G + 1, 13, 12, G + 11, 20, green); g.box(23, G + 1, 13, 26, G + 11, 20, blue); g.box(12, G + 1, 12, 23, G + 9, 21, 'air'); g.box(12, G + 10, 12, 23, G + 10, 21, 'white_wool' if d else 'sheet'); g.arch(18, G + 1, 24, 4, 6, None, 'south', 4); [g.set(x, G + 9, z, 'nightlight' if d else 'lantern[hanging=true]') for x in (14, 21) for z in (14, 19)]
-    g.cone(18, G + 11, 17, 6, 9, red, 0); g.sphere(18, G + 21, 17, 1.6, 'nightlight' if d else yellow); g.mark('chest:toy_chest', 14, G + 1, 14); g.mark('mob:big_teddy' if d else 'mob:folding_bed:2', 19, G + 1, 16); g.mark('mob:alarm_clock:2' if d else 'mob:crumb:5', 15, G + 1, 19)
+    g.cone(18, G + 11, 17, 6, 9, red, 0); g.sphere(18, G + 21, 17, 1.6, 'nightlight' if d else yellow); g.mark('chest:toy_chest', 14, G + 1, 14); g.mark('mob:big_teddy' if d else 'mob:folding_bed', 19, G + 1, 16); g.mark('mob:alarm_clock' if d else 'mob:crumb', 15, G + 1, 19)
     # rocking horse
     x, z = 41, 16; coat = 'white_wool' if d else 'sacking'
     for s in (-1, 1): tube_along(g, [(x - 11, G + 4, z + s * 4), (x - 6, G + 1.4, z + s * 4), (x, G + 1, z + s * 4), (x + 6, G + 1.4, z + s * 4), (x + 11, G + 4, z + s * 4)], 1, 1, red); [g.line((x + e * 6, G + 2, z + s * 4), (x + e * 4, G + 11, z + s * 2), coat, 1.3) for e in (-1, 1)]
@@ -1744,7 +1744,7 @@ def toy_corner(g, p):
     # ball, top, and a teddy that has seen things
     g.where(28, G + 1, 31, 41, G + 13, 44, lambda X, Y, Z: (X - 34) ** 2 + (Y - G - 6) ** 2 + (Z - 37) ** 2 <= 33, Mat(lambda g_, x_, y, z_, r: choose((red, 'white_wool' if d else 'sheet', blue, yellow), ((np.arctan2(z_ - 37, x_ - 34) + pi) / (pi / 4)).astype(int) % 4, g_, x_, y, z_, r), red)); teddy(g, 14, G + 1, 34, .9, 'teddy_fur' if d else 'sacking', 'butter_plaster' if d else 'sheet', one_eye=not d)
     g.cone(48, G + 1, 34, 0, 5, yellow, 4); g.cone(48, G + 6, 34, 4, 3, red, 1); g.box(48, G + 9, 34, 48, G + 12, 34, 'gold_block' if d else 'dustwood[axis=y]')
-    g.mark('sign:TIDY UP. (Last warning. Two hundred years of last warnings.)', 28, G + 2, 44); g.mark('mob:guest:2' if d else 'mob:dust_bunny:3', 28, G + 1, 28)
+    g.mark('sign:TIDY UP. (Last warning. Two hundred years of last warnings.)', 28, G + 2, 44); g.mark('mob:guest:2' if d else 'mob:dust_bunny', 28, G + 1, 28)
 
 
 @two('upwell', (34, 86, 34), (17, 26, 17))
@@ -1761,7 +1761,7 @@ def upwell(g, p):
         g.box(12, 4, c - 1 - 2, c - 2, 6, c - 2, 'air'); g.box(c - 3, 3, c - 3, c - 2, 3, c - 2, 'chalkstone'); g.box(c + 2, 4, c, 26, 6, c + 1, 'air'); g.box(c + 2, 3, c, 26, 3, c + 1, 'chalkstone'); g.box(24, 4, c + 1, 26, 6, 18, 'air'); g.box(14, 4, 25, 20, 6, 26, 'air'); g.box(14, 3, 25, 20, 3, 26, 'chalkstone')
         for x, z in ((3, 6), (11, 6), (21, 30), (31, 19), (4, 30), (13, 21)): g.set(x, 4, z, 'lantern')
         for i in range(3): sleeper(g, 23 + 3 * i, 4, 29, 'south', 'rumpled')
-        g.shelf(4, 4, 6, 6, 3, 'south'); g.mark('mob:folding_bed:3', 26, 4, 24); g.mark('mob:crumb:6', 7, 4, 11); g.mark('mob:linen_moth:3', 8, 4, 25); g.mark('chest:dungeon', 4, 4, 22); g.mark('chest:under_shelf', 31, 4, 30); g.mark('sign:Dry since the Year Awake. We looked.', c + 1, G + 2, c + 5)
+        g.shelf(4, 4, 6, 6, 3, 'south'); g.mark('mob:folding_bed', 26, 4, 24); g.mark('mob:crumb', 7, 4, 11); g.mark('mob:linen_moth', 8, 4, 25); g.mark('chest:dungeon', 4, 4, 22); g.mark('chest:under_shelf', 31, 4, 30); g.mark('sign:Dry since the Year Awake. We looked.', c + 1, G + 2, c + 5)
 
 
 @two('clock_graves', (36, 26, 32), (18, 2, 16))
@@ -1775,7 +1775,7 @@ def clock_graves(g, p):
         f = lambda y: 15 + (y - 9) // 5
         for a in range(12): x, y = 18 + 8.3 * cos(a * pi / 6), 9 + 8.3 * sin(a * pi / 6); g.set(round(x), G + round(y), f(round(y)) + 1, 'nightlight')
         for a, L in ((pi / 2 - 4.17 * pi / 6, 5), (pi / 2 - pi / 3, 7)): [g.set(round(18 + t * cos(a)), G + round(9 + t * sin(a)), f(round(9 + t * sin(a))) + 1, 'black_concrete') for t in np.arange(0, L, .5)]
-        g.ring(18, G + 23, 16, 2, 'gold_block', 1, 'z'); g.mark('mob:alarm_clock:3', 18, G + 1, 25); g.mark('chest:dream_cache', 18, G + 1, 10); g.mark('sign:Ten past four. Do not wind.', 12, G + 2, 24)
+        g.ring(18, G + 23, 16, 2, 'gold_block', 1, 'z'); g.mark('mob:alarm_clock', 18, G + 1, 25); g.mark('chest:dream_cache', 18, G + 1, 10); g.mark('sign:Ten past four. Do not wind.', 12, G + 2, 24)
     else:
         g.railing(((3, G + 1, 4), (33, G + 1, 4), (33, G + 1, 28), (20, G + 1, 28)), 'iron_bars', 'cobblestone_wall', 5); g.railing(((3, G + 1, 4), (3, G + 1, 28), (15, G + 1, 28)), 'iron_bars', 'cobblestone_wall', 5)
         for i in range(14): x, z = 6 + (i % 5) * 6, 8 + (i // 5) * 7; g.set(x, G + 1, z, 'chalkstone'); g.set(x, G + 2, z, 'mantel_clock[facing=south]'); g.box(x, G, z + 1, x, G, z + 2, 'coarse_dirt'); i % 3 or g.set(x, G + 1, z + 1, 'candle[candles=2,lit=true]')
@@ -1794,7 +1794,7 @@ def great_tea(g, p):
         for i in range(4): g.box(37 + (i % 2) * 2, G + 1, 13 + (i // 2) * 4, 37 + (i % 2) * 2, G + 14, 13 + (i // 2) * 4, 'candlewax_stone')
         g.stairs(47, G + 1, 35, 13, 'cherry_planks', 'north', 3); g.box(44, G + 13, 15, 48, G + 13, 22, 'cherry_planks'); g.where(29, G + 19, 6, 47, G + 19, 24, lambda X, Y, Z: np.hypot(X - 38, Z - 15) < 7.2, 'birch_planks'); g.box(42, G + 20, 14, 48, G + 23, 16, 'air'); g.box(43, G + 19, 14, 48, G + 19, 16, 'cherry_planks')
         for zz in range(21, 16, -1): g.box(46, G + 14, zz, 48, G + 35 - zz, zz, 'cherry_planks'); g.box(46, G + 36 - zz, zz, 48, G + 39 - zz, zz, 'air')
-        g.box(46, G + 14, 14, 48, G + 18, 16, 'cherry_planks'); g.mark('chest:dream_cache', 36, G + 20, 12); g.mark('mob:host:2', 40, G + 20, 17); g.mark('mob:guest:3', 30, G + 1, 36); g.set(38, G + 20, 10, 'nightlight'); g.set(38, G + 20, 20, 'nightlight')
+        g.box(46, G + 14, 14, 48, G + 18, 16, 'cherry_planks'); g.mark('chest:dream_cache', 36, G + 20, 12); g.mark('mob:host', 40, G + 20, 17); g.mark('mob:guest:3', 30, G + 1, 36); g.set(38, G + 20, 10, 'nightlight'); g.set(38, G + 20, 20, 'nightlight')
         for x, z, m in ((36, 36, 'white_concrete'), (40, 38, 'smooth_quartz'), (37, 39, 'white_concrete')): g.box(x, G + 1, z, x + 2, G + 3, z + 2, m)
     else:
         g.where(4, G + 3, 12, 14, G + 13, 24, lambda X, Y, Z: (X + Y + Z) % 23 < 9, 'air'); g.sphere(40, G + 4, 16, 9, china, t=2, squash=.8, inside='air'); g.where(30, G + 7, 6, 50, G + 14, 26, lambda X, Y, Z: value_noise(X * 1., Z * 1., 4, 2) * 4 + 8 < Y - G + 3, 'air'); g.box(39, G + 1, 23, 41, G + 4, 26, 'air'); g.mark('chest:nightstand', 38, G + 2, 13); g.mark('mob:drape' if d else 'mob:folding_bed', 41, G + 2, 17); sleeper(g, 42, G + 1, 30, 'north'); g.mark('sign:Do not lick.', 30, G + 2, 36)

@@ -121,13 +121,14 @@ AFTER = [  # what the finished link is called, sender, enclosed, what it says
 ]
 for fact, sender, gift, text in AFTER:
     post.append(node(when={fact: 'known', f'flag:after_{fact}': False}, text=[f'One more, from {sender}.', *text], ask=[opt('Thank you.', do=[f'flag:after_{fact}', f'give:{gift}'])]))
-o1, n1 = offer('third_door', 'Anything you cannot deliver?', ['Letters for the Bread Stair, third door. I have asked everywhere. There is no such street.', 'They keep turning up along the old road. Three make a bundle. If you ever meet a Bread Stair, well.'], 'last_migration')
+o1, n1 = offer('third_door', 'Anything you cannot deliver?', ['Letters for the Bread Stair, third door. I have asked everywhere. There is no such street.', 'I have two in the bag, and the Late Coach has the third. If you ever meet a Bread Stair, well.'], 'last_migration')
 o2, n2 = offer('eleven_forty', 'Anything odd on the round?', ['A boot heel, in an orchard, in a hole. Stamped with a V.', 'A V is an address, to me. Somebody is walking about on one heel.'], 'seventh_expedition')
 o3, n3 = offer('torn_page', 'You look as if you lost something.', ['Half a page. There is a log book in the Yard with its end torn off. White thread in the tear.', 'Heaven files everything. If the page is anywhere, it is there.'], 'false_heaven')
 npc('carrier', 'Fenwick Byrd', 'Letter carrier', look=person('#8a5a42', '#2a2024', '#3d5a80', '#33404f', style='uniform', hat=('cap', '#c94f3d'), hair_style='beard'), voice=.9,
     idle=['No such street. No such street. Ah.', 'I do not read them. I hold them up to the light, for the weight.', 'Rain is fine. Stairs are fine. It is the geese.', 'You move about a lot. I have three addresses for you and all of them are "gone".'],
     talk=[
         node(when={'quest:third_door': 'step:back'}, text=['To the door? You went to the DOOR?', 'I have carried those for eleven years. I am going to sit down for a minute.'], ask=[opt('Sit. I will watch the bag.', do=['signal:third_door_back'])]),
+        node(when={'quest:third_door': 'active', 'flag:two_letters': False}, text=['For the Bread Stair? I have two of those. They have been to more places than I have.', 'There was a third. It went with the Late Coach, and the Late Coach does not give things back.'], ask=[opt('I will ask it nicely.', do=['flag:two_letters', 'give:firstmark:small_letter*2'])]),
         *post,
         node(text=['Nothing for you today. That is not my fault, that is everybody else’s.'], ask=[o1, o2, o3, LOST]), n1, n2, n3,
         *lost(['Nobody is lost. Some people are badly addressed. Where to?'])])
@@ -203,40 +204,45 @@ o2, n2 = offer('names', 'What is the longest song you know?', ['It is only names
 npc('lyle', 'Perpetua Lyle', 'Collects songs', look=person('#6a4a38', '#1f1a1e', '#7a4a7a', '#4a3a50', style='robe', hair_style='bun', hat=('straw', '#e8cf8a')), voice=1.1,
     idle=['Hm hm hm, hm hm. No. Hm.', 'Do not stop whistling because of me.', 'They all swear it is their own tune. It is always the same tune.', 'I never write them down. Then you have to go back and ask.'],
     talk=[
-        node(when={'quest:names': 'step:read'}, text=['Slowly. And loud enough for the ones at the back.', 'If you come to one you cannot say, say it anyway. They will know who is meant.'], ask=[opt('I have lost the roll.', do=['give:name_roll']), opt('I will be loud enough.')]),
+        *[node(when={'quest:names': f'step:{x}'}, text=['Slowly. And loud enough for the ones at the back.', 'If you come to one you cannot say, say it anyway. They will know who is meant.'], ask=[opt('I have lost the roll.', do=['give:name_roll']), opt('I will be loud enough.')]) for x in ('read', 'read_down')],
         node(text=['Every place has a bit of one tune, and every place thinks that is the whole of it.', 'I walk about and hum the ends together.'], ask=[o1, o2, LOST, opt('Hm hm hm.')]), n1, n2,
         *lost(['Good. Lost people listen better. What have you heard of?'])])
 
+# Two ways to the same thing: both steps are open at once, each with its own marker.
+DREAMWEAVE = [step('cloth', 'Get one Dreamweave: mine a Dream Vein, the glowing ore under the Sleeping Kingdom. Or craft it from three dream thread and one eider down', 'have:sleeping_kingdom:dreamweave*1', pin='sleeping_kingdom:thread_wood', any=True),
+              step('cloth_2', 'Or buy it from Nell Tarrant, the pedlar: twelve marks, once the story of the Sleeping Kingdom is finished', 'have:sleeping_kingdom:dreamweave*1', pin='pedlar', any=True)]
+
 # --- the twelve links -------------------------------------------------------------------------------------------------
 quest('evening_inn', 'One Evening, Dark Blue', cat='world', giver='pedlar', why='Nobody at the Long Table has slept a whole night in years.', steps=[
-    step('cloth', 'Get a length of Dreamweave', 'have:sleeping_kingdom:dreamweave*1', pin='sleeping_kingdom:thread_wood'),
-    step('hang', 'Hang it in the inn: hold the Dreamweave and right-click under the beam', 'signal:evening_inn_hang', pin='firstmark:inn_beam', done=['set:evening_inn=hung']),
-    step('bram', 'See how Bram slept', 'signal:evening_inn_bram', pin='firstmark:bram')], reward=['long_table_stew*4', 'coin*12', 'xp:260'])
+    *DREAMWEAVE,
+    step('hang', 'Hang it in the Long Table, the inn of Firstmark: stand under the marked beam, hold the Dreamweave and right-click', 'signal:evening_inn_hang', pin='firstmark:inn_beam', done=['set:evening_inn=hung']),
+    step('bram', 'Ask Bram in the inn how he slept', 'signal:evening_inn_bram', pin='firstmark:bram')], reward=['sleeping_kingdom:dreamweave*3', 'firstmark:firstmark_steel*3', 'long_table_stew*4', 'coin*12', 'xp:260'])
 ends('firstmark:bram', 'evening_inn', 'bram', 'sleeping_kingdom:resolution', 'You were due.',
      before=['I sat down to look at it, and then it was morning.', 'Eight hours. I have missed eight hours. It was lovely.'], keep=['I slept. Me. The whole night.', 'Somebody sits up for all of them, where this comes from? ... Then you take her a stew.'],
      free=['I slept the whole night through.', 'And they are all awake over there now? Then it is only fair that somebody uses it.'], share=['I slept, and Nettie minded the door, and tomorrow we swap.', 'You say they do it with dukes. I will make do with Lew.'])
 hint('firstmark:bram', 'evening_inn', ['sleeping_kingdom'], ['You have been where everybody sleeps. I can see it on you. You are not yawning.', 'You did not bring any back, did you? Even a small piece.'], 'I could hang one up for you.')
 
 quest('warm_cradle', 'Something Warm', cat='world', giver='olive', why='There is a cold spot by a cradle, and a fire in Stoke that is alive.', steps=[
-    step('flame', 'Get a Living Flame', 'have:buried_sun:living_flame*1', pin='buried_sun:first_furnace'),
-    step('cradle', 'Put it on the small table by the cradle: hold it and right-click', 'fact:sleeping_kingdom:noon=open', pin='sleeping_kingdom:percy_table', done=['popup:NOON!']),
-    step('heart', 'Go into Noon and stand in the middle of it', 'visit:sleeping_kingdom:noon_heart', pin='sleeping_kingdom:noon_heart'),
-    step('pell', 'Tell Pell, who dreams about a boy with a ship', 'signal:warm_cradle_pell', pin='buried_sun:pell')], reward=['buried_sun:embersteel*4', 'sleeping_kingdom:dreamweave*2', 'xp:360'])
+    step('flame', 'Get a Living Flame. The Lodger often drops one: a miniboss at the pale pipe under Stoke', 'have:buried_sun:living_flame*1', pin='buried_sun:the_tap', any=True),
+    step('flame_2', 'Or buy it from Nell Tarrant, the pedlar: twenty marks, once the story of Stoke is finished', 'have:buried_sun:living_flame*1', pin='pedlar', any=True),
+    step('cradle', 'In the Sleeping Kingdom, go to the small table by Percy’s cradle. Hold the Living Flame and right-click', 'fact:sleeping_kingdom:noon=open', pin='sleeping_kingdom:percy_table', done=['popup:NOON!']),
+    step('heart', 'The gate to Noon is open now. Go in and stand in the middle', 'visit:sleeping_kingdom:noon_heart', pin='sleeping_kingdom:noon_heart'),
+    step('pell', 'Tell Pell Brenn in Stoke. She dreams about the boy with the ship', 'signal:warm_cradle_pell', pin='buried_sun:pell')], reward=['buried_sun:embersteel*4', 'sleeping_kingdom:dreamweave*2', 'xp:360'])
 ends('buried_sun:pell', 'warm_cradle', 'pell', 'sleeping_kingdom:resolution', 'It was your fire.',
      before=['I KNEW there was a boy. He has a ship and a hat and he is never cold in it.', 'I dreamed it was warm there. That was YOU.'], keep=['So he stays seven? For always?', 'Then I am going to be older than him. I will have to be nice about it.'],
      free=['He is a baby now? A real one?', 'Then he does not know about the ship. Somebody has to tell him. I will write it down, with drawings.'], share=['So he is only there when it is his turn to sleep.', 'I will go to bed early on his days.'])
 hint('buried_sun:pell', 'warm_cradle', ['buried_sun'], ['I dream about a boy. He has a ship made of a bed. His feet are cold.', 'Can you take him some fire? The good sort. The sort that looks at you.'], 'I will find him.')
 
 quest('dawnecho', 'A Bow That Says Good Morning', cat='world', giver='pedlar', why='Embersteel is all morning. Dreamweave is all evening. Nobody has tied them together.', steps=[
-    step('make', 'Make the Dawnecho ring at the forge, from four Embersteel and two Dreamweave', 'craft:dawnecho', pin='workshop:forge_mouth'),
-    step('try', 'Visit the empty place on the workshop wall by the drafting table', 'visit:workshop:dawnecho', pin='workshop:dawnecho', done=['set:dawnecho_told=yes', 'popup:GOOD MORNING!'])], reward=['coin*20', 'xp:300'])
+    step('make', 'Make the Dawnecho, a ring that makes you faster, at a forge: four Embersteel from Stoke and two Dreamweave from the Sleeping Kingdom', 'craft:dawnecho', pin='workshop:forge_mouth'),
+    step('try', 'Go to the empty place on the wall beside the drafting table in the workshop', 'visit:workshop:dawnecho', pin='workshop:dawnecho', done=['set:dawnecho_told=yes', 'popup:GOOD MORNING!'])], reward=['buried_sun:embersteel*4', 'sleeping_kingdom:dreamweave*2', 'coin*20', 'xp:300'])
 
 quest('heat_line', 'Nobody’s Heat', cat='world', giver='olive', why='A pipe goes in under Stoke and comes out on the moon. Both ends are somebody’s street.', steps=[
-    step('tap', 'Look at the end under Stoke', 'visit:buried_sun:the_tap', pin='buried_sun:the_tap', any=True),
-    step('hall', 'Look at the end on the moon, in the boiler hall', 'visit:borrowed_moon:boiler_hall', pin='borrowed_moon:boiler_hall', any=True),
-    step('decide', 'Find Olive Strake and decide. She turns up wherever you go', 'vote:heat_line', pin='olive'),
-    step('tove', 'Tell Tove in Stoke', 'signal:heat_line_tove', pin='buried_sun:tove', any=True),
-    step('corr', 'Tell Corr on the moon', 'signal:heat_line_corr', pin='borrowed_moon:corr', any=True)], reward=['buried_sun:heat_socket*2', 'borrowed_moon:moon_lamp*2', 'xp:420'])
+    step('tap', 'Go to the pale pipe under Stoke. That is one end', 'visit:buried_sun:the_tap', pin='buried_sun:the_tap', any=True),
+    step('hall', 'Go to the boiler hall on the Borrowed Moon. That is the other end', 'visit:borrowed_moon:boiler_hall', pin='borrowed_moon:boiler_hall', any=True),
+    step('decide', 'Talk to Olive Strake and decide who gets the heat. She turns up wherever you go', 'vote:heat_line', pin='olive'),
+    step('tove', 'Tell Tove Kemp in Stoke what you decided', 'signal:heat_line_tove', pin='buried_sun:tove', any=True),
+    step('corr', 'Tell Corr Four on the Borrowed Moon what you decided', 'signal:heat_line_corr', pin='borrowed_moon:corr', any=True)], reward=['buried_sun:embersteel*4', 'borrowed_moon:staple_iron*4', 'buried_sun:heat_socket*2', 'borrowed_moon:moon_lamp*2', 'xp:420'])
 vote('heat_line', 'Who gets the heat?', fact='heat_line',
      keep=choice('Leave the pipe', 'The moon street stays warm. Stoke stays a third short, and at last knows why.', 'Oda. One street goes to bed in its coats.'),
      free=choice('Give it back', 'The bolts are turned the other way. All of it goes home to Stoke.', 'Corr, and three children who never owned a coat.'),
@@ -253,26 +259,27 @@ at('borrowed_moon:corr', node(when={'quest:heat_line': 'active', 'item:buried_su
 hint('borrowed_moon:corr', 'heat_line', ['borrowed_moon'], ['I put my ear on the main last night. There is somebody hammering at the other end. Politely.', 'I think somebody should go and look at both ends. I think it should not be me.'], 'I will look.')
 
 quest('evening_bed', 'They Grow in Their Sleep', cat='world', giver='lyle', why='It is never quite dark over the orchard, and the big ones are tired.', steps=[
-    step('cloth', 'Get a length of Dreamweave', 'have:sleeping_kingdom:dreamweave*1', pin='sleeping_kingdom:thread_wood'),
-    step('hang', 'Hang it over Marl’s bed: hold it and right-click there', 'signal:evening_bed_hang', pin='bone_orchard:marl', done=['set:evening_bed=hung', 'popup:ZZZ']),
-    step('medlar', 'Ask Medlar what it did', 'signal:evening_bed_medlar', pin='bone_orchard:medlar')], reward=['bone_orchard:giantiron_ingot*4', 'bone_orchard:marrow_fat*2', 'xp:320'])
+    *DREAMWEAVE,
+    step('hang', 'Hang it over Marl’s bed in the Bone Orchard: stand beside his bed in the skull, hold the Dreamweave and right-click', 'signal:evening_bed_hang', pin='bone_orchard:bed_marl', done=['set:evening_bed=hung', 'popup:ZZZ']),
+    step('medlar', 'Ask Medlar Boyce in the Bone Orchard what it did', 'signal:evening_bed_medlar', pin='bone_orchard:medlar')], reward=['bone_orchard:giantiron_ingot*4', 'bone_orchard:marrow_fat*2', 'xp:320'])
 ends('bone_orchard:medlar', 'evening_bed', 'medlar', 'bone_orchard:resolution', 'Good night, Marl.',
      before=['An evening. Over a vegetable.', 'He has put on a hand’s width. I measured. With my hand.'], keep=['He breathes slower under it.', 'So do the beans. So do I, if I sit on the wall.'],
      free=['There is nobody in that bed now.', 'But the wheat lay down for it. All of it, at once. At six.'], share=['He is buried and he has a blanket.', 'That is more than most of us get right.'])
 hint('bone_orchard:medlar', 'evening_bed', ['bone_orchard', 'sleeping_kingdom'], ['It does not get dark right, here. Have you noticed? It goes grey and gives up.', 'You know a place with evenings, by the look of you.'], 'I can bring you one.')
 
 quest('names', 'Two Hundred and Thirty-Six', cat='world', giver='lyle', why='A list like that wants reading out loud, somewhere with soil.', steps=[
-    step('copy', 'Copy the names in the Quiet Quarter of Everwell', 'visit:false_heaven:quiet_quarter', pin='false_heaven:quiet_quarter', done=['give:name_roll']),
-    step('read', 'Read them in the orchard: hold the roll and right-click by the Palm', 'signal:names_read', pin='bone_orchard:palm', done=['set:names=read']),
-    step('medlar', 'Ask Medlar about the row of white trees', 'signal:names_medlar', pin='bone_orchard:medlar', done=['set:names_told=yes'])], reward=['bone_orchard:wishbone*1', 'false_heaven:bell_metal*3', 'xp:420'])
+    step('copy', 'Go to the wall of names in the Quiet Quarter of Everwell. You copy them when you get there', 'visit:false_heaven:quiet_quarter', pin='false_heaven:quiet_quarter', done=['give:name_roll']),
+    step('read', 'Carry the names to the Palm, the giant hand in the Bone Orchard. You read them out when you get there', 'signal:names_read', pin='bone_orchard:palm', done=['set:names=read'], when={'bone_orchard:resolution': ['unknown', 'keep']}),
+    step('read_down', 'Carry the names to the giant hand in the Bone Orchard. It lies on the ground now. You read them out when you get there', 'signal:names_read', pin='bone_orchard:palm_down', done=['set:names=read'], when={'bone_orchard:resolution': ['free', 'share']}),
+    step('medlar', 'Ask Medlar Boyce in the Bone Orchard about the row of white trees', 'signal:names_medlar', pin='bone_orchard:medlar', done=['set:names_told=yes'])], reward=['bone_orchard:wishbone*1', 'false_heaven:bell_metal*3', 'xp:420'])
 ends('bone_orchard:medlar', 'names', 'medlar', 'false_heaven:resolution', 'Will you water them?',
      before=['You read every one. I counted along. My tea went cold and I did not mind.', 'There is a row coming up by the Palm. White. I did not plant it.'], keep=['They are still at breakfast, up there?', 'Then the trees can wait. Trees are good at that.'],
      free=['So they went. All in one evening.', 'Look at that row. Not one of them is leaning.'], share=['One street an evening, you say.', 'They come up the same way. I count the new ones with my tea.'])
 hint('false_heaven:hopestill', 'names', ['false_heaven'], ['There is a wall in the Quiet Quarter with everybody’s name on it. We only ever dusted it.', 'Would you read it to somebody? Somewhere that things grow.'], 'I know an orchard.')
 
 quest('last_sight', 'What Marl Saw Last', cat='world', giver='tansy', why='A worm has been through a giant’s last Tuesday, and there was a town in it.', steps=[
-    step('tom', 'Ask Long Tom what he saw on Tuesday', 'signal:last_sight_tom', pin='bone_orchard:long_tom'),
-    step('iddo', 'Bring the drawing to Iddo, who tells children about stairs', 'signal:last_sight_iddo', pin='last_migration:iddo', done=['set:sight_told=yes'])], reward=['coin*15', 'last_migration:milestone*1', 'xp:340'])
+    step('tom', 'Ask Long Tom, the worm in the Bone Orchard, what he saw on Tuesday', 'signal:last_sight_tom', pin='bone_orchard:long_tom'),
+    step('iddo', 'Bring the drawing to Iddo, the teacher in the walking town of the Last Migration', 'signal:last_sight_iddo', pin='last_migration:iddo', done=['set:sight_told=yes'])], reward=['last_migration:treadwool*4', 'bone_orchard:giantiron_ingot*2', 'last_migration:milestone*1', 'coin*15', 'xp:340'])
 at('bone_orchard:long_tom', node(when={'quest:last_sight': 'step:tom'}, text=['Tuesday. Clay, mostly. Then a bit that was looking.', 'It looked at a town. It was a good way up. I drew it. I have no hands, so it took a while.'], ask=[opt('May I have it?', do=['give:marls_sight', 'signal:last_sight_tom'])]),
    node(when={'quest:last_sight': 'step:iddo', 'flag:tom_again': False}, text=['Mm. There is one more Tuesday, if you ate the first.'], ask=[opt('I lost it.', do=['flag:tom_again', 'give:marls_sight']), opt('I still have it.', do=['flag:tom_again'])]))
 ends('last_migration:iddo', 'last_sight', 'iddo', 'last_migration:resolution', 'It is yours.', take=['take:marls_sight'],
@@ -281,9 +288,9 @@ ends('last_migration:iddo', 'last_sight', 'iddo', 'last_migration:resolution', '
 hint('last_migration:iddo', 'last_sight', ['last_migration'], ['The children ask what it looked like from above. Before.', 'Something very tall must have looked at it, once. Do you know anybody very tall?'], 'I know somebody who might.')
 
 quest('missing_third', 'District Three', cat='world', giver='olive', why='There is a piece of a town on the moon, cut off clean on one side. Somewhere there is the other side.', steps=[
-    step('see', 'Look at the unclaimed district', 'visit:borrowed_moon:unclaimed', pin='borrowed_moon:unclaimed'),
-    step('ines', 'Ask Ines who lent it', 'signal:missing_third_ines', pin='borrowed_moon:ines'),
-    step('ottoline', 'Tell Ottoline, who knows a clean cut when she sees one', 'signal:missing_third_ottoline', pin='last_migration:ottoline', done=['set:third_found=yes'])], reward=['borrowed_moon:staple_iron*4', 'last_migration:treadwool*4', 'xp:380'])
+    step('see', 'Go to the Unclaimed, District Three, on the Borrowed Moon', 'visit:borrowed_moon:unclaimed', pin='borrowed_moon:unclaimed'),
+    step('ines', 'Ask Ines One, at Returns on the Borrowed Moon, who lent it', 'signal:missing_third_ines', pin='borrowed_moon:ines'),
+    step('ottoline', 'Tell Ottoline of Far Paddock in the walking town of the Last Migration', 'signal:missing_third_ottoline', pin='last_migration:ottoline', done=['set:third_found=yes'])], reward=['borrowed_moon:staple_iron*4', 'last_migration:treadwool*4', 'xp:380'])
 at('borrowed_moon:ines', node(when={'quest:missing_third': 'step:ines'}, text=['District Three. Lender: blank. I put a question mark, and then I put it in a drawer.', 'Ovens, stairs, a sign with a loaf on it. In a hundred and forty years nobody came to ask.'], ask=[opt('I think they were not told.', do=['signal:missing_third_ines'])]))
 ends('last_migration:ottoline', 'missing_third', 'ottoline', 'borrowed_moon:resolution', 'I thought you should be told.',
      before=['A third of a town. On the MOON.', 'That is why the edge is straight. I said it. Tears are not straight.'], keep=['And it stays up there?', 'Then tell her to oil the hinges. Every third Monday. I will know if she does not.'],
@@ -291,9 +298,9 @@ ends('last_migration:ottoline', 'missing_third', 'ottoline', 'borrowed_moon:reso
 hint('borrowed_moon:ines', 'missing_third', ['borrowed_moon'], ['I am going through the drawer. There is one slip with no lender on it. A whole district.', 'You know people who walk about. Has anybody lost a third of anything?'], 'I may know somebody.')
 
 quest('eleven_forty', 'Eleven Forty', cat='world', giver='carrier', why='There is a boot heel in an orchard with a V on it.', steps=[
-    step('heel', 'Find the boot heel in the Split', 'have:bone_orchard:boot_heel*1', pin='bone_orchard:split'),
-    step('emil', 'Show it to Emil, of the Fifth', 'signal:eleven_forty_emil', pin='seventh_expedition:emil'),
-    step('medlar', 'Tell Medlar what V stands for', 'signal:eleven_forty_medlar', pin='bone_orchard:medlar', done=['set:heel_told=yes'])], reward=['seventh_expedition:proofsteel*3', 'bone_orchard:giantiron_ingot*2', 'xp:360'])
+    step('heel', 'Find the boot heel in the Split, in the Bone Orchard. It lies on the ground beside a sign', 'have:bone_orchard:boot_heel*1', pin='bone_orchard:split'),
+    step('emil', 'Show it to Emil, of the Fifth, in the Yard of the Seventh Expedition', 'signal:eleven_forty_emil', pin='seventh_expedition:emil'),
+    step('medlar', 'Tell Medlar Boyce in the Bone Orchard what V stands for', 'signal:eleven_forty_medlar', pin='bone_orchard:medlar', done=['set:heel_told=yes'])], reward=['seventh_expedition:proofsteel*3', 'bone_orchard:giantiron_ingot*2', 'xp:360'])
 at('seventh_expedition:emil', node(when={'quest:eleven_forty': 'step:emil'}, text=['Fifth crew, left boot. It is stamped. Everything is stamped.', 'The timetable says 11:40, and after that it says nothing. We thought it was the printer.'], ask=[opt('It came down in an orchard.', do=['take:bone_orchard:boot_heel', 'signal:eleven_forty_emil'])]))
 ends('bone_orchard:medlar', 'eleven_forty', 'medlar', 'seventh_expedition:resolution', 'They did not know.',
      before=['Eleven forty. On a spring morning. Yes.', 'So it was somebody’s job. I always thought it was weather.'], keep=['And now they sit on it, so that it does not happen to anybody else?', 'Send them peas. I will not say sorry, but I will send peas.'],
@@ -301,19 +308,19 @@ ends('bone_orchard:medlar', 'eleven_forty', 'medlar', 'seventh_expedition:resolu
 hint('seventh_expedition:emil', 'eleven_forty', ['seventh_expedition'], ['We are one boot heel short. It has been in the minutes for ninety years.', 'It is stamped V. If you see it, I would like to close the item.'], 'I will keep an eye out.')
 
 quest('torn_page', 'It Fits', cat='world', giver='carrier', why='The log in the Yard lost its last page. Heaven files everything.', steps=[
-    step('stub', 'Find the stub of the torn page in the Gap', 'have:seventh_expedition:page_stub*1', pin='seventh_expedition:the_gap', any=True),
-    step('page', 'Find out in Everwell where the page went', 'fact:false_heaven:resolution=known', pin='false_heaven:everwell', any=True),
-    step('join', 'Lay the stub on the table at the Coupling: hold it and right-click', 'signal:torn_page_join', pin='seventh_expedition:table', done=['set:torn_page=joined', 'popup:IT FITS!']),
-    step('tib', 'Show Tib', 'signal:torn_page_tib', pin='seventh_expedition:tib')], reward=['seventh_expedition:hard_lesson*1', 'false_heaven:held_breath*1', 'xp:460'])
+    step('stub', 'Get the torn page stub: it is in the chest in the Gap, in the Seventh Expedition', 'have:seventh_expedition:page_stub*1', pin='seventh_expedition:the_gap', any=True),
+    step('page', 'Find out where the page went: finish the main story of Everwell', 'fact:false_heaven:resolution=known', pin='false_heaven:everwell', any=True),
+    step('join', 'Carry the stub to the table at the Coupling in the Yard. It goes onto the table when you get there', 'signal:torn_page_join', pin='seventh_expedition:table', done=['set:torn_page=joined', 'popup:IT FITS!']),
+    step('tib', 'Tell Tib, at the scales in the Yard', 'signal:torn_page_tib', pin='seventh_expedition:tib')], reward=['seventh_expedition:hard_lesson*1', 'false_heaven:held_breath*1', 'false_heaven:bell_metal*3', 'xp:460'])
 ends('seventh_expedition:tib', 'torn_page', 'tib', 'false_heaven:resolution', 'It was filed.',
      before=['It fits. Look at that. It FITS.', '"We were not asked. We say no." I know those hands. I have weighed their turnips.'], keep=['It fits. And up there they are having breakfast, with this in a drawer?', 'I will hang it by the scales. They can see it from there, if they look down.'],
      free=['It fits. And it is over, up there, you say.', 'Then I will hang it where the six can see it. One nail each.'], share=['It fits. And they let go a little every evening?', 'We could learn that. We would need a committee.'])
 hint('seventh_expedition:tib', 'torn_page', ['seventh_expedition', 'false_heaven'], ['You have been all the way up. Did you see a page? About so big, torn on the left.', 'I have the log it is missing from. The scales have been a page light for as long as I have had them.'], 'I will look for the other half.')
 
 quest('mittens', 'Two Mittens', cat='world', giver='tansy', why='There is a left one in Firstmark and a right one in the Yard, and nobody has two.', steps=[
-    step('right', 'Get the orange mitten from Captain Hask in the Yard', 'have:seventh_expedition:orange_mitten*1', pin='seventh_expedition:homefire'),
-    step('nettie', 'Ask Nettie about the left one', 'signal:mittens_nettie', pin='firstmark:nettie'),
-    step('marta', 'Bring both to Marta', 'signal:mittens_marta', pin='firstmark:marta', done=['set:mittens_told=yes'])], reward=['firstmark:firstmark_steel*4', 'coin*15', 'xp:380'])
+    step('right', 'Get the orange mitten from Captain Ilse Hask in the Yard. Hear her account of the Sixth first, then ask what is in her pocket', 'have:seventh_expedition:orange_mitten*1', pin='seventh_expedition:homefire'),
+    step('nettie', 'Ask Nettie Odel in Firstmark about the left one', 'signal:mittens_nettie', pin='firstmark:nettie'),
+    step('marta', 'Bring both mittens to Marta Hask at the smithy in Firstmark', 'signal:mittens_marta', pin='firstmark:marta', done=['set:mittens_told=yes'])], reward=['firstmark:firstmark_steel*4', 'coin*15', 'xp:380'])
 for who in ('firstmark:nettie', 'museum:nettie_hurt'):
     at(who, node(when={'quest:mittens': 'step:nettie'}, text=['Orange. Left. I have had it since before I could write labels.', 'It says "not mine". That is the first one I ever wrote. Take it, it has been waiting for the other one.'], ask=[opt('Thank you, Nettie.', do=['give:left_mitten', 'signal:mittens_nettie'])]))
 ends('firstmark:marta', 'mittens', 'marta', 'seventh_expedition:resolution', 'She kept it.', take=['take:left_mitten', 'take:seventh_expedition:orange_mitten'],
@@ -322,9 +329,10 @@ ends('firstmark:marta', 'mittens', 'marta', 'seventh_expedition:resolution', 'Sh
 hint('firstmark:marta', 'mittens', ['seventh_expedition'], ['You were in the Yard. You have the dust.', 'I had orange mittens. When I was six. ... Never mind. It is a stupid thing to ask.'], 'Ask it anyway.')
 
 quest('third_door', 'Bread Stair, Third Door', cat='world', giver='carrier', why='Three letters for a street that is not in the valley.', steps=[
-    step('three', 'Collect three Letters for Nowhere along the old road', 'have:firstmark:small_letter*3', pin='firstmark:coach_halt'),
-    step('dob', 'Bring them to Dob of the Bread Stair', 'signal:third_door_dob', pin='last_migration:dob'),
-    step('back', 'Tell Fenwick Byrd. He turns up wherever you go', 'signal:third_door_back', pin='carrier', done=['set:letters_told=yes'])], reward=['coin*18', 'last_migration:barley_flat*4', 'xp:320'])
+    step('two', 'Get two Letters for Nowhere from Fenwick Byrd. He turns up wherever you go', 'have:firstmark:small_letter*2', pin='carrier', any=True),
+    step('three', 'Get a third one: beat the Late Coach at the Coach Halt on the old road. If you have beaten it before, right-click the stone there to fight it again', 'have:firstmark:small_letter*3', pin='firstmark:coach_halt', any=True),
+    step('dob', 'Bring all three to Dob of the Bread Stair, the cook in the walking town of the Last Migration', 'signal:third_door_dob', pin='last_migration:dob'),
+    step('back', 'Tell Fenwick Byrd. He turns up wherever you go', 'signal:third_door_back', pin='carrier', done=['set:letters_told=yes'])], reward=['last_migration:treadwool*4', 'firstmark:firstmark_steel*3', 'last_migration:barley_flat*4', 'coin*18', 'xp:320'])
 for how, text in dict(keep=['"Bread Stair, third door." We pass it on the ninth day.', 'I will read them to her on the step. Then we walk on. She will want to answer all of them.'], free=['Third door? I am IN the third door.', 'They ask if there is any left. They are three hundred years late for dinner, and there IS.'],
                       share=['One for each kitchen, and one for the road.', 'Then there is always somebody in.'], before=['That is my name! I mean, it is what I am called. There is no stair.', 'They all ask the same thing. "Is there any left?" Somebody out there missed dinner.']).items():
     at('last_migration:dob', node(when={'quest:third_door': 'step:dob', 'item:firstmark:small_letter': 3, **({} if how == 'before' else {'last_migration:resolution': how})}, text=text, ask=[opt('It took a while to find you.', do=['take:firstmark:small_letter*3', 'signal:third_door_dob'])]))

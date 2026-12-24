@@ -17,7 +17,7 @@ import org.lwjgl.glfw.GLFW;
 import java.util.List;
 
 /** Somebody large on the left, what they say on paper, up to four answers. */
-final class TalkScreen extends ZoomScreen {
+public final class TalkScreen extends ZoomScreen {
     private static final int LINES = 4, HEIGHT = 80, ANSWERS = 216;
     private JsonObject page;
     private List<String> lines = List.of();

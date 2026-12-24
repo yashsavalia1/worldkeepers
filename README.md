@@ -18,7 +18,7 @@ In a museum of disasters that have not happened yet, you find an exhibit of your
 
 | | |
 | --- | --- |
-| ![A walled town under a stone arch](docs/pictures/firstmark.jpg) **Firstmark.** The town where every road begins. The cartographer has two maps of the valley, and they disagree | ![A round house with a dome painted like a night sky](docs/pictures/museum.jpg) **The Museum of Tomorrow.** It collects what has not happened yet. Step into an exhibit and change it |
+| ![A walled town under a stone arch](docs/pictures/firstmark.jpg) **Firstmark.** The town where every road begins. An old map shows a building that nobody remembers | ![A round house with a dome painted like a night sky](docs/pictures/museum.jpg) **The Museum of Tomorrow.** It collects what has not happened yet. Step into an exhibit and change it |
 | ![A sheet of paper as an island, with a pencil as long as a street](docs/pictures/workshop.jpg) **The Worldsmith's Apprentice.** Half-drawn islands and a workshop full of broken doors. This one becomes your home | ![A golden road leads to a caged sun the size of a town](docs/pictures/buried-sun.jpg) **The Buried Sun.** A city deep underground keeps a small sun warm. Lately something knocks inside it |
 | ![A giant beast carries a town with a tower on its back](docs/pictures/last-migration.jpg) **The Last Migration.** A caravan walks to a homeland that somebody has erased from every map | ![A sleeping king in a bed as big as a hill, under a pink sky](docs/pictures/sleeping-kingdom.jpg) **The Sleeping Kingdom.** Everybody shares one dream. Whoever you wake changes the land |
 | ![Three giant skulls stacked into a tower with balconies](docs/pictures/bone-orchard.jpg) **The Bone Orchard.** Gardeners grow the memories of dead giants. Walk through them and find out what killed them | ![Blue roofs at night, a lit window, and the planet close above](docs/pictures/borrowed-moon.jpg) **The Borrowed Moon.** An artificial moon, sewn together from pieces of other worlds. Nobody asked them |
@@ -28,7 +28,7 @@ The eleventh is **The Empty Throne**. You have seen its stairs at the top of thi
 
 ## What is in it
 
-- **One story, your order.** <!--n:quests-->219<!--/--> quests, <!--n:people-->305<!--/--> people to talk to and <!--n:votes-->12<!--/--> big decisions. The worlds change in front of you, and nobody tells you which answer was right. Four endings.
+- **One story, your order.** <!--n:quests-->220<!--/--> quests, <!--n:people-->305<!--/--> people to talk to and <!--n:votes-->12<!--/--> big decisions. The worlds change in front of you, and nobody tells you which answer was right. Four endings.
 - **<!--n:bosses-->38<!--/--> bosses and <!--n:minibosses-->59<!--/--> minibosses.** Heavy blows announce themselves, so every fight can be read. Four levels of difficulty, from Gentle to Merciless, that you can change at any time. Beaten bosses can be called back for a harder encore.
   ![A king with a shield calls FORWARD, and arrows on the floor show where he will run](docs/pictures/boss.jpg)
 
@@ -39,6 +39,7 @@ The eleventh is **The Empty Throne**. You have seen its stairs at the top of thi
   ![Fifteen weapons in frames on a wooden wall, among them a bow, two hammers and a scythe](docs/pictures/weapons.jpg)
 - **Ways to get around.** A paper glider, a grappling hook, wall jumps, and animals to ride: among them a snail with a house, a centipede that walks up walls and a moth.
 - **<!--n:places-->154<!--/--> places on the map** and <!--n:creatures-->416<!--/--> creatures, from the largest boss to the smallest pest.
+- **Always a next step.** The journal shows your goals as a tree: whom to beat, what it drops, what you make from it and what that opens. Every quest shows its reward, and every item says what it is for.
 - **Things to come back for.** <!--n:records-->36<!--/--> records in races, contests and defences, <!--n:feats-->186<!--/--> feats, and the **Night Shift**: an endless run through the museum after closing time, for one to four players.
 - **Three trades and fishing.** A smith, a cook and a finder teach tricks, never percentages. Every world has its own water, its own fish and one that is far too big.
 - **Visitors, if you let them.** A travelling fair with four games, a hunt with a trail to follow, a raid on Firstmark, and a rare weather for most worlds. You can send them away, or turn them all off.

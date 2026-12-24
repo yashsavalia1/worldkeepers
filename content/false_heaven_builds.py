@@ -165,7 +165,7 @@ def gallery(g):
         for a, b in ((-3, 0), (-2, 1), (-1, 1), (-2, -1), (-1, -1)): g.set(wx + a, h, wz + b, 'chapel_glass')
         g.set(wx, h, wz, 'chapel_glass' if h not in (8, 9, y) else 'air')
     g.floor(wx - 1, y, wz - 4, wx + 3, wz - 2, M); g.ladder(wx - 2, 8, wz, y - 6, 'east'); g.set(wx - 2, y + 1, wz - 1, 'air'); g.set(wx - 2, y, wz - 1, M); g.set(wx - 1, y, wz - 1, M); g.set(wx, y, wz - 1, M); g.set(wx + 1, y, wz - 2, M)
-    g.mark('sign:Step off. It is only falling. The water brings you back.', wx + 2, y + 1, wz - 3)
+    g.mark('sign:Step off. It is only falling. The water brings you back.', wx + 2, y + 1, wz - 3); g.mark('point:well', wx + 1, y + 1, wz); g.mark('point:water_shaft', wx, 8, wz)
 
 
 def under(g):
@@ -205,7 +205,7 @@ def town(g):
     for (a, r), k in zip(((85, 47), (50, 47), (12, 47), (-30, 47), (-78, 47), (118, 47), (165, 47)), range(1, 8)):
         b = radians(a); x, z = round(C + cos(b) * r), round(C + sin(b) * r); g.box(x, G - 1, z, x, G, z, PAVE); g.box(x, G + 1, z, x, G + 3, z, 'air'); g.set(x, G + 1, z, 'street_bell'); g.mark(f'point:bell_{k}', x + (1 if x < C else -1), G + 1, z)
     # south square: the carp's fountain, the baker, the mason's yard
-    g.cyl(C, y4, C + 25, 5, 1, M); g.fountain(C, y4 + 1, C + 25, 4, M, lamp='morning_lamp'); g.mark('npc:carp', C, y4 + 2, C + 22); g.mark('mob:fountain_carp:2', C + 2, y4 + 1, C + 26); g.mark('point:fountain', C, y4 + 1, C + 31); g.set(C + 5, y4 + 1, C + 25, 'wishing_rim')
+    g.cyl(C, y4, C + 25, 5, 1, M); g.fountain(C, y4 + 1, C + 25, 4, M, lamp='morning_lamp'); g.mark('npc:carp', C, y4 + 2, C + 22); g.mark('mob:fountain_carp:2', C + 2, y4 + 1, C + 26); g.mark('point:fountain', C, y4 + 1, C + 31); g.set(C + 5, y4 + 1, C + 25, 'wishing_rim'); g.mark('point:wishing', C + 5, y4 + 2, C + 25)
     g.market_stall(C + 13, y4 + 1, C + 25, 'west', ('white', 'orange'), 'birch'); g.mark('npc:remember', C + 11, y4 + 1, C + 25); g.set(C + 15, y4 + 1, C + 23, 'furnace[facing=west,lit=true]'); g.mark('point:oven', C + 13, y4 + 1, C + 22)
     g.mark('npc:increase', C - 12, y4 + 1, C + 26); bench(g, C - 14, y4 + 1, C + 26, 'east'); g.mark('point:increase_bench', C - 13, y4 + 1, C + 25)
     x, z = C - 24, C + 16; g.floor(x - 3, y4, z - 3, x + 3, z + 3, CB); g.crates(x - 2, y4 + 1, z - 2, 5, mix((M, 2), (CB, 1), ('hanging_stone', 1))); g.set(x + 2, y4 + 1, z - 2, 'stonecutter[facing=south]'); g.set(x + 2, y4 + 1, z - 1, 'anvil[facing=south]'); g.mark('npc:clement', x, y4 + 1, z + 1); g.mark('chest:masons_box', x - 3, y4 + 1, z + 2); g.set(x - 3, y4 + 1, z + 2, 'chest[facing=east]')
@@ -279,7 +279,7 @@ def the_fall(g):
         for x in (40, 43): g.set(x, y + 7 + i, 34 - i, 'hanging_stone'); g.set(x, y + 8 + i, 34 - i, 'birch_fence')
     g.mark('sign:TO THE FALLING TOWER. Over the planks, past the café, through half a bedroom, up the loose steps.', 54, G + 5, 60); g.mark('sign:Tower: over these planks, please.', 45, y + 1, 48); g.mark('sign:Tower: through the doorway. It used to be the bathroom.', 37, y + 3, 51)
     g.set(37, y + 24, 34, 'iron_bars'); g.set(37, y + 23, 34, 'lightning_rod[facing=down]'); g.box(37, y + 14, 34, 37, y + 22, 34, 'chain[axis=y]')  # the hook of the Sixth
-    g.mark('sign:A climbing hook, stamped VI. It has not come down yet.', 40, y + 7, 38); g.mark('point:five_5', 22, y - 2, 66); g.mark('point:five_6', 62, y + 1, 22); g.mark('point:fall_edge', 57, G + 5, 58)
+    g.mark('sign:A climbing hook, stamped VI. It has not come down yet.', 40, y + 7, 38); g.mark('point:fall_room', 39, y + 4, 48); g.mark('point:fall_hook', 41, y + 7, 38); g.mark('point:five_5', 22, y - 2, 66); g.mark('point:five_6', 62, y + 1, 22); g.mark('point:fall_edge', 57, G + 5, 58)
     tower(g)
     for i in range(7): g.box(41, y + 8 + i, 34 - i, 42, y + 11 + i, 34 - i, 'air')
     g.box(39, y + 14, 26, 42, y + 17, 28, 'air')
@@ -296,7 +296,7 @@ def tower(g):
         debris(g, x, y + 5, z, 9, 12, 40 + i, mats=(CB, f'{CB}_slab[type=top]', 'hanging_stone', BR)) if i else None
     x, y, z = TOWER[0]
     g.box(x + 11, y + 1, z - 4, x + 15, y + 4, z + 1, 'air'); g.dome(x, y + 14, z, 11, SL, h=8, inside=None); g.box(x, y + 11, z, x, y + 20, z, 'chain[axis=y]'); g.box(x - 6, y + 13, z, x + 6, y + 13, z, 'birch_log[axis=x]')
-    g.mark('boss:bellkeeper', x, y + 1, z); g.mark('point:bell_floor', x, y + 1, z); g.mark('point:falling_tower', x + 9, y + 1, z - 2); g.mark('rematch:bellkeeper', 44, G + 12, 39); g.mark('point:tower_core', x, y + 1, z)
+    g.mark('boss:bellkeeper', x, y + 1, z); g.mark('point:bell_floor', x, y + 1, z); g.mark('point:falling_tower', x + 9, y + 1, z - 2); g.mark('rematch:bellkeeper', 44, G + 12, 39); g.mark('point:bell_stone', 44, G + 13, 39); g.mark('point:tower_core', x, y + 1, z)
     x, y, z = TOWER[4]; g.mark('point:rudd_seat', x + 4, y + 1, z + 5); g.mark('chest:fallen_trunk', x - 6, y + 1, z + 4); g.set(x - 6, y + 1, z + 4, 'chest[facing=east]'); g.box(x + 9, y + 1, z + 7, x + 13, y + 4, z + 11, 'air')
     rockball(g, 52, G - 9, 49, 5, 8, seed=44); g.bridge((41, G - 14, 38), (49, G - 9, 46), 'birch_planks', 2, 'birch_fence'); g.box(54, G - 9, 51, 57, G + 5, 54, WALL); g.box(55, G - 8, 52, 56, G + 7, 53, 'air'); g.ladder(56, G - 8, 53, 13, 'west'); g.arch(54, G - 8, 52, 1, 2, None, 'west'); g.set(54, G - 5, 52, 'morning_lamp'); g.box(55, G + 5, 54, 57, G + 7, 57, 'air'); g.box(55, G + 4, 54, 57, G + 4, 57, PAVE); g.set(56, G + 4, 53, 'ladder[facing=west]')
 
@@ -392,7 +392,7 @@ def spire(g):
         g.sphere(C + cos(a) * 28, CT + 24 + sin(a - .9) * 5, C + sin(a) * 28, 1.2, 'halo_gold')
     for i, a in enumerate((4.0, 4.14, 4.3, 4.45)): g.sphere(C + cos(a) * (28 + i % 2 * 2), CT + 24 + sin(a - .9) * 5 - 3 - i * 3 % 7, C + sin(a) * 28, 1, 'cracked_gilt')
     for sx in (-16, 16):  # two falls that go up: the quick way, outside the walls
-        g.cyl(C + sx, G + 4, C + 4, 3, 1, GB); g.box(C + sx - 1, G + 5, C + 3, C + sx + 1, BF + 1, C + 5, 'air'); rise(g, C + sx, C + 4, G + 5, BF)
+        g.mark(f'point:rising_{1 if sx < 0 else 2}', C + sx, G + 6, C + 4); g.cyl(C + sx, G + 4, C + 4, 3, 1, GB); g.box(C + sx - 1, G + 5, C + 3, C + sx + 1, BF + 1, C + 5, 'air'); rise(g, C + sx, C + 4, G + 5, BF)
         for y in range(G + 30, BF - 16, 13): g.box(C + sx - 2, y, C + 2, C + sx + 2, y, C + 2, GB); g.box(C + sx - 2, y, C + 6, C + sx + 2, y, C + 6, GB)
     for a in (pi / 4, 3 * pi / 4, 5 * pi / 4, 7 * pi / 4): x, z = at(a, 18); rise(g, x, z, CT + 1, g.size[1] - 1, 0); g.cyl(x, CT, z, 1.6, 1, GB)  # and four that never found out where the sky ends
     for a, r in ((.9, 17), (2.2, 18), (3.7, 17), (5.2, 18)): x, z = at(a, r); cloud(g, x, ROOF + 34, z, 5, int(a * 10), 4)
@@ -656,7 +656,7 @@ def house_of_audit(g):
     g.mark('npc:silence', 24, y + 1, 48); g.box(22, y + 1, 50, 26, y + 1, 50, 'birch_planks'); g.set(23, y + 2, 50, 'bell[attachment=floor,facing=north]'); g.mark('boss:strake', 32, y + 1, 28); g.mark('rematch:strake', 40, y + 1, 40); g.mark('point:crane_audit', 35, y + 1, 14); g.ring(32, y, 28, 12, BR)
     g.box(24, y + 1, z0 + 2, 40, y + 7, z0 + 2, 'audit_drawer'); g.box(28, y + 1, z0 + 2, 36, y + 5, z0 + 2, 'black_concrete'); g.box(31, y + 2, z0 + 2, 33, y + 3, z0 + 2, 'struck_drawer'); g.mark('point:struck_drawer', 32, y + 1, z0 + 4); g.set(27, y + 1, z0 + 3, 'morning_lamp'); g.set(37, y + 1, z0 + 3, 'morning_lamp')
     for i, (x, yy, z) in enumerate(((13, y + 13, 14), (51, y + 13, 14), (51, y + 13, 50), (12, y + 1, 16))): g.mark('item:map_quarter', x, yy, z)
-    g.mark('chest:audit_files', 45, y + 1, 12); g.set(45, y + 1, 12, 'chest[facing=south]'); g.mark('chest:audit_files', 51, y + 13, 30); g.set(51, y + 13, 30, 'chest[facing=west]'); g.mark('mob:warder:2', 32, y + 1, 50); g.mark('mob:strikeout', 20, y + 1, 30); g.mark('mob:tally_heron', 44, y + 1, 34); g.mark('point:audit_gallery', 32, y + 13, 12); cards(g, (32, 17, 11), (46, 5, 20))
+    g.mark('chest:audit_files', 45, y + 1, 12); g.set(45, y + 1, 12, 'chest[facing=south]'); g.mark('chest:audit_files', 51, y + 13, 30); g.set(51, y + 13, 30, 'chest[facing=west]'); g.mark('mob:warder', 32, y + 1, 50); g.mark('mob:strikeout', 20, y + 1, 30); g.mark('mob:tally_heron', 44, y + 1, 34); g.mark('point:audit_gallery', 32, y + 13, 12); cards(g, (32, 17, 11), (46, 5, 20))
     for x in (22, 42): g.tree(x, y + 1, z1 + 8, 'cherry', 6); g.floor(x - 2, y, z1 + 6, x + 2, z1 + 10, LAWN)
     g.floor(28, y, z1 + 3, 36, 72, PAVE)
 
@@ -778,7 +778,7 @@ def headland(g):
     g.arch(c - 1, y - 11, 32, 3, 5, CB, 'north', deep=1); g.box(c - 6, y - 12, 14, c + 4, y - 12, 31, M); g.box(c - 6, y - 14, 20, c + 4, y - 13, 31, CB); g.walls(c - 6, y - 11, 14, c + 4, y - 11, 31, f'{M}_wall'); g.box(c - 2, y - 11, 31, c, y - 9, 32, 'air'); g.box(c - 5, y - 11, 19, c + 3, y - 6, 31, 'air')
     for i in range(6): g.box(c - 3 + i % 2, y - 13 - i, 13 - i, c + 1, y - 13 - i, 13 - i, CRACK)
     for s in (-3, 3): g.box(c - 1 + s, y - 11, 17, c - 1 + s, y - 5, 17, M); g.set(c - 1 + s, y - 4, 17, 'morning_lamp')
-    g.box(c - 4, y - 5, 17, c + 2, y - 5, 17, M); g.box(c + 9, y + 1, 40, c + 9, y + 5, 40, 'air'); g.box(c + 9, y + 1, 40, c + 9, y + 5, 40, 'air'); g.box(c + 9, y + 1, 40, c + 9, y + 5, 40, 'air'); g.box(c + 9, y + 1, 40, c + 9, y + 5, 40, 'air'); g.box(c + 9, y + 1, 40, c + 9, y + 5, 40, 'air'); g.mark('gate:empty_throne', c - 1, y - 11, 17); g.mark('chest:founders_chest', c + 3, y - 11, 34); g.set(c + 3, y - 11, 34, 'chest[facing=south]')
+    g.box(c - 4, y - 5, 17, c + 2, y - 5, 17, M); g.box(c + 9, y + 1, 40, c + 9, y + 5, 40, 'air'); g.box(c + 9, y + 1, 40, c + 9, y + 5, 40, 'air'); g.box(c + 9, y + 1, 40, c + 9, y + 5, 40, 'air'); g.box(c + 9, y + 1, 40, c + 9, y + 5, 40, 'air'); g.box(c + 9, y + 1, 40, c + 9, y + 5, 40, 'air'); g.mark('gate:empty_throne', c - 1, y - 11, 17); g.mark('point:throne_door', c - 1, y - 11, 19); g.mark('chest:founders_chest', c + 3, y - 11, 34); g.set(c + 3, y - 11, 34, 'chest[facing=south]')
 
 
 # --- the banquet and the gilded house ---------------------------------------------------------------------------------
@@ -801,7 +801,7 @@ def stopped_banquet(g):
         b = radians(a); x, z = round(c + cos(b) * 13), round(c + sin(b) * 13); g.box(x, y + 1, z, x, y + 7, z, f'{M}_wall'); b2 = radians(a + 30); x2, z2 = round(c + cos(b2) * 13), round(c + sin(b2) * 13)
         for i in range(9): t = i / 8; X, Z = x + (x2 - x) * t, z + (z2 - z) * t; g.set(X, y + 8 - round(4 * t * (1 - t) * 2), Z, 'pink_wool' if a % 60 else 'white_wool')
         g.set(x, y + 7, z, 'morning_lamp')
-    g.mark('boss:host', c, y + 1, c); g.mark('rematch:host', c, y + 1, c + 16); g.mark('chest:picnic_basket', c - 16, y + 1, c + 11); g.set(c - 16, y + 1, c + 11, 'chest[facing=south]'); g.mark('mob:banquet_hound:2', c + 8, y + 1, c + 17); g.mark('point:banquet', c, y + 1, c + 15); cards(g, (33, 3, 39)); g.mark('sign:Do take a seat. He has nearly finished.', c - 4, y + 1, c + 18); [g.tree(c + a, y + 1, c + b, 'cherry', 7) for a, b in ((-18, -12), (18, -13))]
+    g.mark('boss:host', c, y + 1, c); g.mark('rematch:host', c, y + 1, c + 16); g.mark('chest:picnic_basket', c - 16, y + 1, c + 11); g.set(c - 16, y + 1, c + 11, 'chest[facing=south]'); g.mark('mob:banquet_hound', c + 8, y + 1, c + 17); g.mark('point:banquet', c, y + 1, c + 15); cards(g, (33, 3, 39)); g.mark('sign:Do take a seat. He has nearly finished.', c - 4, y + 1, c + 18); [g.tree(c + a, y + 1, c + b, 'cherry', 7) for a, b in ((-18, -12), (18, -13))]
     cake(g, c, y + 1, 10)
     for a in range(15, 375, 30): b = radians(a - 15); x, z = round(c + cos(b) * 13), round(c + sin(b) * 13); g.set(x, y + 8, z, GS); g.set(x, y + 9, z, 'halo_gold')
 @build('gilded_house', size=(37, 38, 37), base=(18, 2, 18))
@@ -834,7 +834,7 @@ def lamb_fold(g):
 @build('gatehouse', size=(17, 22, 15), base=(8, 1, 7))
 def gatehouse(g):
     g.floor(0, 1, 0, 16, 14, PAVE); g.hollow(1, 1, 3, 6, 9, 10, WALL, floor=M); g.hip(1, 10, 3, 6, 10, SL); g.box(12, 2, 4, 14, 10, 9, WALL); g.battlement(12, 11, 4, 14, 9, M, every=2); g.box(7, 8, 6, 11, 9, 7, M); g.box(7, 2, 6, 11, 7, 6, 'iron_bars'); g.box(9, 2, 6, 9, 4, 6, 'air'); g.door(4, 2, 10, 'birch', 'south'); g.window(4, 4, 3, 1, 3, 'north', 'chapel_glass', None)
-    g.table(2, 2, 5, 1, 2, 'birch'); g.shelf(5, 2, 5, 1, 3, 'west', 'audit_drawer'); g.set(4, 8, 6, 'morning_lamp'); g.mark('chest:audit_files', 2, 2, 9); g.set(2, 2, 9, 'chest[facing=east]'); g.mark('mob:warder:2', 9, 2, 10); g.box(7, 1, 0, 11, 1, 5, 'black_concrete'); g.mark('sign:ROAD CLOSED. It used to go somewhere.', 8, 2, 8); lamp(g, 16, 2, 12)
+    g.table(2, 2, 5, 1, 2, 'birch'); g.shelf(5, 2, 5, 1, 3, 'west', 'audit_drawer'); g.set(4, 8, 6, 'morning_lamp'); g.mark('chest:audit_files', 2, 2, 9); g.set(2, 2, 9, 'chest[facing=east]'); g.mark('mob:warder', 9, 2, 10); g.box(7, 1, 0, 11, 1, 5, 'black_concrete'); g.mark('sign:ROAD CLOSED. It used to go somewhere.', 8, 2, 8); lamp(g, 16, 2, 12)
 @build('gilded_chapel', size=(17, 26, 23), base=(8, 1, 11))
 def gilded_chapel(g):
     g.floor(0, 1, 0, 16, 22, PAVE); g.hollow(2, 1, 2, 14, 10, 18, WALL, floor=M); g.gable(2, 11, 2, 14, 18, SL, 'z', wall=WALL); g.arch(8, 2, 18, 3, 5, 'gold_seam', 'south'); [g.window(x, 4, z, 1, 4, f, 'chapel_glass', 'gold_seam') for z in (6, 10, 14) for x, f in ((2, 'west'), (14, 'east'))]; g.window(8, 4, 2, 5, 5, 'north', 'chapel_glass', 'gold_seam')
@@ -854,7 +854,7 @@ def dogs_yard(g):
     g.hollow(8, y, 4, 18, y + 5, 12, AP, floor=M); g.gable(8, y + 6, 4, 18, 12, GS, 'z', wall=AP); g.arch(13, y + 1, 12, 5, 5, 'gold_seam', 'south'); g.set(17, y + 1, 11, 'bone_block'); g.mark('sign:BISHOP. Good dog. Does not bite. Does not stop, either.', 17, y + 1, 14); [g.set(x, y + 1, z, m) for x, z, m in ((5, 18, 'bone_block'), (20, 20, 'coarse_dirt'), (7, 21, 'coarse_dirt'), (21, 15, 'bone_block'))]
     cellar(g, 9, 6, 5, 17, 10, 11); g.ladder(10, 6, 5, y - 4, 'south'); cellar(g, 9, 5, 14, 17, 9, 21); g.box(12, 6, 12, 14, 8, 13, 'air'); cellar(g, 3, 5, 15, 5, 8, 19); g.box(6, 5, 16, 8, 7, 18, 'air')
     [g.set(x, 6, z, 'bone_block') for x, z in ((16, 6), (15, 10), (9, 10))]; [g.set(x, 5, z, m) for x, z, m in ((9, 20, 'bone_block'), (17, 15, 'bone_block'), (16, 20, 'coarse_dirt'), (10, 15, 'dogs_basket[facing=south]'))]; [g.hanging_lamp(x, h, z, 1, 'morning_lamp') for x, h, z in ((13, 10, 8), (13, 9, 17), (4, 8, 17))]
-    g.mark('mob:banquet_hound:3', 13, 6, 9); g.mark('mob:banquet_hound:3', 13, 5, 18); g.set(3, 5, 17, 'chest[facing=east]'); g.mark('chest:dog_chest', 3, 5, 17); g.mark('point:dogs_yard', 13, y + 1, 20)
+    g.mark('mob:banquet_hound', 13, 6, 9); g.mark('mob:banquet_hound', 13, 5, 18); g.set(3, 5, 17, 'chest[facing=east]'); g.mark('chest:dog_chest', 3, 5, 17); g.mark('point:dogs_yard', 13, y + 1, 20)
 @build('gilders_cellar', size=(29, 34, 29), base=(14, 14, 14))
 def gilders_cellar(g):
     """They ran out of cracks to fill, so they made more."""
@@ -862,13 +862,13 @@ def gilders_cellar(g):
     for x, z in ((6, 6), (6, 20), (22, 20)): g.box(x, y, z, x, y + 9, z, CB); g.set(x, y + 10, z, 'morning_lamp')
     g.crates(8, y + 1, 8, 3, mix(('gold_seam', 1), ('yellow_wool', 1), ('barrel', 2))); cellar(g, 8, 6, 8, 20, 10, 13, AP); g.box(18, 6, 11, 18, y + 1, 11, AP); g.ladder(18, 6, 10, y - 4, 'north'); cellar(g, 8, 5, 16, 13, 9, 22, AP, GS); g.box(10, 6, 14, 11, 8, 15, 'air'); cellar(g, 17, 5, 16, 22, 9, 22, AP, GS); g.box(14, 5, 19, 16, 7, 20, 'air')
     [g.box(x, 6, 7, x, 10, 7, 'cracked_gilt') for x in (9, 13, 15)]; [g.box(x, 5, 23, x, 9, 23, 'cracked_gilt') for x in (9, 12, 18, 21)]
-    [g.hanging_lamp(x, h, z, 1, 'morning_lamp') for x, h, z in ((13, 10, 10), (10, 9, 19), (20, 9, 19))]; g.mark('mob:gilder:2', 12, 6, 11); g.mark('mob:gilder:2', 11, 5, 20); g.mark('mob:gold_mender:2', 18, 5, 18); g.set(21, 5, 21, 'chest[facing=north]'); g.mark('chest:dog_chest', 21, 5, 21); g.mark('point:gilders_cellar', 14, y + 1, 23)
+    [g.hanging_lamp(x, h, z, 1, 'morning_lamp') for x, h, z in ((13, 10, 10), (10, 9, 19), (20, 9, 19))]; g.mark('mob:gilder', 12, 6, 11); g.mark('mob:gold_mender', 18, 5, 18); g.set(21, 5, 21, 'chest[facing=north]'); g.mark('chest:dog_chest', 21, 5, 21); g.mark('point:gilders_cellar', 14, y + 1, 23)
 @build('cloud_house', size=(31, 46, 31), base=(15, 1, 15))
 def cloud_house(g):
     """Somebody lives in a cloud. Somebody is out."""
     g.cyl(15, 1, 15, 6, 1, PAVE); lamp(g, 11, 1, 11); lamp(g, 19, 1, 19); cloud(g, 15, 32, 14, 11, seed=11); g.cyl(15, 32, 14, 9, 1, M); g.cyl(15, 33, 14, 8, 6, 'air'); rise(g, 15, 15, 2, 33, 1)
     g.hollow(8, 32, 6, 22, 37, 11, WALL, floor=M); g.gable(8, 38, 6, 22, 11, GS, 'x', wall=WALL); g.arch(12, 33, 11, 3, 4, 'gold_seam', 'south'); g.box(16, 33, 6, 16, 36, 11, WALL); g.box(16, 33, 8, 16, 34, 8, 'air'); g.table(9, 33, 8, 2, 1, 'birch'); g.set(21, 33, 7, 'founders_bench[facing=west]'); g.hanging_lamp(12, 37, 8, 1, 'morning_lamp'); g.hanging_lamp(19, 37, 8, 1, 'morning_lamp')
-    g.mark('sign:Back in a minute.', 14, 33, 13); g.mark('mob:chipped_cherub:3', 11, 33, 15); g.mark('mob:halo:2', 19, 34, 15); g.set(20, 33, 10, 'chest[facing=west]'); g.mark('chest:founders_chest', 20, 33, 10); g.mark('point:cloud_house', 15, 2, 20); birds(g, 15, 42, 14, 8, 4)
+    g.mark('sign:Back in a minute.', 14, 33, 13); g.mark('mob:chipped_cherub', 11, 33, 15); g.mark('mob:halo', 19, 34, 15); g.set(20, 33, 10, 'chest[facing=west]'); g.mark('chest:founders_chest', 20, 33, 10); g.mark('point:cloud_house', 15, 2, 20); birds(g, 15, 42, 14, 8, 4)
 @build('last_dance', size=(23, 20, 23), base=(11, 1, 11))
 def last_dance(g):
     g.cyl(11, 1, 11, 11, 1, PAVE); g.cyl(11, 1, 11, 8, 1, GS); g.cyl(11, 1, 11, 4, 1, M)

@@ -138,7 +138,7 @@ public final class EmptyThroneExtra {
                 boolean row = Math.floorMod(z, 5) == 0, column = Math.floorMod(x, 5) == 0;
                 return stage == 3 ? row || column ? state("chalk_line") : Blocks.BLUE_TERRACOTTA.defaultBlockState() : row || column && stage == 5 ? Blocks.LIGHT_BLUE_TERRACOTTA.defaultBlockState() : state("margin_paper");
             });
-            if (stage == 3) l.getPlayers(p -> p.blockPosition().closerThan(c, 60)).forEach(p -> Fx.title(p, Component.literal("It draws in the dark"), Component.literal("Four lamps are still out. Your friends go and light them"), 5, 70, 15));
+            if (stage == 3) l.getPlayers(p -> p.blockPosition().closerThan(c, 60)).forEach(p -> Fx.title(p, Component.literal("Four lamps to light"), Component.literal("Stand beside your friends, that is faster. Step into the red line when it shows"), 5, 110, 15));
             return;
         }
         String[] west = LANDS[stage * 2], east = LANDS[stage * 2 + 1];
@@ -150,7 +150,7 @@ public final class EmptyThroneExtra {
         });
         Sched.in(R, () -> rim(l, c, stage, false));
         String names = Content.str(Content.world(west[0]), "name", "") + "  |  " + Content.str(Content.world(east[0]), "name", "");
-        l.getPlayers(p -> p.blockPosition().closerThan(c, 60)).forEach(p -> Fx.title(p, Component.literal("Redrawn"), Component.literal(names), 5, 50, 15));
+        l.getPlayers(p -> p.blockPosition().closerThan(c, 60)).forEach(p -> Fx.title(p, Component.literal("Beat both figures"), Component.literal("The Draft cannot be hurt while they stand.  " + names), 5, 90, 15));
     }
 
     /** A fight that broke off must not leave another world lying on the seat. */

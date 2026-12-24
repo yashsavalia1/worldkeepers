@@ -6,12 +6,15 @@ import dev.worldkeepers.combat.CombatSystem;
 import dev.worldkeepers.core.*;
 import dev.worldkeepers.mob.MobSystem;
 import dev.worldkeepers.mob.WkMob;
+import dev.worldkeepers.story.Quests;
+import dev.worldkeepers.story.StorySystem;
 import dev.worldkeepers.world.WorldSystem;
 import net.fabricmc.fabric.api.event.lifecycle.v1.*;
 import net.fabricmc.fabric.api.event.player.UseEntityCallback;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.GlobalPos;
 import net.minecraft.core.Holder;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.particles.ParticleTypes;
@@ -171,6 +174,7 @@ final class LastMigration {
         });
         uses();
         attacks();
+        markers();
         LastMigrationRelics.init();
         LastMigrationExtra.init();
         ServerTickEvents.END_SERVER_TICK.register(LastMigration::tick);
@@ -249,7 +253,7 @@ final class LastMigration {
         return Facts.questState.apply(p, P + id);
     }
 
-    private static boolean step(ServerPlayer p, String quest, String step) {
+    static boolean step(ServerPlayer p, String quest, String step) {
         return Arrays.asList(quest(p, quest).split("\\|")).contains("step:" + step);
     }
 
@@ -322,7 +326,7 @@ final class LastMigration {
         if (v[2] == 600) Hooks.signal(p, P + "long_stride");
         if (p.tickCount % 5 != 0) return;
         boost(p, v[0]);
-        String note = march != null && !march.ring ? "White: " + Math.max(0, (int) (march.s - TAIL - march.white)) : v[0] >= 100 ? "Full Stride" : "";
+        String note = v[2] > 0 && step(p, "stride", "minute") ? (int) v[2] / 20 + " of 30 s" : march != null && !march.ring ? "White: " + Math.max(0, (int) (march.s - TAIL - march.white)) : v[0] >= 100 ? "Full Stride" : "";
         Fx.gauge(p, v[0], note);
         if (v[0] >= 80 && moved > .1) p.serverLevel().sendParticles(ParticleTypes.CLOUD, p.getX(), p.getY() + .1, p.getZ(), 1, .1, 0, .1, .01);
     }
@@ -339,6 +343,73 @@ final class LastMigration {
         if (in == null) return;
         if (amount <= 0) in.removeModifier(id);
         else in.addOrUpdateTransientModifier(new AttributeModifier(id, amount, op));
+    }
+
+    // --- where the marker of a step points while things move ---
+
+    private static void markers() {
+        for (String step : List.of("first_road arrive", "went_ahead go", "stop_her go", "one_sentence go", "one_lap lap")) Quests.MOVES.put(P + step, LastMigration::front);
+        for (String step : List.of("holes iddo", "went_ahead gerda", "one_sentence dob", "one_sentence iddo", "news iddo", "straps ottoline", "stride ottoline", "two_lamps wick", "tied rolf", "letters pim")) {
+            String[] q = step.split(" ");
+            String id = switch (q[0]) {
+                case "news", "stride" -> "back";
+                case "straps" -> "brass";
+                case "letters" -> "tell";
+                default -> q[1];
+            };
+            Quests.MOVES.put(P + q[0] + " " + id, p -> march == null || march.ring ? null : Objects.requireNonNullElseGet(body(p, q[1]), () -> front(p)));
+        }
+        Quests.MOVES.put(P + "seven_lamps marl", p -> body(p, "marl"));
+        Quests.MOVES.put(P + "stop_her six", p -> body(p, "number_six"));
+        Quests.MOVES.put(P + "no_road follower", p -> march != null && !march.ring ? front(p) : body(p, "follower"));
+        Quests.MOVES.put(P + "no_road down", LastMigration::street);
+        Quests.MOVES.put(P + "one_sentence mother", LastMigrationExtra::halla);
+        Quests.MOVES.put(P + "one_sentence drive", LastMigrationExtra::halla);
+        Quests.MOVES.put(P + "one_sentence drum", LastMigrationExtra::down);
+        Hooks.STEPS.put(P + "one_sentence mother", p -> LastMigrationExtra.foot(p) ? "(Right-click the basket at the marker: it pulls you up)" : "");
+    }
+
+    static GlobalPos mark(ServerPlayer p, Vec3 at) {
+        ServerLevel level = Worldkeepers.level(p.server, NS);
+        return at == null || level == null ? null : GlobalPos.of(level.dimension(), BlockPos.containing(at));
+    }
+
+    /** Somebody who is loaded, wherever they walk, or null. */
+    private static GlobalPos body(ServerPlayer p, String who) {
+        WkMob m = MobSystem.find(Worldkeepers.level(p.server, NS), P + who);
+        return m == null ? null : mark(p, m.position());
+    }
+
+    /** The loose strap, whoever blocks the road, else the first house. In steps of four blocks, as each move sends the journal again. */
+    static GlobalPos front(ServerPlayer p) {
+        March m = march;
+        if (m == null || m.ring) return null;
+        GlobalPos boss = m.blocked > 0 ? body(p, m.road.boss) : null;
+        if (boss != null) return boss;
+        ServerLevel level = Worldkeepers.level(p.server, NS);
+        Vec3 at = m.path.get(m.strap >= 0 ? m.s - m.strap * GAP : m.s);
+        double x = Math.round(at.x / 4) * 4, z = Math.round(at.z / 4) * 4;
+        return mark(p, new Vec3(x, level.isLoaded(BlockPos.containing(x, 0, z)) ? ground(level, x, z) + 2 : at.y, z));
+    }
+
+    /** The next corner on the way down through Bide, or null at the last one. */
+    private static GlobalPos street(ServerPlayer p) {
+        int best = 0;
+        double d = 1e9;
+        for (int i = 0; at(p.server, "way_" + i) != null; i++) {
+            double e = at(p.server, "way_" + i).distanceTo(p.position());
+            if (e < d) {
+                d = e;
+                best = i;
+            }
+        }
+        return mark(p, at(p.server, "way_" + (d > 60 ? 0 : best + 1)));
+    }
+
+    private static boolean atCamp(ServerLevel level, BlockPos pos) {
+        int i = CAMPS.indexOf(camp(level.getServer()));
+        WorldSystem.Site site = pos == null || !NS.equals(Worldkeepers.ns(level)) ? null : WorldSystem.siteAt(level, pos, 0);
+        return i >= 0 && site != null && site.id().equals(P + SITES.get(i));
     }
 
     // --- the town ---
@@ -405,13 +476,13 @@ final class LastMigration {
         return switch (camp) {
             case "kettle" -> {
                 String lamps = quest(by, "seven_lamps");
-                if (quest(by, "first_road").equals("step:load")) yield "Gerda: \"Three crates first. Then the drum.\"";
+                if (quest(by, "first_road").equals("step:load")) yield "Gerda: \"Three crates first. Then the drum.\" Right-click the Road Board to load them.";
                 yield !lamps.startsWith("step:") || lamps.contains("step:board") ? null : "Dob: \"Walk with my mother once round the fire. Then we go.\"";
             }
-            case "toll" -> fact(s, "book").equals("taken") ? null : "Gerda: \"Iddo wants to know what is in that book. We do not leave teachers behind.\"";
-            case "bend" -> fact(s, "marl").equals("laydown") ? null : "Dob: \"Not without my mother. She has sat down.\"";
-            case "heel" -> fact(s, "six").equals("home") ? null : "Gerda: \"Listen to that. I walked past her once. Not twice.\"";
-            case "turn" -> "Iddo: \"Not round again. Not now that we can read it.\"";
+            case "toll" -> fact(s, "book").equals("taken") ? null : "Gerda: \"Iddo wants to know what is in that book. We do not leave teachers behind.\" First put the names back into the Toll Book in the Toll House.";
+            case "bend" -> fact(s, "marl").equals("laydown") ? null : "Dob: \"Not without my mother. She has sat down.\" Talk to Marl first.";
+            case "heel" -> fact(s, "six").equals("home") ? null : "Gerda: \"Listen to that. I walked past her once. Not twice.\" First stop Number Six at Heel Lake.";
+            case "turn" -> "Iddo: \"Not round again. Not now that we can read it.\" Follow the quest: from here the way leads inward.";
             default -> null;
         };
     }
@@ -438,9 +509,17 @@ final class LastMigration {
         for (ServerPlayer q : here) {
             q.addEffect(new MobEffectInstance(MobEffects.SLOW_FALLING, 400, 0, false, false));
             Hooks.signal(q, P + (inward ? "inward" : "departed"));
+            if (Keeper.of(q).flag(P + "road_told")) continue;
+            Keeper.of(q).flag(P + "road_told", true);
+            List.of("How the road works:",
+                    "- Walk beside the houses, or right-click one to ride it. Sneak gets you off.",
+                    "- The yellow bar shows how far it is to the next camp.",
+                    "- The white bar is the White. It follows the last house. If it catches up, you lose a crate.",
+                    "- Right-click the first house, the one with the drum, to go faster or slower.",
+                    "- Too far away? Right-click with the Caravan Whistle.").forEach(line -> tell(List.of(q), line, ChatFormatting.GOLD));
         }
         drum(level, p.position(), 14);
-        title(here, inward ? "There is no road" : "The line moves", inward ? "Make one" : "Keep walking. Keep your place. Never look back.");
+        title(here, inward ? "There is no road" : "The line moves", inward ? "Walk with the houses to the Heath" : "Walk beside the houses to the next camp");
         WorldSystem.put(s, P + SITES.get(CAMPS.indexOf(camp)), P + camp + "_cold");
     }
 
@@ -520,7 +599,7 @@ final class LastMigration {
             if (march != null) step(s, level);
             // A crash can save walking before the drum or inward signal.
             if (line.equals("walking")) for (ServerPlayer p : level.players()) {
-                if (step(p, "first_road", "go")) Hooks.signal(p, P + "departed");
+                if (step(p, "first_road", "go") || step(p, "went_ahead", "drum") || step(p, "stop_her", "drum") || step(p, "one_sentence", "drum")) Hooks.signal(p, P + "departed");
                 if (step(p, "no_road", "go") && fact(s, "road").equals("inward")) Hooks.signal(p, P + "inward");
             }
         } else {
@@ -695,7 +774,7 @@ final class LastMigration {
         BAR.setName(Component.literal("Overmorrow, " + m.road.name + (m.halt > 0 || m.blocked > 0 ? ", halted" : ", " + (pace.equals(Facts.UNKNOWN) ? "steady" : pace))));
         BAR.setProgress((float) Math.clamp(m.s / m.path.len(), 0, 1));
         double gap = m.s - TAIL - m.white;
-        WHITE.setName(Component.literal("The White, " + Math.max(0, (int) gap) + " steps behind the last lamp"));
+        WHITE.setName(Component.literal("The White: " + Math.max(0, (int) gap) + " steps behind the last house"));
         WHITE.setProgress((float) Math.clamp(1 - gap / 160, 0, 1));
         for (ServerPlayer p : with) {
             BAR.addPlayer(p);
@@ -781,7 +860,7 @@ final class LastMigration {
             Hooks.gauge(p, -100);
             Fx.flash(p, 0xFFF4F1EA, 16);
             WorldSystem.warp(p, level, BlockPos.containing(tail.x, ground(level, tail.x, tail.z), tail.z));
-            title(List.of(p), "", "\"No such person.\" Wick: \"Yes there is.\"");
+            title(List.of(p), "The White", "It caught you. Stay in front of the last house");
         }
         if (m.white < m.s - TAIL) return;
         m.white -= 75;
@@ -828,7 +907,7 @@ final class LastMigration {
                 m.blocked = 0;
                 return true;
             }
-            title(with, "The line halts", "Something is on the road");
+            title(with, "The line halts", "Defeat what blocks the road at the front");
         }
         boolean beaten = beaten(s, id);
         // A dying boss is not found, and waking it again would settle a second copy while the line walks on.
@@ -853,7 +932,7 @@ final class LastMigration {
         switch (kind) {
             case "elder" -> {
                 if (seats) tell(with, "Old Garrit of Nine Posts has sat down. There is a seat for him. He pretends it was his idea.", ChatFormatting.GOLD);
-                else ask(with, new Choice("Old Garrit has sat down", "Wait for him", "Walk on", () -> m.halt = 260, () -> {
+                else ask(with, new Choice("Old Garrit has sat down", "Wait for him", "Walk on without him", () -> m.halt = 260, () -> {
                     lose.run();
                     tell(with, "Gerda: \"He goes ahead. To warm the beds.\" Nobody looks at anybody.", ChatFormatting.GRAY);
                 }));
@@ -865,21 +944,21 @@ final class LastMigration {
                     with.forEach(p -> Hooks.run(p, List.of("give:" + P + "goat_cheese*1", "xp:30")));
                 }, () -> tell(with, "They wave. They will be at the next camp, late, with your lamp.", ChatFormatting.GRAY)));
             }
-            case "fork" -> ask(with, new Choice("A fork", "Over the rise: longer", "Stream bed: short, burrs", () -> m.white += 22, () -> {
+            case "fork" -> ask(with, new Choice("A fork", "Over the rise: longer", "Stream bed: shorter, with a Burr", () -> m.white += 22, () -> {
                 m.s = Math.min(m.s + 6, m.path.len());
                 m.white -= 30;
-                ambush(level, with, "burr", 3);
+                ambush(level, with, "burr");
             }));
             case "wind", "fog" -> {
                 if (bells) tell(with, (kind.equals("fog") ? "Fog. " : "Wind. ") + "You hear every house by its bell. Nobody lets go.", ChatFormatting.GOLD);
-                else ask(with, new Choice(kind.equals("fog") ? "Fog over the road" : "Wind on the pass", "Kneel and wait", "Walk through it", () -> m.halt = 240, () -> {
+                else ask(with, new Choice(kind.equals("fog") ? "Fog over the road" : "Wind on the pass", "Kneel and wait", "Walk on, somebody gets lost", () -> m.halt = 240, () -> {
                     lose.run();
                     with.forEach(p -> p.addEffect(new MobEffectInstance(kind.equals("fog") ? MobEffects.BLINDNESS : MobEffects.MOVEMENT_SLOWDOWN, 120)));
                 }));
             }
             case "bridge" -> {
                 if (timber) tell(with, "Two planks short. Ottoline has two planks. \"It'll hold.\"", ChatFormatting.GOLD);
-                else ask(with, new Choice("The bridge is two planks short", "Mend it", "Down through the water", () -> m.halt = 280, () -> ambush(level, with, "trunk_crab", 2)));
+                else ask(with, new Choice("The bridge is two planks short", "Mend it", "Through the water, to a Trunk Crab", () -> m.halt = 280, () -> ambush(level, with, "trunk_crab")));
             }
             case "strap" -> {
                 if (timber) {
@@ -893,19 +972,17 @@ final class LastMigration {
             }
             case "burr" -> {
                 if (yes(s, "crate_water")) tell(with, "Burrs all over the road. Somebody tips a barrel out in front of them. They let go of the road and float off, singing.", ChatFormatting.GOLD);
-                else ambush(level, with, kind, 3);
+                else ambush(level, with, kind);
             }
-            default -> ambush(level, with, kind, kind.equals("treadworm") ? 2 : 3);
+            default -> ambush(level, with, kind);
         }
     }
 
-    private static void ambush(ServerLevel level, List<ServerPlayer> with, String mob, int n) {
+    private static void ambush(ServerLevel level, List<ServerPlayer> with, String mob) {
         for (ServerPlayer p : with) {
-            for (int i = 0; i < Math.max(1, n - (with.size() > 2 ? 1 : 0)); i++) {
-                double a = level.random.nextDouble() * Math.PI * 2, x = p.getX() + Math.cos(a) * 11, z = p.getZ() + Math.sin(a) * 11;
-                WkMob m = MobSystem.spawn(level, P + mob, BlockPos.containing(x, level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, Mth.floor(x), Mth.floor(z)), z));
-                if (m != null) m.setTarget(p);
-            }
+            double a = level.random.nextDouble() * Math.PI * 2, x = p.getX() + Math.cos(a) * 11, z = p.getZ() + Math.sin(a) * 11;
+            WkMob m = MobSystem.spawn(level, P + mob, BlockPos.containing(x, level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, Mth.floor(x), Mth.floor(z)), z));
+            if (m != null) m.setTarget(p);
             Fx.popup(level, p.getEyePosition().add(p.getLookAngle().scale(3)), mob.replace('_', ' ').toUpperCase(Locale.ROOT) + "!", 0xFFB030, 1.5f);
         }
     }
@@ -913,8 +990,8 @@ final class LastMigration {
     private static void ask(List<ServerPlayer> with, Choice c) {
         march.choice = c;
         march.choiceTicks = 220;
-        title(with, c.title, "Left, blue fire: " + c.left + "   |   Right, orange fire: " + c.right);
-        tell(with, c.title + ". Look the way the line walks and get off the road on the side you want. LEFT, at the blue fire: " + c.left + ". RIGHT, at the orange fire: " + c.right + ".", ChatFormatting.GOLD);
+        title(with, c.title, "Blue fire, left: " + c.left + "   |   Orange fire, right: " + c.right);
+        tell(with, c.title + ". Walk to one of the two fires beside the front of the line and stand there. BLUE, on the left: " + c.left + ". ORANGE, on the right: " + c.right + ". If you ride, sneak to get off first.", ChatFormatting.GOLD);
     }
 
     private static void choose(ServerLevel level, Vec3 lead, List<ServerPlayer> with) {
@@ -934,7 +1011,7 @@ final class LastMigration {
             Fx.line(level, side < 0 ? ParticleTypes.SOUL_FIRE_FLAME : ParticleTypes.FLAME, new Vec3(at.x, y, at.z), new Vec3(at.x, y + 5, at.z), .5);
             if (m.choiceTicks % 72 == 0) Fx.popup(level, new Vec3(at.x, y + 6, at.z), side < 0 ? "< " + m.choice.left : m.choice.right + " >", side < 0 ? 0x7FB6D8 : 0xF2A04E, 1.3f);
         }
-        if (--m.choiceTicks % 20 == 0) for (ServerPlayer p : with) p.displayClientMessage(Component.literal("Left " + left + " : " + right + " Right   " + m.choiceTicks / 20), true);
+        if (--m.choiceTicks % 20 == 0) for (ServerPlayer p : with) p.displayClientMessage(Component.literal("Stand at a fire to choose: blue " + left + ", orange " + right + ". " + m.choiceTicks / 20 + " s"), true);
         if (m.choiceTicks > 0) return;
         Choice c = m.choice;
         m.choice = null;
@@ -947,6 +1024,7 @@ final class LastMigration {
         March m = march;
         Vec3 at = m.path.get(m.s - m.strap * GAP);
         if (m.strapTicks++ % 20 == 0) Fx.popup(level, at.add(0, ground(level, at.x, at.z) - at.y + 8.5, 0), "SNAP!", 0xE05030, 1.6f);
+        if (m.strapTicks % 6 == 0) Fx.line(level, ParticleTypes.FLAME, new Vec3(at.x, ground(level, at.x, at.z) + 8, at.z), new Vec3(at.x, ground(level, at.x, at.z) + 16, at.z), .6);
         if (m.strapTicks < 560) return;
         m.strap = -1;
         m.halt = 260;
@@ -962,7 +1040,7 @@ final class LastMigration {
             set(s, "camp", "heath");
             set(s, "way", null);
             set(s, "line", "ring");
-            title(with, "It has stopped following", "Keep the line walking. Keep it inside.");
+            title(with, "The Follower is here", "Defeat it. The houses walk round you and keep it inside");
             return;
         }
         int lost = number(s, "lost", 0);
@@ -1021,7 +1099,7 @@ final class LastMigration {
 
     /** Back to the people: beside the walking line, or into the camp where the town stands. */
     static void toLine(ServerPlayer p) {
-        int i = CAMPS.indexOf(fact(p.server, "camp"));
+        int i = CAMPS.indexOf(camp(p.server));
         if (march != null && !march.ring) whistle(p);
         else WorldSystem.warp(p, P + (i < 0 ? "bide" : SITES.get(i)));
     }
@@ -1073,7 +1151,7 @@ final class LastMigration {
         // Ten blocks out is between the benches and Gerda, who stands beside the drum stage.
         double r = Math.max(10, stand.horizontalDistance() - marlTicks * .02), a = Math.atan2(stand.z, stand.x) + marlTicks * .1 / 10;
         m.setNoAi(true);
-        marlTicks++;
+        if (++marlTicks % 20 == 0) p.displayClientMessage(Component.literal("Once round the fire: " + Math.min(100, (int) (marlTicks * .1 / (2 * Math.PI * 10) * 100)) + "%"), true);
         double x = mid.x + Math.cos(a) * r, z = mid.z + Math.sin(a) * r;
         m.setPos(x, stand.y + mid.y, z);
         float yaw = (float) Math.toDegrees(a);
@@ -1116,7 +1194,7 @@ final class LastMigration {
         set(s, "line", "ring");
         set(s, "lid", "open");
         settle(s);
-        tell(here, "The sheet slides over the rim and starts again from the top. Run. The names are the way: Drum Hill, down the Bread Stair, past Far Paddock to Two Wells, along Cutter's Row, under the High Shelf, by the Low Wall to Lower Lamps.", ChatFormatting.GOLD);
+        tell(here, "The sheet slides over the rim and starts again from the top. Run down the street, follow the marker. It is the way of the names: Drum Hill, down the Bread Stair, past Far Paddock to Two Wells, along Cutter's Row, under the High Shelf, by the Low Wall to Lower Lamps.", ChatFormatting.GOLD);
     }
 
     /** The white runs down through Bide behind the players. It can set them back a corner, never stop them. */
@@ -1138,7 +1216,7 @@ final class LastMigration {
             chase = new Path(pts);
             chaseAt = -34;
             chaseIdle = 0;
-            title(runners, "Run", "The names are the way");
+            title(runners, "Run", "Down the street, away from the white");
         }
         if (runners.isEmpty() || ++chaseIdle > 4000) {
             chase = null;
@@ -1233,6 +1311,8 @@ final class LastMigration {
     private static void uses() {
         Hooks.use(P + "drum", (p, level, pos, stack) -> {
             if (march != null && !march.ring) pace(p, fact(p.server, "pace").equals("slow") ? "steady" : fact(p.server, "pace").equals("hard") ? "slow" : "hard");
+            else if (LastMigrationExtra.drum(p, level, pos)) return true;
+            else if (atCamp(level, pos)) depart(p, step(p, "no_road", "go") && camp(p.server).equals("turn"));
             else {
                 Fx.popup(level, Vec3.atCenterOf(pos).add(0, 1, 0), "BOOM", 0xF2C14E, 1.3f);
                 Fx.sound(level, Vec3.atCenterOf(pos), Sounds.get("sfx.thud"), 2, .8f);
@@ -1240,11 +1320,10 @@ final class LastMigration {
             return true;
         });
         Hooks.use(P + "toll_book", (p, level, pos, stack) -> {
-            Item cutting = BuiltInRegistries.ITEM.get(ResourceLocation.parse(P + "cutting"));
             if (fact(p.server, "book").equals("taken")) tell(List.of(p), "Four hundred and twelve travellers. Four hundred and twelve names.", ChatFormatting.GOLD);
-            else if (p.getInventory().countItem(cutting) < 3) tell(List.of(p), "Three hundred names, and holes with very clean edges. The pieces must be somewhere in this house.", ChatFormatting.GRAY);
+            else if (StorySystem.count(p, P + "cutting") < 3) tell(List.of(p), "Three hundred names, and holes with very clean edges. You need three Cuttings. They lie in the cellar of this house.", ChatFormatting.GRAY);
             else {
-                p.getInventory().clearOrCountMatchingItems(i -> i.is(cutting), 3, p.inventoryMenu.getCraftSlots());
+                StorySystem.take(p, P + "cutting", 3);
                 set(p.server, "book", "taken");
                 Fx.popup(level, Vec3.atCenterOf(pos).add(0, 1.2, 0), "412", 0xF2C14E, 1.8f);
                 tell(List.of(p), "The pieces fit. In the margin, very small: \"They were fading. I could not think of anything else. A. Latch, clerk.\"", ChatFormatting.GOLD);
@@ -1307,6 +1386,7 @@ final class LastMigration {
             WorldSystem.warp(p, level, BlockPos.containing(back.x, level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, Mth.floor(back.x), Mth.floor(back.z)), back.z));
             p.connection.teleport(p.getX(), p.getY(), p.getZ(), p.getYRot() + 180, 0);
             Hooks.gauge(p, -30);
+            p.displayClientMessage(Component.literal("A Detour, the chalk arrow on the ground, has turned you round. Walk round it, or hit it from behind."), true);
             return true;
         });
         Hooks.attack(P + "blank_slot", (mob, target, json, tick) -> {

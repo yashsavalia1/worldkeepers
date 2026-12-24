@@ -240,7 +240,7 @@ def icon(name, slot, colors):
 def place(slot):
     """The empty place in the inventory, a quiet shadow of what goes there."""
     from PIL import Image
-    shape = {'ring': 'glass_ring', 'amulet': 'moonfall', 'belt': 'climbers_belt'}.get(slot); im = icon(shape, slot, ['#808080', '#808080']) if shape else None
+    shape = {'ring': 'glass_ring', 'amulet': 'moonfall', 'belt': 'climbers_belt'}.get(slot); im = icon(shape, slot, ['#808080', '#808080']) if shape else paint.item(slot, ['#808080']).convert('RGBA') if slot in ('glider', 'hook') else None
     if not im: im = Image.new('RGBA', (16, 16)); put(im, ('....ee....', '...e..e...', '....ee....', '..eeddcc..', '.eeddddcc.', '.eddddddc.', '.eddddccc.', '..ddddcc..', '...cccc...'), ['#808080'], 3, 3); im = rim(im)
     out = Image.new('RGBA', (16, 16), (139, 139, 139, 255))  # Trinkets draws empty places without blending
     for y in range(16):
@@ -363,8 +363,8 @@ def emit(d, thing, tex, js, lang):
         elif g['kind'] == 'odd': o = next(i for i in d['items'] if i['id'] == g['id']); im = Image.new('RGBA', (16, 16)); put(im, GEMS[q], o['colors'], 1, 1); thing(g['id'], o['name'], rim(im))
         elif g['kind'] == 'artifact' and q in GEMS: thing(g['id'], worn[g['id']]['name'], icon(q, g['slot'], worn[g['id']]['colors']))
     if not any(g['id'] == 'toolbox:giantiron' for g in d.get('gear', [])): return
-    for s in ('ring', 'amulet', 'belt', 'charm'): tex(f'gui/slots/{s}', place(s))
-    for g, s in (('amulet', 'amulet'), ('ring', 'ring'), ('ring2', 'ring'), ('belt', 'belt'), ('charm', 'charm'), ('charm2', 'charm'), ('charm3', 'charm')): lang[f'trinkets.slot.{g}.{s}'] = s.capitalize()
+    for s in ('ring', 'amulet', 'belt', 'charm', 'glider', 'hook'): tex(f'gui/slots/{s}', place(s))
+    for g, s in (('amulet', 'amulet'), ('ring', 'ring'), ('ring2', 'ring'), ('belt', 'belt'), ('charm', 'charm'), ('charm2', 'charm'), ('charm3', 'charm'), ('glider', 'glider'), ('hook', 'hook')): lang[f'trinkets.slot.{g}.{s}'] = s.capitalize()
     for i, rows in enumerate(BUD):
         im = Image.new('RGBA', (16, 16)); put(im, rows, ['#dccfb0', '#f0a03c'], 0, 0); tex(f'block/marrow_bud_{i}', im)
         js(f'models/block/marrow_bud_{i}', {'parent': 'minecraft:block/cross', 'render_type': 'minecraft:cutout', 'textures': {'cross': f'toolbox:block/marrow_bud_{i}'}})

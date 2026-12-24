@@ -83,9 +83,9 @@ npc('rolf', 'Rolf of Two Wells', 'Scout, 19', look=stilt(skin='#c99a70', top='#6
         node(when={'quest:tied': 'new', 'reached_heel': 'yes'}, text=['There are ladders at the lake. Forty steps up, tied to nothing, worn smooth.', 'I get dizzy after ten, and I am the tall one. Go up and tell me what it is for.'], ask=[opt('I will climb it.', do=['start:tied']), bye('I like the ground.')]),
         node(when={'quest:tied': 'step:rolf'}, text=['A foot? The LAKE is a foot?', 'Then somebody was once so big that people climbed off them by ladder. I am never going to be the tall one again.']),
         node(when={'quest:stride': 'new'}, text=['You lose your Stride every time you stop to think. Do not stop. Think downhill.', 'Ottoline does the proper lessons.'], ask=[opt('What do the crates do?', goto='crates'), opt('And at a fork?', goto='fork'), bye('Thanks, Rolf.')]),
-        node(text=['Low Road or High Road, Long Grass or Quarry. The board says what I know. I know what bit me.', 'Beat the drum Hard if you want to outrun the White. Beat it Slow if you want to keep the grandmothers. You cannot have both.'], ask=[opt('What do the crates do?', goto='crates'), opt('And at a fork?', goto='fork'), bye('Thanks, Rolf.')]),
+        node(text=['Low Road or High Road, Long Grass or Quarry. The board says what I know. I know what bit me.', 'Beat the drum Hard if you want to outrun the White. Steady is right most days.'], ask=[opt('What do the crates do?', goto='crates'), opt('And at a fork?', goto='fork'), bye('Thanks, Rolf.')]),
         node('crates', text=['Fodder: ambles can go Hard. Timber: straps and bridges mend themselves. Seats: nobody has to sit down on the road.', 'Bells for wind and fog. Water: burrs let go of whatever is wet. Medicine finds one lost person, trade opens gates.']),
-        node('fork', text=['Walk on the side you want. Left of the drum or right of it. The line follows feet, not arguments.', 'If nobody chooses, Gerda does. Gerda is careful. It takes longer.'])])
+        node('fork', text=['Two fires, blue on the left, orange on the right. Walk to the one you want and stand there. The line follows feet, not arguments.', 'If nobody chooses, Gerda does. Gerda is careful. It takes longer.'])])
 
 npc('ottoline', 'Ottoline of Far Paddock', 'Wright', look=barrow(top=OCHRE, extra=[P('tool', (10, 6, -4), [B((-.8, -5, -.8), (1.6, 10, 1.6), WOOD, 'wood'), B((-2.5, 4, -1.5), (5, 3.4, 3), '#6a6f78', 'metal')], parent='arm_l')]), voice=.9,
     idle=["It'll hold. Say it'll hold.", 'Who tied this? No. I know who tied this.', 'Three-to-one, wet rope, never trust a knot you admire.', 'She has six feet and I shoe all of them.'],
@@ -96,9 +96,9 @@ npc('ottoline', 'Ottoline of Far Paddock', 'Wright', look=barrow(top=OCHRE, extr
         END('share', 'Half of them walk, half of them stand, and all of them want new hinges. Best year of my life.', ask=[opt('What do you sell?', do=['shop'])]),
         node(when={'quest:home': 'step:cut'}, text=['Look at the crack. Ragged, wet, honest. Things tear like that.', "Now look over there, where a third of it is missing. Straight. Clean. That's not a tear. Tears aren't straight."], ask=[opt('Somebody cut it out?', goto='cut')]),
         node('cut', text=['With a ruler. And took it somewhere.', 'I do not know what you do with a third of a town. Ask Gerda what we do with the rest.']),
-        node(when={'quest:stride': 'new'}, text=['You fight like somebody who has a wall to lean on. We do not have walls. We have the next step.', 'Defeat eight creatures with your Stride at eighty or more. Then come back, and do not stop in front of me, stop beside me.'], ask=[opt('Teach me.', do=['start:stride']), opt('What do you sell?', do=['shop']), bye('Later.')]),
+        node(when={'quest:stride': 'new'}, text=['You fight like somebody who has a wall to lean on. We do not have walls. We have the next step.', 'Defeat three creatures with your Stride over eighty. Then come back, and do not stop in front of me, stop beside me.'], ask=[opt('Teach me.', do=['start:stride']), opt('What do you sell?', do=['shop']), bye('Later.')]),
         node(when={'quest:stride': 'step:back'}, text=['There. You did not lean on anything.', 'It holds. I am saying it myself, so you know how rare that is.']),
-        node(when={'quest:straps': 'new', 'reached_toll': 'yes'}, text=['Trunk crabs. They took my brass. Without corners a crate is only a suggestion.', 'Six corners. Peel them off whoever is wearing them.'], ask=[opt('I will get your brass.', do=['start:straps']), opt('What do you sell?', do=['shop'])]),
+        node(when={'quest:straps': 'new', 'reached_toll': 'yes'}, text=['Trunk crabs. They took my brass. Without corners a crate is only a suggestion.', 'Three corners. Peel them off whoever is wearing them. Old Perrin sells some too, and does not say where he got them.'], ask=[opt('I will get your brass.', do=['start:straps']), opt('What do you sell?', do=['shop'])]),
         node(text=['Seven ambles, twenty-eight straps, one of me.', 'If you hear a SNAP on the road, run to that house and put your hand on it. I do the rest.'], ask=[opt('What do you sell?', do=['shop']), bye("It'll hold.")])])
 
 npc('wick', 'Wick of Lower Lamps', 'Carries the tail lamp, 13', look=roomer(skin='#d3b08c', shirt=RED, roof=LAMP, rooms=1, extra=[P('pole', (6, 6, -7), [B((-.6, 0, -.6), (1.2, 22, 1.2), WOOD2, 'wood'), B((-2.5, 21, -2.5), (5, 6, 5), LAMP, 'glow', True), B((-3, 27, -3), (6, 1.4, 6), WOOD2, 'metal')])]), voice=1.35, size=.85,
@@ -107,7 +107,7 @@ npc('wick', 'Wick of Lower Lamps', 'Carries the tail lamp, 13', look=roomer(skin
         END('keep', 'There is nothing behind us any more. I still look. Somebody should.', 'I light the one on the tower when we pass. That is my favourite.'),
         END('free', 'I light the lamps in the street now. They stay where I leave them.', 'I miss walking backwards.'),
         END('share', 'I go with every line. I am not in the plan. Nobody has noticed.', 'You can see your lamp from the Turn. I checked.'),
-        node(when={'quest:four_steps': 'new', 'quest:home': ['active', 'done']}, text=['There is a door in the wall down there. Four steps away. I have been walking to it since lunch.', 'It looks at you the whole time. The door. You try.'], ask=[opt('Four steps. How hard can it be?', do=['start:four_steps']), bye('I believe you.')]),
+        node(when={'quest:four_steps': 'new', 'quest:home': ['active', 'done']}, text=['There is a door in the wall down there. Four steps away. I have been walking to it since lunch.', 'It stays away as long as you look at it. I would try it backwards, but nobody asks me.'], ask=[opt('Four steps. How hard can it be?', do=['start:four_steps']), bye('I believe you.')]),
         node(when={'quest:four_steps': 'step:wick'}, text=['BACKWARDS? You looked away and it let you?', 'I do that for a living!']),
         node(when={'quest:two_lamps': 'new', 'reached_bend': 'yes'}, text=['On the Causeway there is one tail lamp. That is mine. Last lap I counted two.', 'The other one had teeth over it.'], ask=[opt('I will count them again.', do=['start:two_lamps']), bye('Walk in the middle, Wick.')]),
         node(when={'quest:two_lamps': 'step:wick'}, text=['Is that its lamp? It is still warm.', 'I will hang it on the fifth house. Nobody will know. I will know.']),
@@ -122,7 +122,7 @@ npc('wen', 'Wen of the High Shelf', 'Drove the sixth house', look=stilt(skin='#b
         END('free', 'She grazes on the terrace. No house, no straps. She lies down when she likes.', 'It took her nine days to try.'),
         END('share', 'We go out in autumn, she and I. The road is short now, and there are people at the end of it.'),
         node(when={'six': 'home'}, text=['Thirty years she ran, because nobody told her she had not lost me.', 'I told her. I told her twice. She stood on my foot.']),
-        node(when={'quest:stop_her': 'active'}, text=["That's my house on her back. Don't you hurt her. STOP her.", 'Run beside her till she tires. Then get in front, and walk. Slowly. She only wants somebody to follow.']),
+        node(when={'quest:stop_her': 'active'}, text=["That's my house on her back. Don't you hurt her. STOP her.", 'Run beside her and hit her till she tires. Then stop hitting, get in front of her and walk. No running. She only wants somebody to follow.']),
         node(when={'quest:went_ahead': 'step:wen'}, text=['So Marl sat down. Good. She will like the chairs.', 'Nobody here died. Nobody "went ahead". We are three hundred steps from the road, and once a lap they turn the lamps low so that they need not see us wave.'], ask=[opt('Why are you here?', goto='why'), opt('Come back with me.', goto='back')]),
         node('why', text=['I drove the sixth house. I laid all the old maps side by side, ninety maps by ninety hands. All of them have the same hole in the middle.', 'Then the thing behind us stopped following, and came. My amble bolted. I fell. The line walked on.']),
         node('back', text=['I do not want to be fetched. I want to be greeted.', 'And I want my amble. She is at the lake. You can hear her from here, when the wind is right. She has not stopped for thirty years.']),
@@ -184,9 +184,9 @@ npc('halla', 'Halla of the Long Step', 'Drives Yonder. Mostly she asks', look=st
     idle=['Hear that? That was one breath. The next is due after lunch.', 'She has been lifting that foot since spring. We do not hurry her.', 'I do not drive. I sit between her ears and agree.', 'Six legs, one town, no brakes.'],
     talk=[
         node(when={'drive': 'on'}, text=['LASHINGS! Four of them! If one goes, the bakery goes!', 'And when I shout DUCK, you duck!']),
-        node(when={'quest:one_sentence': 'step:mother'}, text=['You stopped Number Six? Then she knows. She has not taken her ears off the lake since.', 'Six is her calf. She is going to get up and fetch her, tonight, with all of us on top.', 'Raiders wait for a night like that. They cut the lashings and pick up whatever falls off. We need hands.'], ask=[opt('Beat the drum. I will hold the town together.', do=['signal:start_drive']), bye('Let me fetch a coat.')]),
-        node(when={'quest:one_sentence': 'step:drive'}, text=['Four lashings, one night, a great many people with shears.', 'Stay on the deck. If you fall, we have a hook on a rope for that.'], ask=[opt('Beat the drum.', do=['signal:start_drive']), bye('One moment.')]),
-        node(when={'quest:one_sentence': ['done', 'step:go', 'step:spoon', 'step:dob', 'step:iddo']}, text=['She slept nine hours and ate a wood. She could go again.', 'The Unhitched are out there too. They have bought new shears.'], ask=[opt('One more night. Beat the drum.', do=['signal:start_drive']), _line, bye('Let her sleep.')]),
+        node(when={'quest:one_sentence': 'step:mother'}, text=['You stopped Number Six? Then she knows. She has not taken her ears off the lake since.', 'Six is her calf. She is going to get up and fetch her, tonight, with all of us on top.', 'Raiders come and cut the four posts that hold the town. Knock them down, and stand by a post to tie it again. When I shout DUCK, crouch.'], ask=[opt('Beat the drum. I will hold the town together.', do=['signal:start_drive']), bye('Let me fetch a coat.')]),
+        node(when={'quest:one_sentence': 'step:drive'}, text=['Four posts with red rope, one night. Knock down whoever cuts at them, and stand by a post to tie it again.', 'When I shout DUCK, crouch. If you fall off, a hook on a rope brings you back.'], ask=[opt('Beat the drum.', do=['signal:start_drive']), bye('One moment.')]),
+        node(when={'quest:one_sentence': ['done', 'step:drum', 'step:go', 'step:spoon', 'step:dob', 'step:iddo']}, text=['She slept nine hours and ate a wood. She could go again.', 'The Unhitched are out there too. They have bought new shears.'], ask=[opt('One more night. Beat the drum.', do=['signal:start_drive']), _line, bye('Let her sleep.')]),
         node(text=['This is Yonder. She was the first one that let us climb up, and nobody has harnessed her since. One does not harness a hill.', 'She gets up when she hears something worth getting up for.'], ask=[opt('How do I get down again?', goto='down'), _line, bye('I will look around.')]),
         node('down', text=['Stairs along her side, or the basket. The basket is quicker and has fewer witnesses.', 'Do not camp under the foot.'])])
 npc('nan', 'Nan Underbeam', 'Runs the Stack, six floors', look=roomer(skin='#c9a080', shirt=RED, roof=SLATE, rooms=2, smoke=True, apron='#e6dcc4'), voice=.9,
@@ -211,68 +211,76 @@ npc('bettany', 'Bettany of Even Odds', 'Takes bets, gives advice, regrets both',
 
 # The board at the front of every camp. It talks like a board.
 _crates = (('fodder', 'Fodder'), ('timber', 'Timber'), ('seats', 'Seats'), ('bells', 'Bells'), ('water', 'Water'), ('medicine', 'Medicine'), ('trade', 'Trade goods'))
-_what = dict(fodder='allows Hard pace', timber='mends straps and bridges', seats='nobody is left on the road', bells='wind and fog do no harm', water='floats the burrs off the road', medicine='brings one lost person back', trade='pays at gates')
-_roads = {'kettle': (['TO THE TOLL HOUSE. LOW ROAD: fords, burrs, and gateposts that ask for money.', 'HIGH ROAD: no water, gleaners overhead.'], 'Low Road', 'High Road'), 'toll': (['TO THE LONG BEND. LONG GRASS: something in it wants you to stay together.', 'QUARRY ROAD: the ruts move.'], 'Long Grass', 'Quarry Road'),
-          'bend': (['TO HEEL LAKE. CAUSEWAY: fog, and one lamp too many.', 'OLD HERD ROAD: lost luggage. It walks.'], 'Causeway', 'Old Herd Road'), 'heel': (['TO THE TURN. THE SHORT PASS: wind and burrs.', 'THE HIGH PASS: a bridge that is a bridge from both sides.'], 'Short Pass', 'High Pass'), 'turn': (['TO KETTLE FORD, AGAIN. SHORE ROAD: soft and wet.', 'RIDGE ROAD: hard and dry.'], 'Shore Road', 'Ridge Road')}
-_go = [opt('Load crates.', goto='load'), opt('Set the pace.', goto='pace'), opt('BEAT THE DRUM. WE GO.', do=['signal:depart'])]
-_box = lambda *k: [opt(f'{dict(_crates)[c]}: {_what[c]}', do=[f'signal:load_{c}'], goto='load' if c in k[:3] and c in ('fodder', 'timber', 'seats') else 'load2' if c in ('bells', 'water', 'medicine') else 'load3') for c in k]
+_what = dict(fodder='allows Hard pace', timber='mends straps and bridges', seats='nobody is left on the road', bells='wind and fog do no harm', water='floats the burrs off the road', medicine='brings one lost person back', trade='pays the miniboss on the Low Road')
+_roads = {'kettle': (['TO THE TOLL CAMP. LOW ROAD: a miniboss stands halfway. Trade goods pay it off, water and seats help.', 'HIGH ROAD: no miniboss. Timber and seats help.'], 'Low Road', 'High Road'),
+          'toll': (['TO THE LONG BEND. LONG GRASS: a miniboss halfway, a dog as big as a horse. Timber helps.', 'QUARRY ROAD: a miniboss halfway, a worm under the road. Timber and seats help.'], 'Long Grass', 'Quarry Road'),
+          'bend': (['TO HEEL LAKE. CAUSEWAY: a miniboss halfway, a fish with a lamp. Bells and seats help.', 'OLD HERD ROAD: a miniboss halfway, a wardrobe that walks. Timber and seats help.'], 'Causeway', 'Old Herd Road'),
+          'heel': (['TO THE TURN. SHORT PASS: no miniboss. Bells and water help.', 'HIGH PASS: no miniboss, but a broken bridge. Timber and bells help.'], 'Short Pass', 'High Pass'),
+          'turn': (['TO KETTLE FORD. SHORE ROAD: no miniboss. Timber, water and seats help.', 'RIDGE ROAD: no miniboss. Bells and seats help.'], 'Shore Road', 'Ridge Road')}
+_go = [opt('2. Load crates.', goto='load'), opt('3. Beat the drum. We go.', do=['signal:depart']), opt('Set the pace.', goto='pace')]
+_done = opt('Done.', goto='chosen')
+_box = lambda here, *k: [opt(f'{dict(_crates)[c]}: {_what[c]}', do=[f'signal:load_{c}'], goto=here) for c in k]
 npc('board', 'The Road Board', 'Road, load, pace', look=[P('board', (0, 0, 0), [B((-13, 0, -1), (3, 30, 3), WOOD2, 'wood'), B((10, 0, -1), (3, 30, 3), WOOD2, 'wood'), B((-15, 10, -2), (30, 18, 2), BONE, 'letters'), B((-16, 27, -3), (32, 3, 6), RED, 'cloth'), B((-14, 30, -2), (28, 2, 4), RED, 'cloth'), B((-15, 9, -2.4), (30, 1.4, 3), WOOD, 'wood'), B((-12, 12, -2.6), (10, 9, 1), OCHRE, 'letters'), B((2, 12, -2.6), (10, 9, 1), SLATE, 'letters')])], voice=.6,
     talk=[
         node(when={'line': 'walking'}, text=['GONE. The chalk is still wet.', 'BLOW THE WHISTLE TO CATCH UP.'], ask=[opt('Take me to the line.', do=['signal:whistle']), bye('Later.')]),
-        node(when={'quest:no_road': 'step:go', 'camp': 'turn'}, text=['INWARD: THERE IS NO ROAD.', 'Under it, in Iddo\'s hand: make one.'], ask=[opt('TURN THE LINE INWARD.', do=['signal:inward']), opt('Load crates first.', goto='load')]),
+        node(when={'quest:no_road': 'step:go', 'camp': 'turn'}, text=['INWARD: THERE IS NO ROAD.', 'Under it, in Iddo\'s hand: make one.'], ask=[opt('Turn the line inward.', do=['signal:inward'])]),
         node(when={'camp': 'home', 'resolution': 'unknown'}, text=['ARRIVED.', 'Somebody has underlined it nine times.']),
         node(when={'resolution': 'free'}, text=['NO DEPARTURES.', 'The board has been painted green and has a plant on it.']),
-        *[node(when={'camp': c}, text=t, ask=[opt('Choose the road.', goto=f'roads_{c}'), *_go]) for c, (t, a, b) in _roads.items()],
+        *[node(when={'camp': ['unknown', c] if c == 'kettle' else c}, text=t, ask=[opt('1. Choose the road.', goto=f'roads_{c}'), *_go]) for c, (t, a, b) in _roads.items()],
         *[node(f'roads_{c}', text=t, ask=[opt(f'{a}.', do=['signal:road_low'], goto='chosen'), opt(f'{b}.', do=['signal:road_high'], goto='chosen')]) for c, (t, a, b) in _roads.items()],
-        node('chosen', text=['THE ROAD IS MARKED.', 'Three crates fit. The drum is over there.'], ask=[*_go, opt('TAKE ME TO YONDER INSTEAD.', do=['signal:to_yonder'], when={'reached_heel': 'yes'})]),
-        node('load', text=['THREE CRATES. WHAT YOU LEAVE WAITS HERE.', 'A second tap puts it back.'], ask=[*_box('fodder', 'timber', 'seats'), opt('Next shelf.', goto='load2')]),
-        node('load2', text=['SECOND SHELF.', 'A second tap puts it back.'], ask=[*_box('bells', 'water', 'medicine'), opt('Next shelf.', goto='load3')]),
-        node('load3', text=['THIRD SHELF. MOSTLY STRING.'], ask=[*_box('trade'), opt('First shelf again.', goto='load'), opt('Done.', goto='chosen')]),
-        node('pace', text=['SLOW KEEPS PEOPLE. HARD KEEPS DISTANCE.', 'On the road, tap the Drum House to change the beat.'], ask=[opt('Slow.', do=['signal:pace_slow'], goto='chosen'), opt('Steady.', do=['signal:pace_steady'], goto='chosen'), opt('Hard. Needs fodder.', do=['signal:pace_hard'], goto='chosen', when={'crate_fodder': 'yes'})]),
+        node('chosen', text=['THE ROAD IS MARKED.', 'Load three crates. Then beat the drum, and the town starts to walk.'], ask=[*_go, opt('Take me to Yonder instead.', do=['signal:to_yonder'], when={'reached_heel': 'yes'})]),
+        node('load', text=['TAKE THREE CRATES. EACH HELPS WITH ONE THING ON THE ROAD.', 'Click it again to put it back.'], ask=[*_box('load', 'fodder', 'timber'), opt('Next shelf.', goto='load2'), _done]),
+        node('load2', text=['SECOND SHELF.', 'Click it again to put it back.'], ask=[*_box('load2', 'seats', 'bells'), opt('Next shelf.', goto='load3'), _done]),
+        node('load3', text=['THIRD SHELF.', 'Click it again to put it back.'], ask=[*_box('load3', 'water', 'medicine'), opt('Next shelf.', goto='load4'), _done]),
+        node('load4', text=['LAST SHELF. MOSTLY STRING.'], ask=[*_box('load4', 'trade'), opt('First shelf again.', goto='load'), _done]),
+        node('pace', text=['HARD IS FAST AND NEEDS A CRATE OF FODDER. SLOW IS SLOWER THAN THE WHITE.', 'On the road, right-click the first house to change the pace.'], ask=[opt('Slow.', do=['signal:pace_slow'], goto='chosen'), opt('Steady.', do=['signal:pace_steady'], goto='chosen'), opt('Hard. Needs fodder.', do=['signal:pace_hard'], goto='chosen', when={'crate_fodder': 'yes'})]),
         node(text=['KEEP WALKING. KEEP YOUR PLACE. NEVER LOOK BACK.'], ask=_go)])
 
 # --- the main quest -----------------------------------------------------------------------------------------------------
 quest('seven_lamps', 'Seven Lamps', why='Seven lamps move along a ridge, in a row. There is a gap between the fifth and the sixth.', steps=[
-    step('follow', 'Follow the lamps off the Heath to Kettle Ford', 'visit:kettle_ford', pin='kettle_ford'),
-    step('dob', 'Talk to Dob, the cook. Follow the smell of bread', 'talk:dob', pin='dob'),
-    step('marl', "Walk beside Dob's mother, once round the fire. Slowly", 'signal:beside_marl', pin='marl', done=['say:Marl: "There. That was hardly slow at all."']),
-    step('board', 'Talk to Gerda, the Linekeeper, beside the drum stage', 'talk:gerda', pin='gerda')], reward=['caravan_whistle', 'barley_flat*3', 'xp:80'], then='first_road')
+    step('follow', 'Walk to the camp at Kettle Ford, northeast. Keep walking: your Stride bar fills, and you get faster', 'visit:kettle_ford', pin='kettle_ford'),
+    step('dob', 'Talk to Dob, the cook', 'talk:dob', pin='dob'),
+    step('marl', "Stay close to Marl, Dob's mother, while she walks once round the fire. Do not run ahead", 'signal:beside_marl', pin='marl', done=['say:Marl: "There. That was hardly slow at all."']),
+    step('board', 'Talk to Gerda. She stands beside the drum', 'talk:gerda', pin='gerda')], reward=['caravan_whistle', 'treadwool*4', 'barley_flat*3', 'xp:80'], then='first_road')
 quest('first_road', 'The Day After Tomorrow', why='A line that waits for one will lose all. So they say.', steps=[
-    step('load', 'Click the Road Board and load three crates', 'fact:loaded=3', pin='board'),
-    step('go', 'Click the Road Board again, choose a road and beat the drum', 'signal:departed', pin='board'),
-    step('arrive', 'Walk with the line to the Toll Camp. The whistle brings you back to it', 'fact:reached_toll=yes', pin='toll_camp')], reward=['treadwool*4', 'walking_stew*2', 'xp:120'], then='holes')
+    step('load', 'Right-click the Road Board beside the drum. Choose a road, then load three crates', 'fact:loaded=3', pin='board'),
+    step('go', 'Right-click the Road Board again and choose "Beat the drum". Then the town starts to walk', 'signal:departed', pin='board'),
+    step('arrive', 'Walk beside the houses to the Toll Camp. Right-click a house to ride it. Lost them? Right-click with the Caravan Whistle', 'fact:reached_toll=yes', pin='toll_camp')], reward=['treadwool*4', 'walking_stew*2', 'xp:120'], then='holes')
 quest('holes', 'A Book With Holes', why='The book counts four hundred and twelve people and has names for three hundred.', steps=[
-    step('house', 'Visit the Toll House, up the road from the camp', 'visit:toll_house', pin='toll_house'),
-    step('crane', 'Talk to Auditor Crane, who is adding up in the Toll House', 'talk:crane', pin='crane'),
-    step('cuttings', 'Find the names that were cut out. There is a cellar', 'have:cutting*3', pin='cellar'),
-    step('fit', 'Right-click the Toll Book in the Toll House. The names go back in', 'signal:names_fitted', pin='toll_book'),
-    step('iddo', 'Show Iddo what the book says now', 'talk:iddo', pin='iddo')], reward=['treadwool*4', 'xp:150'], then='went_ahead')
+    step('house', 'Walk up the road to the Toll House', 'visit:toll_house', pin='toll_house'),
+    step('crane', 'Talk to Auditor Crane in the Toll House', 'talk:crane', pin='crane'),
+    step('cuttings', 'Take the stairs down to the cellar of the Toll House and pick up three Cuttings. They lie behind the last shelf', 'have:cutting*3', pin='cellar'),
+    step('fit', 'Go back up and right-click the Toll Book. The three names go back in', 'signal:names_fitted', pin='toll_book'),
+    step('iddo', 'Tell Iddo, the teacher. He is in the camp', 'talk:iddo', pin='iddo')], reward=['treadwool*4', 'xp:150'], then='went_ahead')
 quest('went_ahead', 'Gone Ahead', why='Those who cannot keep up go ahead, to warm the beds. Nobody has ever seen a warm bed.', steps=[
-    step('go', 'Beat the drum at the Road Board, then walk with the line to the Long Bend. The whistle brings you back to it', 'fact:reached_bend=yes', pin='long_bend'),
-    step('marl', 'Marl has sat down. Talk to her', 'fact:marl=laydown', pin='marl'),
-    step('laydown', 'Go where the lamps are turned low', 'visit:laydown', pin='laydown'),
-    step('wen', 'Talk to Wen, who holds reins that are not there', 'talk:wen', pin='wen'),
-    step('gerda', 'Tell Gerda where you have been', 'talk:gerda', pin='gerda')], reward=['treadwool*4', 'kneeroot_tea*2', 'milestone*2', 'cutting', 'xp:180', 'say:Gerda has packed two Milestones and a Cutting. With eight Treadwool that is one good weapon at the forge in the Workshop. Your Gate Key takes you there.'], then='stop_her')
+    step('drum', 'Right-click the Road Board: choose a road, load three crates, then beat the drum', 'signal:departed', pin='board', when={'reached_bend': 'unknown'}),
+    step('go', 'Walk beside the houses to the Long Bend. Right-click a house to ride it. Lost them? Right-click with the Caravan Whistle', 'fact:reached_bend=yes', pin='long_bend'),
+    step('marl', 'Marl has sat down. Talk to her and say that you walk with her', 'fact:marl=laydown', pin='marl'),
+    step('laydown', 'Walk to Laydown, the village near the camp with its lamps turned low', 'visit:laydown', pin='laydown'),
+    step('wen', 'Talk to Wen in Laydown', 'talk:wen', pin='wen'),
+    step('gerda', 'Go back to the camp and tell Gerda where you have been', 'talk:gerda', pin='gerda')], reward=['treadwool*4', 'kneeroot_tea*2', 'milestone*2', 'cutting', 'xp:180', 'say:Gerda has packed two Milestones and a Cutting. With eight Treadwool that is one good weapon at the forge in the Workshop. Your Gate Key takes you there.'], then='stop_her')
 quest('stop_her', 'Number Six', why='She thinks that stopping means losing somebody.', steps=[
-    step('go', 'Beat the drum at the Road Board, then walk with the line to Heel Lake. The whistle brings you back to it', 'fact:reached_heel=yes', pin='heel_camp'),
-    step('lake', 'Go down to the shore road', 'visit:heel_lake', pin='heel_lake'),
-    step('six', 'Stop Number Six. She runs round the lake with a house on her back', 'boss:number_six', pin='six_start', done=['set:six=home']),
-    step('maps', 'Number Six kneels in the camp now. Climb her stairs into the Map House and right-click the table with the maps', 'signal:read_maps', pin='heel_maps')], reward=['treadwool*6', 'cutting*1', 'xp:220'], then='one_sentence')
+    step('drum', 'Right-click the Road Board: choose a road, load three crates, then beat the drum', 'signal:departed', pin='board', when={'reached_heel': 'unknown'}),
+    step('go', 'Walk beside the houses to Heel Camp. Right-click a house to ride it. Lost them? Right-click with the Caravan Whistle', 'fact:reached_heel=yes', pin='heel_camp'),
+    step('lake', 'Walk to Heel Lake. Wen waits on the shore and knows how to stop Number Six', 'visit:heel_lake', pin='lake_wen'),
+    step('six', 'Stop Number Six, the house that runs round the lake. Fight beside her. At the end, walk slowly in front of her', 'boss:number_six', pin='six_start', done=['set:six=home']),
+    step('maps', 'Go back to the camp. Number Six kneels there now: climb her stairs and right-click the table with the maps', 'signal:read_maps', pin='heel_maps')], reward=['treadwool*6', 'cutting*1', 'xp:220'], then='one_sentence')
 quest('one_sentence', 'One Sentence', why='Ninety maps by ninety hands, and all of them have the same hole in the middle.', steps=[
-    step('mother', 'Yonder has heard her calf. Ask Rolf for a lift, then talk to Halla on her back', 'talk:halla', pin='halla'),
-    step('drive', 'Ask Halla to drive on. Keep the four lashings tied until morning', 'signal:night_drive', pin='halla'),
-    step('go', 'Beat the drum at the Road Board, then walk with the line to the Turn. The whistle brings you back to it', 'fact:reached_turn=yes', pin='the_turn'),
-    step('spoon', 'Find the lost spoon in the old fire ring', 'have:lost_spoon', pin='old_fire'),
-    step('dob', 'Give Dob his spoon. He lost it ahead of you', 'bring:lost_spoon>dob', pin='dob'),
-    step('iddo', 'Read the roll call with Iddo', 'signal:roll_call', pin='iddo')], reward=['sorrel_soup*2', 'xp:200'], then='no_road')
+    step('mother', 'Ask Rolf in the camp to take you to Yonder, the giant with a town on her back. Then talk to Halla up there', 'talk:halla', pin='halla'),
+    step('drive', 'Ask Halla to beat the drum. Until morning, knock down whoever cuts the four posts, and stand beside a post to tie it again', 'signal:night_drive', pin='halla'),
+    step('drum', 'Go back to the line: right-click with the Caravan Whistle, or ask Halla. Then beat the drum at the Road Board', 'signal:departed', pin='board', when={'reached_turn': 'unknown'}),
+    step('go', 'Walk beside the houses to the Turn. Right-click a house to ride it. Lost them? Right-click with the Caravan Whistle', 'fact:reached_turn=yes', pin='the_turn'),
+    step('spoon', 'Pick up the wooden spoon beside the old fire ring', 'have:lost_spoon', pin='old_fire'),
+    step('dob', 'Give Dob his spoon', 'bring:lost_spoon>dob', pin='dob'),
+    step('iddo', 'Talk to Iddo and read the roll call with him', 'signal:roll_call', pin='iddo')], reward=['milestone*1', 'treadwool*4', 'sorrel_soup*2', 'xp:200'], then='no_road')
 quest('no_road', 'No Road', why='The names are directions. They lead to the one place everybody walks around.', steps=[
-    step('go', 'Tell the Road Board to turn the line inward', 'signal:inward', pin='board'),
-    step('follower', 'The Follower stops following. Defeat it on the Heath', 'boss:follower', pin='bide'),
-    step('down', 'Run down through Bide. The names are the way. Right-click the doorstep on the square', 'signal:told_name', pin='bide_square')], reward=['milestone*1', 'xp:300'], then='home')
+    step('go', 'Right-click the Road Board and choose "Turn the line inward"', 'signal:inward', pin='board'),
+    step('follower', 'Walk with the houses to the middle of the Heath. The Follower comes there: defeat it', 'boss:follower', pin='bide'),
+    step('down', 'Run down the winding street, away from the white. At the bottom, right-click the stone with the name on the square', 'signal:told_name', pin='bide_square')], reward=['milestone*1', 'xp:300'], then='home')
 quest('home', 'Home', why='The camp was always pitched in the pattern of these streets.', steps=[
-    step('hat', 'Something hangs on the edge of the crack. Look at it', 'visit:hat', pin='hat'),
+    step('hat', 'Go to the black hat on the edge of the crack', 'visit:hat', pin='hat'),
     step('cut', 'Ask Ottoline about the part that is missing', 'talk:ottoline', pin='ottoline'),
-    step('vote', 'Talk to Gerda. The town must decide', 'vote:bide', pin='gerda')], reward=['account', 'milestone*2', 'treadwool*8', 'xp:500', 'flag:ability_roadmaking', 'resident:ottoline'], then='eat_with_dob')
+    step('vote', 'Talk to Gerda and vote on what the town does next', 'vote:bide', pin='gerda')], reward=['account', 'milestone*2', 'treadwool*8', 'xp:500', 'flag:ability_roadmaking', 'resident:ottoline'], then='eat_with_dob')
 vote('bide', 'What becomes of Overmorrow?',
      keep=choice('Walk on', 'They keep circling, and know why. In sixty years or so the crack will be closed. Laydown becomes a proper stop. The lamps stay bright.', 'Marl. She stood on the Bread Stair for one evening. Now she passes it once a lap.'),
      free=choice('Stay in Bide', 'The line ends. They move into two thirds of a town, light the ovens and leave the crack open.', 'Rolf and Wick, who love the road. Roads far away go slack. The scattered families will not find their way back.'),
@@ -282,20 +290,20 @@ vote('bide', 'What becomes of Overmorrow?',
 # --- side quests --------------------------------------------------------------------------------------------------------
 quest('eat_with_dob', 'After', cat='world', giver='dob', why='He has waited all his life to say "sit down".', steps=[step('eat', 'Eat with Dob', 'talk:dob', pin='dob')], reward=['dobs_spoon', 'barley_flat*4', 'xp:60'])
 quest('letters', 'Went Ahead', cat='world', giver='pim', why='Eleven letters to a grandmother who went ahead.', steps=[
-    step('find', 'Find where "ahead" is', 'visit:laydown', pin='laydown'), step('give', "Give Tace her grandson's letters", 'bring:pims_letters>tace', pin='tace', done=['give:tace_answer']), step('tell', 'Tell Pim. You decide what', 'signal:told_truth', pin='pim', done=['take:tace_answer'])], reward=['spare_laces', 'coin*8', 'xp:140'])
+    step('find', 'Find where the old people go. It is Laydown, a village near the Long Bend', 'visit:laydown', pin='laydown'), step('give', "Give Pim's letters to Tace, his grandmother, in Laydown", 'bring:pims_letters>tace', pin='tace', done=['give:tace_answer']), step('tell', 'Go back to Pim and decide what you tell him', 'signal:told_truth', pin='pim', done=['take:tace_answer'])], reward=['spare_laces', 'coin*8', 'xp:140'])
 quest('news', 'News of the Line', cat='world', giver='iddo', why='Three families are missing from the list. Iddo has left their lines open.', steps=[
-    step('joss', 'Ask Joss at the Wheel Quarry', 'signal:found_joss', pin='joss', any=True), step('perrin', 'Ask Old Perrin at Lost Property', 'signal:found_perrin', pin='perrin', any=True), step('sib', 'Ask Sib at the Short Bridge', 'signal:found_sib', pin='sib', any=True), step('back', 'Tell Iddo', 'talk:iddo', pin='iddo')], reward=['rolled_bridge', 'coin*12', 'xp:200'])
-quest('straps', 'A Crate Is Only a Suggestion', cat='world', giver='ottoline', why='Without corners a crate is only a suggestion.', steps=[step('brass', 'Bring Ottoline six brass corners. Trunk crabs wear them', 'bring:brass_corner*6>ottoline', pin='ottoline')], reward=['runner_stone*8', 'coin*8', 'xp:110'])
-quest('still_floor', 'The Floor Is Too Still', cat='world', giver='pim', why='He has never slept on anything that did not walk.', steps=[step('wood', 'Bring Pim four oak planks for the runners', 'bring:oak_planks*4>pim', pin='pim'), step('wool', 'And three treadwool, so that it creaks properly', 'bring:treadwool*3>pim', pin='pim')], reward=['tail_lamp', 'xp:120'])
-quest('two_lamps', 'Count the Lamps', cat='world', giver='wick', why='There should be one lamp at the tail.', steps=[step('count', 'Find the second lamp on the Causeway, and put an end to it', 'boss:second_lamp', pin='lamp_causeway'), step('wick', 'Tell Wick', 'talk:wick', pin='wick')], reward=['amber_lamp*8', 'coin*10', 'xp:160'])
-quest('stride', 'Marching Orders', cat='class', giver='ottoline', why='We do not have walls. We have the next step.', steps=[step('minute', 'Keep your Stride at eighty or more for half a minute', 'signal:long_stride'), step('hits', 'Defeat eight creatures with at least eighty Stride', 'signal:running_win*8'), step('back', 'Go back to Ottoline', 'talk:ottoline', pin='ottoline')], reward=['treadwool*6', 'cutting*1', 'xp:200'])
-quest('tied', 'Tied to Nothing', cat='discovery', giver='rolf', why='Ladders, forty steps up, worn smooth by many hands. They are tied to nothing.', steps=[step('climb', 'Climb the ladders at Heel Lake and look down', 'visit:footprint', pin='footprint'), step('rolf', 'Tell Rolf what the lake is', 'talk:rolf', pin='rolf')], reward=['goat_cheese*3', 'coin*8', 'xp:130'])
-quest('four_steps', 'Four Steps Away', cat='discovery', giver='wick', why='There is a door four steps from the square. Nobody has ever reached it.', steps=[step('door', 'Reach the door. It watches you come', 'visit:fourth_door', pin='four_in'), step('wick', 'Tell Wick how you did it', 'talk:wick', pin='wick')], reward=['milestone*1', 'xp:180'])
+    step('joss', 'Talk to Joss at the Wheel Quarry and answer "I will tell him"', 'signal:found_joss', pin='joss', any=True), step('perrin', 'Talk to Old Perrin at Lost Property and answer "I will tell him"', 'signal:found_perrin', pin='perrin', any=True), step('sib', 'Talk to Sib at the Short Bridge and answer "I will tell him"', 'signal:found_sib', pin='sib', any=True), step('back', 'Tell Iddo that all three are found', 'talk:iddo', pin='iddo')], reward=['rolled_bridge', 'coin*12', 'xp:200'])
+quest('straps', 'A Crate Is Only a Suggestion', cat='world', giver='ottoline', why='Without corners a crate is only a suggestion.', steps=[step('brass', 'Bring Ottoline three Brass Corners. Trunk Crabs drop them, by the rivers near Kettle Ford and around Heel Lake. Old Perrin at Lost Property sells them too', 'bring:brass_corner*3>ottoline', pin='ottoline')], reward=['runner_stone*8', 'treadwool*3', 'coin*8', 'xp:110'])
+quest('still_floor', 'The Floor Is Too Still', cat='world', giver='pim', why='He has never slept on anything that did not walk.', steps=[step('wood', 'Bring Pim four Oak Planks', 'bring:oak_planks*4>pim', pin='pim'), step('wool', 'Bring Pim three Treadwool', 'bring:treadwool*3>pim', pin='pim')], reward=['tail_lamp', 'cutting*1', 'xp:120'])
+quest('two_lamps', 'Count the Lamps', cat='world', giver='wick', why='There should be one lamp at the tail.', steps=[step('count', 'Go to the Causeway and defeat the Second Lamp, the fish with a lamp on its head', 'boss:second_lamp', pin='lamp_causeway'), step('wick', 'Go back to the line and tell Wick', 'talk:wick', pin='wick')], reward=['treadwool*4', 'amber_lamp*8', 'coin*10', 'xp:160'])
+quest('stride', 'Marching Orders', cat='class', giver='ottoline', why='We do not have walls. We have the next step.', steps=[step('minute', 'Run without stopping until your Stride is over 80, and keep it there for 30 seconds', 'signal:long_stride'), step('hits', 'Defeat three creatures outside the camps while your Stride is over 80. Run at them, hit, run on', 'signal:running_win*3'), step('back', 'Go back to Ottoline', 'talk:ottoline', pin='ottoline')], reward=['treadwool*6', 'cutting*1', 'xp:200'])
+quest('tied', 'Tied to Nothing', cat='discovery', giver='rolf', why='Ladders, forty steps up, worn smooth by many hands. They are tied to nothing.', steps=[step('climb', 'Climb the rope ladders on the cliff arch at Heel Lake, up to the marker, and look down', 'visit:footprint', pin='footprint'), step('rolf', 'Tell Rolf what the lake is', 'talk:rolf', pin='rolf')], reward=['treadwool*3', 'goat_cheese*3', 'coin*8', 'xp:130'])
+quest('four_steps', 'Four Steps Away', cat='discovery', giver='wick', why='There is a door four steps from the square. Nobody has ever reached it.', steps=[step('door', 'Reach the blue door near the square. It moves away while you look at it: turn round and walk to it backwards', 'visit:fourth_door', pin='four_in'), step('wick', 'Tell Wick how you did it', 'talk:wick', pin='wick')], reward=['milestone*1', 'xp:180'])
 quest('stakes', 'Even Odds', cat='mastery', giver='bettany', why='Five beasts, two laps, no rules anybody has read.', steps=[
-    step('run', 'Finish a race at the Hundred-Leg Stakes', 'signal:derby_run', pin='bettany', done=['give:coin*8', 'say:Bettany: "You came back! That is more than the insurance expected."']),
-    step('win', 'Win one', 'signal:derby_win', pin='bettany', done=['give:kite_red*12', 'give:treadwool*3', 'say:Bettany: "By a nose! I did not know that you had such a nose."']),
-    step('fast', 'Finish in under forty-six seconds', 'signal:derby_fast', pin='bettany', done=['give:milestone*1'])], reward=['coin*20', 'xp:200'])
-quest('one_lap', 'One Lap, No Stops', cat='mastery', giver='gerda', why='Five roads. Everyone at the roll call, every time.', steps=[step('lap', 'Bring the line into five camps with nobody missing', 'signal:clean_road*5', pin='board')], reward=['milestone*2', 'treadwool*8', 'xp:300'], needs={'reached_toll': 'yes'})
+    step('run', 'Tell Bettany "Put me in the race", then ring the bell beside her. Steer left and right, forward is faster and costs breath, back lets her rest', 'signal:derby_run', pin='bettany', done=['give:coin*8', 'say:Bettany: "You came back! That is more than the insurance expected."']),
+    step('win', 'Win a race. Ride over the bright stones, keep out of the mud', 'signal:derby_win', pin='bettany', done=['give:kite_red*12', 'give:treadwool*3', 'say:Bettany: "By a nose! I did not know that you had such a nose."']),
+    step('fast', 'Finish a race in under 46 seconds. Ask Bettany for the next one, then ring the bell', 'signal:derby_fast', pin='bettany', done=['give:milestone*1'])], reward=['coin*20', 'xp:200'])
+quest('one_lap', 'One Lap, No Stops', cat='mastery', giver='gerda', why='Five roads. Everyone at the roll call, every time.', steps=[step('lap', 'Walk the line into five camps without losing anybody. Stay ahead of the White, and load Seats and Medicine', 'signal:clean_road*5', pin='board')], reward=['milestone*2', 'treadwool*8', 'xp:300'], needs={'reached_toll': 'yes'})
 
 collect('house_key', 'House Key', [
     'Drum Hill, first door. The table is set for four.', 'Drum Hill, second door. A drum with no skin. The skin is drying.', 'Drum Hill, under the drum. Somebody slept here so as not to miss it.', 'Bread Stair, first door. A loaf in the oven. It is a stone now, politely.', 'Bread Stair, second door. Forty names on a slate and what they owe. All crossed out.', 'Bread Stair, third door. A letter came here once and was never answered.',

@@ -13,7 +13,6 @@ import dev.worldkeepers.core.Keeper;
 import dev.worldkeepers.core.Sounds;
 import dev.worldkeepers.mob.WkMob;
 import dev.worldkeepers.mob.WkNpc;
-import dev.worldkeepers.skills.Tree;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
@@ -57,7 +56,6 @@ final class Hints {
         add("grave", mc -> sinceDeath > 40 && sinceDeath < 1200, "Everything you carried lies in a grave where you fell. Walk back and click it.");
         add("journal", mc -> played > 2400 && Keeper.local.getCompound("ui_seen").size() >= 3, "[%journal] The journal keeps a page for everything you meet.");
         add("map", mc -> Keeper.local.getCompound("ui_found").size() >= 2, "[%map] The map draws itself while you walk. Right click sets a pin.");
-        add("points", mc -> Tree.of(Keeper.local) != null && Tree.free(Keeper.local) > 0, "[%plan] You have a point to spend.");
         add("techniques", mc -> Keeper.local.getCompound("bar").size() > 0, "[%skill1] [%skill2] [%skill3] [%skill4] Your techniques. Each has its own rest.");
         add("ability", mc -> !Keeper.local.getString("ability").isEmpty(), "[%ability] What a world taught you works everywhere. Hold it to choose another.");
         add("stone", mc -> has(mc, "worldkeepers:return_stone"), "The Return Stone takes you home from anywhere. Hold it and press [%use].");

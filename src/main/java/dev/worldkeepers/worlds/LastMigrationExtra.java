@@ -345,8 +345,12 @@ public final class LastMigrationExtra {
         WorldSystem.put(s, next.id(), P + "yonder");
         set(s, "drive", "on");
         List<ServerPlayer> on = riders(level);
-        title(on, "SHE GETS UP", "Four lashings hold the town. Keep them tied");
-        on.forEach(q -> tell(q, "Halla: \"Knock the climbers off! Stand by a post and it ties itself, more or less. If I shout DUCK, crouch!\""));
+        title(on, "SHE GETS UP", "Four posts hold the town. Keep them tied");
+        String how = "Four posts with red rope hold the town. Knock down whoever cuts at them. Stand beside a post to tie it again. Crouch when it says DUCK.";
+        on.forEach(q -> {
+            dev.worldkeepers.story.StorySystem.toast(q, "tip", "The night drive", how, List.of());
+            tell(q, how + " The marker shows the post that needs you.");
+        });
         Vec3 mid = world(old, 88, DECK, 38);
         Fx.sound(level, mid, Sounds.get("sfx.roar"), 6, .5f);
         Fx.shake(level, mid, 120, 1.6f, 90);
@@ -365,6 +369,7 @@ public final class LastMigrationExtra {
         List<ServerPlayer> on = riders(level).stream().filter(LivingEntity::isAlive).toList();
         d.empty = on.isEmpty() ? d.empty + 1 : 0;
         if (d.empty > 200 || d.t > LONGEST + 1200) {
+            for (ServerPlayer p : level.players()) if (d.riders.contains(p.getUUID())) tell(p, "Yonder has lain down again. Talk to Halla to start the night once more.");
             stopDrive(s, level, false);
             return;
         }
@@ -455,21 +460,22 @@ public final class LastMigrationExtra {
         }
         boolean lost = d.gone[0] && d.gone[1] && d.gone[2] && d.gone[3];
         if (lost) {
-            title(on, "The last knot goes", "She lies down on what is left of the bakery. Try again");
+            title(on, "The last knot goes", "All four posts are gone. Talk to Halla to try again");
             stopDrive(s, level, false);
         }
     }
 
     private static void wave(ServerLevel level, Drive d, List<ServerPlayer> on) {
         d.wave++;
-        int n = Math.min(3 + on.size() + d.wave / 2, 9) - d.raiders.size(), side = d.wave % 2 == 0 ? 1 : -1;
+        int n = Math.min(on.size() + d.wave / 4, 4) - d.raiders.size(), side = d.wave % 2 == 0 ? 1 : -1;
         for (int i = 0; i < n; i++) {
-            boolean kite = d.wave > 1 && i % 3 == 2;
+            boolean kite = i > 0 && d.wave % 2 == 1;
             Vec3 at = kite ? world(d.old, 70 + i * 6, DECK + 13, 38 + side * 34) : world(d.old, 60 + (i * 7) % 32, DECK + .1, 38 + (i % 4 == 3 ? -side : side) * 22);
             WkMob m = MobSystem.spawn(level, P + (kite ? "kite_thief" : "strap_cutter"), BlockPos.containing(at));
             if (m == null) continue;
             m.setPersistenceRequired();
-            m.home(BlockPos.containing(world(d.old, LASH[i % 4][0], DECK, LASH[i % 4][1])));
+            int post = m.getId() & 3;
+            m.home(BlockPos.containing(world(d.old, LASH[post][0], DECK, LASH[post][1])));
             LastMigration.LIVE.add(m.getUUID());
             m.addTag("lm_line");
             d.raiders.add(m);
@@ -491,7 +497,7 @@ public final class LastMigrationExtra {
                 if (!m.id().endsWith("strap_cutter")) continue;
                 double far = m.position().distanceTo(at);
                 boolean busy = on.stream().anyMatch(p -> p.distanceTo(m) < 4.5);
-                if (k % 4 == i && !busy && far > 2.4 && d.t % 12 == 0 && !d.gone[i]) {
+                if ((m.getId() & 3) == i && !busy && far > 2.4 && d.t % 12 == 0 && !d.gone[i]) {
                     m.setTarget(null);
                     m.getNavigation().moveTo(at.x, at.y, at.z, 1.35);
                 }
@@ -511,7 +517,7 @@ public final class LastMigrationExtra {
                     Fx.popup(level, at.add(0, 3, 0), "TWANG!", RED, 2.6f);
                     Fx.sound(level, at, Sounds.get("sfx.string"), 4, .5f);
                     Fx.shake(level, at, 60, 2, 20);
-                    title(on, "", "One lashing is gone. " + (3 - lost(d) + 1) + " to go before the bakery");
+                    title(on, "", "One post is lost, " + (4 - lost(d)) + " left. If all four go, the night starts again");
                     for (ServerPlayer p : on) if (p.position().distanceTo(at) < 14) Fx.launch(p, new Vec3(0, .9, 0));
                 }
             }
@@ -519,7 +525,42 @@ public final class LastMigrationExtra {
             if (d.t % 10 == 0 && !d.gone[i]) Fx.popup(level, at.add(0, 2, 0), Math.round(d.tie[i]) + "%", d.tie[i] > 60 ? 0x9FC46A : d.tie[i] > 30 ? LAMP : RED, .8f);
         }
         TIES.setProgress(Math.clamp(sum / 400, 0, 1));
-        TIES.setName(Component.literal(d.t > CAPTAIN ? "Lashings. Nell first, then morning" : "Lashings. Morning in " + (CAPTAIN - d.t) / 20 + " s"));
+        TIES.setName(Component.literal(d.t > CAPTAIN ? "The four posts. Defeat Nell, then it is morning" : "The four posts. Nell comes in " + (CAPTAIN - d.t) / 20 + " s"));
+    }
+
+    /** For the marker: on her deck the post in danger, else Halla herself. On the ground the basket, and from far away Rolf, who gives a lift. */
+    static net.minecraft.core.GlobalPos halla(ServerPlayer p) {
+        Drive d = drive;
+        Site at = here(p.server);
+        if (d != null) {
+            int worst = -1;
+            for (int i = 0; i < 4; i++) if (!d.gone[i] && d.tie[i] < 95 && (worst < 0 || d.tie[i] < d.tie[worst])) worst = i;
+            if (worst >= 0) return LastMigration.mark(p, world(d.old, LASH[worst][0], DECK, LASH[worst][1]));
+            WkMob foe = d.nell != null && d.nell.isAlive() ? d.nell : d.raiders.isEmpty() ? null : d.raiders.getFirst();
+            return foe == null ? null : LastMigration.mark(p, foe.position());
+        }
+        if (at == null || aboard(at, p)) return null;
+        return foot(p) ? LastMigration.mark(p, world(at, 58, 3, 66)) : MobSystem.home(p.server, P + "rolf");
+    }
+
+    /** Near her, but not on her. */
+    static boolean foot(ServerPlayer p) {
+        Site at = here(p.server);
+        return drive == null && at != null && NS.equals(Worldkeepers.ns(p.level())) && !aboard(at, p) && Math.hypot(p.getX() - at.center().getX(), p.getZ() - at.center().getZ()) < 110;
+    }
+
+    /** Back to the line: Halla sets down whoever is still on board. */
+    static net.minecraft.core.GlobalPos down(ServerPlayer p) {
+        Site at = here(p.server);
+        return at != null && aboard(at, p) ? MobSystem.home(p.server, P + "halla") : null;
+    }
+
+    /** The drum beside Halla. True when it began the night. */
+    static boolean drum(ServerPlayer p, ServerLevel level, BlockPos pos) {
+        Site at = here(p.server);
+        if (drive != null || at == null || pos == null || !at.box().isInside(pos) || !LastMigration.step(p, "one_sentence", "drive")) return false;
+        start(p);
+        return true;
     }
 
     private static int lost(Drive d) {
@@ -1189,7 +1230,7 @@ public final class LastMigrationExtra {
         herdDir = d;
         herdAge = 0;
         Fx.sound(level, p.position(), Sounds.get("sfx.rumble"), 3, .8f);
-        title(List.of(p), "", "The ground hums. Get out of the way, or get on");
+        title(List.of(p), "", "Stampede! Step aside, or right-click one to ride it");
     }
 
     private static void herd(ServerLevel level) {
@@ -1244,7 +1285,7 @@ public final class LastMigrationExtra {
             level.sendParticles(p, ParticleTypes.WHITE_ASH, true, p.getX(), p.getY() + 2, p.getZ(), 24, 9, 4, 9, .2);
             if (storm % 3 == 0) level.sendParticles(p, ParticleTypes.CAMPFIRE_COSY_SMOKE, true, p.getX() - 12, p.getY() + level.random.nextInt(5), p.getZ() + level.random.nextInt(24) - 12, 0, 6, .1, 1, .08);
             if (storm % 90 == 0) Fx.sound(level, p.position(), Sounds.get("sfx.whoosh"), 1.4f, .5f);
-            if (storm % 300 == 0 && WorldSystem.siteAt(level, p.blockPosition(), 8) == null && level.getEntitiesOfClass(WkMob.class, p.getBoundingBox().inflate(32), m -> m.id().equals(P + "grit")).size() < 3) {
+            if (storm % 300 == 0 && WorldSystem.siteAt(level, p.blockPosition(), 8) == null && level.getEntitiesOfClass(WkMob.class, p.getBoundingBox().inflate(32), m -> m.id().equals(P + "grit")).isEmpty()) {
                 double a = level.random.nextDouble() * 6.28;
                 Vec3 at = surface(level, p.getX() + Math.cos(a) * 14, p.getZ() + Math.sin(a) * 14);
                 if (at != null) MobSystem.spawn(level, P + "grit", BlockPos.containing(at));
@@ -1452,7 +1493,7 @@ public final class LastMigrationExtra {
             if (p != null && storm == 0) {
                 storm = 1500;
                 set(s, "storm", "on");
-                title(level.players(), "Dust", "Hold on to your hat. The storm collects them");
+                title(level.players(), "Dust storm", "Stay outside for 45 seconds and it leaves you wool and coins");
             }
         }
         if ((nextGhost -= 20) <= 0) {

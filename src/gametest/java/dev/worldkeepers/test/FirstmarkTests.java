@@ -286,7 +286,7 @@ public final class FirstmarkTests implements FabricGameTest {
         t.runAfterDelay(20, () -> t.assertTrue(ghosts(level, at) == 6, "guests: " + ghosts(level, at)));
         t.runAfterDelay(470, () -> {
             t.assertTrue(ghosts(level, at) == 0, "still there: " + ghosts(level, at));
-            t.assertTrue(p.getInventory().countItem(item("firstmark", "marta_drawing")) == 1, "no drawing");
+            t.assertTrue(dev.worldkeepers.story.StorySystem.count(p, "firstmark:marta_drawing") == 1, "no drawing");
             p.server.getPlayerList().remove(p);
             t.succeed();
         });

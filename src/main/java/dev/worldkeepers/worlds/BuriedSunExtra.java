@@ -68,6 +68,7 @@ final class BuriedSunExtra {
         ServerTickEvents.END_SERVER_TICK.register(s -> {
             for (Trip t : List.copyOf(new LinkedHashSet<>(TRIPS.values()))) t.tick();
             BuriedSunEel.tick(s);
+            if (s.getTickCount() % 20 == 0) s.getPlayerList().getPlayers().forEach(BuriedSun::blueprint);
         });
         ServerLifecycleEvents.SERVER_STOPPING.register(s -> {
             for (Trip trip : List.copyOf(new LinkedHashSet<>(TRIPS.values()))) {
@@ -137,16 +138,17 @@ final class BuriedSunExtra {
 
     static void tick(ServerPlayer p, ServerLevel l, BlockPos under) {
         String on = own(l.getBlockState(under)) ? name(l.getBlockState(under)) : "";
-        if (on.equals("geyser") && p.onGround() && ready(p, "steam", 25)) erupt(p, l);
+        if (on.equals("geyser") && p.onGround() && !p.isShiftKeyDown() && ready(p, "steam", 25)) erupt(p, l, under);
         if (p.tickCount % 2 == 0) slide(p, l, on);
     }
 
-    private static void erupt(ServerPlayer p, ServerLevel l) {
+    private static void erupt(ServerPlayer p, ServerLevel l, BlockPos under) {
         BlockPos hub = hub(p.server);
         String at = place(p, l);
         double up = at.equals("sunkeepers_temple") && p.getY() < hub.getY() + 20 ? 3.9 : at.equals("stoke") ? p.getY() < hub.getY() - 20 ? 3.45 : p.getY() < hub.getY() + 12 ? 1.5 : 2.2 : at.equals("kings_stair") || at.equals("sunkeepers_temple") ? 1.3 : 3;
         Fx.launch(p, new Vec3(p.getDeltaMovement().x, up, p.getDeltaMovement().z));
         times(p).put("thrown", now(p));
+        if (up == 3.9) intoTheEgg(p, l, under.getCenter());
         for (int i = 0; i < 8; i++) {
             int n = i;
             Sched.in(i, () -> l.sendParticles(ParticleTypes.CLOUD, p.getX(), p.getY() - 1, p.getZ(), 14 - n, .4, .8, .4, .06));
@@ -156,6 +158,22 @@ final class BuriedSunExtra {
         Fx.popup(l, p.position().add(0, 2.5, 0), "FWOOOSH", ORANGE, 1.4f);
         add(p, 12);
         Feats.count(p, NS + "geyser_10", 1);
+    }
+
+    /** The hole in the egg is only wide enough for somebody who touches nothing. So the steam holds them in the middle, and puts them down beside the chest. */
+    private static void intoTheEgg(ServerPlayer p, ServerLevel l, Vec3 hole) {
+        WorldSystem.Site temple = WorldSystem.site(p.server, NS + "sunkeepers_temple");
+        Vec3 chest = temple == null ? Vec3.ZERO : BuriedSunEel.turn(temple, 1, 0, 0).subtract(BuriedSunEel.turn(temple, 0, 0, 0));
+        for (int k = 3; k <= 33; k += 3) {
+            int n = k;
+            Sched.in(k, () -> {
+                if (p.hasDisconnected() || p.level() != l || p.isPassenger() || p.isFallFlying() || Math.hypot(p.getX() - hole.x, p.getZ() - hole.z) > 4) return;
+                Vec3 side = n < 33 ? new Vec3(hole.x - p.getX(), 0, hole.z - p.getZ()).scale(.2) : chest.scale(.36);
+                // How fast somebody still rises n ticks after the start.
+                Fx.launch(p, side.add(0, (3.9 + 3.92) * Math.pow(.98, n) - 3.92, 0));
+                if (n == 33) p.displayClientMessage(Component.literal("To get down: drop through the hole and hold Shift"), true);
+            });
+        }
     }
 
     static BlockPos hub(MinecraftServer s) {

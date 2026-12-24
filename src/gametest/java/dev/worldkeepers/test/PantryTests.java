@@ -92,7 +92,7 @@ public final class PantryTests implements FabricGameTest {
         List<String> mute = new ArrayList<>();
         for (var item : net.minecraft.core.registries.BuiltInRegistries.ITEM) {
             if (!(item instanceof dev.worldkeepers.block.WkItem w) || item.components().has(net.minecraft.core.component.DataComponents.FOOD) || dev.worldkeepers.core.Content.str(w.def, "use", "").isEmpty()) continue;
-            if (!(w.def + " " + Finds.how(item)).toLowerCase(Locale.ROOT).matches("(?s).*(right click|left click|works by itself).*")) mute.add(net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(item).toString());
+            if (!(w.def + " " + Finds.how(item)).toLowerCase(Locale.ROOT).matches("(?s).*(right[ -]click|left[ -]click|works by itself).*")) mute.add(net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(item).toString());
         }
         t.assertTrue(mute.isEmpty(), "no click: " + mute);
         t.succeed();
@@ -106,11 +106,12 @@ public final class PantryTests implements FabricGameTest {
         Finds.parcel(p);
         t.assertTrue(p.getInventory().countItem(jar) == 0, "a parcel for somebody who has beaten nobody");
         Keeper.of(p).sub("bosses").putInt("firstmark:lost_mile", 1);
-        String gate = Facts.get(p.server, "museum:gate");
-        Facts.set(p.server, "museum:gate", "open");
+        Finds.parcel(p);
+        t.assertTrue(p.getInventory().countItem(jar) == 0, "a parcel in the minute after the boss");
+        Keeper.of(p).sub("unasked").putLong("last", -100000);
         Finds.parcel(p);
         Finds.parcel(p);
-        Facts.set(p.server, "museum:gate", gate);
+        t.assertTrue(p.getInventory().items.stream().filter(s -> !s.isEmpty()).count() == 1, "more than one kind in a parcel");
         t.assertTrue(p.getInventory().countItem(jar) == 2 && Keeper.of(p).sub("pantry").getInt("parcels") == 1, "one parcel after the first win, jars: " + p.getInventory().countItem(jar));
         CombatTests.leave(p);
         t.succeed();

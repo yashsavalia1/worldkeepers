@@ -28,6 +28,20 @@ final class RideScenes {
     private RideScenes() {}
 
     static void init() {
+        // What a new player sees of glider and hook: the card, both slots with and without something in them, the page.
+        Scenes.add("ability_card", mc -> {
+            mc.setScreen(null);
+            server(mc, p -> Ride.learn(p, "glider", 1));
+        }, 130);
+        Scenes.add("ability_card_mount", mc -> server(mc, p -> Ride.learn(p, Kind.CENTIPEDE)), 130);
+        for (String place : Ride.PLACES) Scenes.add("ability_over_" + place, mc -> {
+            mc.setScreen(new net.minecraft.client.gui.screens.inventory.InventoryScreen(mc.player));
+            var w = mc.getWindow();
+            for (var slot : mc.player.inventoryMenu.slots) if (slot instanceof dev.emi.trinkets.TrinketSlot ts && ts.getType().getName().equals(place))
+                org.lwjgl.glfw.GLFW.glfwSetCursorPos(w.getWindow(), ((w.getGuiScaledWidth() - 176) / 2. + slot.x + 8) * w.getScreenWidth() / w.getGuiScaledWidth(), ((w.getGuiScaledHeight() - 166) / 2. + slot.y + 8) * w.getScreenHeight() / w.getGuiScaledHeight());
+        }, 20);
+        Scenes.add("ability_page", mc -> mc.setScreen(dev.worldkeepers.client.ui.AbilitiesPage.open("glider")), 20);
+        Scenes.add("ability_page_locked", mc -> mc.setScreen(dev.worldkeepers.client.ui.AbilitiesPage.open("hook")), 20);
         if (System.getProperty("harness.out") == null) return;
         ClientTickEvents.END_CLIENT_TICK.register(mc -> {
             if (script != null && mc.player != null) script.tick(mc, mc.player, t++);

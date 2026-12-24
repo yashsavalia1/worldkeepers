@@ -387,6 +387,10 @@ final class Next {
             else y = o[3] + tall + 2;
         }
         if (y > low) return;
+        // Under the card of a new ability a sign waits until it is closed.
+        float[] card = AbilityCard.lies();
+        float k = Hud.scale();
+        if (card != null && x + half > card[0] / k && x - half < card[2] / k && y > card[1] / k && y - tall < card[3] / k) return;
         taken.add(new float[]{x - half, y - tall, x + half, y, 1});
         y += bob;
         if (side == 0) {

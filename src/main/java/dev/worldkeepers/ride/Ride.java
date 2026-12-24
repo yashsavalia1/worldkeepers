@@ -1,6 +1,11 @@
 package dev.worldkeepers.ride;
 
+import dev.emi.trinkets.api.SlotReference;
+import dev.emi.trinkets.api.Trinket;
+import dev.emi.trinkets.api.TrinketEnums;
+import dev.emi.trinkets.api.TrinketsApi;
 import dev.worldkeepers.Worldkeepers;
+import dev.worldkeepers.combat.Accessories;
 import dev.worldkeepers.combat.CombatSystem;
 import dev.worldkeepers.core.*;
 import dev.worldkeepers.mixin.skills.RideConnection;
@@ -11,6 +16,8 @@ import net.fabricmc.fabric.api.entity.event.v1.ServerEntityWorldChangeEvents;
 import net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
+import net.fabricmc.fabric.api.event.player.UseItemCallback;
+import net.fabricmc.fabric.api.event.registry.FabricRegistry;
 import net.fabricmc.fabric.api.networking.v1.EntityTrackingEvents;
 import net.fabricmc.fabric.api.networking.v1.PlayerLookup;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
@@ -35,6 +42,7 @@ import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.tags.DamageTypeTags;
 import net.minecraft.util.Mth;
+import net.minecraft.world.InteractionResultHolder;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.*;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
@@ -46,7 +54,7 @@ import net.minecraft.world.phys.Vec3;
 
 import java.util.*;
 
-/** Everything a body can do besides walking: roll, slide, climb, glide, swing, ride. What hangs on the belt is saved in the Keeper under "ride". */
+/** Everything a body can do besides walking: roll, slide, climb, glide, swing, ride. Saved in the Keeper under "ride". There "glider" and "hook" say what is worn, nothing else sets them. */
 public final class Ride {
     static final class Rider {
         String mode = "";
@@ -57,17 +65,15 @@ public final class Ride {
         boolean locked;
     }
 
-    private record Thing(String key, int level, String title, String text, String from) {}
+    /** key: the place it is worn in, "glider" or "hook". */
+    public record Gear(String key, int level) {}
 
     public static final EntityType<Mount> MOUNT = EntityType.Builder.<Mount>of(Mount::new, MobCategory.MISC).sized(1.5f, 2.8f).clientTrackingRange(8).updateInterval(1).noSave().noSummon().build("mount");
     /** Longest throw of the hook, in blocks. */
     public static final double REACH = 40;
     private static final int REST = 1200;
-    private static final Map<String, Thing> THINGS = Map.of(
-            "paper_glider", new Thing("glider", 1, "Paper Glider", "Jump in the air. Look down to gain speed, up to spend it.", "Tolly Rule folded it from a map of a road that is gone. For Tolly it falls shut again. You are somebody who finishes things."),
-            "silk_canvas", new Thing("glider", 2, "Silk Glider", "Further, faster, and a second flap.", "The silk is caravan awning, sewn on Lower Lamps. It has never once stood still."),
-            "storm_canvas", new Thing("glider", 3, "Storm Glider", "Three flaps. Warm air throws you twice as high.", "Hob Five mended it from nets that used to hold the sea up. It is not sure yet which way is down."),
-            "hook_line", new Thing("hook", 1, "Hook on a Line", "It holds on to walls, trees and people you do not like.", "Cutter's Row makes them, for getting on a house that does not stop. They learn it at four. Everybody else lets go too early."));
+    private static final Map<String, Gear> GEAR = Map.of("paper_glider", new Gear("glider", 1), "silk_glider", new Gear("glider", 2), "storm_glider", new Gear("glider", 3), "hook_line", new Gear("hook", 1));
+    public static final List<String> PLACES = List.of("glider", "hook");
     private static final Map<UUID, Rider> RIDERS = new HashMap<>();
     private static int time;
 
@@ -79,8 +85,28 @@ public final class Ride {
 
     public static void init() {
         RideNet.init();
+        for (String cloth : List.of("silk", "storm")) ((FabricRegistry) BuiltInRegistries.ITEM).addAlias(Worldkeepers.id(cloth + "_canvas"), Worldkeepers.id(cloth + "_glider"));
         Registry.register(BuiltInRegistries.ENTITY_TYPE, Worldkeepers.id("mount"), MOUNT);
         FabricDefaultAttributeRegistry.register(MOUNT, Mob.createMobAttributes().add(Attributes.MAX_HEALTH, 100).add(Attributes.MOVEMENT_SPEED, .3).add(Attributes.STEP_HEIGHT, 1.6).add(Attributes.KNOCKBACK_RESISTANCE, 1));
+        for (String id : GEAR.keySet()) TrinketsApi.registerTrinket(BuiltInRegistries.ITEM.get(Worldkeepers.id(id)), new Trinket() {
+            @Override
+            public TrinketEnums.DropRule getDropRule(ItemStack stack, SlotReference ref, LivingEntity who) {
+                return TrinketEnums.DropRule.KEEP;
+            }
+        });
+        UseItemCallback.EVENT.register((who, level, hand) -> {
+            ItemStack stack = who.getItemInHand(hand);
+            Gear g = gear(stack);
+            if (g == null || who.isSpectator()) return InteractionResultHolder.pass(stack);
+            if (!(who instanceof ServerPlayer p)) return InteractionResultHolder.success(stack);
+            if (belt(p).getInt(g.key) >= g.level) p.displayClientMessage(Component.literal("You already wear one."), true);
+            else {
+                belt(p).remove("off_" + g.key);
+                // The click still has the stack in its hand, and would wipe what comes back to the bag.
+                Sched.in(1, () -> wear(p));
+            }
+            return InteractionResultHolder.success(stack);
+        });
         ServerPlayNetworking.registerGlobalReceiver(RideNet.Do.TYPE, (d, ctx) -> act(ctx.player(), d));
         ServerLivingEntityEvents.ALLOW_DAMAGE.register(Ride::allow);
         ServerTickEvents.END_SERVER_TICK.register(server -> {
@@ -134,15 +160,74 @@ public final class Ride {
 
     // --- getting things -----------------------------------------------------------------------------------------------
 
+    /** Null for everything that is no glider and no hook. */
+    public static Gear gear(ItemStack s) {
+        var id = s.isEmpty() ? null : BuiltInRegistries.ITEM.getKey(s.getItem());
+        return id == null || !id.getNamespace().equals(Worldkeepers.ID) ? null : GEAR.get(id.getPath());
+    }
+
+    public static ItemStack item(String key, int level) {
+        for (var e : GEAR.entrySet()) if (e.getValue().equals(new Gear(key, level))) return new ItemStack(BuiltInRegistries.ITEM.get(Worldkeepers.id(e.getKey())));
+        return ItemStack.EMPTY;
+    }
+
+    /** Puts it on, once. Whoever had one as good already gets nothing. */
     public static void learn(ServerPlayer p, String key, int level) {
+        ItemStack now = Accessories.tool(p, key);
+        if (now == null) return;
+        wear(p);
+        if (belt(p).getInt("given_" + key) >= level) return;
+        swap(p, key, item(key, level));
+        wear(p);
+    }
+
+    private static void swap(ServerPlayer p, String key, ItemStack next) {
+        ItemStack old = Accessories.tool(p, key).copy();
+        Accessories.tool(p, key, next);
+        if (!old.isEmpty()) p.getInventory().placeItemBackInInventory(old);
+        Fx.sound(p.level(), p.position(), SoundEvents.ARMOR_EQUIP_LEATHER.value(), 1, 1.2f);
+    }
+
+    /** The best one in the bag goes into its place, and what is worn decides what works. */
+    private static void wear(ServerPlayer p) {
         CompoundTag b = belt(p);
-        if (b.getInt(key) >= level) return;
-        b.putInt(key, level);
-        Keeper.of(p).sync();
-        Thing t = THINGS.values().stream().filter(x -> x.key.equals(key) && x.level == level).findFirst().orElseThrow();
-        news(p, t.title, t.text, 0x2F5D8C);
-        p.sendSystemMessage(Component.literal(t.from).withColor(0xE8E4DA));
-        Hooks.signal(p, "ride:learned:" + key + (level > 1 ? level : ""));
+        for (String key : PLACES) {
+            ItemStack now = Accessories.tool(p, key);
+            if (now == null) return;
+            // Characters from before 0.2.9 had both without an item.
+            if (!b.getBoolean("worn_" + key)) {
+                b.putBoolean("worn_" + key, true);
+                int had = Math.min(b.getInt(key), key.equals("hook") ? 1 : 3);
+                if (had > 0 && now.isEmpty()) Accessories.tool(p, key, now = item(key, had));
+                b.putInt("given_" + key, had);
+                Keeper.of(p).sync();
+            }
+            int level = gear(now) == null ? 0 : gear(now).level, best = 0, at = -1;
+            for (int i = 0; i < p.getInventory().getContainerSize(); i++) {
+                Gear g = gear(p.getInventory().getItem(i));
+                if (g == null || !g.key.equals(key) || g.level <= best) continue;
+                best = g.level;
+                at = i;
+            }
+            Gear held = gear(p.containerMenu.getCarried());
+            boolean near = best > 0 || held != null && held.key.equals(key);
+            // Taken off on purpose: it stays off until one is worn again or none is left in the bag.
+            if (level == 0 && near && b.getInt(key) > 0) b.putBoolean("off_" + key, true);
+            if (level > 0 || !near) b.remove("off_" + key);
+            if (best > level && !b.getBoolean("off_" + key)) {
+                swap(p, key, p.getInventory().getItem(at).split(1));
+                level = best;
+            }
+            if (b.getInt(key) != level) {
+                b.putInt(key, level);
+                Keeper.of(p).sync();
+            }
+            if (level <= b.getInt("given_" + key)) continue;
+            b.putInt("given_" + key, level);
+            Keeper.of(p).sync();
+            news(p);
+            Hooks.signal(p, "ride:learned:" + key + (level > 1 ? level : ""));
+        }
     }
 
     public static void learn(ServerPlayer p, Kind kind) {
@@ -153,29 +238,19 @@ public final class Ride {
         b.put("mounts", mounts);
         b.putString("mount", kind.id);
         Keeper.of(p).sync();
-        news(p, kind.title, kind.keeper + " trusts you with it. Whistle.", 0xF2B950);
+        news(p);
         p.sendSystemMessage(Component.literal("A note hangs round its neck: \u201c" + kind.note + "\u201d ").withColor(0xE8E4DA).append(Component.literal(kind.keeper).withColor(0xE8C33B)));
-        p.sendSystemMessage(Component.literal(kind.title + ": " + kind.move).withColor(0xE8C33B));
         Hooks.signal(p, "ride:learned:" + kind.id);
     }
 
-    private static void news(ServerPlayer p, String title, String text, int color) {
-        Fx.title(p, Component.literal(title).withColor(color == 0x2F5D8C ? 0x9BC4E8 : color), Component.literal(text), 6, 70, 16);
+    /** The words come from the card on the client, see AbilityCard. */
+    private static void news(ServerPlayer p) {
         Fx.sound(p.level(), p.position(), Sounds.get("sfx.secret"), 1, 1);
         Fx.ring(p.serverLevel(), ParticleTypes.END_ROD, p.position().add(0, .3, 0), 1.4, 24);
     }
 
-    /** Once every two seconds: what the story has earned, and what was crafted or found. */
+    /** Once every two seconds: what the story has earned. */
     private static void look(ServerPlayer p) {
-        for (int i = 0; i < p.getInventory().getContainerSize(); i++) {
-            ItemStack s = p.getInventory().getItem(i);
-            if (s.isEmpty() || !(BuiltInRegistries.ITEM.getKey(s.getItem()) instanceof net.minecraft.resources.ResourceLocation id) || !id.getNamespace().equals(Worldkeepers.ID)) continue;
-            Thing t = THINGS.get(id.getPath());
-            // A spare one stays in the bag, it can be given to a friend.
-            if (t == null || belt(p).getInt(t.key) >= t.level) continue;
-            s.shrink(1);
-            learn(p, t.key, t.level);
-        }
         int settled = 0;
         for (Kind k : Kind.values()) {
             if (Facts.get(p.server, k.fact()).equals(Facts.UNKNOWN)) continue;
@@ -183,8 +258,11 @@ public final class Ride {
             learn(p, k);
         }
         int act = Content.integer(Content.world(Worldkeepers.ns(p.level())), "act", 0);
-        if (Keeper.of(p).level() >= 3 || act > 0) learn(p, "glider", 1);
-        if (act > 0 || Keeper.of(p).level() >= 10) learn(p, "hook", 1);
+        // Tolly hands the first glider over in the city. This is for whoever walked past.
+        if (act > 0 || Keeper.of(p).level() >= 10) {
+            learn(p, "glider", 1);
+            learn(p, "hook", 1);
+        }
         if (settled >= 2) learn(p, "glider", 2);
         if (settled >= 5) learn(p, "glider", 3);
     }
@@ -194,6 +272,7 @@ public final class Ride {
     private static void tick(ServerPlayer p) {
         Rider r = of(p);
         if (p.tickCount % 40 == 11) look(p);
+        if (p.tickCount % 10 == 1) wear(p);
         if (r.tuck > 0) r.tuck--;
         if (!p.isPassenger()) r.locked = false;
         if (r.mount != null && r.mount.isRemoved()) r.mount = null;
@@ -353,6 +432,13 @@ public final class Ride {
             }
             case "hook" -> hook(p, r, d);
             case "whistle" -> whistle(p, r);
+            case "seen" -> {
+                if (belt(p).getCompound("cards").size() > 200) return;
+                CompoundTag cards = belt(p).getCompound("cards");
+                cards.putBoolean(d.arg(), true);
+                belt(p).put("cards", cards);
+                Keeper.of(p).sync();
+            }
             case "choose" -> {
                 Kind k = Kind.of(d.arg());
                 if (!owns(p, k)) return;

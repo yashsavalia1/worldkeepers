@@ -5,9 +5,11 @@ import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import dev.worldkeepers.Worldkeepers;
 import dev.worldkeepers.core.*;
+import dev.worldkeepers.events.EventsSystem;
 import dev.worldkeepers.mob.MobSystem;
 import dev.worldkeepers.mob.WkMob;
 import dev.worldkeepers.story.Rescue;
+import dev.worldkeepers.story.Talks;
 import dev.worldkeepers.world.WorldSystem;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
@@ -16,6 +18,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
@@ -50,7 +53,7 @@ final class Links {
             "goods__sleeping_kingdom", "goods__bone_orchard", "goods__borrowed_moon", "goods__seventh_expedition",
             "goods__false_heaven");
 
-    /** Holding this item near this point ends this step. {@code block} stays there. */
+    /** Using this item near this point ends this step. Papers without a block only have to be carried there. {@code block} stays there. */
     private record Lay(String quest, String step, String signal, String item, String point, String block, boolean hang) {}
 
     private static final List<Lay> LAYS = List.of(
@@ -58,7 +61,7 @@ final class Links {
             new Lay("evening_inn", "hang", "links:evening_inn_hang", "sleeping_kingdom:dreamweave", "firstmark:inn_beam", "links:hung_evening", true),
             new Lay("evening_bed", "hang", "links:evening_bed_hang", "sleeping_kingdom:dreamweave", "bone_orchard:bed_marl", "links:hung_evening", true),
             new Lay("names", "read", "links:names_read", "links:name_roll", "bone_orchard:palm", "", false),
-            new Lay("names", "read", "links:names_read", "links:name_roll", "bone_orchard:palm_down", "", false),  // once the arm lies on the ground
+            new Lay("names", "read_down", "links:names_read", "links:name_roll", "bone_orchard:palm_down", "", false),  // once the arm lies on the ground
             new Lay("torn_page", "join", "links:torn_page_join", "seventh_expedition:page_stub", "seventh_expedition:table", "", false));
 
     private static final List<String> WHO = List.of("pedlar", "carrier", "hugh", "tansy", "olive", "lyle");
@@ -95,7 +98,14 @@ final class Links {
         ServerTickEvents.END_SERVER_TICK.register(s -> {
             if (s.getTickCount() % 40 != 7) return;
             goods(s);
-            for (ServerPlayer p : s.getPlayerList().getPlayers()) if (!p.isSpectator()) travel(s, p);
+            for (ServerPlayer p : s.getPlayerList().getPlayers()) if (!p.isSpectator() && p.isAlive()) {
+                if (!EventsSystem.fresh(p)) travel(s, p);
+                for (Lay l : LAYS) if (l.block.isEmpty() && open(p, l) && carries(p, l.item) && near(p, l, 5)) {
+                    Hooks.run(p, List.of("take:" + l.item));
+                    done(p, l);
+                    break;
+                }
+            }
         });
     }
 
@@ -151,7 +161,7 @@ final class Links {
                 Facts.set(server, NS + "friends", ns);
             }
         }
-        if (ns.equals(WHERE.get("hugh")) && p.getRandom().nextInt(16) == 0) argue(server, p);
+        if (ns.equals(WHERE.get("hugh")) && !Talks.busy(p) && p.getRandom().nextInt(16) == 0) argue(server, p);
     }
 
     /** "I am stuck" while a traveller is wanted: the traveller comes. */
@@ -186,6 +196,11 @@ final class Links {
         for (JsonObject n : Content.objects(npc, "talk")) {
             JsonObject when = Content.obj(n, "when");
             if (!when.has(NS + "friends") || !Facts.test(when, server)) continue;
+            // Each argument is heard once. Whoever wants it again can ask them.
+            String key = who + String.join(" ", Content.strings(n, "text")).hashCode();
+            CompoundTag heard = Keeper.of(p).sub("unasked");
+            if (heard.getBoolean(key)) return;
+            heard.putBoolean(key, true);
             p.sendSystemMessage(Component.literal("<" + Content.str(npc, "name", "") + "> " + String.join(" ", Content.strings(n, "text"))));
             return;
         }
@@ -199,21 +214,35 @@ final class Links {
         String item = BuiltInRegistries.ITEM.getKey(stack.getItem()).toString();
         for (Lay l : LAYS) {
             if (!l.item.equals(item) || !open(p, l)) continue;
-            BlockPos at = WorldSystem.find(p.server, l.point);
-            if (at == null || Worldkeepers.level(p.server, l.point.split(":")[0]) != world || at.distSqr(p.blockPosition()) > 64) continue;
-            ServerLevel level = p.serverLevel();
-            BlockPos spot = l.hang ? ceiling(level, at) : ground(level, at, 1);
-            if (!l.block.isEmpty() && level.getBlockState(spot).isAir()) level.setBlockAndUpdate(spot, BuiltInRegistries.BLOCK.get(ResourceLocation.parse(l.block)).defaultBlockState());
-            if (l.quest.equals("names")) whiteRow(level, at);
+            if (!near(p, l, 8)) continue;
             stack.shrink(1);
-            Vec3 mid = Vec3.atCenterOf(spot);
-            Fx.sphere(level, ParticleTypes.END_ROD, mid, 1.2, 40);
-            Fx.sound(level, mid, SoundEvents.AMETHYST_BLOCK_CHIME, 1, .8f);
-            if (l.quest.equals("warm_cradle")) Facts.set(p.server, "sleeping_kingdom:noon", "open");
-            Hooks.signal(p, l.signal);
+            done(p, l);
             return InteractionResultHolder.success(stack);
         }
         return InteractionResultHolder.pass(stack);
+    }
+
+    private static void done(ServerPlayer p, Lay l) {
+        ServerLevel level = p.serverLevel();
+        BlockPos at = WorldSystem.find(p.server, l.point), spot = l.hang ? ceiling(level, at) : ground(level, at, 1);
+        if (!l.block.isEmpty() && level.getBlockState(spot).isAir()) level.setBlockAndUpdate(spot, BuiltInRegistries.BLOCK.get(ResourceLocation.parse(l.block)).defaultBlockState());
+        if (l.quest.equals("names")) whiteRow(level, at);
+        Vec3 mid = Vec3.atCenterOf(spot);
+        Fx.sphere(level, ParticleTypes.END_ROD, mid, 1.2, 40);
+        Fx.sound(level, mid, SoundEvents.AMETHYST_BLOCK_CHIME, 1, .8f);
+        if (l.quest.equals("warm_cradle")) Facts.set(p.server, "sleeping_kingdom:noon", "open");
+        Hooks.signal(p, l.signal);
+    }
+
+    private static boolean near(ServerPlayer p, Lay l, int far) {
+        BlockPos at = WorldSystem.find(p.server, l.point);
+        return at != null && Worldkeepers.level(p.server, l.point.split(":")[0]) == p.level() && at.distSqr(p.blockPosition()) <= far * far;
+    }
+
+    private static boolean carries(ServerPlayer p, String item) {
+        JsonObject when = new JsonObject();
+        when.addProperty("item:" + item, 1);
+        return Facts.test(when, p);
     }
 
     private static boolean open(ServerPlayer p, Lay l) {

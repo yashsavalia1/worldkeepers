@@ -662,7 +662,7 @@ public final class EmptyThroneTests implements FabricGameTest {
             Hooks.run(p, List.of("start:empty_throne:last_court"));
             String all = String.join(" ", told.get());
             old.forEach((f, was) -> Facts.set(s, "empty_throne:" + f, was));
-            need(t, all.contains("Win the last court: Sky") && !all.contains("Win the last court: Night"), Facts.questState.apply(p, "empty_throne:last_court") + ", told: " + all);
+            need(t, all.contains("The last court. Go to the Court of Sky") && !all.contains("Court of Night"), Facts.questState.apply(p, "empty_throne:last_court") + ", told: " + all);
             s.getPlayerList().remove(p);
             t.succeed();
         });
@@ -710,6 +710,9 @@ public final class EmptyThroneTests implements FabricGameTest {
             if (at == null) bad.add(q + " leads nowhere: " + pin);
             else if (goal.contains("_court") || goal.contains("talk")) for (String r : List.of("hanne", "edmund", "ruth", "walter", "abel", "dinah")) if (at.closerThan(WorldSystem.find(s, "boss:empty_throne:ruler_" + r), 20)) bad.add(q + " leads into the fight with " + r);
         }
+        dev.worldkeepers.core.Content.all("mobs").forEach((id, m) -> {
+            if (id.startsWith("empty_throne:") && dev.worldkeepers.core.Content.str(m, "kind", "").matches("boss|miniboss") && dev.worldkeepers.core.Content.str(m, "tip", "").isEmpty()) bad.add(id + " does not say how to beat it");
+        });
         need(t, bad.isEmpty(), String.join("; ", bad));
         t.succeed();
     }
@@ -721,7 +724,7 @@ public final class EmptyThroneTests implements FabricGameTest {
         ServerLevel l = open(s, "empty_throne");
         ServerPlayer[] p = new ServerPlayer[2];
         Map<String, String> before = new HashMap<>();
-        for (String f : List.of("court_sky", "boss_ruler_hanne", "boss_ruler_edmund", "fell_sky")) before.put(f, Facts.get(s, "empty_throne:" + f));
+        for (String f : List.of("court_sky", "court_night", "court_roads", "worked_sky", "first_hour", "boss_ruler_hanne", "boss_ruler_edmund", "fell_sky")) before.put(f, Facts.get(s, "empty_throne:" + f));
         before.keySet().forEach(f -> Facts.set(s, "empty_throne:" + f, null));
         var run = new Steps(t.startSequence());
         Map<String, BlockPos> outside = new LinkedHashMap<>();   // from the workroom to the lawn
@@ -763,6 +766,7 @@ public final class EmptyThroneTests implements FabricGameTest {
             }
         }).thenIdle(10).thenExecute(() -> {
             for (ServerPlayer q : p) need(t, dev.worldkeepers.core.Keeper.of(q).flag("empty_throne:hour_sky"), q.getScoreboardName() + " has not done the hour");
+            need(t, Facts.get(s, "empty_throne:worked_sky").equals("yes") && Facts.get(s, "empty_throne:first_hour").equals("yes"), "the way does not lead on to the fight");
             Hooks.signal(p[0], "empty_throne:enter_sky", 1);
         }).thenWaitUntil(() -> {
             WkMob hanne = MobSystem.find(l, "empty_throne:ruler_hanne");
@@ -1059,7 +1063,7 @@ public final class EmptyThroneTests implements FabricGameTest {
                 } catch (ReflectiveOperationException e) {
                     throw new IllegalStateException(e);
                 }
-                for (String q : List.of("hour_off step:answer", "hold_this step:hold")) t.assertTrue(++calls[0] > 4000 || !Facts.questState.apply(p[0], NS + q.split(" ")[0]).equals(q.split(" ")[1]), "still answering calls");
+                for (String q : List.of("hour_off step:answer", "hold_this step:hold")) t.assertTrue(++calls[0] > 4000 || !Facts.questState.apply(p[0], NS + q.split(" ")[0]).contains(q.split(" ")[1]), "still answering calls");
             }).thenExecute(() -> p[0].setShiftKeyDown(false)).thenExecute(play).thenExecute(() -> {
                 if (over[0]) return;
                 must.accept(bad.isEmpty(), () -> "after " + how + ": " + String.join("; ", bad));

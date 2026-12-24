@@ -10,7 +10,7 @@
 }
 #ui {
 	recipe-book-action: toggle-craftables;
-	effect-location: left-compressed;
+	effect-location: top;
 	show-hover-overlay: true;
 	append-mod-id: false;
 	append-item-mod-id: false;

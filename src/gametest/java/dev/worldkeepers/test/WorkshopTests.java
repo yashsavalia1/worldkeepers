@@ -3,6 +3,7 @@ package dev.worldkeepers.test;
 import dev.worldkeepers.Worldkeepers;
 import dev.worldkeepers.block.BlockSystem;
 import dev.worldkeepers.core.Content;
+import dev.worldkeepers.core.Facts;
 import dev.worldkeepers.core.Hooks;
 import dev.worldkeepers.core.Keeper;
 import dev.worldkeepers.mob.WkMob;
@@ -585,6 +586,88 @@ public final class WorkshopTests implements FabricGameTest {
         for (var q : (com.google.gson.JsonArray) journal.invoke(null, p)) if (Content.str(q.getAsJsonObject(), "id", "").equals("workshop:one_short"))
             for (var s : Content.objects(q.getAsJsonObject(), "steps")) if (Content.str(s, "id", "").equals(step)) return Content.str(s, "pin", "");
         return "nowhere";
+    }
+
+    /** The last third of One Short for two: a hand, one vote each, one lights the forge. Both are paid, and both are shown three ways on. */
+    @SuppressWarnings("unchecked")
+    @GameTest(template = EMPTY_STRUCTURE, batch = "workshop_two", timeoutTicks = 600)
+    public void twoLightTheForge(GameTestHelper t) throws ReflectiveOperationException {
+        ServerPlayer a = player(t), b = player(t);
+        Class<?> save = Class.forName("dev.worldkeepers.story.Save"), quest = Class.forName("dev.worldkeepers.story.Save$Quest");
+        Method of = save.getDeclaredMethod("of", net.minecraft.server.MinecraftServer.class), journal = dev.worldkeepers.story.Quests.class.getDeclaredMethod("journal", ServerPlayer.class);
+        Field quests = save.getDeclaredField("quests"), votes = save.getDeclaredField("votes"), seen = save.getDeclaredField("seen"), steps = quest.getDeclaredField("steps");
+        var fresh = quest.getDeclaredConstructor();
+        for (var x : List.of(of, journal, quests, votes, seen, steps, fresh)) x.setAccessible(true);
+        Object story = of.invoke(null, a.server);
+        List<Map<String, Object>> parts = new ArrayList<>(), before = new ArrayList<>();
+        for (Field x : List.of(quests, votes, seen)) {
+            parts.add((Map<String, Object>) x.get(story));
+            before.add(new java.util.LinkedHashMap<>(parts.getLast()));
+            parts.getLast().keySet().removeIf(k -> k.contains("workshop:"));
+        }
+        Map<String, String> facts = Map.copyOf(Facts.all(a.server));
+        for (String k : facts.keySet()) if (k.startsWith("workshop:") || k.endsWith(":resolution") || k.startsWith("worldkeepers:resolved")) Facts.set(a.server, k, null);
+        Object q = fresh.newInstance();
+        ((java.util.Set<String>) steps.get(q)).addAll(List.of("boards", "bridge", "spare", "pump", "stove", "cutting", "wet_bridge", "wet", "cold", "yard_bridge", "nearly"));
+        parts.getFirst().put("workshop:one_short", q);
+        for (ServerPlayer p : List.of(a, b)) p.getInventory().add(new ItemStack(item("workshop:heart_plate")));
+
+        // Both answer NEARLY in the same tick.
+        Hooks.signal(a, "workshop:picked_hand");
+        Hooks.signal(b, "workshop:picked_hand");
+        t.assertTrue(state(a, "one_short").equals("step:later"), "after the hand: " + state(a, "one_short"));
+        Hooks.signal(b, "visit:workshop:later");
+        t.assertTrue(state(a, "one_short").equals("step:vote"), "behind the door: " + state(a, "one_short"));
+        dev.worldkeepers.story.Votes.pick(a, "share");
+        t.assertTrue(state(a, "one_short").equals("step:vote"), "one of two does not decide");
+        // Whoever another test left behind has a vote as well.
+        List.copyOf(a.server.getPlayerList().getPlayers()).forEach(p -> dev.worldkeepers.story.Votes.pick(p, "share"));
+        t.runAfterDelay(200, () -> {
+            try {
+                t.assertTrue(state(a, "one_short").equals("step:heat"), "after the vote: " + state(a, "one_short"));
+                BlockPos fire = at(t, 5, 2, 5);
+                t.setBlock(5, 2, 5, BuiltInRegistries.BLOCK.get(ResourceLocation.parse("workshop:forge_cold")));
+                Hooks.USES.get("workshop:forge").use(b, b.serverLevel(), fire, b.getMainHandItem());
+                t.assertTrue(state(a, "one_short").equals("done"), "after the fire: " + state(a, "one_short"));
+                for (ServerPlayer p : List.of(a, b)) {
+                    for (var need : Map.of("master_rivet", 2, "tacksteel", 8, "last_part", 3, "gate_key", 1).entrySet())
+                        t.assertTrue(p.getInventory().countItem(item("workshop:" + need.getKey())) >= need.getValue(), "each has what the first piece takes, " + need);
+                    t.assertTrue(state(p, "first_heat").equals("step:work"), "then the forge: " + state(p, "first_heat"));
+                }
+                Hooks.signal(a, "craft:workshop:genesis_sword");
+                t.assertTrue(state(b, "first_heat").equals("step:ask"), "one piece is made: " + state(b, "first_heat"));
+                Hooks.signal(b, "workshop:asked_gates");
+                Hooks.signal(a, "visit:workshop:gate_ring");
+                t.assertTrue(state(a, "first_heat").equals("step:settle|step:settle_2|step:settle_3"), "three ways: " + state(a, "first_heat"));
+                for (String world : List.of("buried_sun", "last_migration", "sleeping_kingdom")) t.assertTrue(Facts.get(a.server, world + ":gate").equals("open"), world + " stays shut");
+                Facts.set(a.server, "last_migration:resolution", "keep");
+                Hooks.signal(a, "workshop:none");
+            } catch (RuntimeException e) {
+                home(a, parts, before, facts, a, b);
+                throw e;
+            }
+        });
+        t.runAfterDelay(260, () -> {
+            String now = state(b, "first_heat");
+            home(a, parts, before, facts, a, b);
+            t.assertTrue(now.equals("step:settle|step:settle_3"), "a settled world leaves the list: " + now);
+            t.succeed();
+        });
+    }
+
+    private static String state(ServerPlayer p, String quest) {
+        return Facts.questState.apply(p, "workshop:" + quest);
+    }
+
+    /** Puts story and facts back as they were. */
+    private static void home(ServerPlayer p, List<Map<String, Object>> parts, List<Map<String, Object>> before, Map<String, String> facts, ServerPlayer... all) {
+        for (int i = 0; i < parts.size(); i++) {
+            parts.get(i).clear();
+            parts.get(i).putAll(before.get(i));
+        }
+        for (String k : List.copyOf(Facts.all(p.server).keySet())) if (!facts.containsKey(k)) Facts.set(p.server, k, null);
+        facts.forEach((k, v) -> Facts.set(p.server, k, v));
+        for (ServerPlayer x : all) CombatTests.leave(x);
     }
 
     /** A name cut out of a book is called a cutting too. */

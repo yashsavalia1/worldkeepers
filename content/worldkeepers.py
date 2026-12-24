@@ -33,7 +33,7 @@ item('chalk_stick', 'Stick of Chalk', 'shard', [CHALK, '#c8ccd4'], 'Good for arr
 item('spilled_ink', 'Spilled Ink', 'dust', [INK, '#15151f', '#5a5a78'], 'What a Draft leaves behind. It has not decided on a shape.')
 item('graphite', 'Graphite', 'shard', ['#5a5c66', '#33343c', '#8c8e9a'], 'Broken off something that wanted to be a line.')
 item('return_stone', 'Return Stone', 'stone', ['#8f9cc0', '#5a668c', '#e6ecff'], 'Warm on the side that faces home.', kind='tool', use='return_stone', stack=1)
-item('travel_map', 'Travel Map', 'map', ['#e8d9b0', '#8a6a42', RED], 'Drawn as you walk. It never argues with your feet.', kind='tool', use='map', stack=1)
+item('travel_map', 'Travel Map', 'map', ['#e8d9b0', '#8a6a42', RED], 'Right-click: opens the map. The yellow sign is where you have to go next.', kind='tool', use='map', stack=1)
 food('waybread', 'Waybread', 'bread', ['#c89858', '#8a6030', '#ecc88c'], 7, .8, lore='Flat, dense, and still good on Thursday.')
 food('long_table_stew', 'Long Table Stew', 'bowl', ['#a8602c', '#6a4a30', '#e0a050'], 10, .9, [('regeneration', 6, 0)], 'Whatever was left. It is always the best one.')
 food('honey_drop', 'Honey Drop', 'gem', ['#f0b030', '#b87818', '#ffe08a'], 2, .3, [('speed', 20, 0)], 'Kept in coat pockets, mostly for other people.')
@@ -100,14 +100,14 @@ def first_stone(g):
 
 
 # --- things to move with ----------------------------------------------------------------------------------------------
-# Picking one of these up hangs it on the belt for good, see ride/Ride.java.
-item('paper_glider', 'Paper Glider', 'map', [PAPER, '#b08a56', BLUE], 'Tolly Rule folded it from a map of a road that is gone. Jump in the air and it opens.', kind='tool', stack=1)
-item('silk_canvas', 'Silk Canvas', 'cloth', ['#e8c27a', '#a8642c', '#fff0c8'], 'Caravan awning, sewn on Lower Lamps. For the glider: it goes further and turns quicker.', kind='tool', stack=1)
-item('storm_canvas', 'Storm Canvas', 'cloth', ['#5a6a9a', '#2a3050', '#bfe8ff'], 'Mended by Hob Five from nets that held the sea up. For the glider: it throws you higher.', kind='tool', stack=1)
-item('hook_line', 'Hook on a Line', 'hook', ['#9aa0ac', '#5a4630', '#d8c8a0'], 'Made in Cutter\'s Row, for getting on a house that does not stop. Either it comes to you, or you go to it.', kind='tool', stack=1)
+# Each is worn in its own place next to the accessories, see ride/Ride.java.
+item('paper_glider', 'Paper Glider', 'glider', [PAPER, '#b08a56', BLUE], 'Tolly Rule folded it from a map of a road that is gone.', kind='tool', stack=1)
+item('silk_glider', 'Silk Glider', 'glider', ['#e8c27a', '#a8642c', '#fff0c8'], 'Goes further and faster than paper, and flaps twice. Caravan awning, sewn on Lower Lamps.', kind='tool', stack=1)
+item('storm_glider', 'Storm Glider', 'glider', ['#5a6a9a', '#2a3050', '#bfe8ff'], 'Flaps three times, and warm air throws you twice as high. Hob Five mended it from nets that held the sea up.', kind='tool', stack=1)
+item('hook_line', 'Hook on a Line', 'hook', ['#9aa0ac', '#5a4630', '#d8c8a0'], 'Made in Cutter\'s Row, for getting on a house that does not stop.', kind='tool', stack=1)
 recipe('paper_glider', 1, 'minecraft:paper*4', 'stick*3', 'string*2')
-recipe('silk_canvas', 1, 'string*6', 'honeycomb', 'feather*2')
-recipe('storm_canvas', 1, 'phantom_membrane*3', 'string*4', 'lightning_rod')
+recipe('silk_glider', 1, 'string*6', 'honeycomb', 'feather*2')
+recipe('storm_glider', 1, 'phantom_membrane*3', 'string*4', 'lightning_rod')
 recipe('hook_line', 1, 'iron_ingot*3', 'string*5')
 
 WOOD, IRON, GILT, CLOTH = '#8a6440', '#4a4d56', '#d8a840', '#f4f0ea'

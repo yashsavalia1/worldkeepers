@@ -349,7 +349,7 @@ def marl(g):
     # the skull at the end of the street: Marl's bed, and somebody on a folding chair
     skull(g, 190, G, 56, 20, 17, 18, floor=ROAD); g.arch(172, G + 1, 56, 7, 9, 'long_bone', 'west', deep=6); g.box(168, G, 53, 180, G, 59, ROAD)
     for z in (50, 62): g.where(188, G + 20, z - 3, 194, G + 30, z + 3, lambda X, Y, Z: np.hypot(X - 191, Z - z) <= 3, 'air')
-    bed_plot(g, 192, G, 56, 'marl'); limb(g, [(199, G, 56), (201, G + 6, 55), (198, G + 11, 57)], [2, 1.4, .8], 'ribwood_log'); g.line((200, G + 7, 55), (202, G + 9, 51), 'ribwood_log'); g.set(202, G + 9, 50, 'ribwood_wall')
+    bed_plot(g, 192, G, 56, 'marl'); limb(g, [(199, G, 56), (201, G + 6, 55), (198, G + 11, 57)], [2, 1.4, .8], 'ribwood_log'); g.line((200, G + 7, 55), (202, G + 9, 51), 'ribwood_log'); g.set(202, G + 9, 50, 'ribwood_wall')  # point:bed_marl
     g.mark('sign:The branch his hand should grow from ends in a clean old cut. Old twine, knotted at even lengths.', 198, G + 1, 52); g.mark('item:old_twine', 200, G + 1, 50); g.mark('npc:crane', 184, G + 1, 63); g.chair(184, G + 1, 65, 'north', 'birch'); g.disc(184, G, 64, 1, 'salted_soil'); g.mark('point:marl_ear', 183, G + 1, 48)
     for x, z in ((182, 46), (198, 46), (198, 66), (180, 66)): g.box(x, G + 1, z, x, G + 2, z, 'long_bone'); g.set(x, G + 3, z, LAMP)
     teeth(g, 173, G + 11, 56, 6, False); posts(g, (81, -4), (81, 7), (70, 4), (-12, 35), (62, -42), (63, -29), (-52, 33), (-42, 30), (75, -4), (93, -4), (-32, 43), (-32, 28), (5, -36), (29, -28), (53, -38), (63, 37), (-9, -43), (12, 37), (29, -45), (5, -24), (-23, 17), (62, -51))
@@ -358,7 +358,7 @@ def marl(g):
     g.mark('point:palm', 141, G + 89, 18); g.chair(140, G + 89, 22, 'west', 'ribwood'); g.set(152, G + 89, 24, LAMP); g.mark('chest:grave', 151, G + 89, 20); g.mark('item:small_row', 146, G + 89, 28)
     limb(g, [(152, G + 6, 88), (122, G + 3, 99), (98, G, 101)], [6.4, 5, 4], OLD); g.sphere(92, G, 101, 6, OLD, squash=.5)
     for i, z in enumerate((93, 97, 101, 105)): limb(g, [(88, G + 1, z), (80 - i % 2 * 2, G + 2, z - 1 + i * .6), (75, G, z - 1 + i)], [1.8, 1.6, 1.2], OLD)
-    g.mark('boss:little_finger', 56, G + 1, 88); g.mark('rematch:little_finger', 64, G + 1, 80); g.mark('chest:grave', 98, G + 1, 94)
+    g.mark('boss:little_finger', 56, G + 1, 88); g.mark('point:finger_at', 56, G + 1, 84); g.mark('rematch:little_finger', 64, G + 1, 80); g.mark('chest:grave', 98, G + 1, 94)
     rails(g, (76, D, 28, 176, D + 3, 84)); rails(g, (130, G + 88, 6, 162, G + 92, 38), ('weathered_bone', 'bone_block', 'mossy_vertebra', 'ribwood', 'tooth_tile'), 'weathered_bone_wall')
     ways(g, 'marl')
 
@@ -421,7 +421,7 @@ def winnow(g):
         for j, z in enumerate((31, 34, 38, 41)): n = 4 + (i * 3 + j * 5) % 9; g.box(x, T + 36 - n, z, x, T + 35, z, 'chain'); g.set(x, T + 35 - n, z, ('bell[attachment=ceiling]', 'long_bone', 'skeleton_skull', LAMP)[(i + j) % 4])
     # the walk along the breastbone, and a nest full of other people's things
     D = T + 40; g.box(14, D, 35, 80, D, 37, 'ribwood'); g.walls(14, D + 1, 34, 80, D + 1, 38, 'ribwood_wall'); g.box(14, D, 34, 80, D, 34, 'ribwood'); g.box(14, D, 38, 80, D, 38, 'ribwood'); stairwell(g, 82, 36, T - 1, D, door='west'); g.box(77, D + 1, 35, 82, D + 3, 37, 'air'); g.where(76, D, 31, 88, D, 41, lambda X, Y, Z: ((q := np.hypot(X - 82, Z - 36)) > 3.2) & (q < 5.4), 'ribwood')
-    g.spiral(82, T, 36, 2.8, D - T + 1, 'ribwood', pole='long_bone'); g.dome(20, D + 1, 36, 4, mix(('ribwood_log', 2), ('rust_leaves', 1), ('hay_block', 2)), h=3, inside='air'); g.box(20, D + 1, 34, 25, D + 2, 38, 'air'); g.disc(20, D, 36, 4, 'hay_block'); g.mark('chest:nest', 18, D + 1, 36); g.mark('mob:pickbone:3', 30, D + 1, 36); g.mark('item:childs_shoe', 19, D + 1, 38); g.mark('item:small_row', 52, D + 1, 36)
+    g.spiral(82, T, 36, 2.8, D - T + 1, 'ribwood', pole='long_bone'); g.dome(20, D + 1, 36, 4, mix(('ribwood_log', 2), ('rust_leaves', 1), ('hay_block', 2)), h=3, inside='air'); g.box(20, D + 1, 34, 25, D + 2, 38, 'air'); g.disc(20, D, 36, 4, 'hay_block'); g.mark('chest:nest', 18, D + 1, 36); g.mark('mob:pickbone', 30, D + 1, 36); g.mark('item:childs_shoe', 19, D + 1, 38); g.mark('item:small_row', 52, D + 1, 36)
     bed_plot(g, 46, T, 36, 'winnow')
     for r in range(3):
         for i in range(5): g.chair(38 + i * 4, int(H(38 + i * 4, 45 + r * 3)) + 1, 45 + r * 3, 'north', 'ribwood')
@@ -481,7 +481,7 @@ def long_room(g):
     for x in range(11, 38, 3): g.soft(x, G + 1, 9, ('fern', 'rosemary', 'heap_cap')[x % 3])
     # two cups, laid every evening by nobody
     g.box(29, G + 1, 71, 30, G + 1, 71, 'ribwood'); g.chair(28, G + 1, 71, 'east', 'ribwood'); g.chair(31, G + 1, 71, 'west', 'ribwood'); g.set(29, G + 2, 71, 'flower_pot'); g.set(30, G + 2, 71, 'flower_pot'); g.set(29, G + 1, 73, 'candle[candles=1,lit=true]')
-    g.mark('point:two_cups', 30, G + 1, 69); g.mark('sign:Two cups, still warm. The handle of one points left.', 32, G + 1, 73); g.mark('npc:hobb', 19, G + 1, 28); g.mark('item:sitters_card', 34, G + 1, 40); g.mark('chest:pantry', 12, G + 1, 73); g.mark('item:small_row', 37, G + 1, 10); g.mark('mob:robin', 24, G + 1, 60)
+    g.mark('point:two_cups', 30, G + 1, 69); g.mark('sign:Two cups, still warm. The handle of one points left.', 32, G + 1, 73); g.mark('npc:hobb', 19, G + 1, 28); g.mark('item:sitters_card', 34, G + 1, 40); g.mark('point:card_at', 34, G + 1, 41); g.mark('chest:pantry', 12, G + 1, 73); g.mark('item:small_row', 37, G + 1, 10); g.mark('mob:robin', 24, G + 1, 60)
     g.crates(14, G + 1, 71, 5); g.box(42, G + 1, 60, 44, G + 1, 61, 'ribwood_slab[type=top]'); g.set(45, G + 1, 60, 'mossy_vertebra'); g.mark('sign:A wheelbarrow and a spade, worn on its left side. Nobody here is left-handed.', 43, G + 1, 63); g.mark('point:wheelbarrow', 43, G + 1, 64); g.mark('item:nearly_note', 43, G + 1, 62)
     ways(g, 'long_room')
 
@@ -542,7 +542,7 @@ def split(g):
     for x in range(24, 72): z = round(float(mid(np.float64(x))) + 4 * math.sin(x / 6)); g.box(x, F, z, x, F, z + 1, 'water'); g.box(x, F - 1, z, x, F - 1, z + 1, 'marl')
     for i, x in enumerate((22, 42, 50, 68)): z = round(float(mid(np.float64(x)))); strung(g, (x, G - 2, z - 13), (x + 3, G - 2, z + 13), [LAMP, 'orange_wool', 'white_wool', 'jaw_lantern', 'yellow_wool'], sag=3)
     limb(g, [(12, G - 6, 20), (20, G + 6, 26), (24, G + 14, 32), (20, G + 6, 38), (12, G - 6, 44)], [2.4, 2.1, 1.7, 2.1, 2.4], OLD); hang(g, 23, G + 12, 32, 4)
-    g.mark('boss:toothache', 102, F + 1, 34); g.mark('rematch:toothache', 86, F + 1, 40); g.mark('chest:skull', 113, F + 1, 34); g.mark('mob:marrow_grub:2', 50, F + 1, 33); g.mark('mob:skull_bees', 70, F + 2, 33); g.mark('point:split_edge', 6, G + 1, 32)
+    g.mark('boss:toothache', 102, F + 1, 34); g.mark('point:tooth_at', 100, F + 1, 34); g.mark('rematch:toothache', 86, F + 1, 40); g.mark('chest:skull', 113, F + 1, 34); g.mark('mob:marrow_grub', 50, F + 1, 33); g.mark('mob:skull_bees', 70, F + 2, 33); g.mark('point:split_edge', 6, G + 1, 32)
 
 
 # --- the Furrow: the lead bell and the bed of the one in front --------------------------------------------------------
@@ -567,7 +567,7 @@ def furrow(g):
     # the bed, and the fires the Sitters lit
     bed_plot(g, 158, G, 36, 'bellwether'); g.disc(178, G, 36, 22, LOAM)
     for i in range(8): a = i * math.pi / 4 + .4; x, z = round(178 + math.cos(a) * 25), round(36 + math.sin(a) * 25); g.cyl(x, G + 1, z, 1, 1, 'marl_brick'); g.set(x, G + 2, z, 'campfire[lit=true]')
-    limb(g, [(196, G, 30), (199, G + 1, 36), (196, G, 42)], [1.5, 1.5, 1.5], OLD); g.mark('boss:bellwether', 132, G + 1, 36); g.mark('rematch:bellwether', 40, G + 1, 40); g.mark('mob:root_boar', 80, G + 1, 40); g.mark('mob:echo_heron', 60, G + 1, 52); g.mark('point:furrow_fires', 152, G + 1, 40)
+    limb(g, [(196, G, 30), (199, G + 1, 36), (196, G, 42)], [1.5, 1.5, 1.5], OLD); g.mark('boss:bellwether', 132, G + 1, 36); g.mark('point:bellwether_at', 130, G + 1, 36); g.mark('rematch:bellwether', 40, G + 1, 40); g.mark('mob:root_boar', 80, G + 1, 40); g.mark('mob:echo_heron', 60, G + 1, 52); g.mark('point:furrow_fires', 152, G + 1, 40)
 
 
 def lying(g, stage):
@@ -775,7 +775,7 @@ def market_(g):
     trail(g, 'market_a', [(84, F + 1, 62), (76, F + 1, 54), (66, F + 1, 47), (54, F + 1, 48), (46, F + 1, 54), (52, F + 1, 66), (66, F + 1, 62), (80, F + 1, 55)])
     trail(g, 'market_w0_', [(88, F + 1, 50), (70, F + 1, 47), (56, F + 1, 48), (40, F + 1, 54), (36, F + 1, 66)]); trail(g, 'market_w1_', [(36, F + 1, 46), (52, F + 1, 52), (57, F + 1, 60), (70, F + 1, 62), (88, F + 1, 58)]); trail(g, 'market_w2_', [(50, F + 1, 72), (60, F + 1, 64), (70, F + 1, 56), (72, F + 1, 48), (84, F + 1, 50)]); trail(g, 'market_d', [(47, F + 1, 60), (50, F + 1, 57), (53, F + 1, 60), (50, F + 1, 63)])
     trail(g, 'market_feet', [(70, F + 1, 50), (54, F + 1, 45), (50, F + 1, 60)]); trail(g, 'market_ears', [(62, F + 3, 54), (97, F + 15, 52), (74, F + 3, 33)]); trail(g, 'market_eyes', [(44, 26 + 18, 12), (50, 42, 6), (54, F + 2, 43)])
-    g.mark('point:market_doorknob', 74, F + 1, 35); g.mark('point:market_childs_shoe', 54, F + 1, 44); g.mark('point:market_little_bell', 92, F + 1, 54); g.mark('npc:linnet', 65, F + 1, 45); g.mark('npc:ash', 47, F + 1, 64); g.mark('point:market_folk0', 65, F + 1, 45); g.mark('point:market_folk1', 47, F + 1, 64); g.mark('item:small_row', 35, F + 1, 31); g.mark('item:snowdrop_ribbon', 38, F + 1, 80)
+    g.mark('point:market_doorknob', 74, F + 1, 35); g.mark('point:market_childs_shoe', 54, F + 1, 44); g.mark('point:market_little_bell', 92, F + 1, 54); g.mark('npc:linnet', 65, F + 1, 45); g.mark('npc:ash', 47, F + 1, 64); g.mark('point:market_folk0', 65, F + 1, 45); g.mark('point:market_folk1', 47, F + 1, 64); g.mark('item:small_row', 35, F + 1, 31); g.mark('item:snowdrop_ribbon', 38, F + 1, 80); g.mark('point:market_ribbon', 38, F + 1, 79)
     paint(g, 'amber', 'market')
 
 
@@ -1053,8 +1053,8 @@ def long_back(g):
     for a, (x0, z0, x1, z1) in enumerate(((102, 84, 114, 94), (118, 86, 130, 98), (102, 98, 116, 110))): g.hollow(x0, F + 1, z0, x1, F + 8, z1, weather('marl_brick', 'marl', 'mossy_cobblestone'), floor='tooth_tile'); hang(g, (x0 + x1) // 2, F + 7, (z0 + z1) // 2, 2); g.soft(x0 + 1, F + 2, z0 + 1, 'heap_cap'); g.soft(x1 - 1, F + 2, z1 - 1, 'cobweb')
     g.box(106, F + 2, 62, 108, F + 4, 84, 'air'); g.box(106, F + 1, 64, 108, F + 1, 84, 'tooth_tile'); g.box(114, F + 2, 89, 118, F + 4, 91, 'air'); g.box(114, F + 1, 89, 118, F + 1, 91, 'tooth_tile'); g.box(108, F + 2, 94, 110, F + 4, 98, 'air'); g.box(108, F + 1, 94, 110, F + 1, 98, 'tooth_tile')
     for i in range(5): g.box(103 + i * 3, F + 2, 109, 103 + i * 3, F + 3 + i % 2, 109, 'long_bone'); g.soft(103 + i * 3, F + 4 + i % 2, 109, 'skeleton_skull')
-    g.mark('mob:skull_choir', 124, F + 2, 92); g.mark('mob:marrow_grub:2', 108, F + 2, 90); g.mark('mob:ribwalker', 109, F + 2, 104); g.mark('chest:undercroft', 128, F + 2, 96); g.mark('chest:grave', 104, F + 2, 107); g.mark('item:small_row', 113, F + 2, 108)
-    g.mark('npc:advent', 84, G + 1, 24); g.mark('point:back_nave', 84, G + 1, 60); g.mark('point:back_top', 84, G + 61, 66); g.mark('chest:skull', 84, G + 61, 24); g.mark('mob:pickbone:2', 84, G + 61, 80); g.mark('mob:calfling', 70, G + 1, 104)
+    g.mark('mob:skull_choir', 124, F + 2, 92); g.mark('mob:marrow_grub', 108, F + 2, 90); g.mark('mob:ribwalker', 109, F + 2, 104); g.mark('chest:undercroft', 128, F + 2, 96); g.mark('chest:grave', 104, F + 2, 107); g.mark('item:small_row', 113, F + 2, 108)
+    g.mark('npc:advent', 84, G + 1, 24); g.mark('point:back_nave', 84, G + 1, 60); g.mark('point:back_top', 84, G + 61, 66); g.mark('chest:skull', 84, G + 61, 24); g.mark('mob:pickbone', 84, G + 61, 80); g.mark('mob:calfling', 70, G + 1, 104)
     for x, z in ((14, 130), (30, 146), (140, 136), (150, 116), (20, 24), (146, 20), (40, 118), (128, 150)): tall_tree_at(g, x, G + 1, z, 15 + x % 7, AUTUMN)
     for x, z in ((24, 112), (52, 140), (118, 128), (132, 30), (36, 36)): fruit_at(g, x, G + 1, z, 8)
     g.box(82, G + 61, 112, 86, G + 61, 112, 'ribwood_wall')
@@ -1357,14 +1357,14 @@ def footprint_pond(g):
 def beetle_mound(g):
     g.dome(9, 3, 9, 7, LOAM, t=2, h=8); g.disc(9, 3, 9, 7, 'black_loam'); g.arch(9, 4, 16, 3, 3, 'ribwood_log', 'south', deep=4); g.set(9, 9, 9, LAMP)
     for a in range(6): g.soft(round(9 + math.cos(a) * 4), 4, round(9 + math.sin(a) * 4), ('heap_cap', 'brown_mushroom', 'skeleton_skull')[a % 3])
-    g.mark('chest:grave', 9, 4, 5); g.mark('mob:mite:4', 9, 4, 9); g.mark('mob:marrow_grub', 7, 4, 10)
+    g.mark('chest:grave', 9, 4, 5); g.mark('mob:mite', 9, 4, 9); g.mark('mob:marrow_grub', 7, 4, 10)
 
 
 @build('skull_hive', size=(20, 18, 18), base=(10, 3, 9))
 def skull_hive(g):
     skull(g, 11, 3, 9, 8, 8, 7.5, t=2, floor='moss_block'); g.arch(3, 4, 9, 3, 4, None, 'west', deep=4); g.box(1, 3, 8, 5, 3, 10, 'moss_block')
     for x, z in ((11, 6), (14, 10), (9, 12)): g.box(x, 11, z, x, 13, z, 'honeycomb_block')
-    g.set(11, next(y for y in range(6, 20) if not g.free(11, y, 9)) - 1, 9, LAMP); g.mark('chest:skull', 15, 4, 9); g.mark('mob:skull_bees:2', 11, 5, 9); g.soft(13, 4, 6, 'heap_cap')
+    g.set(11, next(y for y in range(6, 20) if not g.free(11, y, 9)) - 1, 9, LAMP); g.mark('chest:skull', 15, 4, 9); g.mark('mob:skull_bees', 11, 5, 9); g.soft(13, 4, 6, 'heap_cap')
 
 
 # --- small places with something under them -----------------------------------------------------------------------------
@@ -1389,7 +1389,7 @@ def lantern_jaw(g):
     """A head that is only out to the nose. The rest of its thoughts are downstairs."""
     G = 16; land(g, lambda X, Z: np.where(((X - 16) / 15.5) ** 2 + ((Z - 13) / 12.5) ** 2 < 1, G, np.nan), deep=4, clear=3); head(g, 16, G - 3, 13, 10, 'north', (3,), eyes='amber_glass'); g.box(14, G + 1, 1, 18, G + 3, 5, 'air'); g.box(14, G, 0, 18, G, 9, 'tooth_tile')
     crypt(g, [(3, 26, 13, 35), (18, 26, 30, 36)], 3); g.where(12, 3, 13, 20, 16, 21, lambda X, Y, Z: abs(np.hypot(X - 16, Z - 17) - 3.9) < .6, 'marl_brick'); g.box(15, 4, 20, 17, 6, 26, 'air'); g.box(14, 3, 20, 18, 3, 26, 'tooth_tile'); g.box(13, 4, 24, 15, 6, 30, 'air'); g.box(12, 3, 24, 16, 3, 30, 'tooth_tile'); g.box(12, 7, 20, 18, 7, 30, 'marl_brick'); g.box(14, 4, 20, 14, 6, 23, 'marl_brick'); g.box(18, 4, 20, 18, 6, 25, 'marl_brick'); shaft(g, 16, 17, 3, G, 3)
-    g.mark('mob:wrong_bone:2', 8, 4, 30); g.mark('mob:skull_choir', 24, 4, 31); g.mark('chest:undercroft', 28, 4, 34); g.mark('chest:grave', 5, 4, 33); g.mark('sign:Mind your head. We minded ours.', 12, G + 1, 2); bone_tree_at(g, 27, G + 1, 12, 7, 'ember_leaves')
+    g.mark('mob:wrong_bone', 8, 4, 30); g.mark('mob:skull_choir', 24, 4, 31); g.mark('chest:undercroft', 28, 4, 34); g.mark('chest:grave', 5, 4, 33); g.mark('sign:Mind your head. We minded ours.', 12, G + 1, 2); bone_tree_at(g, 27, G + 1, 12, 7, 'ember_leaves')
 
 
 @build('root_cellar', size=(38, 30, 34), base=(12, 17, 12))
@@ -1401,7 +1401,7 @@ def root_cellar(g):
     crypt(g, [(7, 7, 17, 17), (22, 6, 34, 15), (22, 20, 33, 31), (6, 21, 17, 31)], 3); shaft(g, 12, 12, 3, G, 2.6, ring=False); g.box(8, G, 11, 9, G, 13, 'marl_brick')
     for x in range(23, 34, 3): g.box(x, 4, 7, x, 6, 7, 'barrel[facing=up]'); g.soft(x, 4, 30, 'hay_block')
     for x, z in ((28, 26), (11, 27), (26, 10)): limb(g, [(x, 8, z), (x + 1, 6, z), (x + 3, 4, z + 1)], [1.2, .9, .6], 'ribwood_log')
-    g.mark('mob:bindweed', 28, 4, 11); g.mark('mob:puffcap:2', 28, 4, 24); g.mark('mob:marrow_grub:3', 12, 4, 25); g.mark('chest:undercroft', 8, 4, 29); g.mark('chest:shed', 32, 4, 13); g.mark('sign:TURNIPS. Then, under it: they were not turnips.', 24, 4, 14); g.mark('item:doorknob', 31, 4, 29)
+    g.mark('mob:bindweed', 28, 4, 11); g.mark('mob:puffcap', 28, 4, 24); g.mark('mob:marrow_grub', 12, 4, 25); g.mark('chest:undercroft', 8, 4, 29); g.mark('chest:shed', 32, 4, 13); g.mark('sign:TURNIPS. Then, under it: they were not turnips.', 24, 4, 14); g.mark('item:doorknob', 31, 4, 29)
 
 
 @build('choir_crypt', size=(36, 40, 44), base=(18, 16, 14))
@@ -1414,7 +1414,7 @@ def choir_crypt(g):
     for z in (12, 15): [g.set(x, G + 1, z, 'ribwood_stairs[facing=north]') for x in (13, 14, 22, 23)]
     crypt(g, [(13, 14, 23, 24), (4, 28, 14, 40), (20, 28, 32, 41)], 3); g.cyl(18, 9, 19, 3, 7, 'marl_brick', t=1); shaft(g, 18, 19, 3, G, 2.6)
     for x in range(21, 32, 2): g.box(x, 4, 40, x, 5 + x % 3, 40, 'long_bone')
-    g.mark('mob:skull_choir:2', 26, 4, 34); g.mark('mob:hollow:2', 9, 4, 34); g.mark('chest:undercroft', 30, 4, 36); g.mark('chest:grave', 6, 4, 38); g.mark('sign:Choir practice Tuesdays. The basses are downstairs and prefer to be asked.', 14, G + 1, 25)
+    g.mark('mob:skull_choir', 26, 4, 34); g.mark('mob:hollow', 9, 4, 34); g.mark('chest:undercroft', 30, 4, 36); g.mark('chest:grave', 6, 4, 38); g.mark('sign:Choir practice Tuesdays. The basses are downstairs and prefer to be asked.', 14, G + 1, 25)
 
 
 @build('tooth_henge', size=(30, 16, 30), base=(15, 3, 15))
@@ -1424,7 +1424,7 @@ def tooth_henge(g):
         a = i * math.pi * 2 / 9; x, z = 15 + math.cos(a) * 11, 15 + math.sin(a) * 11; h = 6 + i % 3
         if i == 6: limb(g, [(x, G + 1, z), (x - math.cos(a) * 6, G + 1, z - math.sin(a) * 6)], [2, 1.4], mix(('tooth_tile', 4), ('weathered_bone', 1))); continue
         limb(g, [(x, G, z), (x, G + h, z)], [2, 1.7], mix(('tooth_tile', 5), ('weathered_bone', 1))); g.set(x, G + h + 2, z, 'moss_block')
-    g.disc(15, G, 15, 4, ROAD); g.set(15, G + 1, 15, 'campfire[lit=true]'); g.mark('sign:Scholars agree that it measures the sun, the seasons, or somebody\'s smile.', 17, G + 1, 13); g.mark('chest:skull', 15, G + 1, 19); g.mark('mob:skullet:3', 12, G + 1, 12)
+    g.disc(15, G, 15, 4, ROAD); g.set(15, G + 1, 15, 'campfire[lit=true]'); g.mark('sign:Scholars agree that it measures the sun, the seasons, or somebody\'s smile.', 17, G + 1, 13); g.mark('chest:skull', 15, G + 1, 19); g.mark('mob:skullet', 12, G + 1, 12)
 
 
 @build('giants_picnic', size=(44, 26, 36), base=(22, 2, 18))
@@ -1435,7 +1435,7 @@ def giants_picnic(g):
     g.box(10, T + 2, 5, 34, T + 2, 31, 'white_carpet'); g.where(10, T + 2, 5, 34, T + 2, 31, lambda X, Y, Z: (X // 3 + Z // 3) % 2 == 0, 'orange_carpet'); g.cyl(22, T + 2, 18, 8, 1, 'tooth_tile'); g.cyl(22, T + 3, 18, 8, 1, 'tooth_tile_slab[type=bottom]', t=1); g.sphere(22, T + 3, 18, 4.6, mix(('brown_mushroom_block', 3), ('hay_block', 1)), squash=.7); g.set(22, T + 7, 18, 'red_mushroom_block')
     for i, z in enumerate((10, 26)): g.box(33 - i, T + 3, 11 if i else 9, 33 - i, T + 3, 24, 'giantiron_block_slab[type=bottom]') if i else [g.box(11, T + 3, 10, 11, T + 3, 25, 'giantiron_block_slab[type=bottom]'), [g.box(9 + k, T + 3, 6, 9 + k, T + 3, 9, 'giantiron_block_slab[type=bottom]') for k in (0, 2, 4)]]
     g.cyl(36, T + 2, 10, 3, 6, 'marl_brick', t=1); g.disc(36, T + 6, 10, 2, 'water'); g.box(39, T + 4, 10, 40, T + 6, 10, 'marl_brick'); shaft(g, 5, 18, G, T + 1, 2.6, pole='ribwood_log')
-    g.mark('chest:pantry', 14, T + 3, 25); g.mark('mob:mite:4', 28, T + 3, 14); g.mark('sign:You are late, says the note. It has been six hundred years. It is still a bit true.', 14, T + 3, 28); g.mark('mob:robin:2', 16, T + 3, 12)
+    g.mark('chest:pantry', 14, T + 3, 25); g.mark('mob:mite', 28, T + 3, 14); g.mark('sign:You are late, says the note. It has been six hundred years. It is still a bit true.', 14, T + 3, 28); g.mark('mob:robin:2', 16, T + 3, 12)
 
 
 @build('holding_hand', size=(32, 44, 32), base=(16, 4, 16))
@@ -1451,7 +1451,7 @@ def holding_hand(g):
 def kite_tree(g):
     """The tallest tree for a mile, and what the wind put in it."""
     G = 2; tall_tree_at(g, 13, G, 13, 26, AUTUMN); g.fill([(20 + a, G + 24 + b, 13) for a in range(-3, 4) for b in range(-4, 5) if abs(a) / 3.2 + abs(b) / 4.4 <= 1], lambda x, y, z: 'red_wool' if (x > 20) == (y > G + 24) else 'white_wool'); g.box(20, G + 12, 13, 20, G + 19, 13, 'chain')
-    g.disc(13, G + 27, 13, 5, 'ribwood'); g.where(8, G + 28, 8, 18, G + 31, 18, lambda X, Y, Z: np.hypot(X - 13, Z - 13) < 5.4, 'air'); wind(g, 13, 13, G, G + 27, 2.2, 4); g.mark('chest:nest', 15, G + 28, 13); g.mark('mob:pickbone:2', 12, G + 28, 12); g.mark('sign:Wick\'s kite. Do not tell Teasel how high.', 5, G + 1, 5); g.set(5, G, 5, 'moss_block')
+    g.disc(13, G + 27, 13, 5, 'ribwood'); g.where(8, G + 28, 8, 18, G + 31, 18, lambda X, Y, Z: np.hypot(X - 13, Z - 13) < 5.4, 'air'); wind(g, 13, 13, G, G + 27, 2.2, 4); g.mark('chest:nest', 15, G + 28, 13); g.mark('mob:pickbone', 12, G + 28, 12); g.mark('sign:Wick\'s kite. Do not tell Teasel how high.', 5, G + 1, 5); g.set(5, G, 5, 'moss_block')
 
 
 # --- what the land grows ----------------------------------------------------------------------------------------------

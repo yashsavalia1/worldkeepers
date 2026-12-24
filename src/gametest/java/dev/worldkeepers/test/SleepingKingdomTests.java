@@ -244,7 +244,7 @@ public final class SleepingKingdomTests implements FabricGameTest {
     }
 
     /** The real world, opened once for all three, because one that is put away half loaded hangs whoever opens the next. */
-    @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 3000, batch = "sk_world")
+    @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 5000, batch = "sk_world")
     public void aStrangerFindsTheWay(GameTestHelper t) throws ReflectiveOperationException {
         ServerLevel level = EmptyThroneTests.open(t.getLevel().getServer(), NS);
         ServerPlayer p = visitor(level, "Stranger");
@@ -254,6 +254,7 @@ public final class SleepingKingdomTests implements FabricGameTest {
         bedsFloat(t, level, p);
         var story = t.startSequence();
         theStoryLeadsOn(t, story, level, p, quests);
+        theBridge(t, story, level, p, quests);
         story.thenExecute(() -> {
             quests.clear();
             quests.putAll(before);
@@ -306,8 +307,12 @@ public final class SleepingKingdomTests implements FabricGameTest {
         var s = level.getServer();
         String minnow = NS + ":the_minnow", up = NS + ":cuthbert";
         story.thenExecute(() -> {
-            for (String to : List.of("millers_pillow", "enoch_bed", "maud_bed", "winifred_bed", "ambrose_bed", "way_water", "way_cellar", "way_back", "gunboat", "kitchen_1", "under_bed_nine"))
+            for (String to : List.of("millers_pillow", "enoch_bed", "maud_bed", "winifred_bed", "ambrose_bed", "way_water", "way_cellar", "way_back", "gunboat", "kitchen_1", "kitchen_5", "under_bed_nine", "guests_spot", "footbridge", "belfry_top", "cupboard", "shut_gate_leaf", "queens_lamp", "hall", "pantry", "stairs_below", "stairs_above", "knob_1", "knob_4", "peg_1", "peg_4", "snore_6", "tray_end"))
                 t.assertTrue(WorldSystem.locate(s, NS + ":" + to) != null, "no light can point at " + to);
+            for (JsonObject q : Content.objects(Content.file(NS), "quests")) for (JsonObject step : Content.objects(q, "steps")) {
+                String at = Content.str(step, "pin", "");
+                t.assertTrue(at.isEmpty() || MobSystem.home(s, at) != null || WorldSystem.locate(s, at) != null || Content.get("npcs", at) != null, Content.str(q, "id", "") + " points at nothing: " + at);
+            }
             quests.remove(minnow);
             Quests.start(p, minnow);
             t.assertTrue(Quests.state(p, minnow).equals("step:pillow"), "the minnow is at " + Quests.state(p, minnow));
@@ -332,6 +337,70 @@ public final class SleepingKingdomTests implements FabricGameTest {
                     p.teleportTo(level, mabel.getX() + M + 1.5, mabel.getY(), mabel.getZ() + .5, 0, 0);
                     t.assertTrue(SleepingKingdomExtra.wrongSide(p) != null, "nobody says that Mabel is on the other side");
                 });
+    }
+
+    private static String says(ServerPlayer p, String step) {
+        return Hooks.STEPS.get(NS + ":" + step).apply(p);
+    }
+
+    private static void lantern(ServerPlayer p) {
+        Hooks.USES.get(NS + ":lantern").use(p, p.serverLevel(), null, ItemStack.EMPTY);
+    }
+
+    /** The first quest as the text tells it, by somebody who has played with the lantern before: no step passes by itself, and each says which side it is about. Then a boss far from the body. */
+    private static void theBridge(GameTestHelper t, net.minecraft.gametest.framework.GameTestSequence story, ServerLevel level, ServerPlayer p, Map<String, Object> quests) {
+        String quest = NS + ":bed_forty_one";
+        java.util.function.Consumer<String> at = step -> t.assertTrue(Quests.state(p, quest).equals("step:" + step), "should be at " + step + ": " + Quests.state(p, quest));
+        List<WkMob> guests = new java.util.ArrayList<>();
+        WkMob[] boss = new WkMob[1];
+        story.thenIdle(20).thenExecute(() -> {
+            quests.clear();
+            home(level, p);
+            Hooks.signal(p, NS + ":awake");
+            Hooks.signal(p, NS + ":asleep");
+            Quests.start(p, quest);
+            Hooks.signal(p, NS + ":met_mabel");
+            at.accept("cross");
+            t.assertTrue(says(p, "bed_forty_one cross").contains("fall asleep"), "nobody says that the bridge is dreamed: " + says(p, "bed_forty_one cross"));
+            lantern(p);
+        }).thenWaitUntil(() -> t.assertTrue(asleep(p), "not asleep")).thenExecute(() -> {
+            t.assertTrue(says(p, "bed_forty_one cross").isEmpty() && says(p, "bed_forty_one report").contains("wake up"), "wrong side in the words");
+            BlockPos far = WorldSystem.find(p.server, NS + ":far_side");
+            p.teleportTo(level, far.getX() + M + .5, far.getY(), far.getZ() + .5, 0, 0);
+        }).thenWaitUntil(() -> at.accept("wake")).thenIdle(25).thenExecute(() -> {
+            at.accept("wake");
+            lantern(p);
+        }).thenWaitUntil(() -> at.accept("guests")).thenIdle(25).thenExecute(() -> lantern(p)).thenWaitUntil(() -> t.assertTrue(asleep(p), "not asleep again")).thenIdle(25).thenExecute(() -> {
+            for (int i = 0; i < 3; i++) guests.add(MobSystem.spawn(level, NS + ":guest", p.blockPosition()));
+            guests.forEach(g -> net.fabricmc.fabric.api.event.player.UseEntityCallback.EVENT.invoker().interact(p, level, InteractionHand.MAIN_HAND, g, null));
+        }).thenWaitUntil(() -> at.accept("nods")).thenExecute(() -> {
+            BlockPos bridge = WorldSystem.find(p.server, NS + ":footbridge").offset(M, 0, 0), plank = null;
+            for (BlockPos q : BlockPos.betweenClosed(bridge.offset(-9, -2, -9), bridge.offset(9, 1, 9))) if (level.getBlockState(q).is(block("hearsay"))) plank = q.immutable();
+            t.assertTrue(plank != null, "no golden planks");
+            p.teleportTo(level, bridge.getX() + .5, bridge.getY(), bridge.getZ() + .5, 0, 0);
+            guests.forEach(g -> g.teleportTo(bridge.getX() + .5, bridge.getY(), bridge.getZ() + .5));
+            Hooks.USES.get(NS + ":hearsay").use(p, level, plank, ItemStack.EMPTY);
+        }).thenWaitUntil(() -> at.accept("report")).thenExecute(() -> {
+            guests.forEach(net.minecraft.world.entity.Entity::discard);
+            t.assertTrue(asleep(p) && says(p, "bed_forty_one report").contains("wake up"), "nobody says to wake up first");
+            p.teleportTo(level, p.getX() + 45, 200, p.getZ(), 0, 0);
+            BlockPos floor = p.blockPosition().below();
+            for (int side : new int[]{0, -M}) for (int x = -12; x <= 12; x++) for (int z = -12; z <= 12; z++) level.setBlock(floor.offset(side + x, 0, z), Blocks.STONE.defaultBlockState(), 2);
+            level.getChunkSource().move(p);
+        }).thenIdle(20).thenExecute(() -> {
+            boss[0] = MobSystem.spawn(level, NS + ":knocker_up", p.blockPosition().offset(5, 0, 0));
+            boss[0].begin(p);
+            // Nobody hunts an invulnerable player, but a wounded boss is in a fight.
+            boss[0].setHealth(boss[0].getMaxHealth() * .9f);
+        }).thenWaitUntil(() -> {
+            var s = Keeper.of(p).sub("eider");
+            t.assertTrue(Math.abs(s.getDouble("x") + M - p.getX()) < 12 && Math.abs(s.getDouble("y") - p.getY()) < 6, "the body stays behind at " + s.getDouble("x") + " " + s.getDouble("y") + ", the fight is at " + p.position());
+        }).thenIdle(90).thenExecute(() -> boss[0].setHealth(boss[0].getMaxHealth() * .6f)).thenWaitUntil(() -> t.assertTrue(says(p, "not_yet knocker").contains("wake up") && pin("not_yet", "knocker").endsWith(":cupboard"), "he has grown and nobody says what to do: " + says(p, "not_yet knocker") + " " + pin("not_yet", "knocker")))
+                .thenExecute(() -> Hooks.USES.get(NS + ":cupboard").use(p, level, p.blockPosition().offset(-M, 0, 0), ItemStack.EMPTY))
+                .thenWaitUntil(() -> t.assertTrue(says(p, "not_yet knocker").contains("small") && pin("not_yet", "knocker").endsWith(":belfry_top"), "he is small and nobody says so: " + says(p, "not_yet knocker")))
+                .thenExecute(() -> boss[0].discard()).thenIdle(25).thenExecute(() -> {
+                    if (asleep(p)) lantern(p);
+                }).thenWaitUntil(() -> t.assertTrue(!asleep(p), "still asleep")).thenIdle(25);
     }
 
     /** A bed on castors reaches the bank, also when the river has the field. */
@@ -372,6 +441,7 @@ public final class SleepingKingdomTests implements FabricGameTest {
             if (Content.str(npc, "id", "").equals(NS + ":elias")) t.assertTrue(npc.toString().contains("give:" + NS + ":knockers_pole*1"), "Elias has no second pole");
         }
         t.assertTrue(beds.stream().filter(b -> b.endsWith("_bed")).count() == 5, "only these say where the pole is: " + beds);
+        for (JsonObject mob : Content.objects(Content.file(NS), "mobs")) t.assertTrue(!Content.str(mob, "kind", "mob").endsWith("boss") || !Content.str(mob, "tip", "").isEmpty(), Content.str(mob, "id", "") + " says nothing about its trick");
         for (JsonObject mob : Content.objects(Content.file(NS), "mobs")) t.assertTrue(!mob.toString().matches(".*\"(blindness|darkness).*"), Content.str(mob, "id", "") + " takes the sight");
         String packed = Content.list(Content.get("quests", NS + ":bed_forty_one"), "reward").toString();
         for (String one : List.of("wink*2", "nod", "dreamweave*8", "say:")) t.assertTrue(packed.contains(one), "before the first boss nobody can forge a weapon, no " + one + " in " + packed);

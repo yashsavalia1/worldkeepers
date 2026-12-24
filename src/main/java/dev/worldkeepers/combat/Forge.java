@@ -25,6 +25,9 @@ public final class Forge {
 
     public record Cost(String item, int need) {}
 
+    /** The first step of every weapon, paid with what Firstmark has, so that nobody meets the first boss with a beginner's weapon. */
+    public static final Cost FIRST = new Cost("firstmark:firstmark_steel", 3);
+
     /** group: rows with the same group are one line in the list, with several ways to pay. lock: why it cannot be done yet, or null. */
     public record Option(String key, Tab tab, String group, String way, ItemStack result, List<Cost> cost, String lock) {}
 
@@ -148,6 +151,7 @@ public final class Forge {
         result.set(CombatSystem.TIER, next);
         // Ascended has no act of its own: the last one pays for it.
         int from = Math.min(next, 5);
+        if (next == 1 && s.getItem() instanceof Weapon) out.add(new Option("u:" + slot + ":first", Tab.UPGRADE, "u" + slot, itemName(FIRST.item), result, List.of(FIRST), null));
         for (Family f : CombatSystem.FAMILIES.values()) {
             if (f.home != from || f instanceof Relic) continue;
             List<Cost> own = ((Tiered) s.getItem()).cost(f);

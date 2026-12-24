@@ -40,7 +40,7 @@ public final class Targets {
     }
 
     static List<String> words(String type, CompoundTag flags) {
-        boolean mine = flags.getBoolean("firstmark:target_" + type) || Firstmark.TRADE.entrySet().stream().anyMatch(e -> e.getValue().equals(type) && flags.getBoolean("firstmark:class_" + e.getKey()));
-        return List.of(Character.toUpperCase(type.charAt(0)) + type.substring(1), mine ? "Yours already" : "Hit it, keep it");
+        boolean mine = type.equals(Firstmark.TRADE.get(dev.worldkeepers.core.Keeper.local.getString("class")));
+        return List.of(Character.toUpperCase(type.charAt(0)) + type.substring(1), mine ? "For practice" : "For another class");
     }
 }

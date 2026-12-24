@@ -190,9 +190,9 @@ public final class Fair extends Happening {
         int won = 0;
         for (String g : GAMES) if (mine.getInt("won_" + g) == t.getInt("visit")) won++;
         long minutes = Math.max(1, (t.getLong("until") - EventsSystem.clock(p.server)) / EventsSystem.MINUTE);
-        return EventsSystem.page("fair", "The Nearly Fair", "firstmark", "Outside " + spot.town + " for " + minutes + " more " + (minutes == 1 ? "minute" : "minutes") + ". They have never once finished setting up.",
+        return EventsSystem.page("fair", "The Nearly Fair", "firstmark", "Outside " + spot.town + " for " + minutes + " more " + (minutes == 1 ? "minute" : "minutes") + ". Four games. The first win in each gives you something nobody sells.",
                 "Mam Tarbuck",
-                EventsSystem.step("games", "Win all four games in one visit, if you like", "Two Copper Marks a go. Talk to whoever stands at the stall. Mam Tarbuck swaps the tickets for prizes.", won, GAMES.size(), spot.mid, "firstmark"));
+                EventsSystem.step("games", "Win all four games in one visit, if you like", "Right click the person at a stall to play. A go costs two Copper Marks, a win gives three tickets. Mam Tarbuck swaps tickets for steel and other prizes.", won, GAMES.size(), spot.mid, "firstmark"));
     }
 
     void hear(ServerPlayer p, String what) {

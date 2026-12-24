@@ -129,8 +129,9 @@ public final class QaStart {
                 log("class screen: " + screen() + ", quest " + quest(p, "firstmark:second_map"));
                 snap("a04_class");
             }
-            if (t == 46) close();
-            return t > 50;
+            if (t == 46) Minecraft.getInstance().execute(() -> log("took a class: " + QaStory.becomes()));
+            if (t == 60) close();
+            return t > 64;
         });
         talk("firstmark:tolly", null);
         add(once(p -> log("before the road: " + quest(p, "firstmark:second_map") + ", has " + bag(p))));

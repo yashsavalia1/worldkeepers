@@ -27,6 +27,11 @@ final class VoteScreen extends ZoomScreen {
         this.vote = vote;
     }
 
+    /** The four endings are not the three stances, and three of them can be changed later. */
+    private boolean last() {
+        return Content.str(vote, "id", "").equals("empty_throne:ending");
+    }
+
     boolean same(JsonObject o) {
         return Content.str(o, "id", "").equals(Content.str(vote, "id", ""));
     }
@@ -103,7 +108,7 @@ final class VoteScreen extends ZoomScreen {
     @Override
     protected void draw(GuiGraphics g, int mx, int my, float partial) {
         g.fill(0, 0, width + 1, height + 1, 0x80000000);
-        String note = result != null ? Content.str(result, "why", "") : alone() ? "This cannot be undone. Hold a sheet to choose." : Content.integer(vote, "missing", 0) + " still thinking, " + Content.integer(vote, "seconds", 0) + " s";
+        String note = result != null ? Content.str(result, "why", "") : alone() ? (last() ? "Hold a sheet to choose. Only \"Release the gods\" is final." : "This cannot be undone. Hold a sheet to choose.") : Content.integer(vote, "missing", 0) + " still thinking, " + Content.integer(vote, "seconds", 0) + " s";
         float size = Math.min(10, 10 * (width - 60) / Math.max(1, Paper.lettersWidth(title.getString(), 10)));
         int top = sheetY() - 46, w = Math.max((int) Paper.lettersWidth(title.getString(), size), font.width(note)) + 32;
         Paper.panel(g, (width - w) / 2, top, w, 38);
@@ -131,7 +136,7 @@ final class VoteScreen extends ZoomScreen {
         Paper.panel(g, x, y, w, h);
         if (mine) g.renderOutline(x + 1, y + 1, w - 2, h - 2, Paper.RED);
         shape(g, key, x + w / 2, y + 20, Paper.BLUE);
-        String stance = key.equals("other") ? "NONE OF THESE" : key.toUpperCase(java.util.Locale.ROOT);
+        String stance = last() ? "" : key.equals("other") ? "NONE OF THESE" : key.toUpperCase(java.util.Locale.ROOT);
         g.drawString(font, stance, x + (w - font.width(stance)) / 2, y + 35, Paper.BLUE, false);
         int tw = w - 20;
         String label = Content.str(o, "label", ""), what = Content.str(o, "what", ""), pays = Content.str(o, "pays", "");

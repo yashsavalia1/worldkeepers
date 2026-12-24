@@ -5,6 +5,7 @@ import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import dev.worldkeepers.combat.Blows;
 import dev.worldkeepers.core.*;
+import dev.worldkeepers.events.EventsSystem;
 import dev.worldkeepers.story.StorySystem;
 import dev.worldkeepers.ui.Feats;
 import dev.worldkeepers.Worldkeepers;
@@ -51,6 +52,11 @@ public final class TradesSystem {
             if (server.getTickCount() % 20 != 3) return;
             for (ServerPlayer p : server.getPlayerList().getPlayers()) {
                 Smith.watch(p);
+                boolean open = !EventsSystem.fresh(p);
+                if (open != Keeper.of(p).flag(NS + "open")) {
+                    Keeper.of(p).flag(NS + "open", open);
+                    Keeper.of(p).sync();
+                }
                 for (String trade : TRADES) waiting(p, trade);
             }
         });
@@ -90,11 +96,14 @@ public final class TradesSystem {
         String k = key.isEmpty() ? "n" + seen.size() : key;
         if (seen.size() >= need) return;
         if (seen.contains(k)) {
-            tell(p, title(trade) + ": that one is counted already. " + Content.str(next, "deed", ""));
+            if (t.getInt(trade) > 0 || t.getBoolean(trade + "_heard")) tell(p, title(trade) + ": that one is counted already. " + Content.str(next, "deed", ""));
             return;
         }
         seen.putBoolean(k, true);
+        // Counted all the same, but nobody is told about a trade they have never heard of.
+        boolean heard = t.getInt(trade) > 0 || t.getBoolean(trade + "_heard");
         if (seen.size() < need) {
+            if (!heard) return;
             // In the chat: a chest is open in front of the other line, or it says something of its own.
             p.sendSystemMessage(Component.literal(title(trade) + ": " + seen.size() + " of " + need + ". " + Content.str(next, "deed", "")).withColor(0xE8E4DA));
             Keeper.of(p).sync();
@@ -102,7 +111,8 @@ public final class TradesSystem {
         }
         Keeper.of(p).flag(NS + trade + "_ready", true);
         Keeper.of(p).sync();
-        p.sendSystemMessage(Component.literal(teacher(trade) + " in Firstmark should hear about this.").withColor(0xF2C14E));
+        if (!heard) return;
+        p.sendSystemMessage(Component.literal(title(trade) + ": done. Talk to " + teacher(trade) + " in Firstmark for the next lesson. If you are far away, it comes by letter.").withColor(0xF2C14E));
         sound(p, "sfx.quest_step", .8f, 1);
     }
 
@@ -116,7 +126,7 @@ public final class TradesSystem {
         CompoundTag t = mine(p);
         int wait = t.getInt(trade + "_wait") + 20;
         t.putInt(trade + "_wait", wait);
-        if (wait >= PATIENCE) learn(p, trade, true);
+        if (wait >= PATIENCE && EventsSystem.turn(p)) learn(p, trade, true);
     }
 
     public static boolean learn(ServerPlayer p, String trade, boolean letter) {
@@ -134,7 +144,7 @@ public final class TradesSystem {
             sound(p, "sfx.paper", 1, 1);
         }
         for (String g : Content.strings(s, "gift")) give(p, StorySystem.stack(g));
-        p.sendSystemMessage(Component.literal(Content.str(s, "name", "") + ". ").withColor(0xF2C14E).append(Component.literal(Content.str(s, "text", "")).withColor(0xE8E4DA)));
+        p.sendSystemMessage(Component.literal("You learned: " + Content.str(s, "name", "") + ". ").withColor(0xF2C14E).append(Component.literal(Content.str(s, "text", "")).withColor(0xE8E4DA)));
         Blows.say(p, p.position().add(0, p.getBbHeight() + .5, 0), Content.str(s, "name", "").toUpperCase(java.util.Locale.ROOT) + "!", 0xF2C14E, 1.2f);
         sound(p, "sfx.level_up", 1, 1);
         if (n == 5) {
@@ -161,6 +171,7 @@ public final class TradesSystem {
         else if (id.startsWith(NS + "errand_")) {
             String trade = id.substring(14);
             JsonObject next = lesson(trade, mine(p).getInt(trade) + 1);
+            mine(p).putBoolean(trade + "_heard", true);
             if (next != null) p.sendSystemMessage(Component.literal(title(trade) + ": " + Content.str(next, "deed", "") + " Your journal (J) counts along, under Trades.").withColor(0xF2C14E));
         }
         else if (id.equals("trades:rod")) {

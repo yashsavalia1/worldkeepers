@@ -12,6 +12,7 @@ import dev.worldkeepers.world.WorldSystem;
 import net.fabricmc.fabric.api.event.player.UseEntityCallback;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.GlobalPos;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.particles.DustParticleOptions;
@@ -66,6 +67,9 @@ final class Workshop {
     private static final Map<String, String> ISLES = new LinkedHashMap<>();
     /** Where each bridge starts: site to neighbour. */
     private static final Map<String, String> BRIDGES = new LinkedHashMap<>();
+    /** The fact of each bridge. Written out, since the story test looks for whole names. */
+    private static final List<String> BUILT = List.of("workshop:bridge_isle_wet", "workshop:bridge_isle_cold", "workshop:bridge_isle_road", "workshop:bridge_isle_night", "workshop:bridge_isle_bone", "workshop:bridge_isle_tide", "workshop:bridge_isle_proof",
+            "workshop:bridge_yard", "workshop:bridge_shelf", "workshop:bridge_scaffold", "workshop:bridge_kiln", "workshop:bridge_easel", "workshop:bridge_sheet");
     private static final Map<String, Gap> GAPS = new HashMap<>();
     private static final Map<String, Gap> CREATURES = new HashMap<>();
     private static final Map<String, String> TAPS = Map.of("wet", "raincress", "cold", "kiln_coal", "road", "waywool", "night", "moth_silk", "bone", "rib_apple", "tide", "tide_salt", "proof", "tack_scrap");
@@ -203,8 +207,53 @@ final class Workshop {
         net.fabricmc.fabric.api.event.lifecycle.v1.ServerEntityEvents.ENTITY_LOAD.register((e, level) -> {
             if (e instanceof WkMob m && m.getTags().contains("proving") && LOTS.values().stream().noneMatch(l -> l.mobs.stream().anyMatch(o -> o.getUUID().equals(m.getUUID())))) level.getServer().execute(m::discard);
         });
+        for (String step : List.of("settle", "settle_2", "settle_3")) {
+            Hooks.STEPS.put("workshop:first_heat " + step, p -> "(" + Math.min(2, number(p.server, "worldkeepers:resolved_act1")) + " of 2 done)");
+            Hooks.STEPS.put("workshop:farther_out " + step, p -> "(" + Math.min(2, number(p.server, "worldkeepers:resolved_act2")) + " of 2 done)");
+        }
+        Hooks.onSignal((p, id, count) -> {
+            if (!id.startsWith("craft:") || !quest(p, "first_heat").contains("step:work")) return;
+            Item made = BuiltInRegistries.ITEM.get(ResourceLocation.parse(id.substring(6)));
+            if (made instanceof dev.worldkeepers.combat.Weapon || made instanceof dev.worldkeepers.combat.Armour.Piece) Hooks.signal(p, "workshop:forged");
+        });
+        dev.worldkeepers.story.Quests.DETOUR.put(NS, Workshop::detour);
         Hooks.rule(NS, new Rule());
         WorkshopExtra.init();
+    }
+
+    /** The way to an isle begins at its bridge for as long as planks are missing there. In one's own room it leads to the plans. */
+    private static GlobalPos detour(ServerPlayer p, GlobalPos there) {
+        boolean inside = Worldkeepers.ns(p.level()).equals(NS);
+        if (inside && p.getX() > 4000) {
+            if (!there.pos().equals(WorldSystem.find(p.server, "workshop:name_door"))) return there;
+            Block plans = BuiltInRegistries.BLOCK.get(ours("room_table"));
+            return BlockPos.findClosestMatch(p.blockPosition(), 16, 6, b -> p.level().getBlockState(b).is(plans)).map(b -> GlobalPos.of(there.dimension(), b)).orElse(there);
+        }
+        CompoundTag all = Home.of(p.server).sub("bridges");
+        String here = inside ? isle(p.server, p.blockPosition()) : "home";
+        GlobalPos first = there;
+        for (String k = isle(p.server, there.pos()); !k.equals("home") && !k.equals(here); k = BRIDGES.get(k)) {
+            if (!all.contains(k) || !Facts.get(p.server, built(k)).equals(Facts.UNKNOWN)) continue;
+            int[] b = all.getIntArray(k);
+            // The middle one of the three gaps.
+            first = GlobalPos.of(there.dimension(), point(new BlockPos(b[0], b[1], b[2]), new BlockPos(b[3], b[4], b[5]), 5).above());
+        }
+        return first;
+    }
+
+    /** The site whose middle is nearest, "home" for the house. */
+    private static String isle(MinecraftServer server, BlockPos pos) {
+        String best = "home";
+        double least = Double.MAX_VALUE;
+        for (String k : java.util.stream.Stream.concat(java.util.stream.Stream.of("home"), BRIDGES.keySet().stream()).toList()) {
+            WorldSystem.Site s = WorldSystem.site(server, NS + ":" + k);
+            if (s == null) continue;
+            double d = Math.hypot(s.center().getX() - pos.getX(), s.center().getZ() - pos.getZ());
+            if (d >= least) continue;
+            least = d;
+            best = k;
+        }
+        return best;
     }
 
     // --- finishing ---------------------------------------------------------------------------------------------------
@@ -384,7 +433,7 @@ final class Workshop {
             if (!starts(stack)) stack = p.getInventory().items.stream().filter(Workshop::isCutting).findFirst().orElse(stack);
             boolean plant = isCutting(stack);
             if (Facts.get(p.server, "workshop:isle_wet").equals("thinking")) say(p, "It is thinking about it. That takes a minute.");
-            else if (!starts(stack)) say(p, "NEEDS A START. LAST BUT ONE, in the garden, has a cutting. A flower or a sapling will do too.");
+            else if (!starts(stack)) say(p, "It needs a cutting. LAST BUT ONE, the scarecrow in the garden, has one. A flower or a sapling will do too.");
             else {
                 if (!p.hasInfiniteMaterials()) spend(p, stack);
                 if (plant) grown(p, level, k, pos);
@@ -441,8 +490,9 @@ final class Workshop {
         Vec3 at = pos.getCenter();
         if (path(level.getBlockState(pos)).equals("forge_cold")) {
             if (!quest(p, "one_short").contains("step:heat")) {
-                return say(p, p.getInventory().items.stream().anyMatch(s -> is(s, "heart_plate")) ? "It wants the plate back, but NEARLY comes first. He needs a hand, at his bench by the house."
-                        : "Its heart plate is gone. Something large took it. Ask HUFF, by the chimney.");
+                return say(p, quest(p, "one_short").contains("step:hand") ? "Not yet. NEARLY comes first: he needs a hand, at his bench beside the house."
+                        : quest(p, "one_short").matches(".*step:(later|vote).*") ? "Not yet. First the drawers behind the door that says LATER, below the kitchen."
+                        : "Its heart plate is gone. Something large took it. Ask HUFF, the bellows.");
             }
             // Whoever lost the plate gets it from NEARLY, so nobody can be stuck here.
             Hooks.run(p, List.of("take:workshop:heart_plate*1"));
@@ -460,7 +510,7 @@ final class Workshop {
             p.addEffect(new MobEffectInstance(MobEffects.DIG_SPEED, 1200, 0));
             level.sendParticles(ParticleTypes.LAVA, at.x, at.y, at.z, 12, .4, .4, .4, 0);
             Fx.popup(level, at.add(0, 1, 0), "HHHFF!", 0xE0762F);
-        } else say(p, "Warm. It likes coal. The anvil end is where the work is done.");
+        } else say(p, "Warm. It likes coal. To make things, right-click the Celestial Forge beside it.");
         return true;
     }
 
@@ -607,8 +657,8 @@ final class Workshop {
         Fx.sound(level, pos.getCenter(), Sounds.get("sfx.bell"), 2, 1);
         Fx.popup(level, pos.getCenter().add(0, 1.5, 0), "TRY AGAIN!", 0xC94A3E, 1.4f);
         List<WkMob> lot = new ArrayList<>();
-        for (int i = 0; i < 4; i++) {
-            double a = i * Math.PI / 2 + .6;
+        for (int i = 0; i < 2; i++) {
+            double a = i * Math.PI + .6;
             WkMob m = MobSystem.spawn(level, pool.get(level.random.nextInt(pool.size())), ring.offset((int) Math.round(Math.cos(a) * 8), 1, (int) Math.round(Math.sin(a) * 8)));
             if (m == null) continue;
             m.addTag("proving");
@@ -742,6 +792,10 @@ final class Workshop {
         for (int i = 0; i <= 8; i++) row(level, p, q, i, i == 3 || i == 5 || i == 7);
     }
 
+    private static String built(String bridge) {
+        return BUILT.stream().filter(f -> f.equals("workshop:bridge_" + bridge)).findFirst().orElseThrow();
+    }
+
     /** The last ground on the way from one middle to another. */
     private static BlockPos edge(ServerLevel level, BlockPos from, BlockPos to) {
         Vec3 dir = new Vec3(to.getX() - from.getX(), 0, to.getZ() - from.getZ()).normalize();
@@ -816,13 +870,13 @@ final class Workshop {
         for (String id : all.getAllKeys()) {
             int[] b = all.getIntArray(id);
             BlockPos from = new BlockPos(b[0], b[1], b[2]), to = new BlockPos(b[3], b[4], b[5]);
-            if (from.distSqr(pos) > 200 || !Facts.get(p.server, "workshop:bridge_" + id).equals(Facts.UNKNOWN)) continue;
+            if (from.distSqr(pos) > 200 || !Facts.get(p.server, built(id)).equals(Facts.UNKNOWN)) continue;
             int left = (int) java.util.stream.IntStream.of(3, 5, 7).filter(i -> path(level.getBlockState(point(from, to, i))).equals("gap_plank")).count();
             if (left > 0) {
                 say(p, left == 1 ? "One short." : left + " short.");
                 return;
             }
-            Facts.set(p.server, "workshop:bridge_" + id, "building");
+            Facts.set(p.server, built(id), "building");
             say(p, "It has understood. Stand back, or keep up.");
             int n = length(from, to);
             Sched.repeat(Math.max(1, n - 8), 2, i -> {
@@ -830,7 +884,7 @@ final class Workshop {
                 row(level, from, to, Math.min(n, i + 9), false);
                 level.sendParticles(BLUE, c.getX() + .5, c.getY() + 1, c.getZ() + .5, 8, 1.4, .3, 1.4, 0);
                 if (i % 2 == 0) Fx.sound(level, c.getCenter(), Sounds.get("sfx.build"), 1.4f, .8f + .6f * i / n);
-                if (i >= n - 9) Facts.set(level.getServer(), "workshop:bridge_" + id, "done");
+                if (i >= n - 9) Facts.set(level.getServer(), built(id), "done");
             });
             return;
         }
@@ -840,11 +894,11 @@ final class Workshop {
     private static void mend(ServerLevel level) {
         CompoundTag all = Home.of(level.getServer()).sub("bridges");
         for (String id : all.getAllKeys()) {
-            if (!Facts.get(level.getServer(), "workshop:bridge_" + id).equals("building")) continue;
+            if (!Facts.get(level.getServer(), built(id)).equals("building")) continue;
             int[] b = all.getIntArray(id);
             BlockPos from = new BlockPos(b[0], b[1], b[2]), to = new BlockPos(b[3], b[4], b[5]);
             for (int i = 9; i <= length(from, to); i++) row(level, from, to, i, false);
-            Facts.set(level.getServer(), "workshop:bridge_" + id, "done");
+            Facts.set(level.getServer(), built(id), "done");
         }
     }
 
@@ -976,7 +1030,11 @@ final class Workshop {
         @Override
         public void second(ServerPlayer p) {
             MinecraftServer server = p.server;
-            if (quest(p, "first_heat").contains("step:settle") && number(server, "worldkeepers:resolved_act1") >= 2) Hooks.signal(p, "workshop:two_accounts");
+            String heat = quest(p, "first_heat"), far = quest(p, "farther_out");
+            // Whoever went ahead without the forge or HUFF is not sent back.
+            if (heat.startsWith("step:") && number(server, "worldkeepers:resolved_act1") >= 2) for (String s : List.of("workshop:forged", "workshop:asked_gates", "visit:workshop:gate_ring", "workshop:two_accounts")) Hooks.signal(p, s);
+            if (far.startsWith("step:") && number(server, "worldkeepers:resolved_act2") >= 2) for (String s : List.of("workshop:asked_farther", "workshop:two_testimonies")) Hooks.signal(p, s);
+            if (far.contains("step:museum") && Facts.questState.apply(p, "museum:nobody_opened").matches("step:.*|done")) Hooks.signal(p, "workshop:at_museum");
             if (quest(p, "first_blank").contains("step:make") && p.getInventory().items.stream().anyMatch(s -> BuiltInRegistries.ITEM.getKey(s.getItem()).toString().startsWith("workshop:genesis_"))) Hooks.signal(p, "workshop:made_genesis");
             Desk.study(p);
             WorkshopExtra.baked(p);
@@ -992,7 +1050,14 @@ final class Workshop {
                 BlockPos heart = WorldSystem.find(server, "workshop:heart_wet");
                 grown(p, p.serverLevel(), "wet", heart == null ? p.blockPosition() : heart);
             }
-            if (quest(p, "one_short").contains("step:bridge") && homeGapsDone(p.serverLevel(), server)) Hooks.signal(p, "workshop:bridge_home");
+            String short_ = quest(p, "one_short");
+            boolean landed = short_.contains("step:boards") || short_.contains("step:bridge");
+            boolean whole = landed && homeGapsDone(p.serverLevel(), server);
+            if (landed && (whole || p.getInventory().items.stream().filter(GAPS.get("gap_plank").fits).mapToInt(ItemStack::getCount).sum() >= 3)) Hooks.signal(p, "workshop:boards");
+            if (whole) Hooks.signal(p, "workshop:bridge_home");
+            if (short_.contains("step:cutting") && p.getInventory().items.stream().anyMatch(Workshop::isCutting)) Hooks.signal(p, "workshop:got_cutting");
+            // With two players each wins a plate, and the forge takes only one.
+            if (Facts.get(server, "workshop:forge").equals("lit") && p.getInventory().items.stream().anyMatch(s -> is(s, "heart_plate"))) Hooks.run(p, List.of("take:workshop:heart_plate*1"));
         }
     }
 

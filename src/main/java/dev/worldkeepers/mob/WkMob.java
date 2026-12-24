@@ -155,7 +155,7 @@ public class WkMob extends PathfinderMob {
 
     /** Everything that makes it last longer. */
     private double stamina() {
-        return def().pool() * (atHome() ? Balance.bossHealth(def().act, def().kind) : 1) * group * hard().health * tough * (wild() ? 1.3 : 1) * (elite == null ? 1 : elite.stamina());
+        return def().pool() * (def().kind.equals("boss") || def().kind.equals("miniboss") ? .5 : 1) * (atHome() ? Balance.bossHealth(def().act, def().kind) : 1) * group * hard().health * tough * (wild() ? 1.3 : 1) * (elite == null ? 1 : elite.stamina());
     }
 
     /** A boss whose fight has not begun. */

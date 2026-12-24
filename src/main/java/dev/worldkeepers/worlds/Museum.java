@@ -6,6 +6,8 @@ import dev.worldkeepers.combat.Armour;
 import dev.worldkeepers.core.*;
 import dev.worldkeepers.mob.MobSystem;
 import dev.worldkeepers.mob.WkMob;
+import dev.worldkeepers.story.Quests;
+import dev.worldkeepers.story.StorySystem;
 import dev.worldkeepers.ui.Feats;
 import dev.worldkeepers.world.WorldSystem;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerEntityEvents;
@@ -14,6 +16,7 @@ import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.fabricmc.fabric.api.event.player.UseBlockCallback;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.GlobalPos;
 import net.minecraft.core.particles.DustParticleOptions;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -49,7 +52,9 @@ import java.util.*;
 /** Again: your last ten seconds walk beside you as a copy. Plus everything that needs one: bells, mats, exhibits with one change, and a boss who does it back. */
 final class Museum {
     private static final String NS = "museum:";
-    private static final int LENGTH = 200, ROPES = 60, MATS = 10;
+    private static final int LENGTH = 200, ROPES = 120, MATS = 40;
+    /** One turn of the hand in the Closed Wing: 46 blocks between the ropes, and a copy needs ten seconds. */
+    private static final int ROUND = 480;
     private static final int GOLD = 0xF2C14E, RED = 0xB0303F, WHITE = 0xF4F1E8;
 
     private record Frame(Vec3 pos, float yaw, float pitch, boolean crouch, boolean swing, BlockPos used, float health) {}
@@ -77,7 +82,7 @@ final class Museum {
         final UUID owner;
         final List<Frame> frames;
         int at;
-        boolean pulled;
+        boolean pulled, stood;
 
         Echo(WkMob body, WkMob boss, UUID owner, List<Frame> frames) {
             this.body = body;
@@ -104,6 +109,7 @@ final class Museum {
             "oven", new String[][]{{"Mrs Pound reaches for her apron. It is not there. She turns round.", "The buns are a little dark. That is all that is ever said about it."}, {"A pigeon comes in. Mrs Pound turns round to shout at it.", "The buns are charcoal. The pigeon stays."}, {"Water, on hot fat, by a sack of flour.", "Go in again. Quickly."}},
             "pond", new String[][]{{"Alfie reads it out loud. E, D, G, E.", "He sits down on the bank and is bored all afternoon. It is a lovely afternoon."}, {"The dog gets there first. The dog goes in.", "The dog gets out. Alfie is carrying the dog home. Neither of them will say what happened."}, {"The rope is very good. The tree is not.", "Go in again."}},
             "bees", new String[][]{{"The hum goes round the back, and gets lower.", "Cyril never knows. He has his lunch."}, {"They like the hat. They like it more than the hives.", "Cyril walks home with no hat. He tells everybody it was his idea."}, {"That was the other hum.", "Go in again. Run."}});
+    private static final Map<String, String> ENTER = Map.of("ferry", "museum:enter_ferry", "school", "museum:enter_school");
     private static final Map<String, String> SAVED = Map.of("ferry", "museum:saved_ferry", "oven", "museum:saved_oven", "pond", "museum:saved_pond", "bees", "museum:saved_bees");
     private static final Map<String, String[]> LABELS = new HashMap<>();
 
@@ -126,6 +132,7 @@ final class Museum {
     private static final Map<String, UUID> PRESSED_BY = new HashMap<>();
     private static final Map<String, BlockPos> POINTS = new HashMap<>();
     private static final Map<UUID, Long> BOOST = new HashMap<>(), HANDED = new HashMap<>(), NUDGED = new HashMap<>();
+    private static final Map<UUID, Integer> STAND = new HashMap<>();
     private static final Map<UUID, Set<UUID>> KNOWN = new HashMap<>();
     /** What an attack remembers between its ticks, by creature. */
     private static final Map<UUID, Map<UUID, Vec3>> SPOTS = new HashMap<>();
@@ -143,7 +150,7 @@ final class Museum {
         });
         ServerLifecycleEvents.SERVER_STARTED.register(Museum::derive);
         ServerLifecycleEvents.SERVER_STOPPED.register(server -> {
-            for (Map<?, ?> m : List.of(TRACKS, PRESSED, PRESSED_BY, OPENED, POINTS, BOOST, HANDED, NUDGED, KNOWN, SPOTS, WOUNDS)) m.clear();
+            for (Map<?, ?> m : List.of(TRACKS, PRESSED, PRESSED_BY, OPENED, POINTS, BOOST, HANDED, NUDGED, STAND, KNOWN, SPOTS, WOUNDS)) m.clear();
             ECHOES.clear();
             STOPPED.clear();
         });
@@ -172,11 +179,23 @@ final class Museum {
         Hooks.use(NS + "again", (p, level, pos, stack) -> again(p));
         Hooks.use(NS + "ticket", (p, level, pos, stack) -> p.isShiftKeyDown() ? travel(p) : again(p));
         Hooks.use(NS + "rope", (p, level, pos, stack) -> {
+            String bell = nearest(level, BELLS, pos, 6);
+            // The ticket held against the second rope sends the copy. The click after that rings.
+            if (bell != null && isTicket(stack) && !copied(p) && waiting(p) == 0 && other(bell).equals(recorded(p))) return again(p);
             track(p).used = pos.immutable();
-            return pull(level, pos, p);
+            pull(level, pos, p);
+            if (bell != null && wanted(level, bell) && !rung(level, other(bell))) tell(p, copied(p) ? "Not yet. Right-click this rope again when your copy rings rope " + number(other(bell)) + "."
+                    : "Rope " + number(bell) + " rings. Run to rope " + number(other(bell)) + " and right-click it with the Day Ticket in your hand.");
+            return true;
         });
         // Crouched, the ticket travels. Not away from the bell it is held against.
-        for (String use : List.of("rope", "enter", "one", "two", "three")) BlockSystem.TAKES.put(NS + use, (state, stack) -> BuiltInRegistries.ITEM.getKey(stack.getItem()).toString().equals(NS + "day_ticket"));
+        for (String use : List.of("rope", "enter", "one", "two", "three")) BlockSystem.TAKES.put(NS + use, (state, stack) -> isTicket(stack));
+        Quests.DETOUR.put("museum", Museum::detour);
+        Quests.MOVES.put(NS + "nobody_opened dig", p -> room(p.server, p.blockPosition()).equals("school") ? DIGS.stream().map(d -> point(p.server, d)).filter(d -> d != null && !p.level().getBlockState(d).isAir())
+                .min(Comparator.comparingDouble(d -> d.distSqr(p.blockPosition()))).map(d -> GlobalPos.of(p.level().dimension(), d)).orElse(null) : null);
+        Hooks.onSignal((p, id, count) -> {
+            if (id.equals(NS + "ticket")) StorySystem.toast(p, "how", "Day Ticket", TICKET, List.of());
+        });
         Hooks.use(NS + "enter", (p, level, pos, stack) -> enter(p, level, pos));
         Hooks.use(NS + "one", (p, level, pos, stack) -> change(p, level, pos, 1));
         Hooks.use(NS + "two", (p, level, pos, stack) -> change(p, level, pos, 2));
@@ -262,7 +281,77 @@ final class Museum {
         return left > 1200 ? 0 : Math.max(0, left);
     }
 
+    private static final String TICKET = "Right-click: a grey copy of you repeats your last 10 seconds. It rings bells and stands on brass mats for you.\nSneak and right-click: takes you to the Cloakroom, from anywhere.\nSneak and right-click in the museum hall: takes you back to where you were.";
+
+    private static boolean isTicket(ItemStack stack) {
+        return BuiltInRegistries.ITEM.getKey(stack.getItem()).toString().equals(NS + "day_ticket");
+    }
+
+    private static boolean copied(ServerPlayer p) {
+        return ECHOES.stream().anyMatch(e -> e.boss == null && e.owner.equals(p.getUUID()));
+    }
+
+    /** The bell this player rang last, if a copy would still show it. */
+    private static String recorded(ServerPlayer p) {
+        for (Iterator<Frame> it = track(p).frames.descendingIterator(); it.hasNext(); ) {
+            BlockPos used = it.next().used;
+            String bell = used == null ? null : nearest(p.serverLevel(), BELLS, used, 6);
+            if (bell != null) return bell;
+        }
+        return null;
+    }
+
+    /** Whether a copy would stand on that mat. */
+    private static boolean stood(ServerPlayer p, String mat) {
+        BlockPos at = point(p.server, mat);
+        return at != null && track(p).frames.stream().anyMatch(f -> BlockPos.containing(f.pos).distSqr(at) <= 2);
+    }
+
+    /** The pair this bell or mat belongs to, as long as its gate is shut. */
+    private static Pair shut(ServerLevel level, String name) {
+        for (Pair pair : PAIRS) if (pair.a.equals(name) || pair.b.equals(name)) {
+            BlockPos gate = point(level.getServer(), pair.gate);
+            return gate != null && !level.getBlockState(gate).isAir() ? pair : null;
+        }
+        return null;
+    }
+
+    /** Whether this bell has something to do now. */
+    private static boolean wanted(ServerLevel level, String bell) {
+        return shut(level, bell) != null || bell.startsWith("closed_") && MobSystem.find(level, NS + "attendant") != null;
+    }
+
+    private static int number(String name) {
+        return (BELLS.contains(name) ? BELLS : PLATES).indexOf(name) % 2 + 1;
+    }
+
+    /** Says what to do on a brass mat, while the gate it belongs to is shut. */
+    private static void mats(ServerPlayer p, ServerLevel level) {
+        String mat = id(level.getBlockState(p.blockPosition())).equals(NS + "slow_mat") ? nearest(level, PLATES, p.blockPosition(), 3) : null;
+        if (mat == null || shut(level, mat) == null) {
+            STAND.remove(p.getUUID());
+            return;
+        }
+        int n = STAND.merge(p.getUUID(), 1, Integer::sum), to = number(other(mat));
+        if (copied(p)) {
+            if (n % 20 == 1) tell(p, "Stay on this mat until your copy stands on mat " + to + ".");
+        } else if (n % 20 == 1 && stood(p, other(mat))) tell(p, "Use the Day Ticket now, and stay on this mat.");
+        else if (n == 1) tell(p, "Mat " + number(mat) + ". Stand here for 3 seconds.");
+        else if (n == 20 || n == 40) Fx.popup(level, p.position().add(0, 2.3, 0), n == 20 ? "2" : "1", GOLD);
+        else if (n >= 60 && n % 40 == 20 && !stood(p, other(mat))) {
+            Fx.popup(level, p.position().add(0, 2.3, 0), "RUN!", GOLD, 1.4f);
+            tell(p, "Now run to mat " + to + " and use the Day Ticket there. You have 10 seconds.");
+        }
+    }
+
     private static boolean again(ServerPlayer p) {
+        ServerLevel level = p.serverLevel();
+        String near = nearest(level, BELLS, p.blockPosition(), 6), rang = recorded(p), mat = nearest(level, PLATES, p.blockPosition(), 1.5);
+        // A copy that would do nothing here costs nothing either.
+        if (waiting(p) == 0 && !copied(p)) {
+            if (shut(level, near) != null && rang == null) return no(p, "Your copy repeats your last 10 seconds, and you rang no bell in them. Right-click rope " + number(other(near)) + ", then run back here.");
+            if (shut(level, mat) != null && !stood(p, other(mat))) return no(p, "Your copy repeats your last 10 seconds. Stand on mat " + number(other(mat)) + " for 3 seconds, then run back here.");
+        }
         long left = waiting(p);
         Track t = track(p);
         if (left > 0 || t.frames.size() < 20) {
@@ -274,6 +363,9 @@ final class Museum {
         Keeper.of(p).tag().putLong("museum_again", p.server.overworld().getGameTime() + pause(p));
         Hooks.signal(p, NS + "again");
         Fx.popup(p.serverLevel(), t.frames.peekFirst().pos.add(0, 2.3, 0), "AGAIN", WHITE);
+        if (near != null && rang != null && wanted(level, near)) tell(p, near.equals(rang) ? "Your copy is coming. Run to rope " + number(other(rang)) + " and right-click it when your copy rings this one."
+                : "Your copy is coming. Right-click this rope when your copy rings rope " + number(rang) + ".");
+        else if (shut(level, mat) != null) tell(p, "Your copy is coming. Stay on this mat until it stands on mat " + number(other(mat)) + ".");
         sound(p.serverLevel(), p.position(), "sfx.clock_strike", 1);
         return true;
     }
@@ -302,8 +394,10 @@ final class Museum {
             e.body.discard();
             if (e.boss == null) BOOST.put(e.owner, level.getGameTime() + 160);
             ServerPlayer by = server.getPlayerList().getPlayer(e.owner);
-            if (e.boss == null && by != null && Facts.questState.apply(by, NS + "mind_the_rope").contains("step:ropes"))
-                tell(by, e.pulled ? "Your copy pulled its bell alone. Pull the other one in the same moment." : "Your copy pulled nothing. Pull one bell first, then use the ticket at the other.");
+            if (e.boss == null && by != null) {
+                if (e.pulled && shut(level, nearest(level, BELLS, by.blockPosition(), 40)) != null) tell(by, "Your copy rang alone. Try again: right-click rope 1, run to rope 2, right-click it with the ticket, and again when your copy rings.");
+                else if (e.stood) tell(by, "Your copy stood there alone. Try again: 3 seconds on mat 1, run to mat 2, use the Day Ticket and stay on it.");
+            }
             return false;
         }
         Frame f = e.frames.get(e.at++);
@@ -323,12 +417,22 @@ final class Museum {
         ServerPlayer owner = server.getPlayerList().getPlayer(e.owner);
         if (owner == null) return true;
         step(level, feet, owner);
+        String mat = id(under).equals(NS + "slow_mat") ? nearest(level, PLATES, feet, 3) : null;
+        if (mat != null && shut(level, mat) != null) {
+            e.stood = true;
+            if (e.at % 20 == 0) Fx.popup(level, owner.position().add(0, 2.6, 0), "STAND ON MAT " + number(other(mat)) + "!", GOLD, 1.4f);
+        } else if (mat != null) e.stood = false;
         if (f.used != null && level.isLoaded(f.used)) {
             BlockState s = level.getBlockState(f.used);
             if (s.getBlock() instanceof LeverBlock || s.getBlock() instanceof ButtonBlock) s.useWithoutItem(level, owner, new BlockHitResult(f.used.getCenter(), Direction.UP, f.used, false));
             else {
                 pull(level, f.used, owner);
                 e.pulled = true;
+                String bell = nearest(level, BELLS, f.used, 6);
+                if (bell != null && wanted(level, bell) && !rung(level, other(bell))) {
+                    Fx.popup(level, owner.position().add(0, 2.6, 0), "NOW! PULL!", GOLD, 1.6f);
+                    tell(owner, "Your copy rang rope " + number(bell) + ". Right-click rope " + number(other(bell)) + " now! You have 6 seconds.");
+                }
             }
         }
         return true;
@@ -339,6 +443,7 @@ final class Museum {
     private static void tick(ServerPlayer p) {
         ServerLevel level = p.serverLevel();
         step(level, p.blockPosition(), p);
+        mats(p, level);
         MuseumExtra.tick(p);
         if (p.tickCount % 20 == 0) {
             uninvited(p, NS + "attendant", "");
@@ -346,6 +451,10 @@ final class Museum {
             String now = Facts.questState.apply(p, NS + "mind_the_rope");
             if (now.contains("step:last") && near(p, "last_exhibit", 10)) Hooks.signal(p, "museum:saw_last");
             if (now.contains("step:bay_ten") && near(p, "bay_10", 10)) Hooks.signal(p, "museum:saw_bay_ten");
+            if (Facts.questState.apply(p, NS + "nobody_opened").contains("step:dig") && near(p, "sc_school", 40)) for (String dig : DIGS) {
+                BlockPos at = point(p.server, dig);
+                if (at != null && !level.getBlockState(at).isAir()) Fx.ring(level, dust(GOLD, 1.3f), at.getCenter().add(0, .7, 0), .7, 12);
+            }
         }
         if (p.tickCount % 10 == 0) {
             long left = waiting(p);
@@ -406,6 +515,16 @@ final class Museum {
         }
     }
 
+    /** Bells and mats come in pairs. */
+    private static String other(String name) {
+        List<String> all = BELLS.contains(name) ? BELLS : PLATES;
+        return all.get(all.indexOf(name) ^ 1);
+    }
+
+    private static boolean rung(ServerLevel level, String bell) {
+        return level.getGameTime() - PRESSED.getOrDefault(bell, -1000L) <= ROPES;
+    }
+
     private static boolean both(long now, String a, String b, int window) {
         return now - PRESSED.getOrDefault(a, -1000L) <= window && now - PRESSED.getOrDefault(b, -1000L) <= window;
     }
@@ -422,17 +541,33 @@ final class Museum {
                 return true;
             }
             if (out == null || out.distSqr(pos) > 9) continue;
-            if (room.startsWith("fut_") && Facts.get(p.server, "empty_throne:ending").equals(Facts.UNKNOWN)) return deny(p, "Locked. Nothing has come of it yet.");
-            if (room.equals("school") && !Facts.questState.apply(p, NS + "nobody_opened").matches("step:.*|done")) return deny(p, "A crate the size of a room. It is not knocking. Not yet.");
+            if (room.startsWith("fut_") && Facts.get(p.server, "empty_throne:ending").equals(Facts.UNKNOWN)) return deny(p, "Locked. It opens after the end of the story.");
+            if (room.equals("school") && !Facts.questState.apply(p, NS + "nobody_opened").matches("step:.*|done")) return deny(p, "Shut for now. The Night Porter asks for your help with it later in the story.");
             // Somebody still inside is watching the ending: a second visitor must not rewind the room under them.
             if (SMALL.contains(room) && Facts.get(p.server, NS + "scene_" + room).matches("[123]")
                     && (in == null || level.players().stream().noneMatch(q -> q.blockPosition().distSqr(in) < 50 * 50 && Math.abs(q.getY() - in.getY()) < 20)))
                 Facts.set(p.server, NS + "scene_" + room, "before");
-            Hooks.signal(p, NS + "enter_" + room);
+            if (ENTER.containsKey(room)) Hooks.signal(p, ENTER.get(room));
             go(p, "sc_" + room);
             return true;
         }
         return false;
+    }
+
+    /** The exhibits are rooms far below the lawn. From outside the way leads to their turnstile, from inside to the way out. */
+    private static GlobalPos detour(ServerPlayer p, GlobalPos to) {
+        String there = room(p.server, to.pos()), here = p.level().dimension() == to.dimension() ? room(p.server, p.blockPosition()) : "";
+        BlockPos at = there.equals(here) ? null : point(p.server, here.isEmpty() ? "in_" + there : "out_" + here);
+        return at == null ? to : GlobalPos.of(to.dimension(), at);
+    }
+
+    /** The exhibit somebody is in, "" for none. */
+    private static String room(MinecraftServer server, BlockPos pos) {
+        for (String room : ROOMS) {
+            WorldSystem.Site site = WorldSystem.site(server, NS + "inside_" + room);
+            if (site != null && site.box().isInside(pos)) return room;
+        }
+        return "";
     }
 
     private static void go(ServerPlayer p, String point) {
@@ -455,7 +590,7 @@ final class Museum {
         String room = nearest(level, SMALL.stream().map(s -> "sc_" + s).toList(), pos, 50);
         if (room == null) return false;
         String scene = room.substring(3), fact = NS + "scene_" + scene;
-        if (Facts.get(p.server, fact).matches("[123]")) return deny(p, "One change. You have had it.");
+        if (Facts.get(p.server, fact).matches("[123]")) return deny(p, "You have made your one change. Wait and see. To try another, go in again.");
         String[] text = ENDINGS.get(scene)[n - 1];
         boolean saved = n < 3;
         Facts.set(p.server, fact, String.valueOf(n));
@@ -471,6 +606,7 @@ final class Museum {
             ServerPlayer by = level.getServer().getPlayerList().getPlayer(who);
             if (by == null && !all.isEmpty()) by = all.getFirst();
             if (saved && by != null) Hooks.signal(by, SAVED.get(scene));
+            if (!saved) all.forEach(q -> tell(q, "That made it worse. Go in through the turnstile again and use another number."));
             all.forEach(q -> Fx.popup(level, q.position().add(0, 2.3, 0), n == 1 ? "IT NEVER HAPPENED" : n == 2 ? "NEARLY" : "OH.", saved ? GOLD : RED));
         });
         Sched.in(MuseumExtra.ending(p, level, scene, n == 1), () -> inside(level, mid).forEach(q -> go(q, "in_" + scene)));
@@ -483,7 +619,7 @@ final class Museum {
 
     private static boolean dig(ServerPlayer p, ServerLevel level, BlockPos pos, ItemStack stack) {
         // Not handled, so a wrong heap does not count.
-        if (nearest(level, DIGS, pos, 1.2) == null) return !deny(p, "Too heavy. The hoist wants both mats at once.");
+        if (nearest(level, DIGS, pos, 1.2) == null) return !deny(p, DIGS.stream().map(d -> point(p.server, d)).anyMatch(d -> d != null && !level.getBlockState(d).isAir()) ? "Too heavy. Right-click the loose heaps with the gold rings." : "Too heavy by hand. Both brass mats together lift it.");
         level.removeBlock(pos, false);
         level.sendParticles(ParticleTypes.CAMPFIRE_COSY_SMOKE, pos.getX() + .5, pos.getY() + .5, pos.getZ() + .5, 8, .4, .3, .4, .01);
         Fx.popup(level, pos.getCenter().add(0, 1, 0), "HEAVE", GOLD);
@@ -547,6 +683,7 @@ final class Museum {
             back.putDouble("y", p.getY());
             back.putDouble("z", p.getZ());
             WorldSystem.warp(p, "museum");
+            tell(p, "The Cloakroom. Sneak and use the ticket again to go back to where you were.");
             return true;
         }
         WorldSystem.Site in = WorldSystem.siteAt(p.serverLevel(), p.blockPosition(), 0);
@@ -683,6 +820,7 @@ final class Museum {
             spots.put(p.getUUID(), p.position());
             m.strike(p, .8 * EASE[m.phase()]);
             Fx.popup(level, p.position().add(0, 2.3, 0), "ON DISPLAY", RED);
+            tell(p, "You are held for 3 seconds. A friend or your copy close to you breaks it.");
         }
         boolean caught = false;
         for (Map.Entry<UUID, Vec3> s : List.copyOf(spots.entrySet())) {
@@ -740,12 +878,20 @@ final class Museum {
             }
             WOUNDS.put(m.getUUID(), m.getHealth());
             sound(level, m.position(), "sfx.bell", 1);
-            victims(m, m.position(), 40).forEach(p -> tell(p, "Both bells before twelve: pull one, run to the other, use the ticket."));
+        }
+        if (tick % 40 == 0) for (ServerPlayer p : victims(m, m.position(), 40)) {
+            String rang = recorded(p);
+            tell(p, copied(p) ? "Your copy is coming. Wait at the other rope and right-click it when your copy rings." : rang != null ? "Sprint to rope " + number(other(rang)) + " and right-click it with the Day Ticket in your hand."
+                    : waiting(p) > 0 ? "Jump over the hand. Your ticket is ready again in " + (waiting(p) / 20 + 1) + " s." : "Stop the clock hand, or his wounds heal. Right-click rope 1, then sprint to rope 2.");
+        }
+        if (tick % 30 == 0) for (int i = 1; i < 3; i++) {
+            BlockPos rope = point(level.getServer(), i == 1 ? "closed_three" : "closed_nine");
+            if (rope != null) Fx.popup(level, rope.getCenter().add(0, 3, 0), "ROPE " + i, GOLD, 2);
         }
         Vec3 c = Vec3.atBottomCenterOf(mid), east = Vec3.atBottomCenterOf(three).subtract(c).normalize(), south = new Vec3(-east.z, 0, east.x);
-        double a = -Math.PI / 2 + Math.PI * 2 * tick / 240;
+        double a = -Math.PI / 2 + Math.PI * 2 * tick / ROUND;
         Vec3 way = east.scale(Math.cos(a)).add(south.scale(Math.sin(a)));
-        if (tick % 5 == 0) MuseumExtra.hand(level, c, east.scale(Math.cos(a + .13)).add(south.scale(Math.sin(a + .13))));
+        if (tick % 5 == 0) MuseumExtra.hand(level, c, east.scale(Math.cos(a + .065)).add(south.scale(Math.sin(a + .065))));
         if (tick % 4 == 0) Fx.line(level, dust(GOLD, 1.2f), c.add(way.scale(1.5)).add(0, .3, 0), c.add(way.scale(23)).add(0, .3, 0), 1.2);
         if (tick % 20 == 0) sound(level, c, "sfx.clock_tick", 1);
         for (ServerPlayer p : victims(m, c, 24)) {
@@ -765,7 +911,7 @@ final class Museum {
             });
             return true;
         }
-        if (tick < 240) return false;
+        if (tick < ROUND) return false;
         m.setHealth(Math.max(m.getHealth(), WOUNDS.getOrDefault(m.getUUID(), 0f)));
         for (ServerPlayer p : victims(m, c, 40)) {
             Track t = track(p);
@@ -775,6 +921,7 @@ final class Museum {
             p.teleportTo(then.pos.x, then.pos.y, then.pos.z);
             Fx.flash(p, 0xAAF4F1E8, 20);
         }
+        victims(m, c, 40).forEach(p -> tell(p, "The hand went all the way round, so his wounds healed. Next time ring both ropes before that."));
         Fx.popup(level, c.add(0, 3, 0), "AS IT WAS", WHITE, 2);
         sound(level, c, "sfx.clock_strike", .7f);
         return true;
@@ -880,6 +1027,10 @@ final class Museum {
 
     private static void title(ServerPlayer p, String text) {
         Fx.title(p, Component.empty(), Component.literal(text), 8, 60, 12);
+    }
+
+    private static boolean no(ServerPlayer p, String text) {
+        return !deny(p, text);
     }
 
     static boolean deny(ServerPlayer p, String text) {

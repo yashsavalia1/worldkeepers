@@ -10,6 +10,7 @@ import dev.worldkeepers.core.Hooks;
 import dev.worldkeepers.core.Keeper;
 import dev.worldkeepers.mob.MobSystem;
 import dev.worldkeepers.mob.WkMob;
+import dev.worldkeepers.world.WorldSystem;
 import dev.worldkeepers.worlds.BorrowedMoonExtra;
 import net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerEntityEvents;
@@ -402,6 +403,48 @@ public final class BorrowedMoonTests implements FabricGameTest {
             for (var c : o.cost()) t.assertTrue(Forge.carried(p, c.item()) == c.need(), o.key() + " costs " + c + ", packed are " + Forge.carried(p, c.item()));
         }
         CombatTests.leave(p);
+        t.succeed();
+    }
+
+    /** Whoever knows nothing is led: every step has a place, every boss says how to beat it, every story quest pays something to craft with. */
+    @GameTest(template = EMPTY_STRUCTURE, batch = "borrowed_moon_led")
+    public void aStrangerIsLed(GameTestHelper t) {
+        List<String> wrong = new ArrayList<>();
+        var server = EmptyThroneTests.open(t.getLevel().getServer(), "borrowed_moon").getServer();
+        for (JsonObject q : Content.objects(Content.file("borrowed_moon"), "quests")) {
+            String id = Content.str(q, "id", "");
+            for (JsonObject s : Content.objects(q, "steps")) {
+                String pin = Content.str(s, "pin", "");
+                if (pin.isEmpty()) wrong.add(id + " " + Content.str(s, "id", "") + " has no marker");
+                else if (WorldSystem.locate(server, pin) == null) wrong.add(id + " leads to " + pin + ", which is nowhere");
+            }
+            if (Content.str(q, "cat", "").equals("main") && Content.strings(q, "reward").stream().noneMatch(r -> r.matches("borrowed_moon:(staple_iron|lunar_fragment|true_weight|bag_silk).*"))) wrong.add(id + " pays nothing to craft with");
+        }
+        for (JsonObject m : Content.objects(Content.file("borrowed_moon"), "mobs")) if (!Content.str(m, "kind", "mob").equals("mob") && Content.str(m, "tip", "").isEmpty()) wrong.add(Content.str(m, "id", "") + " has no tip");
+        t.assertTrue(wrong.isEmpty(), wrong.size() + " wrong: " + wrong);
+        t.succeed();
+    }
+
+    /** The first lesson, from the first stone to the window: light, then heavy, then three again. */
+    @GameTest(template = EMPTY_STRUCTURE, batch = "borrowed_moon_lesson")
+    public void theFirstLesson(GameTestHelper t) {
+        ServerLevel level = stage(t);
+        level.setBlock(STAGE, block("anchor_post"), 2);
+        level.setBlock(STAGE.offset(4, 0, 0), block("garden_gate"), 2);
+        List<String> heard = new ArrayList<>();
+        ServerPlayer p = visitor(t, level, STAGE.offset(2, 0, 0));
+        Hooks.onSignal((who, what, count) -> {
+            if (who == p) heard.add(what);
+        });
+        Hooks.Use post = Hooks.USES.get(NS + "post"), gate = Hooks.USES.get(NS + "gate");
+        p.setShiftKeyDown(true);
+        for (int i = 0; i < 2; i++) post.use(p, level, STAGE, ItemStack.EMPTY);
+        t.assertTrue(heard.stream().filter((NS + "lent")::equals).count() == 2, "two stones lent: " + heard);
+        t.assertTrue(Keeper.of(p).flag(NS + "told_lent"), "nobody says how to get them back");
+        p.setShiftKeyDown(false);
+        for (int i = 0; i < 3; i++) gate.use(p, level, STAGE.offset(4, 0, 0), ItemStack.EMPTY);
+        t.assertTrue(heard.contains(NS + "gate_lifted"), "three clicks do not lift the gate: " + heard);
+        home(p);
         t.succeed();
     }
 }

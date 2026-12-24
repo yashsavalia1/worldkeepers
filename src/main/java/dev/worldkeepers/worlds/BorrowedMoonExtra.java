@@ -215,10 +215,8 @@ public final class BorrowedMoonExtra {
         for (ServerPlayer p : level.players()) if (p.position().distanceTo(mid) < 120) p.displayClientMessage(Component.literal(low ? "The sea has gone down. There is a door under the quay." : "The sea is back. It does not say where it was.").withColor(0x8FD0DC), true);
         if (!low || lastLow == tide) return;
         lastLow = tide;
-        for (int i = 0; i < 4; i++) {
-            BlockPos at = new BlockPos(lo.getX() + 14 + level.random.nextInt(Math.max(1, hi.getX() - lo.getX() - 28)), lo.getY() - EBB, lo.getZ() + 10 + level.random.nextInt(Math.max(1, hi.getZ() - lo.getZ() - 20)));
-            if (level.getBlockState(at.above()).isAir()) MobSystem.spawn(level, NS + ":" + (i == 0 ? "slosh" : "staple_beetle"), at.above());
-        }
+        BlockPos at = new BlockPos(lo.getX() + 14 + level.random.nextInt(Math.max(1, hi.getX() - lo.getX() - 28)), lo.getY() - EBB, lo.getZ() + 10 + level.random.nextInt(Math.max(1, hi.getZ() - lo.getZ() - 20)));
+        if (level.getBlockState(at.above()).isAir()) MobSystem.spawn(level, NS + ":slosh", at.above());
     }
 
     // --- things made of pictures: a house to throw, a ship on the tide ---------------------------------------------------
@@ -273,7 +271,7 @@ public final class BorrowedMoonExtra {
                 .box("minecraft:yellow_stained_glass", -1.8, 1, -2.55, 1.2, 1.2, .2).box("minecraft:yellow_stained_glass", .7, 1, -2.55, 1.2, 1.2, .2).box("minecraft:yellow_stained_glass", -1.8, 1, 2.35, 1.2, 1.2, .2).box("minecraft:spruce_planks", -.5, 0, 2.4, 1, 2, .2);
         Fx.popup(level, p.position().add(0, 3, 0), "IN TRIPLICATE", 0xE8C33B, 1.4f);
         Fx.sound(level, p.position(), SoundEvents.VILLAGER_WORK_CARTOGRAPHER, 1.4f, .7f);
-        p.displayClientMessage(Component.literal("Sneak to throw it."), true);
+        p.displayClientMessage(Component.literal("Sneak (Shift) to throw it."), true);
         Vec3[] fly = {null};
         int[] age = {0};
         h.step = () -> {
@@ -363,7 +361,6 @@ public final class BorrowedMoonExtra {
     private static final class Piece {
         final BlockPos home;
         final Set<UUID> on = new HashSet<>();
-        final List<Entity> guests = new ArrayList<>();
         final Set<BlockPos> posts = new HashSet<>();
         int up, wait, stay;
         boolean down;
@@ -495,8 +492,9 @@ public final class BorrowedMoonExtra {
             q.stay++;
             BlockPos deck = q.home.above(HIGH + 1);
             int given = q.posts.stream().mapToInt(BorrowedMoon::lent).sum();
-            q.guests.removeIf(e -> !e.isAlive());
-            if (q.stay % 40 == 0) riders.forEach(p -> p.displayClientMessage(Component.literal("Stones on it: " + given + " of 3. Sneak and use the plumb on a post." + (q.guests.isEmpty() ? "" : " Somebody has come along.")), true));
+            if (q.stay % 40 == 0) riders.forEach(p -> p.displayClientMessage(Component.literal("Stones on it: " + given + " of 3. Sneak (Shift) and right-click a post with the plumb."), true));
+            // The marker of the step stays on the ground, so the posts show themselves.
+            if (q.stay % 10 == 0) q.posts.forEach(b -> Fx.line(level, ParticleTypes.END_ROD, Vec3.atCenterOf(b).add(0, .8, 0), Vec3.atCenterOf(b).add(0, 5, 0), .7));
             if (given < 3 && q.stay < 1800 && !riders.isEmpty()) return;
             for (BlockPos b : q.posts) {
                 BorrowedMoon.takeBack(b);
@@ -532,18 +530,11 @@ public final class BorrowedMoonExtra {
         q.stay = 0;
         riders.forEach(p -> {
             p.removeEffect(net.minecraft.world.effect.MobEffects.LEVITATION);
-            Fx.title(p, Component.literal("Three stones too light"), Component.literal("Lend them to the posts, and it will sink"), 5, 60, 20);
+            Fx.title(p, Component.literal("Three stones too light"), Component.literal("Give three to the posts, and it sinks"), 5, 60, 20);
         });
-        for (int i = 0; i < Math.min(4, 1 + riders.size()); i++) {
-            Entity e = MobSystem.spawn(level, NS + ":" + (i % 2 == 0 ? "cutout" : "drifter"), deck.offset(i % 2 == 0 ? 3 : -3, 1, i < 2 ? -4 : 4));
-            if (e == null) continue;
-            e.addTag("wk_moon_scenery");
-            q.guests.add(e);
-        }
     }
 
     private static void end(MinecraftServer server, ServerLevel level, Piece q, List<ServerPlayer> riders) {
-        q.guests.forEach(Entity::discard);
         for (BlockPos b : q.posts) BorrowedMoon.takeBack(b);
         mend(level, q.home, q.up);
         Facts.set(server, NS + ":torn", "");

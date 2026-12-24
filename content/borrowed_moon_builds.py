@@ -272,9 +272,9 @@ def old_town(g):
     for x, z in ((63, 80), (87, 80), (63, 97), (87, 96), (102, 86), (36, 86)): mast(g, x, G + 1, z)
     # Office of Returns: upstairs, no stairs
     f = cabinet(g, 52, 100, 66, 114, G, 2, 'east', fh=4); g.box(53, G + 1, 101, 53, G + 8, 101, 'air'); g.set(53, G + 4, 101, 'spruce_planks'); g.fill([f(i, 4 + j, 0) for i in (-1, 0, 1) for j in (1, 2)], 'air'); g.set(*f(0, 5, 0), 'spruce_slab[type=bottom]')
-    g.set(*f(0, 1, 3), 'spruce_slab[type=top]'); g.set(*f(1, 1, 3), 'spruce_slab[type=top]'); g.set(*f(-2, 1, 3), 'anchor_post'); g.set(*f(2, 1, 3), 'loudspeaker'); g.mark('point:returns_bench', 70, G + 1, 107); g.mark('sign:Returns: one floor up', 67, G + 1, 104)
+    g.set(*f(0, 1, 3), 'spruce_slab[type=top]'); g.set(*f(1, 1, 3), 'spruce_slab[type=top]'); g.set(*f(-2, 1, 3), 'anchor_post'); g.set(*f(2, 1, 3), 'loudspeaker'); g.mark('point:returns_bench', 70, G + 1, 107); g.mark('point:returns_post', *f(-2, 2, 3)); g.mark('sign:Returns: one floor up', 67, G + 1, 104)
     for a, b in ((55, 102), (55, 112), (60, 112)): g.shelf(a, G + 1, b, 3, 2, 'east' if a == 55 and b == 102 else 'south', 'filing_drawer'); g.crates(63, G + 1, 102, 3)
-    y = G + 5; g.mark('npc:ines', 65, y, 107); g.mark('point:returns_office', 61, y, 107); g.set(58, y, 104, 'garden_gate'); g.set(57, y, 109, 'spruce_planks'); g.set(58, y, 109, 'spruce_planks'); g.set(58, y + 1, 109, 'lantern'); g.set(59, y, 109, 'anchor_post'); g.chair(57, y, 111, 'north', 'spruce'); g.rug(56, y, 105, 63, 108, 'yellow', 'white'); g.shelf(60, y, 113, 5, 3, 'north', 'filing_drawer'); g.shelf(56, y, 101, 5, 3, 'south', 'bookshelf'); g.mark('sign:Not stairs. A filing ladder. See form 12', 50, G + 1, 108); g.mark('chest:office', 54, y, 113)
+    y = G + 5; g.mark('npc:ines', 65, y, 107); g.mark('point:returns_office', 61, y, 107); g.set(58, y, 104, 'garden_gate'); g.mark('point:returns_gate', 58, y + 1, 104); g.mark('point:returns_desk', 59, y + 1, 109); g.set(57, y, 109, 'spruce_planks'); g.set(58, y, 109, 'spruce_planks'); g.set(58, y + 1, 109, 'lantern'); g.set(59, y, 109, 'anchor_post'); g.chair(57, y, 111, 'north', 'spruce'); g.rug(56, y, 105, 63, 108, 'yellow', 'white'); g.shelf(60, y, 113, 5, 3, 'north', 'filing_drawer'); g.shelf(56, y, 101, 5, 3, 'south', 'bookshelf'); g.mark('sign:Not stairs. A filing ladder. See form 12', 50, G + 1, 108); g.mark('chest:office', 54, y, 113)
     g.ladder(51, G + 1, 107, 4, 'west'); g.box(52, y, 107, 52, y + 1, 107, 'air'); g.set(51, G + 4, 107, 'ladder[facing=west]')
 
     # the Level Cup
@@ -469,7 +469,7 @@ def port(g, G, cx, old):
         post_lamp(g, x, G + 3, 185, 4)
     g.walls(cx - 32, T + 1, 203, cx + 32, T + 1, 236, 'dust_brick_wall'); g.box(cx - 8, T + 1, 203, cx + 8, T + 1, 203, 'air')
     # weighbridge, gate, people
-    g.cyl(cx, T, 214, 6, 1, 'brass'); g.ring(cx, T, 214, 6, IRON, 1); g.box(cx - 1, T, 213, cx + 1, T, 215, 'scale_true'); g.set(cx + 9, T, 218, 'scale_light'); g.mark('spawn', cx, T + 1, 205); g.mark('point:weighbridge', cx, T + 1, 214); g.mark('sign:Weighbridge. Pale plate: one stone or less', cx + 10, T + 1, 218)
+    g.cyl(cx, T, 214, 6, 1, 'brass'); g.ring(cx, T, 214, 6, IRON, 1); g.box(cx - 1, T, 213, cx + 1, T, 215, 'scale_true'); g.set(cx + 9, T, 218, 'scale_light'); g.mark('point:pale_start', cx + 9, T + 1, 218); g.mark('spawn', cx, T + 1, 205); g.mark('point:weighbridge', cx, T + 1, 214); g.mark('sign:Weighbridge. Pale plate: one stone or less', cx + 10, T + 1, 218)
     for x in (cx - 9, cx + 8): g.box(x, T + 1, 228, x + 1, T + 13, 229, 'staple_dark'); g.box(x, T + 1, 227, x + 1, T + 2, 230, 'staple_bright')
     g.box(cx - 9, T + 13, 228, cx + 9, T + 15, 229, IRON); g.box(cx - 3, T + 16, 228, cx + 3, T + 18, 229, 'brass'); g.set(cx, T + 17, 227, 'moon_lamp'); g.box(cx - 2, T + 1, 230, cx + 2, T + 6, 230, 'staple_dark'); g.mark('gate:workshop', cx, T + 1, 228)
     for x in (cx - 7, cx + 7): g.banner(x, T + 12, 227, 'yellow', 'north', 8, 1)
@@ -601,7 +601,7 @@ def farm_(g):
     g.box(61, G + 8, 29, 69, G + 8, 39, 'spruce_slab[type=bottom]'); g.ladder(62, G + 1, 31, 7, 'south'); g.mark('mob:stilt_cow:3', 65, G + 1, 34); g.mark('sign:Milk: up', 63, G + 1, 40)
     # hen-yard: the arena of a very large rooster
     g.cyl(82, G, 60, 1, 1, 'coarse_dirt'); g.box(66, G, 54, 98, G, 63, mix(('coarse_dirt', 3), ('grass_block', 1))); g.box(66, G, 30, 97, G, 41, mix(('coarse_dirt', 3), ('grass_block', 2), ('dirt_path', 1)))
-    g.railing([(72, G + 1, 29), (98, G + 1, 29), (98, G + 1, 41), (72, G + 1, 41), (72, G + 1, 29)], 'spruce_fence'); g.box(72, G + 1, 34, 72, G + 1, 36, 'air'); g.mark('boss:reverend', 86, G + 1, 35); g.mark('rematch:reverend', 74, G + 1, 31); g.mark('point:hen_yard', 75, G + 1, 36)
+    g.railing([(72, G + 1, 29), (98, G + 1, 29), (98, G + 1, 41), (72, G + 1, 41), (72, G + 1, 29)], 'spruce_fence'); g.box(72, G + 1, 34, 72, G + 1, 36, 'air'); g.mark('boss:reverend', 86, G + 1, 33); g.mark('rematch:reverend', 74, G + 1, 31); g.mark('point:hen_yard', 75, G + 1, 36)
     g.hollow(91, G + 1, 31, 96, G + 5, 36, 'spruce_planks', floor='spruce_planks'); g.gable(91, G + 6, 31, 96, 36, 'red_terracotta', along='z'); g.arch(91, G + 2, 34, 1, 2, None, 'west'); g.set(90, G + 1, 34, 'spruce_slab[type=bottom]'); g.set(94, G + 5, 33, 'moon_lamp'); g.box(92, G + 2, 32, 95, G + 2, 32, 'hay_block')
     g.mark('point:hen_house', 94, G + 1, 39); g.mark('item:hen_crate', 95, G + 1, 38)
     # a mill whose sails turn sideways, a pond that ends in a straight line
@@ -836,13 +836,13 @@ def harbour_(g):
     g.house(78, G, 8, 96, 22, 7, 'spruce_planks', 'stripped_oak_log', 'dark_oak_planks', 'cobblestone', 'spruce_planks', 'south', glass='lit_window'); g.mark('chest:home', 80, G + 1, 10); [g.box(x, G + 1, 28, x, G + 4, 28, 'spruce_fence') for x in (80, 88, 96)]; g.box(80, G + 4, 28, 96, G + 4, 28, 'spruce_fence'); g.box(81, G + 2, 28, 95, G + 3, 28, 'cobweb')
     for x in (40, 72, 118): g.box(x, G + 1, 30, x + 1, G + 16, 31, IRON); g.box(x, G + 16, 26, x + 1, G + 17, 48, IRON); g.line((x, G + 10, 32), (x, G + 16, 40), 'girder'); g.box(x, G + 8, 47, x, G + 15, 47, 'chain')
     for x, z in ((36, 33), (90, 33), (10, 20)): post_lamp(g, x, G + 1, z)
-    speaker(g, 60, G + 1, 33); g.set(60, G, 30, 'scale_light'); g.mark('sign:Pale plate: one stone or less', 60, G + 1, 28); g.crates(112, G + 1, 31, 8, spread=2); g.barrels(34, G + 1, 28, 5)
+    speaker(g, 60, G + 1, 33); g.set(60, G, 30, 'scale_light'); g.mark('point:pale_end', 60, G + 1, 30); g.mark('sign:Pale plate: one stone or less', 60, G + 1, 28); g.crates(112, G + 1, 31, 8, spread=2); g.barrels(34, G + 1, 28, 5)
     quay(g, G)
     # what the sea keeps under the quay. Low tide opens it, stones on your feet do too
     g.box(28, S - 11, 30, 32, S - 8, 36, 'air'); g.box(28, S - 12, 28, 32, S - 12, 36, 'tide_mark'); g.box(26, S - 3, 8, 36, S, 21, 'air'); g.walls(25, S - 4, 7, 37, S + 1, 22, 'dust_brick'); g.floor(26, S - 4, 8, 36, 21, 'spruce_planks')
     g.box(28, S - 11, 22, 32, S, 31, 'air'); g.stairs(30, S - 11, 30, 8, 'dust_brick', 'north', 5); g.box(28, S - 3, 21, 32, S, 23, 'air'); g.box(28, S - 4, 21, 32, S - 4, 23, 'spruce_planks')
     g.chair(31, S - 3, 11, 'south', 'spruce'); g.set(33, S - 3, 11, 'lantern'); g.box(27, S - 1, 8, 35, S - 1, 8, 'cobweb'); g.box(27, S - 3, 9, 27, S - 2, 12, 'barrel'); g.mark('chest:vault', 34, S - 3, 18); g.mark('chest:boat', 27, S - 3, 18); g.set(30, S, 14, 'moon_lamp'); g.mark('point:low_room', 30, S - 3, 14); g.mark('sign:He was mending a net. He is still nearly done', 29, S - 3, 10); g.mark('item:loan_slips', 35, S - 3, 9)
-    for x, z, h in ((20, 60, 6), (44, 74, 7), (100, 72, 6), (112, 60, 5), (74, 50, 5)): g.cone(x, S - 11, z, 5, h, mix(('prismarine', 3), ('moon_core', 2), ('tide_mark', 1))); g.mark('mob:staple_beetle:1', x + 6, S - 11, z)
+    for x, z, h in ((20, 60, 6), (44, 74, 7), (100, 72, 6), (112, 60, 5), (74, 50, 5)): g.cone(x, S - 11, z, 5, h, mix(('prismarine', 3), ('moon_core', 2), ('tide_mark', 1))); x == 44 and g.mark('mob:staple_beetle:1', x + 6, S - 11, z)
     for x in range(8, 126, 6): z = 40 + (x * 7) % 60; g.box(x, S - 11, z, x, S - 9 + x % 3, z, 'kelp_plant'); g.set(x + 2, S - 11, z + 3, 'sea_pickle[pickles=3,waterlogged=true]')
     for x in (40, 100): g.ladder(x, S - 11, 37, 14, 'south')
     for x in (2, 129): g.box(x, S - 8, 37, x, S - 8, 103, 'tide_mark')
@@ -954,7 +954,7 @@ def understaple(g):
     o.where(9, 3, 9, 66, 3, 66, lambda X, Y, Z: (abs(np.sin(X * .21 + 1.5 * np.sin(Z * .13))) < .13) | (abs(np.sin(Z * .17 + 1.2 * np.sin(X * .11))) < .1), 'crack'); g.paste(o, 64, G, 48)
     yc = great_staple(g, G, 64, 48, 43, 60, 15, 8, 7); lo = yc - 5
     for s in (-1, 1): x = 64 + s * 43; g.box(x - s * 5, G + 1, 47, x - s * 16, G + 3, 49, 'air'); g.box(x - s * 5, G, 47, x - s * 16, G, 49, 'office_tile')
-    g.box(20, G, 47, 22, G, 49, 'down_far'); g.box(20, lo + 1, 46, 29, lo + 4, 50, 'air'); g.box(23, lo, 46, 29, lo, 50, 'spruce_planks'); g.box(28, lo, 44, 100, lo, 52, 'spruce_planks'); [g.set(x, yc + 5, 48, 'moon_lamp') for x in range(34, 98, 12)]; g.mark('chest:vault', 92, lo + 1, 50); g.crates(80, lo + 1, 46, 6); g.bed(70, lo + 1, 51, 'east', 'gray', 'spruce', side=False); g.table(62, lo + 1, 46, 2, 1, 'spruce'); g.mark('mob:staple_beetle:2', 76, lo + 1, 48); g.mark('point:under_crown', 64, lo + 1, 48)
+    g.box(20, G, 47, 22, G, 49, 'down_far'); g.box(20, lo + 1, 46, 29, lo + 4, 50, 'air'); g.box(23, lo, 46, 29, lo, 50, 'spruce_planks'); g.box(28, lo, 44, 100, lo, 52, 'spruce_planks'); [g.set(x, yc + 5, 48, 'moon_lamp') for x in range(34, 98, 12)]; g.mark('chest:vault', 92, lo + 1, 50); g.crates(80, lo + 1, 46, 6); g.bed(70, lo + 1, 51, 'east', 'gray', 'spruce', side=False); g.table(62, lo + 1, 46, 2, 1, 'spruce'); g.mark('mob:staple_beetle:1', 76, lo + 1, 48); g.mark('point:under_crown', 64, lo + 1, 48)
     for x in (50, 78): g.box(x, G - 30, 48, x, yc - 8, 48, 'chain')
     fringe(g, G, 7, 3)
 
@@ -1004,7 +1004,7 @@ def staple_arch(g):
     g.box(W - 1, lo + 1, cz - 1, W + 6, lo + 3, cz + 1, 'air'); g.box(W + 2, lo, cz - 1, W + 5, lo, cz + 1, 'spruce_planks')
     g.box(cx - 30, lo, cz - 3, cx + 30, lo, cz + 3, 'spruce_planks'); g.box(E - 4, lo, cz - 3, E + 1, lo, cz + 1, 'spruce_planks'); g.box(E - 4, lo + 1, cz - 3, E - 1, lo + 3, cz + 1, 'air'); g.ladder(E - 2, G + 1, cz - 3, lo - G + 1, 'south'); g.box(E - 2, G + 1, cz - 4, E - 2, lo, cz - 4, 'staple_dark')
     for x in range(cx - 26, cx + 27, 13): g.set(x, yc + 4, cz, 'moon_lamp'); g.crates(x + 4, lo + 1, cz + 2, 3); g.shelf(x, lo + 1, cz - 3, 3, 2, 'south', 'filing_drawer')
-    g.table(cx, lo + 1, cz + 2, 2, 1, 'spruce'); g.bed(cx + 9, lo + 1, cz + 2, 'east', 'yellow', 'spruce', side=False); g.stove(cx - 8, lo + 1, cz - 3, 'south', 'bricks', 3); g.mark('chest:vault', cx - 14, lo + 1, cz + 2); g.mark('mob:staple_beetle:2', cx, G + 1, cz + 20); g.mark('mob:staple_beetle:2', cx - 20, lo + 1, cz)
+    g.table(cx, lo + 1, cz + 2, 2, 1, 'spruce'); g.bed(cx + 9, lo + 1, cz + 2, 'east', 'yellow', 'spruce', side=False); g.stove(cx - 8, lo + 1, cz - 3, 'south', 'bricks', 3); g.mark('chest:vault', cx - 14, lo + 1, cz + 2); g.mark('mob:staple_beetle:1', cx, G + 1, cz + 20); g.mark('mob:staple_beetle:1', cx - 20, lo + 1, cz)
     g.ladder(cx + 14, lo + 1, cz + 2, yc + 7 - lo, 'north'); g.box(cx + 14, lo + 1, cz + 3, cx + 14, yc + 7, cz + 3, IRON); g.set(cx + 14, yc + 7, cz + 2, 'ladder[facing=north]'); g.railing([(cx - 28, yc + 8, cz - 4), (cx + 28, yc + 8, cz - 4)], 'iron_bars'); g.railing([(cx - 28, yc + 8, cz + 4), (cx + 28, yc + 8, cz + 4)], 'iron_bars'); g.chair(cx - 3, yc + 8, cz, 'south', 'spruce'); g.set(cx - 4, yc + 8, cz, 'lantern'); g.mark('chest:engine', cx - 24, yc + 8, cz)
     for x in (cx - 16, cx + 16): g.box(x, lo - 14, cz, x, yc - 7, cz, 'chain'); g.box(x - 2, lo - 17, cz - 2, x + 2, lo - 15, cz + 2, 'sewn_soil'); g.box(x - 2, lo - 14, cz - 2, x + 2, lo - 14, cz + 2, 'sewn_turf'); g.tree(x, lo - 13, cz + 1, 'birch', 5) if x < cx else g.set(x + 1, lo - 13, cz, 'lantern')
     fringe(g, G, 6, 4)
@@ -1025,7 +1025,7 @@ def snagged_boat(g):
     G = 6
     for x in (8, 19, 30): g.line((x - 4, 0, 4), (x + 3, 14, 16), 'girder', 1); g.line((x + 4, 0, 16), (x - 3, 13, 4), 'girder', 1)
     boat(upright(g, 5, G + 4, 10), 28, 'light_gray_wool'); g.box(13, G + 8, 9, 15, G + 9, 11, 'air'); g.box(12, G + 7, 7, 16, G + 7, 13, 'spruce_planks'); g.ladder(16, G + 1, 5, 9, 'north'); g.box(16, G + 1, 6, 16, G + 9, 6, 'spruce_planks'); g.box(16, G + 9, 6, 16, G + 9, 8, 'spruce_planks')
-    g.mark('chest:boat', 13, G + 8, 11); g.mark('mob:drifter:2', 24, G + 9, 10); g.mark('item:loan_slips', 14, G + 8, 9); g.set(12, G + 8, 9, 'drift_crate')
+    g.mark('chest:boat', 13, G + 8, 11); g.mark('mob:drifter:1', 24, G + 9, 10); g.mark('item:loan_slips', 14, G + 8, 9); g.set(12, G + 8, 9, 'drift_crate')
 
 
 @build('tide_shelter', size=(29, 18, 27), base=(14, 3, 13))
@@ -1041,7 +1041,7 @@ def tide_shelter_(g):
 def empty_slot(g):
     """A frame where a country wore out."""
     G = 16; g.box(3, 3, 3, 27, 28, 27, 'air'); g.walls(2, 2, 2, 28, G + 1, 28, IRON); g.walls(2, 3, 2, 28, G - 1, 28, 'cut_edge'); g.box(3, 2, 3, 27, 2, 27, mix(('moon_dust', 4), ('white_concrete_powder', 1))); g.box(14, G + 1, 28, 16, G + 1, 28, 'air'); g.box(14, G + 1, 2, 16, G + 1, 2, 'air')
-    g.bridge((15, G, 3), (15, G, 27), 'girder', 2, None); g.bridge((3, G, 15), (27, G, 15), 'girder', 2, None); g.ladder(27, 3, 15, G - 2, 'west'); g.set(5, 2, 5, 'down_up'); g.mark('mob:cutout:3', 15, 3, 10); g.mark('chest:engine', 6, 3, 24); g.set(24, 5, 27, 'moon_lamp'); g.set(6, 5, 3, 'moon_lamp'); g.mark('sign:Worn through. Year 61', 13, G + 1, 29)
+    g.bridge((15, G, 3), (15, G, 27), 'girder', 2, None); g.bridge((3, G, 15), (27, G, 15), 'girder', 2, None); g.ladder(27, 3, 15, G - 2, 'west'); g.set(5, 2, 5, 'down_up'); g.mark('mob:cutout:1', 15, 3, 10); g.mark('chest:engine', 6, 3, 24); g.set(24, 5, 27, 'moon_lamp'); g.set(6, 5, 3, 'moon_lamp'); g.mark('sign:Worn through. Year 61', 13, G + 1, 29)
 
 
 @build('sewn_meadow', size=(48, 34, 48), base=(24, 4, 24))
@@ -1060,7 +1060,7 @@ def sunk_office(g):
     g.box(18, 10, 9, 20, G, 11, 'air'); g.box(19, 3, 8, 19, G, 8, 'girder'); g.ladder(19, 3, 9, G - 2, 'south'); g.box(18, 3, 9, 20, 9, 11, 'air'); g.ladder(19, 3, 9, G - 2, 'south'); g.box(19, 3, 8, 19, G, 8, 'girder')
     for x in (7, 11, 23): g.box(x, 3, 6, x, 7, 16, 'filing_drawer'); g.box(x, 3, 10, x, 5, 12, 'air')
     g.box(9, 3, 20, 11, 5, 20, 'air'); g.box(16, 3, 30, 16, 5, 32, 'air'); g.set(14, 9, 12, 'moon_lamp'); g.set(10, 8, 28, 'moon_lamp'); g.set(22, 8, 28, 'moon_lamp'); g.box(6, 3, 24, 6, 6, 35, 'filing_drawer'); g.table(11, 3, 27, 3, 1, 'spruce'); g.mark('chest:office', 13, 3, 35)
-    g.box(22, 3, 26, 24, 3, 28, 'brass'); g.mark('mob:cornerman:1', 11, 3, 32); g.mark('mob:tare:2', 22, 3, 13); g.mark('mob:counterweights:1', 22, 4, 30); g.mark('chest:vault', 26, 3, 35); g.mark('item:loan_slips', 26, 3, 23); g.set(20, 3, 35, 'anchor_post')
+    g.box(22, 3, 26, 24, 3, 28, 'brass'); g.mark('mob:cornerman:1', 11, 3, 32); g.mark('mob:tare:1', 22, 3, 13); g.mark('mob:counterweights:1', 22, 4, 30); g.mark('chest:vault', 26, 3, 35); g.mark('item:loan_slips', 26, 3, 23); g.set(20, 3, 35, 'anchor_post')
 
 
 @build('hung_house', size=(37, 42, 37), base=(18, 4, 18))
@@ -1091,7 +1091,7 @@ def nose_ship(g):
     for y in (G - 6, G + 5, G + 16, G + 27): g.where(X - 9, y, Z - 9, X + 9, y, Z + 9, lambda A, B, C: ((A - X) / 7) ** 2 + ((C - Z) / 5.4) ** 2 <= 1, 'spruce_planks'); g.box(X + 3, y, Z, X + 3, y, Z, 'air'); g.set(X - 3, y + 6, Z, 'moon_lamp')
     g.box(X + 4, G - 5, Z, X + 4, G + 28, Z, 'spruce_log'); g.box(X + 3, G - 5, Z, X + 3, G + 27, Z, 'ladder[facing=west]'); g.box(X - 1, G + 1, Z + 3, X + 1, G + 3, Z + 9, 'air'); g.box(X - 1, G, Z + 3, X + 1, G, Z + 8, 'spruce_planks'); g.box(X - 6, G, Z - 4, X + 2, G, Z + 4, 'spruce_planks'); g.box(X + 3, G, Z, X + 3, G, Z, 'ladder[facing=west]')
     for y, a in ((G + 8, 13), (G + 20, 10)): g.line((X - 4, y, Z), (X - 21, y + 2, Z), 'stripped_spruce_log', 1); g.line((X - 17, y, Z - a), (X - 17, y, Z + a), 'stripped_spruce_log'); g.where(X - 16, y - 3, Z - a, X - 8, y + 3, Z + a, lambda A, B, C: (B == y - 1 - np.rint(2 * np.cos((C - Z) / a * 1.5))) & (g.noise(A, C, 3, 5) < .55), 'white_wool')
-    g.mark('chest:boat', X - 2, G - 5, Z + 1); g.mark('chest:vault', X - 3, G + 17, Z - 1); g.mark('mob:slosh:2', X - 2, G + 6, Z); g.mark('mob:sinker:1', X - 2, G + 17, Z + 2); g.mark('sign:Arrived', X + 3, G + 1, Z + 11); g.set(X, G + 28, Z, 'lantern')
+    g.mark('chest:boat', X - 2, G - 5, Z + 1); g.mark('chest:vault', X - 3, G + 17, Z - 1); g.mark('mob:slosh:1', X - 2, G + 6, Z); g.mark('mob:sinker:1', X - 2, G + 17, Z + 2); g.mark('sign:Arrived', X + 3, G + 1, Z + 11); g.set(X, G + 28, Z, 'lantern')
 
 
 @build('queue', size=(33, 9, 9), base=(16, 2, 4))

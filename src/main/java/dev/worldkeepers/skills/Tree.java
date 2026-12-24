@@ -44,6 +44,8 @@ public final class Tree {
     public static final Map<String, Clazz> CLASSES = new LinkedHashMap<>();
     public static final Map<String, Ability> ABILITIES = new LinkedHashMap<>();
     public static final int MAX_LEVEL = 40;
+    /** On top of the first level: together enough for Basic Training and a first technique. All together stays 100. */
+    private static final int START = 3, MOST = 100;
     /** Small nodes a technique needs, by its step. */
     private static final int[] SMALL_NEEDED = {0, 2, 5, 10};
     /** Technique a small node needs, by its step. */
@@ -112,7 +114,7 @@ public final class Tree {
     }
 
     public static int total(CompoundTag keeper) {
-        return SOURCES.keySet().stream().mapToInt(s -> points(keeper, s)).sum();
+        return Math.min(MOST, START + SOURCES.keySet().stream().mapToInt(s -> points(keeper, s)).sum());
     }
 
     public static int spent(CompoundTag keeper) {
@@ -132,6 +134,8 @@ public final class Tree {
         if (owns(keeper, id)) return "You have it.";
         String missing = missing(keeper, c, n);
         if (missing != null) return missing;
+        // Otherwise the points of a beginner are gone before the first technique.
+        if (n.kind == Kind.TRUNK && n.step > 0 && !trained(keeper)) return "Learn a technique first, on the right.";
         return free(keeper) < n.cost ? "Costs " + n.cost + ". You have " + Math.max(0, free(keeper)) + "." : null;
     }
 
@@ -151,6 +155,18 @@ public final class Tree {
         int have = (int) b.small.stream().filter(s -> owns(keeper, s.id)).count(), need = SMALL_NEEDED[n.step];
         if (have < need) return "Needs " + (need - have) + " more small node" + (need - have == 1 ? "" : "s") + " of this branch.";
         return n.step == 3 && !keeper.getCompound("flags").getBoolean("final_technique") ? "Somebody in the Empty Throne teaches this." : null;
+    }
+
+    /** Whether any technique was bought, not only training and small nodes. */
+    public static boolean trained(CompoundTag keeper) {
+        Clazz c = of(keeper);
+        return c != null && c.all().stream().anyMatch(n -> n.kind == Kind.TECH && owns(keeper, n.id));
+    }
+
+    /** Whether the free points are enough for something. */
+    public static boolean canBuy(CompoundTag keeper) {
+        Clazz c = of(keeper);
+        return c != null && free(keeper) > 0 && c.all().stream().anyMatch(n -> why(keeper, n.id) == null);
     }
 
     /** Whether nothing else that was bought stands on this node. */

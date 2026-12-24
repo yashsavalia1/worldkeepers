@@ -1,28 +1,38 @@
 package dev.worldkeepers.client.ride;
 
 import com.mojang.blaze3d.platform.InputConstants;
+import dev.emi.trinkets.TrinketScreen;
+import dev.emi.trinkets.TrinketSlot;
+import dev.worldkeepers.client.ui.AbilitiesPage;
+import dev.worldkeepers.client.ui.AbilityCard;
 import dev.worldkeepers.client.ui.UiOptions;
 import dev.worldkeepers.core.Keeper;
 import dev.worldkeepers.ride.Mount;
 import dev.worldkeepers.ride.Ride;
 import dev.worldkeepers.ride.RideNet;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
+import net.fabricmc.fabric.api.client.item.v1.ItemTooltipCallback;
 import net.fabricmc.fabric.api.client.keybinding.v1.KeyBindingHelper;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.fabricmc.fabric.api.client.rendering.v1.EntityRendererRegistry;
 import net.fabricmc.fabric.api.client.rendering.v1.HudRenderCallback;
 import net.fabricmc.fabric.api.client.rendering.v1.WorldRenderEvents;
+import net.fabricmc.fabric.api.client.screen.v1.ScreenEvents;
 import net.minecraft.client.CameraType;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.player.LocalPlayer;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.Style;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.Vec3;
 
+import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 
 /** Keys, camera and what is shown of everybody who glides, swings or rides. */
@@ -63,6 +73,11 @@ public final class RideClient {
 
     static void send(String what, String arg, int n, Vec3 at) {
         if (ClientPlayNetworking.canSend(RideNet.Do.TYPE)) ClientPlayNetworking.send(new RideNet.Do(what, arg, n, at));
+    }
+
+    /** The card of this ability was read. */
+    public static void seen(String card) {
+        send("seen", card, 0, Vec3.ZERO);
     }
 
     /** glide, roll, slide, hang, swing or "" for the own player. */
@@ -129,7 +144,32 @@ public final class RideClient {
         ClientTickEvents.START_CLIENT_TICK.register(RideClient::tick);
         WorldRenderEvents.AFTER_ENTITIES.register(RideDraw::render);
         HudRenderCallback.EVENT.register((g, delta) -> hud(g));
+        AbilityCard.init();
+        ItemTooltipCallback.EVENT.register((s, ctx, flag, out) -> {
+            Ride.Gear gear = Ride.gear(s);
+            if (gear == null) return;
+            words(out, AbilitiesPage.use(gear.key()), 0xFFE08A);
+            words(out, "It works while it is in its own slot in your inventory.", 0x9BC4E8);
+        });
+        ScreenEvents.AFTER_INIT.register((mc, screen, w, h) -> {
+            if (screen instanceof TrinketScreen t) ScreenEvents.afterRender(screen).register((sc, g, mx, my, partial) -> empty(mc, t, g, mx, my));
+        });
         RideScenes.init();
+    }
+
+    private static void words(List<Component> out, String text, int color) {
+        for (var line : Minecraft.getInstance().font.getSplitter().splitLines(text, 210, Style.EMPTY)) out.add(Component.literal(line.getString()).withStyle(st -> st.withItalic(false).withColor(color)));
+    }
+
+    /** An empty place next to the picture says what belongs there and how to get it. */
+    private static void empty(Minecraft mc, TrinketScreen screen, GuiGraphics g, int mx, int my) {
+        if (!(screen.trinkets$getFocusedSlot() instanceof TrinketSlot slot) || screen.trinkets$getFocusedSlot().hasItem() || !mc.player.containerMenu.getCarried().isEmpty()) return;
+        String place = slot.getType().getName(), how = AbilitiesPage.slot(place);
+        if (how.isEmpty()) return;
+        List<Component> out = new ArrayList<>();
+        out.add(Component.literal(Character.toUpperCase(place.charAt(0)) + place.substring(1) + " slot, empty"));
+        words(out, how, 0xC8C4BA);
+        g.renderComponentTooltip(mc.font, out, mx, my);
     }
 
     private static void tick(Minecraft mc) {
@@ -170,7 +210,7 @@ public final class RideClient {
             mc.options.setCameraType(before);
         }
         mounted = now;
-        zoom += ((now ? 1.9f : Motion.mode.equals("glide") || Motion.mode.equals("swing") ? 1.4f : 1) - zoom) * .12f;
+        zoom += ((now ? 1.9f : Motion.mode.equals("glide") ? 1.4f : 1) - zoom) * .12f;
     }
 
     private static void hud(GuiGraphics g) {

@@ -29,7 +29,7 @@ WORLDS = 'buried_sun last_migration sleeping_kingdom bone_orchard borrowed_moon 
 SETTLED = ['keep', 'free', 'share', 'other']
 
 # --- the town crier ---------------------------------------------------------------------------------------------------
-item('slip', 'Slip from Effie Loud', 'slip', ['#f4ecd8', '#5a5048', '#c8403a'], 'Capital letters, underlined twice. She has no voice left and still manages to shout.', kind='letter', use='slip', stack=1)
+item('slip', 'Slip from Effie Loud', 'slip', ['#f4ecd8', '#5a5048', '#c8403a'], 'Right click it to say yes, no or tomorrow to a raid on Firstmark. Capital letters, underlined twice.', kind='letter', use='slip', stack=1)
 item('sack', 'Sack of Provisions', 'sack', [SACK, '#8a5a3a', '#6d9048'], 'Turnips, mostly. Firstmark has fought for less.', kind='curio')
 
 NOW = 'events:now'
@@ -44,11 +44,11 @@ WHO = dict(  # who comes for the stores, and why
     seventh_expedition='Twelve coats with nobody in them, marching in step. They call it a requisition.',
     false_heaven='Auditors. They would like to count our sacks somewhere else.')
 def raid_talk(way):
-    return [node(when={NOW: 'raid_soon', 'events:answer': 'yes'}, text=['Nine sacks, three doors, and you. I have told everybody, on paper.', 'Barricades slow them down, night lamps make them shy, and nobody walks past a cake.'],
+    return [node(when={NOW: 'raid_soon', 'events:answer': 'yes'}, text=['Stay in the town. Hit whoever carries a sack until it falls, then walk over it.', 'If you like: barricades slow them down, night lamps make them shy, and nobody walks past a cake.'],
                  ask=[opt('Ring the bell. We are ready.', do=[READY]), opt('We have changed our minds.', do=[NO]), opt('Soon.')]),
-            *[node(when={NOW: 'raid_soon', 'events:party': w}, text=[f'RAID! They are after the stores: the kitchen, the smithy, the market. {t}', 'Will you help us hold on to our supper?'],
+            *[node(when={NOW: 'raid_soon', 'events:party': w}, text=[f'RAID! They want the nine sacks at the kitchen, the smithy and the market. {t}', 'Will you help? You get marks, Firstmark Steel and a found weapon or armour. If you say no, nothing happens.'],
                    ask=[opt('We will hold the stores.', do=[YES]), opt('Not today. Ask them to come tomorrow.', do=[LATER]), opt('No. Wave them off.', do=[NO])]) for w, t in WHO.items()],
-            node(when={NOW: 'raid'}, text=['WHY ARE YOU READING?', 'They carry them out by the gates. Hit the one with the sack!'], ask=[opt('Going!')])]
+            node(when={NOW: 'raid'}, text=['WHY ARE YOU READING?', 'They run for the gates with the sacks. Hit the one that glows, then walk over the sack!'], ask=[opt('Going!')])]
 
 npc('effie', 'Effie Loud', 'Town crier, has lost her voice', voice=1.7, look=person('#e0a884', '#b8562e', '#2f5d8a', '#4a3a30', style='uniform', hat='tall', hair_style='bun'),
     idle=['(A slip: GOOD MORNING.)', '(A slip: LOUD IS MY NAME. IT WAS ALSO MY JOB.)', '(A slip: I SHOUTED FOR FORTY YEARS. IT RAN OUT ON A TUESDAY.)', '(A slip: PLEASE TAKE ONE.)', '(She rings a very small bell.)'],
@@ -66,7 +66,7 @@ npc('effie', 'Effie Loud', 'Town crier, has lost her voice', voice=1.7, look=per
               seventh_expedition=['There is lightning over the Yard, and not a sound with it.', 'They say it is being polite. It is still lightning.'],
               false_heaven=['It is evening in Everwell. A long one, with colours.', 'Everybody is out on the steps in a coat. Go before somebody files a complaint.']).items()],
           node(text=['I am the town crier. I have no voice left, so I hand it out in writing.', 'Raids, fairs, beasts and weather. What would you like to know?'],
-               ask=[opt('Who is wanted?', do=['signal:events:wanted'], goto=None), opt('Who raids us, and why?', goto='raids'), opt('Is anything coming?', do=['signal:events:coming']), opt('Nothing. Rest your voice.')]),
+               ask=[opt('Which beasts can I hunt?', do=['signal:events:wanted'], goto=None), opt('Who raids us, and why?', goto='raids'), opt('Is anything coming?', do=['signal:events:coming']), opt('Nothing. Rest your voice.')]),
           node('raids', text=['Everybody who is hungry. We have nine sacks in the open and the best kitchen on any road.', 'You may always say no. Then Joan stands on the wall and looks at them until they go.'],
                ask=[opt('Leave a store open tonight. Let them come.', do=['signal:events:bait'], when={'events:raid': 'known'}), opt('What helps against them?', goto='helps'), opt('I see.')]),
           node('helps', text=['Barricades in the streets, night lamps by the doors. Joan sells both.', 'A cake. I am serious, put down a cake. And ring a bell: they drop things.'], ask=[opt('A cake.')])])
@@ -98,7 +98,7 @@ HUNTS = {  # id: (name, world, witness, what is known, three marks, trophy, its 
         [['A hedge, clipped into the shape of a hedge with a lion missing.', 'The leaves on the ground are fresh, and all of them point one way.'], ['Shears, bent into a bow. Somebody has used them as a toothpick.', 'Moss grows here in the shape of a paw.'], ['Three marble birds, and a pile of marble that was the fourth.', 'Something ahead rustles, and there is no wind here. There never is.']])}
 BOARD = 'signal:events:hunt_yes'
 npc('wanted', 'Wanted', 'A notice, still damp', look=person(), talk=[
-    *[node(when={'events:wanted': h}, text=[f'WANTED: {n.upper()}. Large, has a name, will not come quietly.', f'{w[1]} saw it last and is waiting beside the road. The prints begin there. They stay fresh for about an hour.'],
+    *[node(when={'events:wanted': h}, text=[f'WANTED: {n.upper()}. Large, has a name, will not come quietly.', f'{w[1]} saw it last and is waiting beside the road. Talk to them, then follow the prints. For beating it: marks, metal and a found weapon or armour.'],
            ask=[opt('I will follow it.', do=[BOARD]), opt('Who else is wanted?', do=['signal:events:hunt_next']), opt('Not me.')]) for h, (n, ns, w, *_) in HUNTS.items()],
     node(text=['WANTED: nobody, at the moment.', 'Please check again when more of the gates are open.'], ask=[opt('Good.')])])
 npc('board', 'Notice from the Crier', 'In capital letters', look=person(), talk=[*raid_talk('board'), node(text=['NOTHING IS COMING. This is unusual, says the notice, and underlines it.', 'Ask Effie Loud beside the board. In writing, if you can.'], ask=[opt('Read the rest of the board.', do=['signal:events:board']), opt('Good.')])])

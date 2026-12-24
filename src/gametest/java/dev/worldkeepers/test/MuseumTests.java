@@ -117,4 +117,18 @@ public final class MuseumTests implements FabricGameTest {
         CombatTests.leave(p);
         t.succeed();
     }
+
+    /** Every exhibit needs its way in, its way out and, for the small ones, a number the marker can lead to. */
+    @GameTest(template = EMPTY_STRUCTURE, batch = "museum_places")
+    public void theExhibitsHaveTheirWays(GameTestHelper t) {
+        List<String> names = new ArrayList<>();
+        for (String room : List.of("ferry", "oven", "pond", "bees", "school", "fut_sun", "fut_tea", "fut_moon")) names.addAll(List.of("in_" + room, "sc_" + room, "out_" + room));
+        for (String room : List.of("ferry", "oven", "pond", "bees")) names.add("one_" + room);
+        for (String two : List.of("lh", "st", "beam")) names.addAll(List.of(two + "_a", two + "_b", two + "_gate"));
+        List<String> marks = new ArrayList<>();
+        Content.all("builds").forEach((id, b) -> Content.objects(b, "marks").forEach(m -> marks.add(Content.str(m, "k", ""))));
+        names.removeIf(n -> marks.stream().anyMatch(m -> m.equals("point:" + n) || m.equals("point:" + NS + n)));
+        t.assertTrue(names.isEmpty(), "no place for " + names);
+        t.succeed();
+    }
 }

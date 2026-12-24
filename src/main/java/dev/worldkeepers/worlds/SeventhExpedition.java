@@ -9,6 +9,7 @@ import dev.worldkeepers.gear.Artifacts;
 import dev.worldkeepers.mob.Danger;
 import dev.worldkeepers.mob.MobSystem;
 import dev.worldkeepers.mob.WkMob;
+import dev.worldkeepers.story.StorySystem;
 import dev.worldkeepers.ui.Feats;
 import dev.worldkeepers.world.WorldSystem;
 import net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents;
@@ -58,7 +59,7 @@ public final class SeventhExpedition {
     private static final String[] HABIT = {"QUICK", "HEAVY", "BEHIND", "WIDE", "FAR", "HELPED"}, PART = {"quick", "heavy", "behind", "area", "shot", "helper"};
     private static final String[] LEADER = {"", "Agnes in Sendword", "Doctor Blount in the Second Opinion", "Sergeant Rudge in Fort Reply", "H. Arkell in the Halves", "Emil in the Halves", "Captain Hask on Homefire"};
     private static final String[] LEARNED = {"PADDED!", "BRACED!", "BACK TO BACK!", "SPREAD OUT!", "BOARDS UP!", "NETS!"};
-    private static final String[] OPEN = {"now hit hard: jump and strike", "now get behind them", "now hit several at once", "now strike from afar", "now send a helper or the whistle", "now quick hits"};
+    private static final String[] OPEN = {"jump while you hit", "hit from behind", "hit three at once", "shoot or throw", "let a helper hit, or the whistle in Everyman's Pouch", "quick hits from the front"};
     private static final String[] SORRY = {"Fair enough.", "I had soup on anyway.", "Mind the hat.", "Tell them there were nine of you.", "That's me done.", "Good hit. I shall say it was better."};
     private static final String[] REASONS = {"a ladder", "whose turnip it was", "the word 'recently'", "a borrowed bucket", "who saluted first", "a bench", "the correct height of a hat", "Tuesday"};
     private static final String[] TUBES = {"\"...is not the point, Percival, the point is my soup.\"", "\"All in favour?\" A long silence. \"All in favour of being in favour?\"", "\"Nothing yet.\"", "\"Left again. They always go left.\"", "Somebody is practising a drum, very quietly, so as not to be told to stop.",
@@ -122,7 +123,9 @@ public final class SeventhExpedition {
         });
         Hooks.onSignal((p, id, count) -> {
             if (id.startsWith(P)) signal(p, id.substring(P.length()));
+            else if (id.equals("kill:" + P + "tryhound")) SeventhExpeditionExtra.hound(p);
             else if (id.startsWith("boss:" + P)) won(p, id.substring(5 + P.length()));
+            else if (id.startsWith("fight:" + P)) GROUPS.remove(id.substring(6 + P.length()));
         });
         Facts.onChange((server, key, old, now) -> {
             if (key.startsWith(P + "standing_")) standing(server, Integer.parseInt(key.substring(key.length() - 1)), old, now);
@@ -169,12 +172,12 @@ public final class SeventhExpedition {
 
     private static void give(ServerPlayer p, String id, int n) {
         ItemStack stack = new ItemStack(item(id), n);
-        dev.worldkeepers.story.StorySystem.give(p, stack);
+        StorySystem.give(p, stack);
     }
 
     private static boolean take(ServerPlayer p, String id, int n) {
-        if (p.getInventory().countItem(item(id)) < n) return false;
-        p.getInventory().clearOrCountMatchingItems(s -> s.is(item(id)), n, p.inventoryMenu.getCraftSlots());
+        if (StorySystem.count(p, P + id) < n) return false;
+        StorySystem.take(p, P + id, n);
         return true;
     }
 
@@ -252,7 +255,7 @@ public final class SeventhExpedition {
         for (int n = 1; n <= 6; n++) {
             if ((had.getInt("yard_wheels") >> n & 1) == 1 || is(p.server, "wheel_" + n, Facts.UNKNOWN)) continue;
             had.putInt("yard_wheels", had.getInt("yard_wheels") | 1 << n);
-            if (p.getInventory().countItem(item("wheel_" + n)) == 0) give(p, "wheel_" + n, 1);
+            if (StorySystem.count(p, P + "wheel_" + n) == 0) give(p, "wheel_" + n, 1);
         }
     }
 
@@ -280,7 +283,10 @@ public final class SeventhExpedition {
                 set(s, "sitting", "called");
                 all(s, "The Sitting", "Six leaders, one table. Tib has rung the bell");
             }
-            case "sit_start" -> TABLE.put(p.getUUID(), new int[2]);
+            case "sit_start" -> {
+                TABLE.put(p.getUUID(), new int[2]);
+                tell(p, "Each leader says one wrong thing. Pick the answer that proves it wrong. Four chairs win all wheels, three hats end the evening.");
+            }
             case "chair" -> {
                 said(p)[0]++;
                 Fx.popup(p.serverLevel(), p.getEyePosition().add(0, 1, 0), "SCRAPE", 0x8FC98F);
@@ -363,12 +369,19 @@ public final class SeventhExpedition {
         return p.fallDistance > 0 && !p.onGround() || held.matches(".*(hammer|greatsword|mace|_axe).*") ? 1 : 0;
     }
 
+    /** For the class quest: which of the six ways of hitting somebody has not used yet. */
+    static String unused(ServerPlayer p) {
+        int[] used = USED.getOrDefault(p.getUUID(), new int[6]);
+        List<String> left = new ArrayList<>();
+        for (int i = 0; i < 6; i++) if (used[i] == 0) left.add(HABIT[i]);
+        return left.isEmpty() ? "" : "Still missing: " + String.join(", ", left) + ".";
+    }
+
     private static void struck(ServerLevel l, WkMob m, DamageSource source, float taken) {
         ServerPlayer p = owner(source);
         if (p == null) return;
         String id = key(m);
         int h = habit(p, m, source);
-        if (SeventhExpeditionExtra.scored(p, m, h)) return;
         long now = l.getGameTime();
         STRUCK.put(m.getUUID(), now);
         LAST.put(p.getUUID(), h);
@@ -379,6 +392,7 @@ public final class SeventhExpedition {
             for (int u : used) if (u > 0) kinds++;
             if (kinds == 6) Hooks.signal(p, P + "all_habits");
         }
+        if (SeventhExpeditionExtra.scored(p, m, h)) return;
         Group g = GROUPS.computeIfAbsent(id, k -> new Group());
         if (id.equals("old_lesson") && g.learned < 0) {
             int most = 0;
@@ -391,7 +405,7 @@ public final class SeventhExpedition {
         if (h == g.learned) {
             m.setHealth(Math.min(m.getMaxHealth(), m.getHealth() + taken * .7f));
             word(l, m, "READY FOR THAT", 0xB8C4D0);
-            Fx.gauge(p, 5, "They know " + HABIT[h] + ": " + OPEN[h]);
+            Fx.gauge(p, 5, "They know " + HABIT[h] + ". Now " + OPEN[h]);
         } else {
             if (g.learned >= 0 && h == (g.learned + 1) % 6) {
                 m.setHealth(Math.max(1, m.getHealth() - taken * (Artifacts.worn(p, P + "rudges_button") ? .7f : .5f)));
@@ -424,7 +438,15 @@ public final class SeventhExpedition {
         for (WkMob o : near(l, m.position(), 24)) if (o.contentId().equals(m.contentId())) wear(o, habit);
         Fx.popup(l, m.getEyePosition().add(0, 1.3, 0), LEARNED[habit], 0xE8B23C, 1.5f);
         Fx.sound(l, m.position(), Sounds.get("sfx.chalk"), 1.2f, .8f);
-        for (ServerPlayer p : l.players()) if (p.distanceTo(m) < 40) p.displayClientMessage(Component.literal("They have learned " + HABIT[habit] + ": " + OPEN[habit]), true);
+        for (ServerPlayer p : l.players()) if (p.distanceTo(m) < 40) explain(p);
+        for (ServerPlayer p : l.players()) if (p.distanceTo(m) < 40) p.displayClientMessage(Component.literal("They have learned " + HABIT[habit] + ". Now " + OPEN[habit]), true);
+    }
+
+    /** Once for each player, the first time it matters. */
+    private static void explain(ServerPlayer p) {
+        if (Keeper.of(p).flag(P + "lessons")) return;
+        Keeper.of(p).flag(P + "lessons", true);
+        StorySystem.toast(p, "tip", "Everything here learns", "Hit the same way too often and they are ready for it: that hit does only a third. Then hit another way. The bar on the right says which hit does extra damage now.", List.of());
     }
 
     /** The Dummy learns what is on the rack, whether it wants to or not. */
@@ -493,12 +515,14 @@ public final class SeventhExpedition {
         else if (n == 5) {
             Fx.popup(l, at, "PADDED!", 0xE8B23C, 1.5f);
             l.sendParticles(new net.minecraft.core.particles.BlockParticleOption(ParticleTypes.BLOCK, Blocks.HAY_BLOCK.defaultBlockState()), at.x, at.y - .5, at.z, 40, .4, .4, .4, .1);
-            tell(p, "The post has tied straw round itself. It was watching. Now jump and hit it hard.");
+            tell(p, "The post has tied straw round itself. It was watching. Now jump and hit it: that is a new kind of hit.");
+            explain(p);
             Hooks.signal(p, P + "practiced");
         } else {
             boolean heavy = p.fallDistance > 0 && !p.onGround();
             Fx.popup(l, at, heavy ? "GAP!" : "READY FOR THAT", heavy ? 0xFFC030 : 0xB8C4D0);
-            if (heavy || n > 12) POSTS.remove(p.getUUID());
+            if (heavy) Hooks.signal(p, P + "gap");
+            if (n > 12) POSTS.remove(p.getUUID());
         }
         Fx.sound(l, at, Sounds.get("sfx.hit_wood"), .8f, .9f + n * .04f);
     }
@@ -568,8 +592,8 @@ public final class SeventhExpedition {
         c.b = 1 + (c.a + l.random.nextInt(5)) % 6;
         c.player = p.getUUID();
         c.middle = p.position().add(Math.cos(a) * 24, 0, Math.sin(a) * 24);
-        for (int i = 0; i < 3; i++) {
-            Vec3 side = new Vec3(-Math.sin(a), 0, Math.cos(a)), row = new Vec3(Math.cos(a), 0, Math.sin(a)).scale(i * 2 - 2);
+        for (int i = 0; i < 2; i++) {
+            Vec3 side = new Vec3(-Math.sin(a), 0, Math.cos(a)), row = new Vec3(Math.cos(a), 0, Math.sin(a)).scale(i * 2 - 1);
             WkMob x = soldier(l, "soldier_" + c.a, top(l, c.middle.add(side.scale(7)).add(row))), y = soldier(l, "soldier_" + c.b, top(l, c.middle.add(side.scale(-7)).add(row)));
             if (x != null) c.left.add(x);
             if (y != null) c.right.add(y);
@@ -596,7 +620,7 @@ public final class SeventhExpedition {
 
     private static void wave(ServerPlayer p, Clash c) {
         ServerLevel l = p.serverLevel();
-        int count = c.a == 1 ? 9 : 4 + c.wave * 2;
+        int count = c.a == 1 ? 9 : 2;
         for (int i = 0; i < count; i++) {
             double a = Math.PI * 2 * i / count, r = c.a == 1 ? 5 + i % 3 * 2 : 11;
             WkMob m = soldier(l, c.a == 1 ? "sitter" : "soldier_" + c.a, floor(l, c.middle, c.middle.add(Math.cos(a) * r, 0, Math.sin(a) * r)));
@@ -757,9 +781,11 @@ public final class SeventhExpedition {
                 if (regulator == null || regulator.getTarget() == null) m.discard();
             }
         }
-        for (WkMob m : near(l, p.position(), 24)) {
+        List<WkMob> close = near(l, p.position(), 24);
+        long after = close.stream().filter(m -> m.getTarget() == p).count();
+        for (WkMob m : close) {
             int n = troop(m);
-            if (n > 0 && n < 7 && !SeventhExpeditionExtra.marching(m) && m.getTarget() == null && m.state() != WkMob.State.SIT && is(p.server, "standing_" + n, "war") && !p.isCreative()) m.setTarget(p);
+            if (after < 2 && n > 0 && n < 7 && !SeventhExpeditionExtra.marching(m) && m.getTarget() == null && m.state() != WkMob.State.SIT && is(p.server, "standing_" + n, "war") && !p.isCreative()) { m.setTarget(p); after++; }
             if (m.contentId().equals(P + "scarecut") && m.getTarget() == p && !m.shows(arm)) {
                 for (String x : List.of("bow", "maul", "blade")) m.show(x, x.equals(arm));
                 m.stagger(26);
@@ -796,7 +822,7 @@ public final class SeventhExpedition {
                     boss.setHealth(Math.max(1, boss.getHealth() - boss.getMaxHealth() * .025f));
                 } else {
                     Fx.popup(l, at.add(0, 4, 0), "FAULT " + n, 0xD9483B, 1.6f);
-                    if (boss.getTarget() == null) return;
+                    if (boss.getTarget() == null || near(l, boss.position(), 40).stream().filter(o -> o.getTags().contains("wk_regulator")).count() >= 2) return;
                     WkMob m = MobSystem.spawn(l, P + "chalk_hand", BlockPos.containing(at));
                     if (m != null) {
                         m.addTag("wk_regulator");

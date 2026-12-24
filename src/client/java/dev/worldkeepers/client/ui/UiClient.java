@@ -67,6 +67,7 @@ public final class UiClient {
         KeyBindingHelper.registerKeyBinding(NOW);
         UiOptions.apply();
         Hints.init();
+        ItemNotes.init();
         ClientWorldEvents.AFTER_CLIENT_WORLD_CHANGE.register((mc, level) -> {
             Hud.arrive();
             moved = true;
@@ -214,7 +215,7 @@ public final class UiClient {
         if (map != null) all.add(new float[]{map[0] - 4, 0, w, map[3] + 14});
         if (Hud.naming() && Hud.written != null) all.add(new float[]{Hud.written[0] * k, Hud.written[1] * k, Hud.written[2] * k, Hud.written[3] * k});
         if (chat > 0) all.add(new float[]{0, chat, 330, h - 40 - lift()});
-        for (float[] r : new float[][]{dev.worldkeepers.client.story.PaperToast.lies(), StoryClient.sheet(mc)}) if (r != null) all.add(r);
+        for (float[] r : new float[][]{dev.worldkeepers.client.story.PaperToast.lies(), StoryClient.sheet(mc), AbilityCard.lies()}) if (r != null) all.add(r);
         return all;
     }
 

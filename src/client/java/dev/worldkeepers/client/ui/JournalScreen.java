@@ -15,6 +15,7 @@ import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.resources.sounds.SimpleSoundInstance;
 import net.minecraft.network.chat.Component;
 import net.minecraft.sounds.SoundEvents;
+import net.minecraft.util.Mth;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -23,8 +24,8 @@ import java.util.Map;
 /** The notebook. Story first: quests, people, choices, finds. Then the logbook: creatures, gear, feats, records, worlds. */
 public final class JournalScreen extends Screen {
     private enum Tab {
-        QUESTS("Quests", "quest"), PEOPLE("People", "person"), CHOICES("Choices", "scale"), FINDS("Finds", "eye"),
-        CREATURES("Creatures", "paw"), GEAR("Gear", "sword"), TRADES("Trades", "book"), FEATS("Feats", "star"), RECORDS("Records", "crown"), WORLDS("Worlds", "sun");
+        QUESTS("Quests", "quest"), GOALS("Goals", "tree"), ABILITIES("Abilities", "wheel"), PAPERS("Papers", "letter"), PEOPLE("People", "person"), CHOICES("Choices", "scale"), FINDS("Finds", "eye"),
+        CREATURES("Creatures", "paw"), GEAR("Gear", "sword"), TRADES("Trades", "bench"), FEATS("Feats", "star"), RECORDS("Records", "crown"), WORLDS("Worlds", "sun");
         final String label, icon;
 
         Tab(String label, String icon) {
@@ -54,7 +55,7 @@ public final class JournalScreen extends Screen {
         protected void renderWidget(GuiGraphics g, int mx, int my, float partial) {
             boolean on = tab == of;
             Paper.sprite(g, on || isHoveredOrFocused() ? "button_on" : "button", getX(), getY(), width, height);
-            Paper.icon(g, of.icon, getX() + 4, getY() + 2, 13, on || isHoveredOrFocused() ? 0xFFFFFFFF : 0xC0FFFFFF);
+            Paper.icon(g, of.icon, getX() + Math.min(4, (width - 13) / 2f), getY() + 2, 13, on || isHoveredOrFocused() ? 0xFFFFFFFF : 0xC0FFFFFF);
             if (on && width > 22) g.drawString(Minecraft.getInstance().font, of.label, getX() + 20, getY() + 5, Paper.BLUE, false);
         }
     }
@@ -75,6 +76,7 @@ public final class JournalScreen extends Screen {
 
     public JournalScreen() {
         super(Component.literal("Journal"));
+        GoalsPage.back();
     }
 
     static JournalScreen at(String tabName, String id) {
@@ -92,17 +94,18 @@ public final class JournalScreen extends Screen {
     @Override
     protected void init() {
         w = Math.min(460, width - 16);
-        h = Math.min(290, height - 16);
+        h = Math.min(344, height - 16);
         x = (width - w) / 2;
         y = (height - h) / 2;
-        int tx = x + 12, need = 12 + 9;
-        for (Tab t : Tab.values()) need += (tab == t ? 28 + font.width(t.label) : 21) + 2;
-        boolean names = need <= w - 36;
+        // The gear at the right end takes 30 and keeps 4 free. Narrow windows get narrow tabs, and the name of the open one only where it fits.
+        int tx = x + 12, all = Tab.values().length, room = w - 12 - 34, split = room >= all * 23 + 9 ? 9 : 3;
+        int gap = room >= all * 23 + split ? 2 : 1, each = Mth.clamp((room - split) / all - gap, 14, 21), name = 28 + font.width(tab.label);
+        boolean names = all * (each + gap) + split + name - each <= room;
         for (Tab t : Tab.values()) {
-            if (t == Tab.CREATURES) tx += 9;
-            int tw = names && tab == t ? 28 + font.width(t.label) : 21;
+            if (t == Tab.CREATURES) tx += split;
+            int tw = names && tab == t ? name : each;
             addRenderableWidget(new Mark(t, tx, y + 10, tw, () -> open(t)));
-            tx += tw + 2;
+            tx += tw + gap;
         }
         addRenderableWidget(Paper.button("gear", "", "Settings and difficulty", x + w - 30, y + 10, 18, 17, () -> minecraft.setScreen(new UiOptions(this))));
         left.place(x + 12, y + 34, LIST, h - 46);
@@ -120,6 +123,7 @@ public final class JournalScreen extends Screen {
         if (tab == t) return;
         tab = t;
         chosen = "";
+        GoalsPage.back();
         left.reset();
         right.reset();
         minecraft.getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.BOOK_PAGE_TURN, 1));
@@ -150,6 +154,9 @@ public final class JournalScreen extends Screen {
             case PEOPLE -> grouped(out, UiClient.met(), "person");
             case CREATURES -> creatures(out);
             case GEAR -> gear(out);
+            case GOALS -> GoalsPage.rows().forEach(l -> out.add(new Row(l.id(), l.label(), l.icon(), l.head(), l.faint(), l.item(), l.tail())));
+            case ABILITIES -> AbilitiesPage.rows().forEach(l -> out.add(new Row(l.id(), l.label(), l.icon(), l.head(), l.faint(), l.item(), l.tail())));
+            case PAPERS -> PapersPage.rows().forEach(l -> out.add(new Row(l.id(), l.label(), l.icon(), l.head(), l.faint(), l.item(), l.tail())));
             case TRADES -> TradesPage.rows().forEach(l -> out.add(new Row(l.id(), l.label(), l.icon(), l.head(), l.faint(), l.item(), l.tail())));
             case FEATS -> {
                 List<JsonObject> all = List.copyOf(Content.all("feats").values());
@@ -345,7 +352,8 @@ public final class JournalScreen extends Screen {
                 case FINDS -> "Small things lie in odd corners. Pick one up and it gets a page here.";
                 case CHOICES -> "You have not decided anything yet. That will not last.";
                 case GEAR -> "Nothing yet. A stick would be a start.";
-                case TRADES -> "";
+                case GOALS, ABILITIES, TRADES -> "";
+                case PAPERS -> "No letters and no quest things yet. They come here by themselves, not into your bag.";
                 case FEATS -> "Nothing to be proud of yet.";
                 case RECORDS -> "Nobody has started a clock for you yet. In most worlds somebody will.";
                 case WORLDS -> "No world yet. That is unusual.";
@@ -366,6 +374,9 @@ public final class JournalScreen extends Screen {
             case FINDS -> find(g, right.x + 4, top, right.w - 12);
             case CHOICES -> choice(g, right.x + 4, top, right.w - 12);
             case GEAR -> gear(g, right.x + 4, top, right.w - 12, hx, hy);
+            case GOALS -> GoalsPage.draw(g, chosen, right.x + 4, head(g, GoalsPage.title(chosen), right.x + 4, top, right.w - 12), right.w - 12, hx, hy);
+            case ABILITIES -> AbilitiesPage.draw(g, chosen, right.x + 4, head(g, AbilitiesPage.title(chosen), right.x + 4, top, right.w - 12), right.w - 12, hx, hy);
+            case PAPERS -> PapersPage.draw(g, chosen, right.x + 4, head(g, PapersPage.title(chosen), right.x + 4, top, right.w - 12), right.w - 12, hx, hy);
             case TRADES -> TradesPage.draw(g, chosen, right.x + 4, head(g, TradesPage.title(chosen), right.x + 4, top, right.w - 12), right.w - 12, hx, hy);
             case FEATS -> {
                 List<JsonObject> show = Content.all("feats").values().stream().filter(f -> chosen.equals("close") ? Progress.close(f) : chosen.equals("done") ? Progress.earned(f) : Progress.ns(Content.str(f, "id", "")).equals(chosen)).toList();
@@ -479,6 +490,8 @@ public final class JournalScreen extends Screen {
         }
         if (!done(q)) ty = now(g, q, px, ty, pw);
         ty += Paper.text(g, Content.str(q, "why", ""), px, ty, pw, Paper.INK) + 7;
+        JsonObject def = Content.get("quests", chosen);
+        if (def != null) ty = Pages.rewards(g, Content.strings(def, "reward"), done(q), px, ty, pw, hx, hy);
         for (JsonObject s : Content.objects(q, "steps")) {
             if (!Content.flag(s, "done", false) && !done(q)) continue;
             Paper.icon(g, "check", px, ty - 1, 10, 0xFFFFFFFF);
@@ -609,6 +622,7 @@ public final class JournalScreen extends Screen {
         setDragging(true);
         if (right.over(mx, my)) for (Pages.Spot s : List.copyOf(Pages.SPOTS)) if (mx >= s.x0() && mx < s.x1() && my >= s.y0() && my < s.y1()) {
             s.press().run();
+            if (GoalsPage.turned()) right.reset();
             return true;
         }
         if (!left.over(mx, my)) return true;
@@ -617,6 +631,7 @@ public final class JournalScreen extends Screen {
             if (r.head != null) ry += ry != start ? 18 : 13;
             if (my >= ry && my < ry + 13) {
                 chosen = r.id;
+                GoalsPage.back();
                 right.reset();
                 turned = false;
                 minecraft.getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.BOOK_PAGE_TURN, 1.1f));

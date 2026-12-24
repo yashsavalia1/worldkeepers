@@ -358,7 +358,7 @@ public final class Bout {
             for (JsonElement e : Content.list(d.json, "first")) {
                 if (e.isJsonArray() && e.getAsJsonArray().size() > 3) continue;
                 ItemStack s = MobDef.stack(e, level.random);
-                if (!s.isEmpty() && p.getInventory().countItem(s.getItem()) < 1) problem(id + ": no " + s.getItem());
+                if (!s.isEmpty() && dev.worldkeepers.story.StorySystem.count(p, net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(s.getItem()).toString()) < 1) problem(id + ": no " + s.getItem());
             }
         }
     }

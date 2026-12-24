@@ -16,12 +16,14 @@ import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.fabricmc.fabric.api.event.player.UseBlockCallback;
 import net.fabricmc.fabric.api.event.player.UseEntityCallback;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
+import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.Container;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.effect.MobEffectInstance;
@@ -34,6 +36,7 @@ import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.*;
 
+import java.lang.reflect.Method;
 import java.util.*;
 
 import static dev.worldkeepers.core.Content.*;
@@ -41,12 +44,13 @@ import static dev.worldkeepers.core.Content.*;
 /** Quests, talk, shops, votes and collectibles. See docs/CONTENT.md, "People and talk" and "Quests". */
 public final class StorySystem {
     private static final Map<UUID, String> JOURNAL = new HashMap<>(), MARKS = new HashMap<>();
-    private static boolean dirty;
+    private static boolean dirty, broken;
 
     private StorySystem() {}
 
     public static void init() {
         StoryNet.init();
+        Papers.init();
         index();
         Spots.init();
         Facts.questState = Quests::state;
@@ -99,6 +103,7 @@ public final class StorySystem {
             Votes.clear();
             Spots.clear();
             Rescue.clear();
+            Papers.clear();
             Quests.forgetGone();
         });
         ServerTickEvents.END_SERVER_TICK.register(StorySystem::tick);
@@ -110,6 +115,7 @@ public final class StorySystem {
         Spots.index();
         Rescue.index();
         Shares.index();
+        Papers.index();
     }
 
     private static void verbs() {
@@ -251,7 +257,7 @@ public final class StorySystem {
     }
 
     /** kind: start step done late collect vote. items: "ns:x*8" and actions, shown as the reward. */
-    static void toast(ServerPlayer p, String kind, String title, String text, List<String> items) {
+    public static void toast(ServerPlayer p, String kind, String title, String text, List<String> items) {
         JsonObject o = new JsonObject();
         o.addProperty("kind", kind);
         o.addProperty("title", title);
@@ -298,25 +304,67 @@ public final class StorySystem {
         return new ItemStack(BuiltInRegistries.ITEM.get(ResourceLocation.parse(id(spec))), amount(spec));
     }
 
-    static int count(ServerPlayer p, String item) {
-        return known(item) ? p.getInventory().countItem(BuiltInRegistries.ITEM.get(ResourceLocation.parse(item))) : 0;
+    /** Traveler's Backpack is no part of what we compile against. Null without it. */
+    private static final Method WORN = worn();
+
+    private static Method worn() {
+        if (!FabricLoader.getInstance().isModLoaded("travelersbackpack")) return null;
+        try {
+            return Arrays.stream(Class.forName("com.tiviacz.travelersbackpack.component.ComponentUtils").getMethods()).filter(m -> m.getName().equals("getBackpackWrapper") && m.getParameterCount() == 1).findFirst().orElse(null);
+        } catch (ReflectiveOperationException | LinkageError e) {
+            Worldkeepers.LOG.error("Traveler's Backpack has changed, quests do not see what is in it", e);
+            return null;
+        }
     }
 
-    static void take(ServerPlayer p, String item, int n) {
-        if (!known(item)) return;
+    /** The storage of the backpack this player wears, or null. Writing a slot saves it. */
+    private static Container backpack(ServerPlayer p) {
+        if (WORN == null) return null;
+        try {
+            Object bag = WORN.invoke(null, p);
+            return bag != null && bag.getClass().getMethod("getStorage").invoke(bag) instanceof Container c ? c : null;
+        } catch (ReflectiveOperationException | RuntimeException | LinkageError e) {
+            if (!broken) Worldkeepers.LOG.error("The backpack cannot be read", e);
+            broken = true;
+            return null;
+        }
+    }
+
+    /** What this player has of an item: in the bag, on the Papers page and in the backpack they wear. */
+    public static int count(ServerPlayer p, String item) {
+        if (!known(item)) return 0;
         var type = BuiltInRegistries.ITEM.get(ResourceLocation.parse(item));
-        p.getInventory().clearOrCountMatchingItems(s -> s.is(type), n, p.inventoryMenu.getCraftSlots());
+        Container worn = backpack(p);
+        return p.getInventory().countItem(type) + Papers.count(p, item) + (worn == null ? 0 : worn.countItem(type));
+    }
+
+    /** Takes n of an item from wherever {@link #count} sees it. */
+    public static void take(ServerPlayer p, String item, int n) {
+        if (!known(item) || n <= 0) return;
+        var type = BuiltInRegistries.ITEM.get(ResourceLocation.parse(item));
+        int left = n - p.getInventory().clearOrCountMatchingItems(s -> s.is(type), n, p.inventoryMenu.getCraftSlots());
+        left -= Papers.take(p, item, left);
+        Container worn = left > 0 ? backpack(p) : null;
+        for (int i = 0; worn != null && left > 0 && i < worn.getContainerSize(); i++) {
+            ItemStack rest = worn.getItem(i).copy();
+            if (!rest.is(type)) continue;
+            int part = Math.min(left, rest.getCount());
+            rest.shrink(part);
+            worn.setItem(i, rest);
+            left -= part;
+        }
         Rescue.parted(p, item);
         p.containerMenu.broadcastChanges();
     }
 
-    /** Into the bag. What does not fit lies at the player's feet for as long as it takes. */
+    /** Into the bag, papers into the journal. What does not fit lies at the player's feet for as long as it takes. */
     public static void give(ServerPlayer p, ItemStack all) {
         if (p.isDeadOrDying()) {
             Rescue.later(p, all);
             return;
         }
         Rescue.held(p, all);
+        if (Papers.keep(p, all)) return;
         while (!all.isEmpty()) {
             ItemStack part = all.split(Math.min(all.getCount(), all.getMaxStackSize()));
             if (p.getInventory().add(part) && part.isEmpty()) continue;

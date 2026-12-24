@@ -38,7 +38,7 @@ npc('threlfall', 'Mrs Threlfall', 'Third in the queue', person('#e2c0a4', '#e8e4
           node(text=['Third! At my age.'], ask=[opt('What do you have?', do=['shop']), bye])])
 
 npc('bess', 'Bess Wick', 'Cook, on holiday', person('#c99a78', '#5a3a28', '#c9944f', '#4a3a2a', style='apron', hair_style='bun'), voice=1.0, idle=['They sent us all on holiday. All at once. Who does that?', 'Somebody has to put the bread on the landings.', 'She said: leave the doors open, Bess. For whoever comes.'],
-    shop=[('coin*4', 'gate_loaf*1'), ('coin*6', 'pickled_pear*1'), ('coin*5', 'dock_soup*1'), ('gilt_lead*2', 'coronation_cake*1'), ('candle_wax*3', 'waiting_tea*2')],
+    shop=[('coin*4', 'gate_loaf*1'), ('coin*6', 'pickled_pear*1'), ('coin*5', 'dock_soup*1'), ('gilt_lead*2', 'coronation_cake*1'), ('candle_wax*3', 'waiting_tea*2'), ('coin*6', 'sweet_berries*6')],
     talk=[node(when={'first_court': 'unknown'}, text=['The guards are on holiday, the maids are on holiday. I am on holiday. Have a loaf.', 'If I did not know better I would say they want somebody to get in.'], ask=[opt('What do you have?', do=['shop']), bye]),
           node(text=['You look thin. You are carrying too much, that is what that is.'], ask=[opt('What do you have?', do=['shop']), bye])])
 
@@ -47,7 +47,7 @@ npc('nora', 'Nora Stagg', 'Leads the Reliefs', person('#d2ab8e', '#6a4a30', '#e8
     talk=[node(when=ended('inherit'), text=['I can hear yours from here. It rings at night.', 'Any day you want, I will carry one. You only have to say.']),
           node(when=ended('complete'), text=['I have the Thursday sheets. Every Thursday.', 'You would not believe how light one is.']),
           node(when={'quest:take_a_number': 'step:nora'}, text=['So you are the next one. Hold still.', '(She ties a cord around your belt. There is one knot on it already. It is your own, from the workshop.)', 'I am adding a small one. For practice. It looks after a teapot.'],
-               ask=[opt('A teapot.', goto='pot'), opt('What does the cord do?', goto='cord')]),
+               ask=[opt('What do I do when it rings?', goto='pot'), opt('What does the cord do?', goto='cord')]),
           node('pot', text=['When the tea goes cold, it rings. Then you crouch, stand still, and hold on until it stops.', 'It will ring at a bad moment. That is the lesson.'], ask=[opt('And if I do not answer?', goto='ignore'), opt('All right.')]),
           node('ignore', text=['Then somebody has cold tea.', 'It is only a teapot. The others will not be teapots.']),
           node('cord', text=['Each knot is somebody\'s job. It gives you a power, it costs you something, and it rings.', 'Use the cord for the power. Crouch and use it to choose another knot.'], ask=[opt('And the teapot?', goto='pot'), bye]),
@@ -55,12 +55,12 @@ npc('nora', 'Nora Stagg', 'Leads the Reliefs', person('#d2ab8e', '#6a4a30', '#e8
                ask=[opt('How do I help them?', goto='help'), bye]),
           node('help', text=['A job like that cannot be put down. It can only be taken off you, by somebody who can hold it.', 'So win. Please.']),
           node(when={'quest:hour_off': 'step:nora', 'draft': 'known'}, text=['You sat down. I was watching. Nothing fell over.', 'That is all I ever wanted to show them.'], ask=[bye]),
-          node(when={'quest:hour_off': 'step:nora'}, text=['Ten. That is a night shift.', 'Harold slept through all of it. Bess cried a bit and then ate a whole loaf. That was you.'], ask=[bye]),
+          node(when={'quest:hour_off': 'step:nora'}, text=['Five. That is a whole evening shift.', 'Harold slept through all of it. Bess cried a bit and then ate a whole loaf. That was you.'], ask=[bye]),
           node(when={'quest:things_from_home': 'new', 'first_court': 'yes'}, text=['They never stop for us. But each of them had a home once.', 'Bring something from it into the court. Just have it with you. They will see it.'], ask=[opt('I will ask around.', do=['start:things_from_home']), bye]),
           node(when={'quest:hold_this': 'new', 'level': 28, 'draft': 'known'}, text=['You have the look of somebody who could learn one last thing.', 'There is a man in our ring who never got over losing. He has heard about you. Fight him.'], ask=[opt('Hold this, then.', do=['start:hold_this']), bye]),
           node(when={'quest:hold_this': 'new', 'level': 28}, text=['You have the look of somebody who could learn one last thing.', 'There is a man in our ring who never got over losing. Fight him, and answer your calls while you do it.'], ask=[opt('Hold this, then.', do=['start:hold_this']), bye]),
           node(when={'quest:hour_off': 'new', 'draft': 'known'}, text=['The six have had their hour off. You have not.', 'Sit down for once. Any Visitor\'s Chair will do. Then come and tell me.'], ask=[opt('I will sit down.', do=['start:hour_off']), bye]),
-          node(when={'quest:hour_off': 'new', 'first_court': 'known'}, text=['Want to do them a real kindness? Answer their calls for them, before you go up.', 'They will be rested, mind. It will hurt more.'], ask=[opt('I will do ten.', do=['start:hour_off']), bye]),
+          node(when={'quest:hour_off': 'new', 'first_court': 'known'}, text=['Want to do them a real kindness? Answer their calls for them, before you go up.', 'They will be rested, mind. It will hurt more.'], ask=[opt('I will do five.', do=['start:hour_off']), bye]),
           node(when={'third_court': 'yes'}, text=['Seven. On one belt.', 'You are stronger than any of us, and you have not sat down since. You see what it does.', 'She held nine.']),
           node(text=['Watch their breath. Watch each other\'s notes. They leave notes, about each other.', 'Whoever is left standing carries both. So think about who goes first.'])])
 
@@ -89,7 +89,7 @@ npc('basil', 'Basil Munt', 'Paints the grass', person('#d8b095', '#5a4a3a', '#3f
           node(text=['Go on in, if you are going in. I will keep the edge where it is.'])])
 
 npc('phyllis', 'Phyllis Gray', 'Trims the ten lamps', person('#c9a78a', '#c9b48a', '#2a3a5f', '#1f2a44', style='coat', hair_style='bun', hat=('goggles', '#c79a4a')), voice=1.05, idle=['(She whispers something to a piece of glass.)', 'That one\'s been covered since you came. Somebody\'s moving about in there.', 'A lamp I need not worry about. That is all I want for my birthday.', 'Do not breathe on it. ... All right, breathe on it, then wipe.', 'On a clear night you can see roofs from the crown. Count them for me. I get to ten and start again.'],
-    shop=[('candle_wax*4', 'hall_light*2'), ('coin*8', 'lamp_wick*1'), ('gilt_lead*3', 'thank_you_note*1')],
+    shop=[('candle_wax*4', 'hall_light*2'), ('coin*8', 'lamp_wick*1'), ('gilt_lead*3', 'thank_you_note*1'), ('gilt_lead*2', 'bell*1')],
     talk=[node(when={'quest:last_court': 'step:phyllis'}, text=['You want to know what hangs up there? Ten worlds, dear. Going about their evening.', 'One person used to keep all of them lit. From one chair. Two hundred years.', 'She gave the jobs away one at a time. Every job took a piece of her with it. Then she walked out, and did not know why she had come in.'],
                ask=[opt('Who was she?', goto='who'), opt('What happens to the chair now?', goto='chair')]),
           node('who', text=['Everybody upstairs knew a different one. I only saw her go.', 'She hummed. There was something small trotting next to her.'], ask=[opt('And the chair?', goto='chair'), bye]),
@@ -103,9 +103,9 @@ def ruler(id, name, job, look, court, hour, before, start, home_ns, after, home,
     npc(id, name, job, look, voice=voice, idle=idle, talk=[
         node(when={f'court_{court}': 'known', f'{home_ns}:resolution': 'unknown'}, text=[after, home[0]]),
         *[node(when={f'court_{court}': 'known', f'{home_ns}:resolution': v}, text=[after, t]) for v, t in zip(('keep', 'free', 'share'), home[1:])],
-        node(when={f'flag:hour_{court}': True}, text=start, ask=[opt('I am ready.', do=[f'signal:enter_{court}']), opt('Show me that work again.', do=[f'signal:work_{court}']), opt('Not yet.')]),
-        node(text=before, ask=[opt(hour, do=[f'signal:work_{court}']), opt('Why do you fight people who come to help?', goto='why'), opt('Later.')]),
-        node('why', text=['It cannot be put down. It can only be taken, by somebody strong enough.', 'If I gave it to a person who could not hold it, that person would break, and a lamp would go out.', 'So I shall do my very best to win. I am sorry about that.'], ask=[opt(hour, do=[f'signal:work_{court}']), bye])])
+        node(when={f'worked_{court}': 'known'}, text=start, ask=[opt('I am ready. (Starts the fight)', do=[f'signal:enter_{court}']), opt('Show me that work again.', do=[f'signal:work_{court}']), opt('Not yet.')]),
+        node(text=before, ask=[opt(f'{hour} (One minute of work)', do=[f'signal:work_{court}']), opt('Why do you fight people who come to help?', goto='why'), opt('Later.')]),
+        node('why', text=['It cannot be put down. It can only be taken, by somebody strong enough.', 'If I gave it to a person who could not hold it, that person would break, and a lamp would go out.', 'So I shall do my very best to win. I am sorry about that.'], ask=[opt(f'{hour} (One minute of work)', do=[f'signal:work_{court}']), bye])])
 
 
 from empty_throne_builds import HANNE, EDMUND, RUTH, WALTER, ABEL, DINAH  # noqa: E402
@@ -147,7 +147,8 @@ npc('guest_crane', 'Auditor Crane', 'no instructions', person('#d9cfc4', '#6a645
 TOLLY = person('#d8b095', '#c9c4b8', '#4a6a8a', '#5a4a3a', style='coat', hair_style='bun', extra=[P('flowers', (3, 21, -3), [B((-1, 0, -1), (3, 2, 1), '#e8a0b0', 'plain'), B((0, -3, -.6), (1, 3, .6), '#4f7f5f', 'plain')], parent='body', role='body'), P('satchel', (-7, 13, 0), [B((-2, -4, -3), (3, 7, 7), '#7a5233', 'cloth')], parent='body', role='sway')])
 npc('guest_tolly', 'Tolly Rule', 'cartographer', TOLLY, voice=.95, idle=['(She hums. Seven notes.)', 'That\'s my bench. You\'ve moved the vice.', 'Take your time. I took forty years.'],
     talk=[node(when=ended(['inherit', 'destroy']), text=['The page is still good, you know. It does not go off.', 'Nine names, and you can put that down.']),
-          node(when={'draft': 'seen', 'ending': 'unknown'}, text=['It is a nice plain chair. I was pleased with it.', 'Do not pick the one you think I would like. I have been wrong for six hundred years.'], ask=[opt('What would you do?', goto='you'), opt('What about the worlds I never reached?', goto='roads'), opt('I need a moment.')]),
+          node(when={'draft': 'seen', 'ending': 'unknown'}, text=['It is a nice plain chair. I was pleased with it.', 'Do not pick the one you think I would like. I have been wrong for six hundred years.'], ask=[opt('Can I change my mind later?', goto='later'), opt('What would you do?', goto='you'), opt('What about the worlds I never reached?', goto='roads'), opt('I need a moment.')]),
+          node('later', text=['The chair and the pegs, yes. Bring nine names on the Page, and I will undo either.', 'Not the white door. What goes through there does not come back, and the Page is only paper then.', 'You may also go away first and collect the names. I will be here.']),
           node('you', text=['Ask somebody. That is what I would do. I never did.']),
           node('roads', text=['Then they will still be there when you go. That is what is nice about places.', 'The roads are drawn. You only have to walk them.']),
           node(text=['Hello, dear. I know exactly who you are.'])])
@@ -156,57 +157,69 @@ npc('guest_curator', 'The Curator', 'in her outdoor shoes', person('#d8b095', '#
 npc('guest_nettie', 'Nettie Odel', 'nine, labels things', person('#e2c0a4', '#a8683a', '#c79a4a', '#54709a', style='dress', age='child', hair_style='long'), voice=1.6, idle=['"String. Was importent."', 'Button. Dont know wich coat.', 'Do not touch that one. I haven\'t labelled it.'])
 
 # --- the main quest ---------------------------------------------------------------------------------------------------
+COURT = dict(sky=('Court of Sky, east of the great throne', 'hanne', 'Hanne or Edmund', 'Hanne and Edmund'), night=('Court of Night, behind the great throne', 'ruth', 'Ruth or Walter', 'Ruth and Walter'), roads=('Court of Roads, west of the great throne', 'abel', 'Abel or Dinah', 'Abel and Dinah'))
+def hour(nth, court, text, **k):
+    place, who, either, _ = COURT[court]
+    return step(f'hour_{court}', f'{text} Go to the {place}. Right click {either} and help them with their work. It takes one minute', f'fact:{nth}_hour=yes', pin=who, **k)
+def win(nth, court, *when):
+    """when: which of these has to be so: 'worked' an hour there, 'open' not won yet. The last one of a quest has none, so that no quest ends without its court."""
+    _, who, either, both = COURT[court]
+    return step(f'win_{court}', f'Eat and repair your gear first. Then right click {either} again and say that you are ready. You fight {both}, two bosses at once', f'fact:{nth}_court=yes', pin=who, when={k: v for w, k, v in (('worked', f'worked_{court}', 'known'), ('open', f'court_{court}', 'unknown')) if w in when})
+
+
 quest('take_a_number', 'Take a Number', giver='maud', why='Someone here is expecting you.', steps=[
-    step('maud', 'Talk to the usher at the gate', 'talk:maud', pin='maud', done=['give:ticket_212']),
-    step('nora', 'Let Nora Stagg tie the practice knot, in the green tent', 'talk:nora', pin='nora', done=['give:knotted_cord', 'flag:cord', 'say:It is responsible for one teapot.']),
-    step('teapot', 'Answer the teapot three times: crouch and stand still while it rings', 'signal:teapot*3', pin='teapot'),
-    step('thanks', 'Tell Nora about the tea', 'talk:nora', pin='nora')], reward=['gate_loaf*2', 'waiting_tea*2', 'seal_of_office*2', 'thank_you_note', 'gilt_lead*8', 'xp:200',
+    step('maud', 'Right click Maud Pinder, the usher at the gate. She gives you a number. You do not have to queue', 'talk:maud', pin='maud', done=['give:ticket_212']),
+    step('nora', 'Go to the green tent and right click Nora Stagg. She ties a cord to your belt', 'talk:nora', pin='nora', done=['give:knotted_cord', 'flag:cord']),
+    step('teapot', 'Wait until the teapot rings. Then crouch (hold Shift) and stand still for two seconds. Do this three times. It works everywhere in this realm', 'signal:teapot*3', pin='teapot'),
+    step('thanks', 'Go back to Nora Stagg in the green tent. She has material for a better weapon', 'talk:nora', pin='nora')], reward=['gate_loaf*2', 'waiting_tea*2', 'seal_of_office*2', 'thank_you_note', 'gilt_lead*8', 'xp:200',
       'say:Nora has packed two Seals of Office, a Thank-you Note and eight Gilt Lead. That is one good weapon at the forge in the Workshop. Your Gate Key takes you there.'], then='first_court')
 quest('first_court', 'They Will See You Now', why='Six people are holding up everything. Nobody has ever relieved them.', steps=[
-    step('court', 'Pick a court: Sky is east of the throne, Roads west, Night behind it. Right click a ruler, do an hour of their work, talk again, and win', 'fact:first_court=yes', pin='hanne', done=['say:The museum plate under the dome now says "Tonight".'])], reward=['gilt_lead*6', 'xp:500'], then='doors_shut')
+    hour('first', 'sky', 'There are three courts, and you may take them in any order. Start here:'),
+    win('first', 'night', 'worked'), win('first', 'roads', 'worked'), win('first', 'sky')], reward=['gilt_lead*6', 'xp:500', 'say:The museum plate under the dome now says "Tonight".'], then='doors_shut')
 quest('doors_shut', 'The Doors Are Shut', giver='lisle_steward', why='If you fail, everything ends. He is not wrong.', steps=[
-    step('lisle', 'Lisle has shut the palace. Speak to him in the front hall, beside the arrival', 'talk:lisle_steward', pin='lisle_steward'),
-    step('move', 'Ask Gilbert Lisle to open the doors, and get past him', 'boss:lisle', pin='front_hall'),
-    step('second_sky', 'Win a second court. Sky is east of the throne: talk to Hanne or Edmund. Read the notes on the dummies', 'fact:second_court=yes', pin='hanne', when={'court_night': 'known', 'court_sky': 'unknown'}),
-    step('second', 'Win a second court. Night is behind the throne: talk to Ruth or Walter. Read the notes on the dummies', 'fact:second_court=yes', pin='ruth', when={'court_night': 'unknown'})], reward=['thank_you_note', 'gilt_lead*6', 'xp:600'], then='last_court')
+    step('lisle', 'The palace doors are shut. Right click Gilbert Lisle in the front hall, beside the arrival', 'talk:lisle_steward', pin='lisle_steward'),
+    step('move', 'Right click Lisle again and tell him to open the doors. That starts a fight. Beat him', 'boss:lisle', pin='front_hall'),
+    hour('second', 'night', 'The second court.', when={'court_night': 'unknown'}),
+    hour('second', 'sky', 'The second court.', when={'court_night': 'known', 'court_sky': 'unknown'}),
+    win('second', 'sky', 'worked', 'open'), win('second', 'roads', 'worked', 'open'), win('second', 'night')], reward=['thank_you_note', 'gilt_lead*6', 'xp:600'], then='last_court')
 quest('last_court', 'They Cannot Let You Win', why='Every one of them wants the other to be allowed to stop first.', steps=[
-    step('third', 'Win the last court: Roads, west of the throne. Talk to Abel or Dinah', 'fact:third_court=yes', pin='abel', when={'court_roads': 'unknown'}),
-    step('third_night', 'Win the last court: Night, behind the throne. Talk to Ruth or Walter', 'fact:third_court=yes', pin='ruth', when={'court_night': 'unknown'}),
-    step('third_sky', 'Win the last court: Sky, east of the throne. Talk to Hanne or Edmund', 'fact:third_court=yes', pin='hanne', when={'court_sky': 'unknown'}),
-    step('phyllis', 'Ask Phyllis at the Lamp House what the chair does to a person', 'talk:phyllis', pin='lamp_house')], reward=['seal_of_office', 'xp:700'], then='two_chairs')
+    *[hour('third', c, 'The last court.', when={f'court_{c}': 'unknown'}) for c in ('roads', 'night', 'sky')],
+    win('third', 'sky', 'open'), win('third', 'night', 'open'), win('third', 'roads'),
+    step('phyllis', 'Go to the Lamp House and right click Phyllis Gray. Ask her what the chair does to a person', 'talk:phyllis', pin='lamp_house')], reward=['seal_of_office', 'gilt_lead*4', 'xp:700'], then='two_chairs')
 quest('two_chairs', 'Two Chairs', why='Everybody should go home first.', steps=[
-    step('home', 'Look at the chair by the stove, at home in the workshop. The gate is behind the arrival. Nobody made that chair, and nobody moves it', 'signal:been_home', pin='workshop:stove', done=['say:One arm is worn smooth. She made two.']),
-    step('gate', 'Walk to the foot of the great stair, straight ahead of the arrival', 'visit:margin_gate', pin='margin_gate')], reward=['coronation_cake', 'waiting_tea*3', 'xp:300'], then='the_chair')
+    step('home', 'Go home once before the last climb: use your Gate Key, or the gate behind the arrival. In the Workshop, walk to the chair by the stove', 'signal:been_home', pin='workshop:stove', done=['say:One arm is worn smooth. She made two.']),
+    step('gate', 'Come back to the Empty Throne with food and your best gear. Walk to the foot of the great stair, straight ahead of the arrival', 'visit:margin_gate', pin='margin_gate')], reward=['seal_of_office', 'gilt_lead*8', 'coronation_cake', 'waiting_tea*3', 'xp:300'], then='the_chair')
 quest('the_chair', 'The Empty Throne', why='Somebody has to keep a world going. Who?', steps=[
-    step('walk', 'Climb the stair to the chair under the ten lamps. Dodge what comes down', 'visit:the_chair', pin='the_chair'),
-    step('draft', 'Fight what gets up from behind the chair', 'boss:first_draft', pin='the_chair'),
-    step('listen', 'Wait by the chair and listen to whoever comes humming up the stair', 'fact:draft=seen', pin='the_chair'),
-    step('decide', 'Choose: right click one of the four things on the floor. No hurry, you may leave and come back', 'vote:ending', pin='the_chair')], reward=['seal_of_office*2', 'xp:1500', 'flag:ability_go_halves', 'resident:phyllis'], then='the_page')
+    step('walk', 'Climb the great stair to the chair. When a red line shows on the stair, step out of it: rolled paper comes down there', 'visit:the_chair', pin='the_chair'),
+    step('draft', 'Beat the First Draft, the chalk figure behind the chair. If you fall, your friends put you back on your feet. At the very end, stop hitting and right click your friends', 'boss:first_draft', pin='the_chair'),
+    step('listen', 'Stay by the chair and listen. Somebody comes up the stair. It takes about three minutes', 'fact:draft=seen', pin='the_chair'),
+    step('decide', 'Choose an ending: right click the chair, the white door, the three pegs or the Page. Only the white door is final. You may leave first and come back', 'vote:ending', pin='the_chair')], reward=['seal_of_office*2', 'xp:1500', 'flag:ability_go_halves', 'resident:phyllis'], then='the_page')
 EVERY = {f'empty_throne:signed_{d}': 'yes' for d in DUTIES}
 vote('ending', 'The chair is empty. What now?', fact='resolution',
-     keep=choice('Inherit the throne', 'You carry all nine. Everyone is safe tonight. Can be changed later.', 'You. You will wear out, as she did.'),
-     free=choice('Release the gods', 'The Hands begin again. This world ends gently. Everyone you have ever done something for comes with you.', 'Everything that stays behind. Cannot be undone.'),
-     share=choice('Destroy the throne', 'Nobody carries anything for anybody. Can be changed later.', 'The worlds you Kept, and those you never reached. They cannot stand alone.'),
+     keep=choice('Inherit the throne', 'You carry all nine. Everyone is safe tonight. Nine signatures can still change it later.', 'You. You will wear out, as she did.'),
+     free=choice('Release the gods', 'The Hands begin again. This world ends gently. Everyone you have ever done something for comes with you.', 'Everything that stays behind. This is final: no other ending is possible after it.'),
+     share=choice('Destroy the throne', 'Nobody carries anything for anybody. Nine signatures can still change it later.', 'The worlds you Kept, and those you never reached. They cannot stand alone.'),
      fourth=dict(choice('Complete the work', 'Nine worlds, nine signatures. Each takes up its own duty again, by choice.', 'Everybody, a little, for ever, starting tomorrow.'), when=EVERY),
      do=dict(keep=['set:ending=inherit'], free=['set:ending=release'], share=['set:ending=destroy'], fourth=['set:ending=complete']))
 
 # --- the Page ---------------------------------------------------------------------------------------------------------
-quest('the_page', 'Nine Lines', cat='mastery', why='Last time everybody signed, and nobody remembered. The Page is in your bag. It can wait.', steps=[
-    *[step(d, f'A signature for {d.capitalize()}', f'fact:signed_{d}=yes', any=True) for d in DUTIES],
-    step('wait', 'Nine names. Keep the Page until you stand at the chair and have to choose', 'fact:ending=known', pin='the_chair', when={'ending': 'unknown'}),
-    step('chair', 'Nine names. Nobody has to carry it alone. Climb the great stair and right click the chair', 'fact:ending=complete', pin='the_chair', when={'ending': 'inherit'}),
-    step('stand', 'Nine names. Climb the great stair. The chair is gone, but the stand for the Page is still there: right click it', 'fact:ending=complete', pin='choice_page', when={'ending': 'destroy'}),
-    step('lay', 'Nine names, and nobody rules any more. Climb the great stair and right click the empty chair to lay the Page on it', 'signal:laid', pin='the_chair', when={'ending': 'release'})], reward=['thank_you_note*3', 'xp:1500'])
+WORLDS = dict(buried_sun='the Buried Sun', last_migration='the Last Migration', sleeping_kingdom='the Sleeping Kingdom', bone_orchard='the Bone Orchard', borrowed_moon='the Borrowed Moon', seventh_expedition='the Seventh Expedition', false_heaven='the False Heaven', museum='the Museum of Tomorrow', workshop='the Workshop')
 SIGN = dict(
-    warmth=('buried_sun:oda', 'Oda Brenn', ('Bring Pell a bell, so that something can knock back', 'bring:bell*1>buried_sun:pell'), ('Bring Pell six lanterns for Sixth Street', 'bring:lantern*6>buried_sun:pell')),
-    passage=('last_migration:gerda', 'Gerda of Drum Hill', ('Bring Marl fresh bread, for one evening off the line', 'bring:bread*3>last_migration:marl'), ('Bring Rolf three lanterns, so that three families can see the house from the road', 'bring:lantern*3>last_migration:rolf')),
-    rest=('sleeping_kingdom:mabel', 'Mabel Lamb', ('Ask Barnaby to sit in the king\'s chair for one night', 'talk:sleeping_kingdom:barnaby'), ('Have breakfast with Cuthbert. Bring the cake', 'bring:cake*1>sleeping_kingdom:cuthbert_up')),
-    memory=('bone_orchard:medlar', 'Medlar Boyce', ('Bring Teasel a proper chair, so that she can get off her crate', 'bring:visitor_chair*1>bone_orchard:teasel'), ('Bring Candlemas a young oak for Snowdrop', 'bring:oak_sapling*1>bone_orchard:candlemas')),
-    weight=('borrowed_moon:registrar', 'Hale One', ('Ask Joss for a real signature for the last square', 'talk:borrowed_moon:joss'), ('Corr\'s children will come down from the filing tower for sweet berries', 'bring:sweet_berries*6>borrowed_moon:corr')),
-    daring=('seventh_expedition:tib', 'Tib', ('Bring Birdie a pear', 'bring:pickled_pear*1>seventh_expedition:birdie'), ('Ask Marta in Firstmark whether anybody still knows Agnes\'s people', 'talk:firstmark:marta')),
-    renewal=('false_heaven:hopestill', 'Hopestill Wray', ('Bring Comfort a handbell. She asked', 'bring:false_heaven:handbell*1>false_heaven:comfort'), ('Bring Hopestill candles for the names in Bell Street', 'bring:candle*8>false_heaven:hopestill')),
-    foresight=('museum:curator', 'the Curator', ('Ask the Night Porter to mind her desk for one evening', 'talk:museum:night_porter'), ('Do Marta\'s work for a day: twelve iron ingots, squared', 'bring:iron_ingot*12>firstmark:marta')),
-    making=('workshop:jot', 'Jot', ('Bring Jot chalk, and finish one of the cellar\'s creatures together', 'bring:chalk_stick*3>workshop:jot'), ('Bring a pumpkin pie for the one who left. Jot knows the road', 'bring:pumpkin_pie*1>workshop:jot')))
+    warmth=('buried_sun:oda', 'Oda Brenn', ('Bring Pell a bell, so that something can knock back. Phyllis in the Lamp House sells one', 'bring:bell*1>buried_sun:pell'), ('Bring Pell six lanterns for Sixth Street', 'bring:lantern*6>buried_sun:pell')),
+    passage=('last_migration:gerda', 'Gerda of Drum Hill', ('Bring Marl three loaves of bread, for one evening off the line', 'bring:bread*3>last_migration:marl'), ('Bring Rolf three lanterns, so that three families can see the house from the road', 'bring:lantern*3>last_migration:rolf')),
+    rest=('sleeping_kingdom:mabel', 'Mabel Lamb', ('Right click Barnaby and ask him to sit in the king\'s chair for one night', 'talk:sleeping_kingdom:barnaby'), ('Have breakfast with Cuthbert: bring him a cake', 'bring:cake*1>sleeping_kingdom:cuthbert_up')),
+    memory=('bone_orchard:medlar', 'Medlar Boyce', ('Bring Teasel a Visitor\'s Chair, so that she can get off her crate. Craft it from five oak planks and two sticks', 'bring:visitor_chair*1>bone_orchard:teasel'), ('Bring Candlemas an oak sapling for Snowdrop', 'bring:oak_sapling*1>bone_orchard:candlemas')),
+    weight=('borrowed_moon:registrar', 'Hale One', ('Right click Joss and ask for a real signature for the last square', 'talk:borrowed_moon:joss'), ('Bring Corr six sweet berries, so that the children come down from the filing tower. Bess in the green tent sells them', 'bring:sweet_berries*6>borrowed_moon:corr')),
+    daring=('seventh_expedition:tib', 'Tib', ('Bring Birdie a pickled pear. Bess in the green tent of the Empty Throne sells one', 'bring:pickled_pear*1>seventh_expedition:birdie'), ('Right click Marta at the forge in Firstmark. Ask whether anybody still knows Agnes\'s people', 'talk:firstmark:marta')),
+    renewal=('false_heaven:hopestill', 'Hopestill Wray', ('Bring Comfort a handbell. Patience Orme in the False Heaven sells one', 'bring:false_heaven:handbell*1>false_heaven:comfort'), ('Bring Hopestill eight candles for the names in Bell Street', 'bring:candle*8>false_heaven:hopestill')),
+    foresight=('museum:curator', 'the Curator', ('Right click the Night Porter in the museum and ask him to mind her desk for one evening', 'talk:museum:night_porter'), ('Do a day of Marta\'s work: bring twelve iron ingots to her forge in Firstmark', 'bring:iron_ingot*12>firstmark:marta')),
+    making=('workshop:jot', 'Jot', ('Bring Jot three sticks of chalk, to finish one of the cellar\'s creatures together. Tolly in Firstmark sells chalk', 'bring:chalk_stick*3>workshop:jot'), ('Bring Jot a pumpkin pie for the one who left', 'bring:pumpkin_pie*1>workshop:jot')))
+quest('the_page', 'Nine Lines', cat='mastery', why='One of the four endings needs nine signatures, one from each world. Finish the story of a world first, then its signer tells you what they want. There is no hurry: only the white door at the end closes this way for good.', steps=[
+    *[step(d, f'{d.capitalize()}: get the signature of {SIGN[d][1]} in {WORLDS[DUTIES[d]]}', f'fact:signed_{d}=yes', pin=SIGN[d][0], any=True) for d in DUTIES],
+    step('wait', 'You have all nine signatures, so the fourth ending is open. Climb the great stair to the chair and choose', 'fact:ending=known', pin='the_chair', when={'ending': 'unknown'}),
+    step('chair', 'You have all nine signatures. Climb the great stair and right click the chair. Then nobody has to carry it alone, and the fourth ending begins', 'fact:ending=complete', pin='the_chair', when={'ending': 'inherit'}),
+    step('stand', 'You have all nine signatures. Climb the great stair and right click the stand with the Page, beside the place where the chair was. The fourth ending begins', 'fact:ending=complete', pin='choice_page', when={'ending': 'destroy'}),
+    step('lay', 'You have all nine signatures, but the white door was final. Climb the great stair and right click the empty chair to lay the Page on it', 'signal:laid', pin='the_chair', when={'ending': 'release'})], reward=['thank_you_note*3', 'gilt_lead*8', 'xp:1500'])
 SIGNED = dict(warmth='Fifth Street does Tuesdays already. Put us down for Tuesdays.', passage='I walk in front on odd days. Write that. Odd days.', rest='Is that all it is? A list? ... I could sleep, with a list.', memory='Write it large, please. I shall want to read it again and not know why.',
               weight='In triplicate. No. Once will do. Look at that, once will do.', daring='What if my hand shakes? ... It shook. It still counts.', renewal='I have only ever knitted for people. This is quicker. I like it.',
               foresight='She hesitates for a long time. Then she writes: Nettie Odel.', making='Jot draws a very small chair, and a second one beside it.')
@@ -235,34 +248,34 @@ ASKED = {'talk:sleeping_kingdom:barnaby': ['His chair? For a whole night?', 'I a
          'bring:iron_ingot*12>firstmark:marta': ['Twelve, and square. *CLANG* That was my whole day.', 'I do not know what people do with a free one. I will sweep.']}
 for d, (who, name, keep, free) in SIGN.items():
     ns = DUTIES[d]
-    quest(f'sign_{d}', f'{d.capitalize()}, signed', cat='world', why=f'{name} would like one thing put right first.', needs=settled(ns), steps=[
+    quest(f'sign_{d}', f'{d.capitalize()}, signed', cat='world', why=f'{name} would like one thing put right first. The signature counts for the fourth ending.', needs=settled(ns), steps=[
         step('keep', keep[0], keep[1], when={f'{ns}:resolution': 'keep'}, words=ASKED.get(keep[1], [])), step('free', free[0], free[1], when={f'{ns}:resolution': 'free'}, words=ASKED.get(free[1], [])),
-        step('sign', f'Hold out the Page to {name}', f'talk:{who}', done=[f'set:signed_{d}=yes', 'popup:SIGNED!', f'say:{SIGNED[d]}'], words=WORDS.get(d, []))], reward=['thank_you_note', 'xp:300'])
+        step('sign', f'Go to {WORLDS[ns]} and right click {name}, who signs the Page', f'talk:{who}', done=[f'set:signed_{d}=yes', 'popup:SIGNED!', f'say:{SIGNED[d]}'], words=WORDS.get(d, []))], reward=['thank_you_note', 'xp:300'])
 
 # --- side quests ------------------------------------------------------------------------------------------------------
 quest('what_question', 'What Was the Question?', cat='world', giver='arthur', why='She stood in line for sixty years.', steps=[
-    step('find', 'Find the other half of the ticket in the Dead Letter Office', 'visit:grandmothers_ticket', pin='dead_letters', done=['give:ticket_half', 'say:"Is there something I can do?" There are hundreds like it.']),
-    step('tell', 'Bring it to Arthur', 'bring:ticket_half*1>arthur', pin='arthur')], reward=['number_212', 'thank_you_note', 'xp:400'])
+    step('find', 'Go into the pit of the Dead Letter Office and walk to the other half of the ticket. The Arrears, a boss made of letters, sleeps right beside it', 'visit:grandmothers_ticket', pin='grandmothers_ticket', done=['give:ticket_half', 'say:"Is there something I can do?" There are hundreds like it.']),
+    step('tell', 'Bring the half ticket to Arthur Cutts in the queue at the arrival', 'bring:ticket_half*1>arthur', pin='arthur')], reward=['number_212', 'thank_you_note', 'xp:400'])
 PAINT = ['unknown', 'inherit', 'release', 'destroy']   # Complete turns the Margin into parquet
-quest('green_paint', 'Green Paint', cat='world', giver='basil', why='It is only paint.', steps=[step('paint', 'Paint the Margin green, beside Basil', 'signal:painted*12', pin='basil', when={'ending': PAINT}), step('basil', 'Show Basil', 'talk:basil', pin='basil', when={'ending': PAINT}),
+quest('green_paint', 'Green Paint', cat='world', giver='basil', why='It is only paint.', steps=[step('paint', 'Take Basil\'s Other Brush in your hand and right click the white paper ground beside him. Paint 12 blocks', 'signal:painted*12', pin='basil', when={'ending': PAINT}), step('basil', 'Right click Basil and show him', 'talk:basil', pin='basil', when={'ending': PAINT}),
     step('tea', 'There is a floor over the Margin now. Bring Basil a cup of Waiting-room Tea. Bess and Mrs Threlfall sell it', 'bring:waiting_tea*1>basil', pin='basil', when={'ending': 'complete'})], reward=['gilt_lead*5', 'dock_soup*2', 'xp:350'])
 # The knots are given away in the last fight. Only an heir gets them back, so no quest counts calls after it.
-quest('hour_off', 'An Hour Off', cat='world', giver='nora', why='They sleep, or stare, or eat something.', steps=[step('answer', 'Answer ten calls in this realm. They ring by themselves, more often in a fight', 'signal:answered*10', when={'draft': 'unknown'}),
-    step('sit', 'Take an hour off yourself. Right click any Visitor\'s Chair in this realm', 'signal:sat', when={'draft': 'known'}), step('nora', 'Tell Nora', 'talk:nora', pin='nora')], reward=['noras_corner', 'xp:400'])
+quest('hour_off', 'An Hour Off', cat='world', giver='nora', why='They sleep, or stare, or eat something.', steps=[step('answer', 'Answer five calls in this realm: when a knot on your cord rings, crouch (hold Shift) and stand still for two seconds. They ring by themselves, more often in a fight', 'signal:answered*5', when={'draft': 'unknown'}),
+    step('sit', 'Take an hour off yourself. Right click any Visitor\'s Chair in this realm', 'signal:sat', when={'draft': 'known'}), step('nora', 'Go back to Nora in the green tent and right click her', 'talk:nora', pin='nora')], reward=['noras_corner', 'gilt_lead*4', 'xp:400'])
 quest('hold_this', 'Hold This', cat='class', giver='nora', why='The last thing there is to learn.', steps=[
-    step('hold', 'Answer three calls in the middle of a fight', 'signal:answered_fighting*3', when={'draft': 'unknown'}), step('eleventh', 'Beat the Eleventh Challenger in the Relief Yard', 'boss:eleventh', pin='relief_ring')], reward=['flag:final_technique', 'gilt_lead*8', 'xp:600'])
-quest('nine_chairs', 'Nine Chairs', cat='discovery', why='One for each duty. She must have hoped.', steps=[step('sit', 'Sit in nine different chairs in this realm', 'signal:sat*9')], reward=['edmunds_plumb', 'xp:350'])
-quest('things_from_home', 'Things From Home', cat='discovery', giver='nora', why='Each of them would stop for one thing.', steps=[
-    step('coat', 'Ask Oda about a coat with 24 buttons', 'talk:buried_sun:oda', done=['give:hannes_coat', 'say:Twenty-four buttons. My mother sewed on the last one.'], any=True, when=settled('buried_sun'), words=['With twenty-four buttons? That hangs behind the furnace door.', 'Hanne left it when she went up to help for a week. She will be cold by now.']),
-    step('slip', 'Ask the Registrar for an old loan slip', 'talk:borrowed_moon:registrar', done=['give:returned_slip', 'say:Returned, it says. In her own hand. He never believed it.'], any=True, when=settled('borrowed_moon'), words=['An old slip? Which one? He had only one loan in his life, and he never slept over it.', 'It came back this morning. Nobody had told him.']),
-    step('note', 'Ask Mabel whether Osbert ever wrote anything down', 'talk:sleeping_kingdom:mabel', done=['give:osberts_note', 'say:One line. He says: leave the first row lit.'], any=True, when=settled('sleeping_kingdom'), words=['Osbert? He was no writer. ... One line, once. It is still pinned to the lamp.', 'It must be for his wife. I never knew where to send it.']),
-    step('cup', 'Ask Medlar for the second cup', 'talk:bone_orchard:medlar', done=['give:second_cup', 'say:I always set two. I thought that was my age.'], any=True, when=settled('bone_orchard'), words=['The second cup? It is always here. I wash it every evening, and nobody has used it.', 'Take it to somebody who is thirsty.']),
-    step('key', 'Ask Gerda for any house key', 'talk:last_migration:gerda', done=['give:bide_key', 'say:Any key? Take this. The house moves, the key does not mind.'], any=True, when=settled('last_migration'), words=['Any key? You are the first who ever asked for any.', 'This one opens the third door past the well. Nobody has lived there since we walked.']),
-    step('letter', 'Ask Tib what is in the letterbox', 'talk:seventh_expedition:tib', done=['give:agnes_letter', 'say:It was in the box. It has been in the box the whole time.'], any=True, when=settled('seventh_expedition'), words=['Everybody asks what might come into that box. Nobody asks what is waiting to go out.', "There is one, in Agnes's hand. No street, only a name. You go further than the post does."])], reward=['thank_you_note*2', 'xp:400'])
-quest('both_at_once', 'Both at Once', cat='mastery', why='So that nobody has to carry both.', steps=[step('both', 'Bring down both rulers of a court within ten seconds of each other. In a court you have won, right click the Visitors\' Bell to fight them again', 'signal:both_at_once')], reward=['seal_of_office', 'xp:600'])
-quest('understudy', 'Tonight: All Six', cat='world', giver='harold', why='It got ambitious.', steps=[step('show', 'See the Understudy at the Theatre', 'boss:understudy', pin='puppet_theatre')], reward=['gilt_lead*6', 'thank_you_note', 'xp:400'])
-quest('arrears', 'Second Post', cat='world', giver='threlfall', why='They wrote. All of them.', steps=[step('post', 'Deal with the Arrears in the Dead Letter Office', 'boss:arrears', pin='dead_letters'), step('tell', 'Tell Mrs Threlfall', 'talk:threlfall', pin='threlfall')], reward=['gilt_lead*6', 'coin*20', 'xp:400'])
-quest('coach', 'Do Get In', cat='world', giver='harold', why='Derek is very comfortable.', steps=[step('sedan', 'Stop the Empty Sedan at the Coach House', 'boss:sedan', pin='coach_house')], reward=['livery_cloth*8', 'gilt_lead*4', 'xp:400'])
+    step('hold', 'Answer three calls while you fight: when a knot rings, crouch (hold Shift) and stand still for a moment. Any enemy in this realm counts', 'signal:answered_fighting*3', pin='relief_ring', any=True, when={'draft': 'unknown'}), step('eleventh', 'Beat the Eleventh Challenger in the Relief Yard', 'boss:eleventh', pin='relief_ring', any=True)], reward=['flag:final_technique', 'gilt_lead*8', 'xp:600'])
+quest('nine_chairs', 'Nine Chairs', cat='discovery', why='One for each duty. She must have hoped.', steps=[step('sit', 'Right click nine different Visitor\'s Chairs in this realm. They stand at the arrival, in the front hall, in the courts and in the Theatre. Your own count too: five oak planks and two sticks make two', 'signal:sat*9')], reward=['edmunds_plumb', 'xp:350'])
+quest('things_from_home', 'Things From Home', cat='discovery', giver='nora', why='Each ruler stops for one thing from home. Have it with you when you fight them, and the fight starts easier.', steps=[
+    step('coat', 'For Hanne: ask Oda in the Buried Sun about a coat with 24 buttons', 'talk:buried_sun:oda', done=['give:hannes_coat', 'say:Twenty-four buttons. My mother sewed on the last one.'], any=True, when=settled('buried_sun'), words=['With twenty-four buttons? That hangs behind the furnace door.', 'Hanne left it when she went up to help for a week. She will be cold by now.']),
+    step('slip', 'For Edmund: ask the Registrar on the Borrowed Moon for an old loan slip', 'talk:borrowed_moon:registrar', done=['give:returned_slip', 'say:Returned, it says. In her own hand. He never believed it.'], any=True, when=settled('borrowed_moon'), words=['An old slip? Which one? He had only one loan in his life, and he never slept over it.', 'It came back this morning. Nobody had told him.']),
+    step('note', 'For Ruth: ask Mabel in the Sleeping Kingdom whether Osbert ever wrote anything down', 'talk:sleeping_kingdom:mabel', done=['give:osberts_note', 'say:One line. He says: leave the first row lit.'], any=True, when=settled('sleeping_kingdom'), words=['Osbert? He was no writer. ... One line, once. It is still pinned to the lamp.', 'It must be for his wife. I never knew where to send it.']),
+    step('cup', 'For Walter: ask Medlar in the Bone Orchard for the second cup', 'talk:bone_orchard:medlar', done=['give:second_cup', 'say:I always set two. I thought that was my age.'], any=True, when=settled('bone_orchard'), words=['The second cup? It is always here. I wash it every evening, and nobody has used it.', 'Take it to somebody who is thirsty.']),
+    step('key', 'For Abel: ask Gerda of the Last Migration for any house key', 'talk:last_migration:gerda', done=['give:bide_key', 'say:Any key? Take this. The house moves, the key does not mind.'], any=True, when=settled('last_migration'), words=['Any key? You are the first who ever asked for any.', 'This one opens the third door past the well. Nobody has lived there since we walked.']),
+    step('letter', 'For Dinah: ask Tib of the Seventh Expedition what is in the letterbox', 'talk:seventh_expedition:tib', done=['give:agnes_letter', 'say:It was in the box. It has been in the box the whole time.'], any=True, when=settled('seventh_expedition'), words=['Everybody asks what might come into that box. Nobody asks what is waiting to go out.', "There is one, in Agnes's hand. No street, only a name. You go further than the post does."])], reward=['thank_you_note*2', 'xp:400'])
+quest('both_at_once', 'Both at Once', cat='mastery', why='So that nobody has to carry both.', steps=[step('both', 'Beat both rulers of a court within ten seconds of each other. Bring both down to little health first. To fight them again, right click the Visitors\' Bell at the door of a court you have won', 'signal:both_at_once', pin='bell_sky')], reward=['seal_of_office', 'xp:600'])
+quest('understudy', 'Tonight: All Six', cat='world', giver='harold', why='It got ambitious.', steps=[step('show', 'Go into the Theatre and beat the Understudy, a puppet that plays all six rulers', 'boss:understudy', pin='puppet_theatre')], reward=['gilt_lead*6', 'thank_you_note', 'xp:400'])
+quest('arrears', 'Second Post', cat='world', giver='threlfall', why='They wrote. All of them.', steps=[step('post', 'Go into the pit of the Dead Letter Office and beat the Arrears, a boss made of letters', 'boss:arrears', pin='dead_letters'), step('tell', 'Go back to Mrs Threlfall in the queue and right click her', 'talk:threlfall', pin='threlfall')], reward=['gilt_lead*6', 'coin*20', 'xp:400'])
+quest('coach', 'Do Get In', cat='world', giver='harold', why='Derek is very comfortable.', steps=[step('sedan', 'Go to the Coach House and beat the Empty Sedan', 'boss:sedan', pin='coach_house')], reward=['livery_cloth*8', 'gilt_lead*4', 'xp:400'])
 
 # --- what changes afterwards ------------------------------------------------------------------------------------------
 for ns in ('buried_sun', 'last_migration', 'sleeping_kingdom', 'bone_orchard', 'borrowed_moon', 'seventh_expedition', 'false_heaven', 'museum', 'workshop'):

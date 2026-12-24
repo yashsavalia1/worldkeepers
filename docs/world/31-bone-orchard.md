@@ -76,7 +76,7 @@ It is always the same place and the same hour. You go back with one more sense a
 ### Growing
 
 - **The clock** counts while anyone is playing in this save, in any world. Go to the Moon and come back to a taller giant. It stops while the game is off. Nothing ever withers. An untended giant only pauses at the next stage.
-- **Care.** Five acts per stage: water, feed, prune, stake, and *sit with it*. Each cuts 5% off the time. Sitting takes half a minute. You hum, and something underground hums back.
+- **Care.** Five acts per stage: water, feed, prune, stake, and *sit with it*. Each cuts 15% off the time, once per stage. The same act again still counts for the quest. Sitting means crouching beside the bed for six seconds. You hum, and something underground hums back.
 - **Glass.** A greenhouse roof over the bed cuts another 25%. Any shape works. With full care and glass, times are halved.
 - **Keepsakes.** Each bed has three slots for buried objects: a doorknob, a child's shoe, a bell. A giant pays attention to what it knows. The keepsake decides *where in the memory* it will be paying attention. You find them in graves and ponds, or people give them to you, and you can always dig them up again.
 

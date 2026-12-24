@@ -3,7 +3,9 @@ package dev.worldkeepers.events;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
 import dev.worldkeepers.Worldkeepers;
+import dev.worldkeepers.combat.CombatSystem;
 import dev.worldkeepers.core.*;
+import dev.worldkeepers.mob.MobDef;
 import dev.worldkeepers.mob.MobSystem;
 import dev.worldkeepers.mob.WkMob;
 import dev.worldkeepers.mob.WkNpc;
@@ -195,6 +197,22 @@ public final class EventsSystem {
         return !Facts.get(s, "museum:gate").equals("open");
     }
 
+    /** Until the first boss is beaten nobody is handed anything they did not ask for. */
+    public static boolean fresh(ServerPlayer p) {
+        return Keeper.of(p).sub("bosses").getAllKeys().stream().noneMatch(id -> MobDef.ALL.containsKey(id) && MobDef.of(id).kind.equals("boss"));
+    }
+
+    /** Parcels and letters share one queue: ten minutes of play apart, and only in a quiet minute. True takes the turn. */
+    public static boolean turn(ServerPlayer p) {
+        if (fresh(p) || !p.isAlive() || p.isSpectator()) return false;
+        CompoundTag t = Keeper.of(p).sub("unasked");
+        long now = p.getStats().getValue(Stats.CUSTOM.get(Stats.PLAY_TIME));
+        if (!t.contains("last")) t.putLong("last", now);
+        if (now - t.getLong("last") < 10 * MINUTE || Talks.busy(p) || CombatSystem.quiet(p) < MINUTE || !what(p.server).isEmpty()) return false;
+        t.putLong("last", now);
+        return true;
+    }
+
     /** Whoever fell in the last five minutes is on the way back to something. */
     private static boolean fell(MinecraftServer s) {
         return s.getPlayerList().getPlayers().stream().anyMatch(p -> p.getStats().getValue(Stats.CUSTOM.get(Stats.TIME_SINCE_DEATH)) < 5 * MINUTE);
@@ -310,6 +328,7 @@ public final class EventsSystem {
     /** The same to everybody, with a bell. */
     static void cry(MinecraftServer s, String text, boolean bell) {
         for (ServerPlayer p : s.getPlayerList().getPlayers()) {
+            if (fresh(p)) continue;
             whisper(p, text);
             if (bell) p.playNotifySound(Sounds.get("sfx.bell"), SoundSource.NEUTRAL, .8f, 1.1f);
         }
@@ -319,7 +338,7 @@ public final class EventsSystem {
 
     private static List<JsonObject> journal(ServerPlayer p) {
         Happening h = now(p.server);
-        JsonObject page = h == null ? null : h.page(p, tag(p.server, h));
+        JsonObject page = h == null || fresh(p) ? null : h.page(p, tag(p.server, h));
         return page == null ? List.of() : List.of(page);
     }
 

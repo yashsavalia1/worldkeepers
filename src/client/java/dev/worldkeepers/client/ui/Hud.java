@@ -100,6 +100,7 @@ public final class Hud {
         HEALTH.clear();
         Next.asked = 0;
         waiting = null;
+        GoalsPage.reset();
         alarm = 0;
         heart = null;
     }
@@ -274,6 +275,7 @@ public final class Hud {
             }
         }
         Next.tick(mc, now);
+        GoalsPage.tick(mc);
         Score.tick(mc);
         if (!PRAISES.isEmpty() && roomy) {
             if (praiseAge == 0) {
@@ -373,6 +375,7 @@ public final class Hud {
         if (arriving) left = 7;
         else if (Next.asked > 0 && Next.asked < Next.SHOW && Screenplay.rises() == 0) card(g, mc, w, h);
         else if (UiOptions.now.tracker) tracker(g, mc.font, w, h, bossBars);
+        if (!arriving && !bossBars && Next.asked == 0) pinned(g, mc.font, w);
         // The compass takes the middle 150 pixels, the bars of the bosses a little more.
         int room = Math.max(48, Math.min(190, w / 2 - (bossBars ? 93 : 75) - 26));
         boolean hint = !arriving && Next.asked == 0 && Screenplay.rises() == 0 && Hints.showing();
@@ -591,6 +594,23 @@ public final class Hud {
             float f = 1 - questAge / 24f;
             g.fill(x + 3, y + height - 3, x + 3 + (int) ((width + 8) * (1 - f * f)), y + height - 2, alpha(Paper.RED, 1));
         }
+    }
+
+    /** The one thing the player wants to make, under the quest. */
+    private static void pinned(GuiGraphics g, Font font, int w) {
+        List<String> say = GoalsPage.pinned();
+        if (say.isEmpty()) return;
+        int room = Math.max(48, Math.min(170, w / 2 - 75 - 26)), x = 7, y = left, width = 0;
+        boolean ready = GoalsPage.ready();
+        List<String> lines = new ArrayList<>();
+        for (String s : say) lines.addAll(wrap(font, s, room - 9));
+        for (String s : lines) width = Math.max(width, font.width(s) + 9);
+        int height = lines.size() * 10 + 7;
+        Paper.slip(g, x, y, width + 14, height, .85f);
+        Paper.icon(g, ready ? "check" : "flag", x + 4, y + 4, 9, 0xFFFFFFFF);
+        for (int i = 0; i < lines.size(); i++) g.drawString(font, lines.get(i), x + 16, y + 5 + i * 10, ready ? 0xFF2E6B34 : Paper.INK, false);
+        left = y + height + 8;
+        wide = Math.max(wide, x + width + 22);
     }
 
     static List<String> wrap(Font font, String text, int width) {

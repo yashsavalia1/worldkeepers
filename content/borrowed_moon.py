@@ -87,10 +87,10 @@ block('tide_mark', 'High Water Mark', 'stripes', ['#2f6c7d', '#e9e6de', '#8fd0dc
 block('down_up', 'A Down, Pointing Up', 'circuit', [BRASS, IRON2, '#ffe07a'], hard=-1, light=11, glow=True)
 
 # --- things -----------------------------------------------------------------------------------------------------------
-item('plumb', 'The Plumb', 'charm', [IRON, BRASS, '#aab4c0'], kind='tool', stack=1, use='borrowed_moon:plumb', lore='Use: take a stone from what you look at. Sneak and use: give it one.')
-item('tide_kite', 'Tide Kite', 'cloth', ['#e8dcc0', '#b0463c', SEA], kind='tool', stack=1, use='borrowed_moon:kite', lore='Use in the air, while you are Light: a push the way you look.')
-item('tether', 'Tether', 'hook', [IRON, '#d8c9a0', BRASS], kind='tool', stack=1, use='borrowed_moon:tether', lore='Use on something: the lighter end moves. Try to know which end you are.')
-item('weighted_boots', 'Weighted Boots', 'boots', [IRON2, IRON, BRASS], kind='tool', stack=1, use='borrowed_moon:boots', lore='Use to kick them on: two extra stones. Use again to kick them off.')
+item('plumb', 'The Plumb', 'charm', [IRON, BRASS, '#aab4c0'], kind='tool', stack=1, use='borrowed_moon:plumb', lore='Right-click a post, a brass weight or a creature: one stone goes to you, and you get heavier. Sneak and right-click: one stone goes to it, and you get lighter.')
+item('tide_kite', 'Tide Kite', 'cloth', ['#e8dcc0', '#b0463c', SEA], kind='tool', stack=1, use='borrowed_moon:kite', lore='Right-click in the air while you weigh one stone or less: a push the way you look.')
+item('tether', 'Tether', 'hook', [IRON, '#d8c9a0', BRASS], kind='tool', stack=1, use='borrowed_moon:tether', lore='Right-click something up to 24 blocks away: the lighter end moves. Try to know which end you are.')
+item('weighted_boots', 'Weighted Boots', 'boots', [IRON2, IRON, BRASS], kind='tool', stack=1, use='borrowed_moon:boots', lore='Right-click: two stones heavier. Right-click again: off. On the Moon only.')
 item('staple_iron', 'Staple Iron', 'ingot', [IRON, IRON2, '#93a0ae'], lore='Has held two countries together for 139 years.')
 item('lunar_fragment', 'Lunar Fragment', 'shard', ['#f3f1ea', '#b9c4d6', '#ffffff'], lore='A chip of the real one.')
 item('true_weight', 'True Weight', 'bell', ['#9aa3ad', IRON, '#d5dbe2'], lore='Lead. Exactly what it says it is.')
@@ -139,6 +139,7 @@ recipe('brass_weight', 1, 'brass*3')
 recipe('drift_crate', 1, 'bag_silk*3', 'oak_planks*4')
 recipe('filing_drawer', 2, 'oak_planks*3', 'staple_iron*1')
 recipe('loudspeaker', 1, 'staple_iron*2', 'redstone*1')
+recipe('plumb', 1, 'staple_iron*2', 'string*1')
 recipe('tide_kite', 1, 'bag_silk*4', 'stick*2', 'string*2')
 recipe('tether', 1, 'staple_iron*2', 'string*4', 'true_weight*1')
 recipe('weighted_boots', 1, 'staple_iron*4', 'leather*2')
@@ -245,12 +246,13 @@ mob('pocket_hare', 'Pocket Hare', mood='shy', hits=2, speed=1.3, move='hop', siz
 
 
 # --- minibosses -------------------------------------------------------------------------------------------------------
-miniboss('reverend', 'Reverend', 'The rooster of District Two', hits=45, hurts='normal', speed=1.15, size=1.5, box=(1.9, 4.0), voice='bird', arena=14, body=[
+miniboss('reverend', 'Reverend', 'The rooster of District Two', hits=45, hurts='normal', speed=1.15, size=1.5, box=(1.9, 4.0), voice='bird', arena=10, body=[
   P('body', (0, 22, 0), [B((-8, -8, -10), (16, 15, 20), '#a8482c', 'feathers'), B((-7, -10, -9), (14, 3, 16), '#5a2a1e', 'feathers'), B((-6, 4, -12), (12, 9, 8), '#d98a3a', 'feathers')], role='body'),
   P('head', (0, 34, -9), [B((-4, 0, -4), (8, 11, 8), '#e0a04a', 'feathers'), B((-2, 4, -9), (4, 3, 5), '#e8c33b', 'bone'), B((-1, 10, -5), (2, 6, 10), '#d03a2e', 'cloth'), B((-2, -2, -7), (4, 5, 2), '#d03a2e', 'cloth'), B((-4.5, 6, -3), (9, 2, 2), INK, 'eyes')], role='head'),
   P('tail', (0, 27, 9), [B((-2, 0, 0), (4, 16, 6), '#1f4a44', 'feathers'), B((-6, -2, 0), (4, 13, 5), '#2c6a5c', 'feathers'), B((2, -2, 0), (4, 13, 5), '#2c6a5c', 'feathers'), B((-1.5, 13, 4), (3, 5, 8), '#1f4a44', 'feathers')], role='tail'),
   P('wing0', (-8, 26, -2), [B((-3, -11, -5), (3, 12, 14), '#7a3422', 'feathers')], role='wing'), P('wing1', (8, 26, -2), [B((0, -11, -5), (3, 12, 14), '#7a3422', 'feathers')], role='wing'),
   *[P(f'leg{i}', (s * 4, 14, 0), [B((-1.5, -14, -1.5), (3, 14, 3), '#e8c33b', 'bone'), B((-3, -14, -7), (6, 2, 9), '#e8c33b', 'bone'), B((-1, -9, 1), (2, 2, 4), '#cfa62c', 'bone')], role='leg') for i, s in enumerate((-1, 1))]],
+  tip='When he crows, everybody lighter than five stones flies up. Right-click him three times with the plumb: you are heavy, and he goes limp for four seconds. Hit him then.',
   music='miniboss', encore=[atk('custom', hook='crow', windup=34, cooldown=200, range=30, tell='DOODLE-DOO', color='#e8c33b'), atk('rain', windup=30, cooldown=160, range=20, count=8, radius=9, look='hay_block', tell='HARVEST', color='#e8c33b')],
   phases=[phase(1.0, [atk('custom', hook='crow', windup=30, cooldown=160, range=16, tell='COCK-A-', color='#e8c33b'), atk('slam', windup=22, cooldown=60, range=5, radius=4, tell='STAMP'), atk('melee', windup=14, cooldown=35, range=4, tell='PECK')], say='He has a very small yard for so much rooster.'),
           phase(.5, [atk('custom', hook='crow', windup=26, cooldown=130, range=16, tell='DOODLE-', color='#e8c33b'), atk('leap', windup=24, cooldown=80, range=12, radius=4, tell='FLAP'), atk('charge', windup=22, cooldown=80, range=12, length=12, tell='HENS FIRST')])],
@@ -261,6 +263,7 @@ miniboss('bailiff', 'The Bailiff', 'He weighs what you owe', hits=45, hurts='hea
   P('body', (0, 16, 0), [B((-3, 0, -3), (6, 30, 6), IRON2, 'metal'), B((-6, 8, -4), (12, 14, 8), '#2b3040', 'cloth'), B((-2, 9, -4.6), (4, 12, 1), YELLOW, 'stripes')], role='body'),
   P('beam', (0, 46, 0), [B((-22, -1, -1.5), (44, 3, 3), BRASS, 'metal'), B((-2, 1, -2), (4, 4, 4), '#f0cf7a', 'metal')], role='sway'), PAN(-20, 0, 22), PAN(20, 1, 15),
   P('head', (0, 50, 0), [B((-4, 0, -4), (8, 8, 8), '#c9bda4', 'stone'), B((-4, 3, -4.6), (8, 3, 1), '#ffd25a', 'eyes', glow=True), B((-6, 8, -6), (12, 1, 12), INK, 'cloth'), B((-4, 9, -4), (8, 8, 8), INK, 'cloth'), B((-4.5, 9, -4.5), (9, 2, 9), YELLOW, 'cloth')], role='head'), *legs2(4, 16, 5, IRON2, 'metal', foot=IRON)],
+  tip='He weighs what he carries. Sneak (Shift) and right-click him twice with the plumb: two stones too many, and he buckles for six seconds. Hit him then.',
   music='miniboss', encore=[atk('lines', windup=30, cooldown=140, range=18, count=4, length=18, width=2, tell='ITEMISED', color='#c89b3c'), atk('pull', windup=28, cooldown=170, range=18, radius=14, tell='SEIZURE', color='#c89b3c')],
   phases=[phase(1.0, [atk('custom', hook='collect', windup=24, cooldown=120, range=10, tell='DUE.', color='#c89b3c'), atk('melee', windup=20, cooldown=50, range=5, arc=200, tell='BALANCE'), atk('slam', windup=26, cooldown=90, range=6, radius=5, tell='PAID IN FULL')], say='Name. District. Weight.'),
           phase(.45, [atk('custom', hook='collect', windup=22, cooldown=90, range=12, tell='WITH INTEREST', color='#c89b3c'), atk('melee', windup=16, cooldown=36, range=5, arc=300, tell='BALANCE'), atk('slam', windup=26, cooldown=80, range=8, radius=5, rings=2, tell='FINAL NOTICE')])],
@@ -270,6 +273,7 @@ miniboss('kettle', 'Boiler Six', 'Off its bolts, and floating', hits=45, speed=.
   P('boiler', (0, 22, 0), [B((-9, 0, -9), (18, 16, 18), '#8c4a30', 'rust'), B((-7, 16, -7), (14, 4, 14), '#a85c3a', 'rust'), B((-3, 20, -3), (6, 4, 6), BRASS, 'metal'), B((-9.5, 5, -9.5), (19, 2, 19), BRASS, 'metal'), B((-5, 7, -9.8), (10, 6, 1), '#ff9a3c', 'eyes', glow=True)], role='bob'),
   P('spout', (9, 32, 0), [B((0, -2, -2), (8, 4, 4), BRASS, 'metal'), B((6, 0, -2), (4, 6, 4), BRASS, 'metal')], role='sway'),
   *[P(f'pipe{i}', (x, 22, z), [B((-1.5, -10, -1.5), (3, 10, 3), '#4e8c7a', 'metal'), B((-2, -12, -2), (4, 2, 4), BRASS, 'metal'), B((-1, -20, -1), (2, 8, 2), '#4e8c7a', 'metal')], role='sway') for i, (x, z) in enumerate(((-6, -6), (6, -6), (-6, 6), (6, 6), (0, 0)))]],
+  tip='Take its weight away. Right-click it three times with the plumb, and it goes limp for four seconds. Hit it then.',
   music='miniboss', encore=[atk('slam', windup=30, cooldown=150, range=12, radius=6, rings=3, tell='ROLLING BOIL', color='#ff9a3c'), atk('shoot', windup=24, cooldown=110, range=20, look='moon_lamp', count=7, spread=80, speed=.8, tell='SPIT', color='#ff9a3c')],
   phases=[phase(1.0, [atk('cone', windup=24, cooldown=70, range=9, angle=70, effect='slowness:3:0', tell='HISSS', color='#ffffff'), atk('slam', windup=24, cooldown=90, range=6, radius=5, tell='CLANG'), atk('zone', windup=20, cooldown=120, range=10, radius=3, ticks=100, look='cloud', tell='SCALD', color='#ff9a3c')], say='It has been told to calm down by a valve.'),
           phase(.4, [atk('beam', windup=30, cooldown=110, range=16, length=16, sweep=80, ticks=40, tell='WHISTLE', color='#ffffff'), atk('cone', windup=20, cooldown=60, range=9, angle=100, tell='HISSS', color='#ffffff')])],
@@ -279,13 +283,15 @@ miniboss('seamwright', 'The Seamwright', 'Mends what is apart', hits=50, hurts='
   P('arch', (0, 30, 0), [B((-20, 0, -5), (40, 8, 10), IRON, 'metal'), B((-20, -30, -5), (8, 30, 10), IRON, 'metal'), B((12, -30, -5), (8, 30, 10), IRON, 'metal'), B((-18, -32, -3), (4, 3, 6), '#c3ccd6', 'metal'), B((14, -32, -3), (4, 3, 6), '#c3ccd6', 'metal'), B((-12, 8, -4), (24, 3, 8), YELLOW, 'stripes')], role='body'),
   P('head', (0, 28, -2), [B((-5, -10, -5), (10, 10, 10), IRON2, 'metal'), B((-3, -7, -5.7), (6, 4, 1), '#ff6a3c', 'eyes', glow=True)], role='head'),
   P('arm0', (-12, 24, -5), [B((-1, -2, -14), (3, 3, 14), BRASS, 'metal'), B((-1, -8, -16), (3, 8, 3), '#c3ccd6', 'metal')], role='arm'), P('arm1', (12, 24, -5), [B((-2, -2, -14), (3, 3, 14), BRASS, 'metal'), B((-2, -8, -16), (3, 8, 3), '#c3ccd6', 'metal')], role='arm')],
+  tip='Its front is armour, so hit it from behind. When it staples your feet down, use the plumb on anything: as soon as one stone moves, you are free.',
   music='miniboss', encore=[atk('lines', windup=30, cooldown=140, range=18, count=6, length=20, width=2, tell='HEM', color='#c3ccd6'), atk('rain', windup=30, cooldown=170, range=20, count=8, radius=10, look='staple_scrap', tell='LOOSE CHANGE', color='#8d9aa8')],
   phases=[phase(1.0, [atk('custom', hook='staple', windup=22, cooldown=80, range=6, tell='KA-CHUNK', color=IRON), atk('lines', windup=28, cooldown=100, range=16, count=2, length=16, width=2, tell='SEAM'), atk('melee', windup=18, cooldown=45, range=5, tell='TACK')], say='Gap found.'),
-          phase(.5, [atk('summon', windup=26, cooldown=200, range=20, mob='staple_beetle', count=2, tell='REFILL'), atk('custom', hook='staple', windup=20, cooldown=60, range=6, tell='KA-CHUNK', color=IRON), atk('lines', windup=26, cooldown=80, range=16, count=4, length=18, width=2, tell='SEAMS')])],
+          phase(.5, [atk('summon', windup=26, cooldown=200, range=20, mob='staple_beetle', count=1, tell='REFILL'), atk('custom', hook='staple', windup=20, cooldown=60, range=6, tell='KA-CHUNK', color=IRON), atk('lines', windup=26, cooldown=80, range=16, count=4, length=18, width=2, tell='SEAMS')])],
   start='Gap found. Closing.', end='No gap. No gap. No...', drops=[('stapler', 1, 1, .2), ('staple_iron', 6, 10, 1), ('true_weight', 1, 1, .5), ('stone_chit', 10, 16, 1)], text='The machine that repairs staples. It thinks you are a gap.')
 
 miniboss('waymark', 'The Waymark', 'It only wants past', hits=40, hurts='heavy', speed=1.7, size=1.5, box=(1.3, 3.0), voice='stone', arena=16, traits=['only_moves_unseen'], body=[
   P('stone', (0, 0, 0), [B((-8, 0, -5), (16, 26, 10), '#9d998f', 'stone'), B((-6, 26, -5), (12, 4, 10), '#aba79c', 'stone'), B((-9, 0, -6), (18, 4, 12), '#7e7b72', 'stone'), B((-5, 12, -5.4), (10, 10, 1), '#c9c5ba', 'plain'), B((-8.5, 3, -4), (4, 4, 8), '#6f8a5a', 'fur')], role='body')],
+  tip='It only moves while nobody looks at it. Keep it in view, hit it, and step out of the ring on the ground before it lands.',
   music='miniboss', encore=[atk('rain', windup=30, cooldown=150, range=20, count=6, radius=8, look='moon_core', tell='MILES', color='#9d998f'), atk('lines', windup=30, cooldown=150, range=18, count=3, length=20, width=3, tell='THIS WAY', color='#9d998f')],
   phases=[phase(1.0, [atk('slam', windup=24, cooldown=70, range=4, radius=4, tell='THUD', color='#9d998f'), atk('push', windup=20, cooldown=90, range=6, radius=7, tell='PAST')], say='There is nothing written on it.')],
   start='The milestone is closer than it was.', end='It stops at the very edge, and faces out.', drops=[('moon_core', 4, 8, 1), ('stone_chit', 10, 16, 1), ('loan_slips', 1, 1, 1)], text='A milestone with nothing written on it. It moves when nobody looks, always toward the edge.')
@@ -332,11 +338,12 @@ boss('borrower', 'The Borrower', 'Until told to stop', hits=150, hurts='heavy', 
   P('lamp', (0, 47, -11), [B((-4, 0, -4), (8, 6, 4), IRON2, 'metal'), B((-3, 1, -4.8), (6, 4, 1), '#fff2b0', glow=True)], role='head'),
   P('horn', (6, 66, 6), [B((-1, 0, -1), (2, 5, 2), IRON2, 'metal'), B((-3, 5, -5), (6, 5, 6), YELLOW, 'metal')], role='bob'),
   *BLEG(0, -1, -1), *BLEG(1, 1, -1), *BLEG(2, -1, 1), *BLEG(3, 1, 1)],
+  tip='Sneak (Shift) and right-click it twice with the plumb: it kneels for six seconds, hit it then. When it pulls light things in, right-click it without sneaking. With four stones or more you stay where you are.',
   music='boss_borrowed_moon', encore=[atk('custom', hook='roll', windup=44, cooldown=260, range=34, tell='LOAD SHIFTING', color='#e8c33b'), atk('lines', windup=40, cooldown=190, range=30, count=6, length=34, width=3, tell='RECOUNT', color='#ffffff')],
   phases=[
     phase(1.0, [atk('lines', windup=40, cooldown=80, range=26, count=2, length=30, width=3, tell='CUTTING', color='#ffffff'), atk('custom', hook='stamp', windup=30, cooldown=170, range=24, tell='BORROWED', color='#b0463c'), atk('slam', windup=28, cooldown=100, range=8, radius=7, tell='STAMP')], say='Marking. Please remain inside the square.'),
     phase(.65, [atk('custom', hook='lift', windup=32, cooldown=120, range=26, tell='LIFTING', color='#e8c33b'), atk('custom', hook='grab_light', windup=36, cooldown=190, range=30, tell='LOOSE ITEMS', color='#fff2b0'), atk('rain', windup=30, cooldown=110, range=26, count=9, radius=12, look='cut_edge', tell='MIND THE SOIL', color='#7a5638'), atk('lines', windup=36, cooldown=120, range=26, count=3, length=30, width=3, tell='CUTTING', color='#ffffff')], say='Lifting. The land may be warm.'),
-    phase(.3, [atk('custom', hook='siren', windup=44, cooldown=200, range=32, tell='WEE-OO', color='#b0463c'), atk('shoot', windup=24, cooldown=70, range=28, look='saw_wheel', count=5, spread=50, speed=.8, tell='WHEELS', color='#aab4c0'), atk('lines', windup=32, cooldown=100, range=26, count=4, length=32, width=3, tell='CUTTING', color='#ffffff'), atk('summon', windup=30, cooldown=320, range=30, mob='cutout', count=2, tell='SEE ATTACHED')], say='Filing. This will not take long.')],
+    phase(.3, [atk('custom', hook='siren', windup=44, cooldown=200, range=32, tell='WEE-OO', color='#b0463c'), atk('shoot', windup=24, cooldown=70, range=28, look='saw_wheel', count=5, spread=50, speed=.8, tell='WHEELS', color='#aab4c0'), atk('lines', windup=32, cooldown=100, range=26, count=4, length=32, width=3, tell='CUTTING', color='#ffffff'), atk('summon', windup=30, cooldown=320, range=30, mob='cutout', count=1, tell='SEE ATTACHED')], say='Filing. This will not take long.')],
   start='Lender not at home. Cutting.', end='No further slips. Thank you for your patience.', drops=[('last_cut', 1, 1, .12), ('lunar_fragment', 1, 1, 1), ('staple_iron', 5, 9, 1), ('stone_chit', 20, 30, 1)], first=[('last_cut', 1), ('lunar_fragment', 1), ('saw_wheel', 1)], point=True,
   text='The machine that cuts the land. There is an empty chair in the cabin. Hand its legs two stones too many and it kneels.')
 
@@ -349,6 +356,7 @@ WHALE = lambda anchors: [
   P('tail', (0, 20, 24), [B((-9, -8, 0), (18, 15, 20), '#3b4a5c', 'plain'), B((-5, -4, 20), (10, 8, 14), '#3b4a5c', 'plain')], role='tail'),
   P('fluke', (0, 20, 56), [B((-24, -1, -2), (48, 3, 13), '#33414f', 'plain'), B((-6, -2, -4), (12, 5, 6), '#33414f', 'plain')], parent='tail', role='tail')]
 boss('fathom', 'Old Fathom', 'What holds the sea on its edge', hits=130, hurts='heavy', speed=1.0, move='float', size=4.2, box=(9.0, 7.0), voice='whale', gesture='charge', arena=34, mercy=True, point=False, body=WHALE(True),
+  tip='Your blows hardly matter, the anchors in her back do. Dodge until she hangs still in the air, then right-click her with the plumb: one anchor falls out. Four, and she is free.',
   music='boss_borrowed_moon', encore=[atk('rain', windup=34, cooldown=180, range=36, count=14, radius=16, look='harbour_glass', tell='THE SEA COMES TOO', color=SEA), atk('slam', windup=40, cooldown=200, range=20, radius=12, rings=3, tell='FULL FATHOM', color='#bfe6ee')],
   phases=[
     phase(1.0, [atk('custom', hook='bow_wave', windup=34, cooldown=110, range=34, tell='SWELL', color=SEA), atk('slam', windup=32, cooldown=90, range=12, radius=9, rings=1, tell='TAIL', color='#bfe6ee'), atk('custom', hook='breach', windup=30, cooldown=170, range=34, tell='UP SHE COMES', color='#ffffff')], say='A shadow goes by, and goes on going by.'),
@@ -363,6 +371,7 @@ boss('hale', 'The Registrar, Hale One', 'To the ounce', hits=160, hurts='heavy',
     P('files0', (-20, 0, 2), [B((-6, 0, -6), (12, 34, 12), '#6d715c', 'metal'), B((-5, 4, -6.6), (10, 6, 1), '#a5a98c', 'metal'), B((-5, 13, -6.6), (10, 6, 1), '#a5a98c', 'metal'), B((-5, 22, -6.6), (10, 6, 1), '#a5a98c', 'metal'), B((-7, 34, -5), (13, 5, 10), PAPER, 'letters')], role='sway'),
     P('files1', (20, 0, 2), [B((-6, 0, -6), (12, 42, 12), '#6d715c', 'metal'), B((-5, 4, -6.6), (10, 6, 1), '#a5a98c', 'metal'), B((-5, 13, -6.6), (10, 6, 1), '#a5a98c', 'metal'), B((-5, 22, -6.6), (10, 6, 1), '#a5a98c', 'metal'), B((-5, 31, -6.6), (10, 6, 1), '#a5a98c', 'metal'), B((-5, 42, -4), (10, 4, 8), PAPER, 'letters')], role='sway'),
     P('rod', (11, 20, -6), [B((-1, -8, -1), (2, 34, 2), BRASS, 'metal'), B((-8, 24, -1), (16, 2, 2), '#f0cf7a', 'metal'), B((-9, 17, -2), (4, 1, 4), '#f0cf7a', 'metal'), B((5, 17, -2), (4, 1, 4), '#f0cf7a', 'metal'), B((-2, 26, -2), (4, 4, 4), '#dfe3ee', glow=True)], role='arm')],
+  tip='Five red cords hang behind her. Right-click one: she loses health and is stunned for six seconds. Each cord works once. With five stones or more the tilting floor hardly moves you.',
   music='boss_borrowed_moon', encore=[atk('custom', hook='ceiling', windup=44, cooldown=300, range=34, tell='THE OTHER PAN', color='#ffe07a'), atk('lines', windup=32, cooldown=170, range=28, count=5, length=28, width=2, tell='AUDIT', color='#b0463c')],
   phases=[
     phase(1.0, [atk('custom', hook='assess', windup=36, cooldown=200, range=30, tell='SCRATCH. SCRATCH.', color='#efe8d6'), atk('shoot', windup=22, cooldown=50, range=28, look='brass_weight', count=3, spread=36, speed=.9, gauge=1, tell='PAPERWEIGHT', color=BRASS), atk('lines', windup=30, cooldown=90, range=24, count=3, length=24, width=2, tell='RULED OFF', color='#b0463c')], traits=['front_armour'], say='Sit down carefully. We will begin with what you weigh.'),

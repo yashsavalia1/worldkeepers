@@ -403,7 +403,7 @@ public final class SkillTests implements FabricGameTest {
         ServerPlayer p = player(t, "archer");
         p.setGameMode(net.minecraft.world.level.GameType.SURVIVAL);
         p.addEffect(new net.minecraft.world.effect.MobEffectInstance(net.minecraft.world.effect.MobEffects.DAMAGE_RESISTANCE, 400, 4));
-        var boss = dev.worldkeepers.mob.MobSystem.spawn(t.getLevel(), "museum:long_afternoon", t.absolutePos(new BlockPos(4, 2, 10)));
+        var boss = dev.worldkeepers.mob.MobSystem.spawn(t.getLevel(), "false_heaven:iron_frame", t.absolutePos(new BlockPos(4, 2, 10)));
         // Only the chunk of the test itself ticks, and the boss often stands in the next one.
         var here = new net.minecraft.world.level.ChunkPos(boss.blockPosition());
         java.util.function.Consumer<Boolean> ticks = on -> net.minecraft.world.level.ChunkPos.rangeClosed(here, 1).forEach(c -> t.getLevel().setChunkForced(c.x, c.z, on));

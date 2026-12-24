@@ -64,6 +64,8 @@ public final class TechniqueTests implements FabricGameTest {
             p = t.makeMockServerPlayerInLevel();
             p.getAbilities().invulnerable = false;
             SkillProbe.choose(p, clazz);
+            // A level gained in the middle of a scene pushes the enemies away.
+            dev.worldkeepers.skills.SkillSystem.addXp(p, 300);
             stand(4, 2, 0, 0);
             a = husk(4, 5);
             b = husk(6, 5);

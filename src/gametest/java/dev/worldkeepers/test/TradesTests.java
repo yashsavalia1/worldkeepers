@@ -349,7 +349,14 @@ public final class TradesTests implements FabricGameTest {
         t.assertTrue(!Keeper.of(p).flag("trades:finder_ready"), "the same thing counted twice");
         TradesSystem.deed(p, "finder", 0, "b");
         mine(p).putInt("finder_wait", 5990);
-        t.runAfterDelay(30, () -> {
+        Keeper.of(p).sub("unasked").putLong("last", -100000);
+        t.runAfterDelay(25, () -> {
+            t.assertTrue(mine(p).getInt("finder") == 0, "a letter before the first boss");
+            // No parcel left to come, or it takes the turn first.
+            Keeper.of(p).sub("pantry").putInt("parcels", 6);
+            Keeper.of(p).sub("bosses").putInt("firstmark:lost_mile", 1);
+        });
+        t.runAfterDelay(60, () -> {
             t.assertTrue(mine(p).getInt("finder") == 1, "no letter");
             CombatTests.leave(p);
             t.succeed();
@@ -364,7 +371,10 @@ public final class TradesTests implements FabricGameTest {
             JsonObject page = Talks.open(p, "firstmark:" + who, -1);
             t.assertTrue(page != null && !page.toString().contains("Teach me something"), who + " offers a trade before the first gift: " + page);
             Keeper.of(p).flag("firstmark:" + flag, true);
+            page = Talks.open(p, "firstmark:" + who, -1);
+            t.assertTrue(page != null && !page.toString().contains("Teach me something"), who + " offers a trade before the first boss: " + page);
         });
+        Keeper.of(p).flag("trades:open", true);
         // Marta hands out the coat first, once.
         Keeper.of(p).flag("firstmark:coat", true);
         Map.of("smith", "marta", "cook", "bram", "finder", "nettie").forEach((trade, who) -> {

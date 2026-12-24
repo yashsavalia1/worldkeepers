@@ -294,6 +294,51 @@ public final class LastMigrationTests implements FabricGameTest {
         });
     }
 
+    /** The marker of "walk with the houses" goes with the first house, and every moving marker belongs to a step that exists. */
+    @GameTest(template = EMPTY_STRUCTURE, batch = "last_migration_marker", timeoutTicks = 1200)
+    public void theMarkerWalksWithTheLine(GameTestHelper t) {
+        ServerPlayer p = t.makeMockServerPlayerInLevel();
+        MinecraftServer s = p.server;
+        boolean ours = Worldkeepers.level(s, "last_migration") == null;
+        ServerLevel l = EmptyThroneTests.open(s, "last_migration");
+        var moves = dev.worldkeepers.story.Quests.MOVES;
+        List<String> lost = new ArrayList<>();
+        int mine = 0;
+        for (String key : moves.keySet()) if (key.startsWith("last_migration:")) {
+            mine++;
+            String[] q = key.split(" ");
+            var quest = Content.get("quests", q[0]);
+            if (quest == null || Content.objects(quest, "steps").stream().noneMatch(x -> Content.str(x, "id", "").equals(q[1]))) lost.add(key);
+        }
+        List<String> facts = List.of("camp", "line", "resolution", "road", "lost", "way", "white", "pace").stream().map(f -> "last_migration:" + f).toList(), was = facts.stream().map(f -> Facts.get(s, f)).toList();
+        facts.forEach(f -> Facts.set(s, f, null));
+        BlockPos fire = WorldSystem.site(s, "last_migration:kettle_ford").center();
+        for (int x = -4; x <= 4; x++) for (int z = -4; z <= 4; z++) l.setChunkForced((fire.getX() >> 4) + x, (fire.getZ() >> 4) + z, true);
+        p.teleportTo(l, fire.getX() + .5, fire.getY() + 1, fire.getZ() + .5, 0, 0);
+        var go = moves.get("last_migration:first_road arrive");
+        boolean still = go != null && go.apply(p) == null;
+        int found = mine;
+        Hooks.signal(p, "last_migration:road_high");
+        Hooks.signal(p, "last_migration:depart");
+        net.minecraft.core.GlobalPos[] first = {null};
+        t.onEachTick(() -> {
+            p.teleportTo(l, fire.getX() + .5, fire.getY() + 1, fire.getZ() + .5, 0, 0);
+            if (go == null) return;
+            var now = go.apply(p);
+            if (first[0] == null) first[0] = now;
+            boolean walked = now != null && first[0] != null && now.pos().distManhattan(first[0].pos()) > 8;
+            if (!walked && t.getTick() < 1100) return;
+            for (int i = 0; i < facts.size(); i++) Facts.set(s, facts.get(i), was.get(i));
+            for (int x = -4; x <= 4; x++) for (int z = -4; z <= 4; z++) l.setChunkForced((fire.getX() >> 4) + x, (fire.getZ() >> 4) + z, false);
+            s.getPlayerList().remove(p);
+            if (ours) EmptyThroneTests.close(l);
+            t.assertTrue(lost.isEmpty() && found > 10, found + " moving markers, without a step: " + lost);
+            t.assertTrue(still, "a marker for the line while the town stands");
+            t.assertTrue(walked, "the marker stayed at " + first[0] + ", now " + now);
+            t.succeed();
+        });
+    }
+
     /** After the vote to stay the line never leaves again, so five clean camps are taken as given. */
     @GameTest(template = EMPTY_STRUCTURE, batch = "last_migration_lap", timeoutTicks = 200)
     public void stayingDoesNotLeaveOneLapOpen(GameTestHelper t) {

@@ -104,13 +104,9 @@ final class StableScreen extends Screen {
         g.hLine(x + 8, x + W - 9, y + 163, Paper.BLUE);
         int glider = belt.getInt("glider");
         g.drawString(font, "On the belt", x + 10, y + 169, Paper.BLUE, false);
-        Paper.text(g, switch (glider) {
-            case 0 -> "No glider yet. One turns up at level 3, or make one from paper, sticks and string.";
-            case 1 -> "Paper glider, one flap. Better: a Silk Canvas, or two settled worlds.";
-            case 2 -> "Silk glider, two flaps. Better: a Storm Canvas, or five settled worlds.";
-            default -> "Storm glider, three flaps. Nothing flies further.";
-        }, x + 74, y + 169, W - 84, Paper.INK);
-        Paper.text(g, belt.getInt("hook") > 0 ? "Hook on a line: " + RideClient.HOOK.getTranslatedKeyMessage().getString() + (dev.worldkeepers.client.ui.UiOptions.now.toggle ? ". Press to swing and again to let go, twice quickly to be pulled." : ". Tap to be pulled, hold to swing.") : "No hook yet. One waits behind the first big door, or make one from iron and string.", x + 74, y + 190, W - 84, Paper.INK);
+        String more = "The journal says how to get one, under Abilities.";
+        Paper.text(g, glider == 0 ? "No glider yet. " + more : dev.worldkeepers.ride.Ride.item("glider", glider).getHoverName().getString() + (glider == 1 ? ", one flap." : ", " + (glider == 2 ? "two" : "three") + " flaps."), x + 74, y + 169, W - 84, Paper.INK);
+        Paper.text(g, belt.getInt("hook") > 0 ? "Hook on a line: " + RideClient.HOOK.getTranslatedKeyMessage().getString() + (dev.worldkeepers.client.ui.UiOptions.now.toggle ? ". Press to swing and again to let go, twice quickly to be pulled." : ". Tap to be pulled, hold to swing.") : "No hook yet. " + more, x + 74, y + 190, W - 84, Paper.INK);
     }
 
     private void body(GuiGraphics g, int cx, int cy) {

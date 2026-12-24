@@ -893,7 +893,7 @@ def where(r):
             kind, _, rest = s['goal'].partition(':'); x = bare(rest.split('>')[0]); h = None
             if kind in ('have', 'bring') and not x.startswith('minecraft:'): h = item(x)
             elif kind == 'craft': h = dict(at='', how='Made at the forge' if any(bare(c['out']) == x and c['at'] == 'forge' for _, c in every('recipes')) else 'You can craft it')
-            elif kind == 'kill' and x in MOBS: h = beast(x)
+            elif kind == 'kill' and x in MOBS and not s.get('pin'): h = beast(x)  # with a marker of its own the step knows better
             elif kind == 'use' and x in BLOCKS: h = dict(at=house(ns_of(x), x) or '', how='')
             elif kind == 'vote': w = next((w.split(' ')[0] for w in sorted(r.sources.get(f'ballot {x}', ())) if ' says "' in w), ''); h = dict(at=w, how='')
             elif kind == 'signal': b = [b['id'] for _, b in every('blocks') if b['use'] == x]; h = b and dict(at=house(ns_of(x), *b) or '', how='')

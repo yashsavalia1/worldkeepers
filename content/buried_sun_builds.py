@@ -525,7 +525,7 @@ def ground(g):
     # boiler with its brass cup
     g.cyl(64, y + 1, 36, 3, 7, 'riveted_pipe[axis=y]'); g.cyl(64, y + 4, 36, 3.4, 1, 'embersteel_plate'); g.cone(64, y + 8, 36, 3, 3, 'cut_copper'); pipe(g, (64, y + 10, 36), (64, y + 12, 36)); pipe(g, (64, y + 12, 36), (58, y + 12, 36)); pipe(g, (58, y + 12, 36), (58, G + 1, 36)); g.box(66, y + 1, 35, 67, y + 3, 37, 'magma_block'); g.set(67, y + 2, 36, 'heat_socket'); g.box(67, y + 1, 34, 67, y + 1, 38, 'embersteel_plate'); g.set(67, y + 1, 36, 'embersteel_plate')
     g.set(68, y + 1, 33, 'campfire[lit=true]'); g.crates(82, y + 1, 24, 6, m='barrel'); g.set(78, y + 1, 26, 'spruce_stairs[facing=north]'); g.set(79, y + 1, 26, 'spruce_stairs[facing=north]')
-    g.mark('point:lift_engine', 69, y + 1, 36); g.mark('point:landing', 72, y + 1, 40); g.mark('npc:oda', 70, y + 1, 42); g.mark('npc:crane', 63, y + 1, 24); g.mark('npc:joss', 86, y + 1, 25)
+    g.mark('point:lift_engine', 69, y + 1, 36); g.mark('point:landing', 72, y + 1, 40); g.mark('point:lift_stop', LIFT[0], y + 1, LIFT[1] + 2); g.mark('npc:oda', 70, y + 1, 42); g.mark('npc:crane', 63, y + 1, 24); g.mark('npc:joss', 86, y + 1, 25)
     g.mark("sign:STOKE. Six streets. Mind the gap.", 81, y + 1, 43)
     # the west line, broken, and the seam beside it
     pipe(g, (0, G + 3, C + 10), (30, G + 3, C + 10), 2); pipe(g, (30, G + 3, C + 10), (30, G - 2, C + 10), 2)
@@ -595,7 +595,7 @@ def rooms(g):
     r.box(-3, 1, 57, 3, 1, 63, 'embersteel_plate'); r.box(-1, 2, 60, 1, 5, 60, 'proving_target'); r.box(-2, 1, 62, 2, 8, 63, 'riveted_pipe[axis=y]')
     for u, d in ((-8, 52), (8, 52), (-12, 58), (12, 58)): r.box(u, 0, d, u + 1, 0, d + 1, 'steam_grate')
     for u in (-17, 17): r.box(u, 1, 60, u, 3, 62, 'barrel'); r.lamp(u // 2, 56, 13, 3)
-    r.mark('point:proving_stand', 0, 2, 58)
+    r.mark('point:proving_stand', 0, 2, 58); r.mark('point:proving_grate', 8, 1, 52)
     # Fourth Street: the baths
     r = R('east', 3); r.shell(20, 45, 65, 12, mix(('palestone_brick', 4), ('light_blue_terracotta', 1)), PALEW, 'soot_brick', step=5); r.box(-14, -1, 49, 14, 0, 60, 'palestone'); r.box(-13, 0, 50, 13, 0, 59, 'water'); r.box(-2, 0, 50, 2, 0, 59, 'palestone_brick')
     for u in (-14, -7, 7, 14): r.box(u, 1, 48, u, 11, 48, 'palestone'); r.box(u, 1, 61, u, 11, 61, 'palestone'); r.set(u, 6, 47, 'stoke_lantern'); r.set(u, 6, 62, 'stoke_lantern')
@@ -609,7 +609,7 @@ def rooms(g):
     r.table(15, 49); r.set(18, 1, 47, 'smoker[facing=' + r.side('left') + ']'); r.shelf(16, 19, 63, 3); r.bed(11, 62, 'orange'); r.box(12, 1, 56, 14, 1, 58, 'red_carpet'); r.set(10, 1, 57, 'campfire[lit=true]'); r.lamp(14, 50, 13, 5); r.set(14, 5, 59, 'stoke_lantern')
     for h in range(6): r.set(18, 1 + h, 49 + h, f'spruce_stairs[facing={r.side("out")}]'); r.box(18, 1, 49 + h, 18, h, 49 + h, 'spruce_planks') if h else None
     r.box(18, 7, 54, 18, 8, 55, 'air'); r.set(18, 6, 54, f'spruce_stairs[facing={r.side("out")}]'); r.bed(11, 63, 'yellow', 7); r.set(12, 7, 63, 'barrel[facing=up]'); r.set(12, 8, 63, 'flower_pot'); r.box(13, 7, 58, 15, 7, 60, 'blue_carpet'); r.set(16, 7, 63, 'chest[facing=' + r.to + ']'); r.set(14, 11, 59, 'stoke_lantern'); r.box(9, 8, 58, 9, 9, 60, 'riveted_pipe[axis=y]')
-    r.mark('point:west_furnace', 4, 1, 50); r.mark('point:pilot', -2, 1, 54); r.mark('point:oda_home', 5, 1, 53); r.mark('npc:pell', 14, 7, 61); r.mark('chest:homes', 19, 1, 58); r.mark('mob:pipe_cat', 12, 1, 59); r.mark("sign:PELL'S ROOM. Knock three times.", 17, 7, 57)
+    r.mark('point:west_furnace', 4, 1, 50); r.mark('point:pilot', -2, 1, 54); r.mark('point:warm_stones', -14, 1, 48); r.mark('point:oda_home', 5, 1, 53); r.mark('npc:pell', 14, 7, 61); r.mark('chest:homes', 19, 1, 58); r.mark('mob:pipe_cat', 12, 1, 59); r.mark("sign:PELL'S ROOM. Knock three times.", 17, 7, 57)
     # Sixth Street: the laundry, with the Listeners behind the mangle
     r = R('east', 5); r.shell(20, 45, 65, 12, mix(('soot_brick', 3), ('spruce_planks', 1)), SOOTY, 'soot_brick', glass='dark_window', step=5)
     for u in (-14, -8, 8, 14): r.box(u - 1, 1, 50, u + 1, 1, 52, 'spruce_planks'); r.set(u, 1, 51, 'water_cauldron[level=3]'); r.box(u - 2, 6, 55, u + 2, 6, 55, 'chain[axis=' + ('z' if r.f in ('east', 'west') else 'x') + ']'); [r.box(u + e, 4, 55, u + e, 5, 55, WASH[(u + e) % 4]) for e in (-2, -1, 1, 2)]; r.lamp(u, 53, 12, 4)
@@ -981,7 +981,7 @@ def mines(g):
     pol(g, c, 14, 0, 7.6, 2, gy - 1, ROCK); g.box(c - 3, 32, 18, c + 3, 38, 25, ROCK); g.box(c - 3, 2, 18, c + 3, 11, 34, ROCK); stair_tower(g, c, 14, fl, 3, math.pi / 2, doors=(0, 2, 3)); g.box(c - 2, 32, 19, c + 2, 32, 25, 'embersteel_plate'); g.box(c - 2, 33, 19, c + 2, 37, 25, 'air')
     g.box(c - 2, fl, 19, c + 2, fl, 34, 'embersteel_plate'); g.box(c - 2, fl + 1, 19, c + 2, fl + 6, 36, 'air'); g.set(c - 2, fl + 5, 24, 'stoke_lantern'); g.set(c + 2, fl + 5, 30, 'stoke_lantern')
     g.cyl(c, gy, hz, 8, 1, 'embersteel_grate'); g.ring(c, gy + 1, hz, 8, 'iron_bars', t=1); g.cyl(c, 30, hz, 2, 16, 'riveted_pipe[axis=y]'); g.cyl(c, gy + 1, hz, 3, 10, 'riveted_pipe[axis=y]'); g.cyl(c, gy + 11, hz, 3.6, 2, 'magma_block'); g.set(c, gy + 13, hz, 'campfire[lit=true,signal_fire=true]')
-    g.mark('npc:lodd', c + 5, gy + 1, 26); g.mark('npc:calf', c - 6, gy + 1, 24); g.mark('boss:molten_behemoth', c, fl + 1, hz - 13); g.mark('point:pump_nest', c, fl + 1, hz - 13); g.mark('rematch:molten_behemoth', c - 20, fl + 1, hz + 14); g.mark('chest:mines', c + 3, fl + 1, hz + 27); g.mark('sign:SHIFT 9 IN. SHIFT 9 OUT: ______', c + 3, gy + 1, 21); g.mark('chest:mines', c - 4, gy + 1, 30); g.mark('item:coat_button', c - 20, fl + 1, hz + 10); g.mark('item:coat_button', c - 18, 33, 44); g.mark('item:coat_button', c + 9, gy + 1, 20)
+    g.mark('npc:lodd', c + 5, gy + 1, 26); g.mark('npc:calf', c - 6, gy + 1, 24); fire(g, c - 9, gy + 1, 22); g.mark('boss:molten_behemoth', c, fl + 1, hz - 13); g.mark('point:pump_nest', c, fl + 1, hz - 13); g.mark('rematch:molten_behemoth', c - 20, fl + 1, hz + 14); g.mark('chest:mines', c + 3, fl + 1, hz + 27); g.mark('sign:SHIFT 9 IN. SHIFT 9 OUT: ______', c + 3, gy + 1, 21); g.mark('chest:mines', c - 4, gy + 1, 30); g.mark('item:coat_button', c - 20, fl + 1, hz + 10); g.mark('item:coat_button', c - 18, 33, 44); g.mark('item:coat_button', c + 9, gy + 1, 20)
 
 
 # --- the forbidden archives -------------------------------------------------------------------------------------------
@@ -1000,13 +1000,13 @@ def archives(g):
     # the sealed reading room behind the desk
     g.box(c + 14, fl, c - 7, c + 31, fl + 9, c + 7, SOOTY); g.box(c + 18, fl + 1, c - 5, c + 29, fl + 7, c + 5, 'air'); g.box(c + 18, fl, c - 5, c + 29, fl, c + 5, 'palestone_brick'); g.box(c + 14, fl + 1, c - 1, c + 18, fl + 3, c + 1, 'air')
     g.box(c + 29, fl + 2, c - 4, c + 29, fl + 5, c + 4, mix(('blue_terracotta', 2), ('chiseled_bookshelf', 1))); g.box(c + 25, fl + 1, c - 3, c + 26, fl + 1, c + 3, 'dark_oak_planks'); [g.set(c + 25, fl + 2, z, 'lantern') for z in (c - 3, c + 3)]; g.set(c + 22, fl + 6, c, 'stoke_lantern'); g.set(c + 27, fl + 6, c - 4, 'stoke_lantern')
-    g.mark('item:heartbeat_charts', c + 24, fl + 1, c); g.mark('item:kings_order', c + 24, fl + 1, c - 3); g.mark('item:lift_diagram', c + 24, fl + 1, c + 3); g.mark('chest:archive', c + 20, fl + 1, c + 4); g.mark('chest:archive', c + 20, fl + 1, c - 4)
+    g.mark('item:heartbeat_charts', c + 24, fl + 1, c); g.mark('point:charts_desk', c + 22, fl + 1, c); g.mark('item:kings_order', c + 24, fl + 1, c - 3); g.mark('item:lift_diagram', c + 24, fl + 1, c + 3); g.mark('chest:archive', c + 20, fl + 1, c + 4); g.mark('chest:archive', c + 20, fl + 1, c - 4)
     # rotunda and the tree that grew over it
     g.cyl(c, gy, c, 27, 1, mix(('pale_moss', 3), ('palestone_brick', 2))); pol(g, c, c, 0, 17, gy, gy, 'air'); pol(g, c, c, 16, 17.2, gy, gy, 'palestone_brick'); pol(g, c, c, 16, 17.2, gy + 1, gy + 1, 'palestone_brick_wall'); g.dome(c, gy + 1, c, 25, PALEW, t=2, h=17, inside=None); pol(g, c, c, 0, 25, gy + 1, gy + 15, 'air', lambda d, a, Y: (abs(off(a, math.pi)) < .16) & (Y < gy + 7) & (d > 17.5)); pol(g, c, c, 22, 26, gy + 2, gy + 9, 'air', lambda d, a, Y: (abs(off(a * 7, 0)) < .9) & (abs(off(a, math.pi)) > .3))
     pol(g, c, c, 17.4, 22.3, gy, gy, 'air', lambda d, a, Y: (((a - math.pi) / TAU) % 1 > .62) & (((a - math.pi) / TAU) % 1 < .96)); g.box(c - 23, gy, c - 2, c - 17, gy, c + 1, 'palestone_brick')
     for i in range(30): x, z = at(c, c, 25.6, math.pi + (rng.random() - .5) * .5); g.box(x, gy + 6 - rng.integers(1, 4), z, x, gy + 7, z, 'hanging_roots') if i % 2 else None
     for s in (-1, 1): g.set(c - 24, gy + 1, c + 5 * s, 'palestone_brick'); g.set(c - 24, gy + 2, c + 5 * s, 'stoke_lantern')
-    g.mark('boss:the_index', c + 4, fl + 1, c); g.mark('rematch:the_index', c, fl + 1, c + 14); g.mark('sign:NO FLAMES. NO FOOD. NO HUMMING.', c - 21, gy + 1, c + 1); g.mark('mob:snuffer:2', c - 8, fl + 1, c + 6); g.mark('item:coat_button', c + 27, fl + 1, c + 2); g.mark('item:coat_button', c, fl + 1, c - 14)
+    g.mark('boss:the_index', c + 4, fl + 1, c); g.mark('rematch:the_index', c, fl + 1, c + 14); g.mark('sign:NO FLAMES. NO FOOD. NO HUMMING.', c - 21, gy + 1, c + 1); g.mark('mob:snuffer', c - 8, fl + 1, c + 6); g.mark('item:coat_button', c + 27, fl + 1, c + 2); g.mark('item:coat_button', c, fl + 1, c - 14)
 
 
 # --- the King's Stair -------------------------------------------------------------------------------------------------
@@ -1026,7 +1026,7 @@ def stair_(g):
         x, z = at(c + 20, az, 8.6, i * TAU / 12); g.box(x, ay + 1, z, x, ay + 9, z, 'palestone_brick'); x, z = at(c + 20, az, 8, (i + .5) * TAU / 12); g.set(x, ay + 5, z, 'soul_lantern'); g.box(x, ay + 7, z, x, ay + 9, z, ('red_wool', 'blue_wool')[i % 2])
     for x, z in ((c + 17, az + 2), (c + 23, az - 3), (c + 15, az - 4)): g.box(x, ay + 1, z, x, ay + 2, z, 'packed_ice'); g.set(x, ay + 3, z, 'carved_pumpkin[facing=west]') if x == c + 23 else g.set(x, ay + 3, z, 'embersteel_plate'); g.set(x, ay + 4, z, 'rime_ice')
     g.box(c + 19, ay + 1, az - 7, c + 21, ay + 1, az - 7, 'anvil[facing=west]'); g.cyl(c + 20, ay, az, 5, 1, 'oster_tiles'); g.cyl(c + 20, ay, az, 3, 1, 'palestone')
-    g.cyl(c + 20, ay + 1, az, 1.5, 1, 'packed_ice'); g.set(c + 20, ay + 9, az, 'stoke_lantern'); g.set(c + 20, ay + 10, az, 'chain'); g.box(c + 20, ay + 11, az, c + 20, ay + 12, az, 'chain'); g.mark('chest:royal', c + 24, ay + 1, az); g.mark('chest:cold', c + 20, ay + 1, az + 6); g.mark('mob:rime_crab:2', c + 18, ay + 1, az - 5); g.mark("sign:Rack 9. The ice has the shape of a sword as tall as a door.", c + 25, ay + 1, az + 3)
+    g.cyl(c + 20, ay + 1, az, 1.5, 1, 'packed_ice'); g.set(c + 20, ay + 9, az, 'stoke_lantern'); g.set(c + 20, ay + 10, az, 'chain'); g.box(c + 20, ay + 11, az, c + 20, ay + 12, az, 'chain'); g.mark('chest:armoury', c + 24, ay + 1, az); g.mark('chest:cold', c + 20, ay + 1, az + 6); g.mark('mob:rime_crab', c + 18, ay + 1, az - 5); g.mark("sign:Rack 9. The ice has the shape of a sword as tall as a door.", c + 25, ay + 1, az + 3)
     # the Shut Hall
     g.hollow(c - 26, top, 1, c + 26, top + 24, 66, WALL, floor=None); g.box(c - 24, top, 3, c + 24, top, 64, mix(('rime_ice', 3), ('packed_ice', 4), ('palestone', 2))); g.box(c - 3, top, 3, c + 3, top, 67, mix(('blue_ice', 2), ('palestone_brick', 3)))
     for z in range(10, 64, 9):
@@ -1151,7 +1151,7 @@ def royal_mines(g):
     hall(g, 106, gy, 74, 134, 100, 14, 'soot_brick', 'soot_tiles', 'x'); hall(g, 112, gy, 101, 130, 120, 10, mix(('soot_brick', 4), ('bricks', 2)), 'soot_tiles', 'z')
     for x, h in ((138, 58), (138, 50), (138, 64)): z = {58: 78, 50: 88, 64: 98}[h]; stack(g, x, gy, z, 5, h, mix(('bricks', 4), ('soot_brick', 4)))
     g.box(119, gy + 1, 100, 122, gy + 5, 101, 'air'); g.box(106, gy + 1, 85, 106, gy + 6, 89, 'air'); g.ring(120, gy + 7, 87, 6, 'brass_plate', t=1, axis='z'); g.ring(120, gy + 7, 88, 6, 'embersteel_plate', t=1, axis='z'); g.box(114, gy + 1, 86, 126, gy + 2, 89, 'soot_brick'); [g.cyl(x, gy + 1, 110, 3, 6, 'riveted_pipe[axis=y]') or g.cyl(x, gy + 7, 110, 2, 1, 'cut_copper') for x in (117, 125)]; g.set(117, gy + 2, 106, 'heat_socket'); g.set(125, gy + 2, 106, 'heat_socket')
-    g.mark('chest:works', 129, gy + 1, 96); g.mark('mob:stoker:2', 121, gy + 1, 94); g.mark('chest:mines', 128, gy + 1, 117); g.mark('mob:gimbal', 121, gy + 1, 104)
+    g.mark('chest:works', 129, gy + 1, 96); g.mark('mob:stoker', 121, gy + 1, 94); g.mark('chest:mines', 128, gy + 1, 117); g.mark('mob:gimbal', 121, gy + 1, 104)
     # the viaduct of the Kettle line, and a station on it
     y = gy + 18
     for x in range(0, 171): g.box(x, y, 12, x, y, 18, 'palestone_brick' if x % 2 else 'soot_brick'); g.where(x, gy - 2, 13, x, y - 1, 17, lambda X, Y, Z: (y - Y) < 2 + 17 * (abs(((X + 2) % 19) - 9.5) / 9.5) ** 3, mix(('soot_brick', 5), ('slagstone', 2), ('palestone_brick', 1)))
@@ -1163,7 +1163,7 @@ def royal_mines(g):
     # huts, cranes, a tub that never got emptied
     for i, (x, z) in enumerate(((44, 66), (42, 78), (45, 90), (56, 102), (60, 60))): g.house(x, gy, z, x + 9, z + 7, h=4 + i % 2, wall=('soot_brick', 'spruce_planks')[i % 2], roof=('cut_copper', 'soot_tiles')[i % 2], base='slagstone', wood='spruce', frame='embersteel_plate', door='east', glass='warm_window')
     for x, z, a in ((112, 58, .5), (66, 118, 3.6)): g.cyl(x, gy, z, 3, 3, 'embersteel_plate'); g.line((x, gy + 3, z), (x, gy + 24, z), 'embersteel_plate', 1); p = (x + 22 * math.cos(a), gy + 34, z + 22 * math.sin(a)); g.line((x, gy + 12, z), p, 'embersteel_plate', .8); g.line((x, gy + 24, z), p, 'chain'); g.box(p[0], gy + 20, p[2], p[0], gy + 33, p[2], 'chain'); g.box(p[0] - 2, gy + 17, p[2] - 2, p[0] + 2, gy + 19, p[2] + 2, 'embersteel_plate'); g.box(p[0] - 1, gy + 19, p[2] - 1, p[0] + 1, gy + 20, p[2] + 1, 'magma_block')
-    g.mark('mob:cinderling:3', 60, gy + 1, 128)
+    g.mark('mob:cinderling', 60, gy + 1, 128)
     inner(g, mines, (101, 84, 101), (50, gy, 50), c, gy, c)
     pol(g, c, hz, 8, 13, gy, gy, 'palestone_brick'); g.dome(c, gy + 1, hz, 12, 'warm_window', t=1, inside=None, h=9); pol(g, c, hz, 11, 12.4, gy + 1, gy + 4, 'air', lambda d, a, Y: abs(off(a, -math.pi / 2)) < .25); g.cyl(c, gy + 1, hz, 3, 24, 'riveted_pipe[axis=y]'); g.cyl(c, gy + 24, hz, 4, 2, 'magma_block'); smoke(g, c, gy + 26, hz)
     # the cold engine of Shift Nine, in the pump hall: heat it and it goes
@@ -1194,7 +1194,7 @@ def forbidden_archives(g):
     g._cloud(c, gy + 112, c, 14, 'lampwood_leaves', .5)
     g.cyl(c, gy + 88, c, 12, 1, 'lampwood_planks'); g.cyl(c, gy + 89, c, 9, 7, 'air'); [g.set(*(lambda p: (p[0], gy + 91, p[1]))(at(c, c, 8, i * TAU / 6)), 'stoke_lantern') for i in range(6)]; helix(g, c, c, 1.6, 6.4, gy + 28, 10, 6, math.atan2(32, 20), 'spruce', flat=.12); g.cyl(c, gy + 14, c, 1.5, 75, 'lampwood_log')
     for i in range(6): a = i * TAU / 6 + .3; x, z = at(c, c, 10, a); g.box(x, gy + 89, z, x, gy + 97, z, 'lampwood_log')
-    g.box(c - 3, gy + 89, c - 8, c + 3, gy + 91, c - 8, 'bookshelf'); g.mark('chest:archive', c + 6, gy + 89, c + 5); g.mark('point:tree_top', c - 5, gy + 89, c + 6); g.mark("sign:The last shelf. One book. It is called What The Tree Thinks, and all the pages are leaves.", c + 2, gy + 89, c - 7); g.mark('mob:snuffer:2', c + 8, gy + 89, c - 1)
+    g.box(c - 3, gy + 89, c - 8, c + 3, gy + 91, c - 8, 'bookshelf'); g.mark('chest:archive', c + 6, gy + 89, c + 5); g.mark('point:tree_top', c - 5, gy + 89, c + 6); g.mark("sign:The last shelf. One book. It is called What The Tree Thinks, and all the pages are leaves.", c + 2, gy + 89, c - 7); g.mark('mob:snuffer', c + 8, gy + 89, c - 1)
     # fallen books around it, as large as doors, and paths of cracked circles
     for i in range(16): a = rng.random() * TAU; x, z = at(c, c, 36 + rng.random() * 26, a); g.box(x - 2, gy + 1, z - 1, x + 2, gy + 1, z + 2, ('red_terracotta', 'blue_terracotta', 'green_terracotta', 'brown_terracotta')[i % 4]); g.box(x - 2, gy + 2, z - 1, x + 2, gy + 2, z + 1, 'bone_block'); g.box(x - 2, gy + 3, z - 1, x + 2, gy + 3, z + 2, ('red_terracotta', 'blue_terracotta', 'green_terracotta', 'brown_terracotta')[i % 4])
     for i in range(7): x = c - 32 - i * 6; g.cyl(x, gy, c, 2, 1, 'palestone_brick'); g.set(x, gy, c, 'stoke_lantern' if i % 2 else 'soot_brick'); g.box(x, gy + 1, c + 4 * (i % 2 * 2 - 1), x, gy + 3, c + 4 * (i % 2 * 2 - 1), 'palestone_brick'); g.set(x, gy + 4, c + 4 * (i % 2 * 2 - 1), 'stoke_lantern')
@@ -1243,7 +1243,7 @@ def first_furnace(g):
         for yy in (4, 12, 20): r = 3.4 + 8.6 * (.5 + .5 * math.cos(math.pi * min(1, yy / (h * .85)))); pol(g, x, z, r - .4, r + .9, fl + yy, fl + yy, 'brass_plate' if yy == 12 else 'embersteel_plate')
         g.cyl(x, fl + h, z, 4.4, 2, 'palestone_brick', t=2); d = math.atan2(c - z, c - x); pol(g, x, z, 7, 13.5, fl + 1, fl + 4, 'air', lambda q, b, Y: abs(off(b, d)) < .17); lit = i in (1, 4)
         g.cyl(x, fl, z, 9, 1, 'soot_brick'); g.cyl(x, fl + 1, z, 2, 1, 'magma_block' if lit else 'coal_block'); g.set(x, fl + 2, z, 'campfire[lit=true]' if lit else 'campfire[lit=false]'); pol(g, x, z, 4.5, 7, fl + 1, fl + 2, mix(('decorated_pot', 1), ('bricks', 2), ('barrel', 1), ('air', 5)), lambda q, b, Y: abs(off(b, d)) > .6)
-        if i % 2: g.mark('chest:furnace', x - round(5 * math.cos(d)), fl + 1, z - round(5 * math.sin(d))); g.mark('mob:cinderling:2', x + round(4 * math.cos(d)), fl + 1, z + round(4 * math.sin(d)))
+        if i % 2: g.mark('chest:furnace', x - round(5 * math.cos(d)), fl + 1, z - round(5 * math.sin(d))); g.mark('mob:cinderling', x + round(4 * math.cos(d)), fl + 1, z + round(4 * math.sin(d)))
         x2, z2 = at(c, c, 45, a + TAU / 6); g.line((x, fl + 21, z), (x2, fl + 21, z2), 'embersteel_plate', 1); [g.box(p[0], fl + 14, p[1], p[0], fl + 20, p[1], 'chain') for p in [(round(x + (x2 - x) * t), round(z + (z2 - z) * t)) for t in (.35, .5, .65)]]
         p, q = at(c, c, 24, a), at(c, c, 35, a); g.line((p[0], fl + 11, p[1]), (q[0], fl + 9, q[1]), 'riveted_pipe[axis=x]', 1.6)
     # up the outside of the chimney
@@ -1278,7 +1278,7 @@ def the_tap(g):
     for i in range(7): a = i * TAU / 7 + .4; x, z = at(c, c, 19.4, a); g.box(x, fl + 2, z, x, fl + 3, z, ('sea_lantern', 'redstone_lamp[lit=true]')[i % 2])
     for i in range(9): a = i * TAU / 9 + .37; x, z = at(c, c, 37 + i % 3 * 3, a); g.box(x - 1, fl + 1, z - 1, x + 1, fl + 2, z + 1, F); g.box(x, fl + 3, z, x, fl + 7 + i % 4 * 4, z, 'foreign_metal'); g.set(x, fl + 8 + i % 4 * 4, z, 'redstone_lamp')
     for i in range(5): a = 2 + i * .42; x, z = at(c, c, 34, a); g.box(x - 2, fl + 1, z - 2, x + 2, fl + 3, z + 2, ('light_gray_concrete', 'white_concrete', 'foreign_metal')[i % 3]); g.set(x, fl + 4, z, 'lever[face=floor]')
-    g.mark('chest:cold', c - 26, fl + 1, c + 32); g.mark('chest:works', c + 30, fl + 1, c - 20); g.mark('mob:gimbal:2', c - 26, fl + 1, c + 24)
+    g.mark('chest:cold', c - 26, fl + 1, c + 32); g.mark('chest:works', c + 30, fl + 1, c - 20); g.mark('mob:gimbal', c - 26, fl + 1, c + 24)
 
 
 @build('sunkeepers_temple', size=(145, 170, 145), front='north', base=(72, 0, 72))
@@ -1292,7 +1292,7 @@ def sunkeepers_temple(g):
         a = i * TAU / 4 + TAU / 8; x, z = at(c, c, 56, a); y = 60; g.where(x - 9, y - 11, z - 9, x + 9, y + 11, z + 9, lambda X, Y, Z: (d := np.sqrt(((X - x) / 8.5) ** 2 + ((Y - y) / 10.5) ** 2 + ((Z - z) / 8.5) ** 2)) <= 1, mix(('palestone', 5), ('palestone_brick', 1))); g.where(x - 9, y - 11, z - 9, x + 9, y + 11, z + 9, lambda X, Y, Z: (np.sqrt(((X - x) / 6.9) ** 2 + ((Y - y) / 8.9) ** 2 + ((Z - z) / 6.9) ** 2) <= 1) & (Y > y - 6), 'air')
         g.where(x - 9, y - 4, z - 9, x + 9, y + 6, z + 9, lambda X, Y, Z: (np.sqrt(((X - x) / 8.5) ** 2 + ((Y - y) / 10.5) ** 2 + ((Z - z) / 8.5) ** 2) <= 1) & (np.sqrt(((X - x) / 6.9) ** 2 + ((Y - y) / 8.9) ** 2 + ((Z - z) / 6.9) ** 2) > 1) & (abs(off(np.arctan2(Z - z, X - x) * 6, .5)) < .7), ('light_blue_stained_glass', 'lime_stained_glass', 'yellow_stained_glass', 'orange_stained_glass')[i]); g.set(x, y + 5, z, 'stoke_lantern'); chain(g, x, y + 11, 169, z, 'embersteel_plate', 1)
         w = math.atan2(c - z, c - x); [g.box(x + t * math.cos(w) - 1, y - 6 + (fl + 13 - y + 6) * max(0, t - 7) / 14., z + t * math.sin(w) - 1, x + t * math.cos(w) + 1, y - 6 + (fl + 13 - y + 6) * max(0, t - 7) / 14., z + t * math.sin(w) + 1, 'embersteel_grate') for t in range(6, 17)] if False else None
-        g.where(x - 2, 40, z - 2, x + 2, y - 6, z + 2, lambda X, Y, Z: np.hypot(X - x, Z - z) < 2.3, 'air'); g.cyl(x, 0, z, 3, 1, 'palestone_brick'); g.set(x, 0, z, 'geyser'); g.box(x + 3, y - 6, z - 3, x + 4, y - 6, z + 3, 'palestone_brick'); g.mark(('chest:temple', 'chest:cold', 'chest:temple', 'chest:works')[i], x + 4, y - 5, z); g.mark('sign:Stand on the grate. It lifts you. Step off where the coloured glass is.', x + (4 if x < c else -4), 1, z)
+        g.where(x - 2, 40, z - 2, x + 2, y - 6, z + 2, lambda X, Y, Z: np.hypot(X - x, Z - z) < 2.3, 'air'); g.cyl(x, 0, z, 3, 1, 'palestone_brick'); g.set(x, 0, z, 'geyser'); g.box(x + 3, y - 6, z - 3, x + 4, y - 6, z + 3, 'palestone_brick'); g.mark(('chest:temple', 'chest:cold', 'chest:temple', 'chest:works')[i], x + 4, y - 5, z); g.mark('sign:A chest is up there, in the stone egg. Step on the grate, it throws you in. To come down: drop through the hole and hold Shift.', x + (4 if x < c else -4), 1, z)
     chain(g, c, 110, 169, c, 'embersteel_plate', 2); [chain(g, c + i, 110, 169, c + j, 'embersteel_plate') for i, j in ((-14, 0), (14, 0), (0, -14), (0, 14))]
     # the light it lets down on the court
     for i in range(12):
@@ -1323,12 +1323,12 @@ def winter_garden(g):
     for i in range(10): a = i * TAU / 10; pts = [(c + r * math.cos(a), gy + 9 + y, c + r * math.sin(a)) for r, y in ((0, 0), (2, 4), (4, 4), (5, 0), (5.4, -6))]; [g.line(p, q, 'rime_glass') for p, q in zip(pts, pts[1:])]
     for i in range(6): x, z = at(c, c, 10, i * TAU / 6); g.box(x, gy + 1, z, x, gy + 3, z, 'palestone_brick_wall'); g.set(x, gy + 4, z, 'soul_lantern')
     g.box(c + 9, gy + 1, c + 11, c + 11, gy + 1, c + 12, 'spruce_slab[type=top]'); g.set(c + 10, gy + 2, c + 11, 'candle[candles=3,lit=true]'); g.set(c + 8, gy + 1, c + 11, 'spruce_stairs[facing=west]'); g.set(c + 12, gy + 1, c + 11, 'spruce_stairs[facing=east]')
-    g.mark("sign:Dinner at eight. H. asked for the window seat. He did say he might be late.", c + 10, gy + 1, c + 14); g.mark('mob:lantern_snail:2', c - 8, gy + 1, c + 8); g.mark('mob:rime_crab:3', c + 30, gy + 1, c + 34); g.mark('mob:dripper:2', c - 32, gy + 1, c + 32); g.mark('npc:roos', c - 3, gy + 1, c + 11); g.mark('point:window_seat', c + 10, gy + 1, c + 12); g.mark('item:coat_button', c + 12, gy + 1, c - 12)
+    g.mark("sign:Dinner at eight. H. asked for the window seat. He did say he might be late.", c + 10, gy + 1, c + 14); g.mark('mob:lantern_snail:2', c - 8, gy + 1, c + 8); g.mark('mob:rime_crab', c + 30, gy + 1, c + 34); g.mark('mob:dripper', c - 32, gy + 1, c + 32); g.mark('npc:roos', c - 3, gy + 1, c + 11); g.mark('point:window_seat', c + 10, gy + 1, c + 12); g.mark('item:coat_button', c + 12, gy + 1, c - 12)
     kiosk(g, c + 12, gy, c + 48, 'winter_garden', 'THE WINTER GARDEN. Wipe your feet.')
     # the cellar where the heat used to come from
     g.box(c - 16, 0, c - 14, c + 16, gy - 1, c + 14, ROCK); g.box(c - 14, 2, c - 4, c - 4, 8, c + 6, 'air'); g.box(c - 3, 2, c - 1, c + 3, 5, c + 1, 'air'); g.box(c + 4, 2, c - 10, c + 14, 9, c + 8, 'air'); g.box(c - 14, 1, c - 10, c + 14, 1, c + 8, 'rime_brick'); g.box(c + 4, 1, c - 10, c + 14, 1, c + 8, 'packed_ice')
     for i in range(10): g.set(c - 14 + i, 2 + i, c + 6, 'palestone_brick_stairs[facing=east]') ; g.box(c - 14 + i, 3 + i, c + 6, c - 14 + i, 6 + i, c + 6, 'air'); g.box(c - 14 + i, 1, c + 6, c - 14 + i, 1 + i, c + 6, 'rime_brick')
-    g.box(c - 6, gy, c + 6, c - 3, gy, c + 6, 'air'); [g.set(x, 6, z, 'soul_lantern') for x, z in ((c - 9, c + 1), (c + 9, c - 6), (c + 9, c + 4))]; g.cyl(c + 9, 2, c - 7, 2, 5, 'riveted_pipe[axis=y]'); g.set(c + 9, 3, c - 4, 'heat_socket'); g.set(c + 9, 2, c - 4, 'embersteel_plate'); g.mark('chest:royal', c + 13, 2, c + 6); g.mark('mob:rime_crab:2', c + 8, 2, c + 2); g.mark('mob:snuffer', c - 10, 2, c)
+    g.box(c - 6, gy, c + 6, c - 3, gy, c + 6, 'air'); [g.set(x, 6, z, 'soul_lantern') for x, z in ((c - 9, c + 1), (c + 9, c - 6), (c + 9, c + 4))]; g.cyl(c + 9, 2, c - 7, 2, 5, 'riveted_pipe[axis=y]'); g.set(c + 9, 3, c - 4, 'heat_socket'); g.set(c + 9, 2, c - 4, 'embersteel_plate'); g.mark('chest:royal', c + 13, 2, c + 6); g.mark('mob:rime_crab', c + 8, 2, c + 2); g.mark('mob:snuffer', c - 10, 2, c)
     for i in range(44):   # the lake: cracks, spikes, a rowing boat that did not get home
         a = rng.random() * TAU; r = 36 + rng.random() * 18; x, z = at(c, c, r, a); h = int(2 + rng.random() ** 3 * 13)
         if abs(off(a, math.pi / 2)) > .25: g.cone(x, gy + 1, z, 1 + h * .13, h, ('packed_ice', 'blue_ice', 'rime_glass')[i % 3], r2=.3)
@@ -1387,7 +1387,7 @@ def pump_house(g):
     c = 9; g.cyl(c, 0, c, 9, 1, SOOTY); g.tube(c, 1, c, 7, 7, SOOTY); g.dome(c, 8, c, 7, 'cut_copper', t=1, h=5); g.arch(c, 1, c + 7, 3, 4, 'palestone_brick', 'south', deep=2); g.cyl(c, 1, c, 2, 5, 'riveted_pipe[axis=y]'); g.cyl(c, 13, c, 1, 7, 'riveted_pipe[axis=y]'); g.set(c, 2, c + 3, 'heat_socket'); g.set(c, 1, c + 3, 'embersteel_plate'); g.set(c, 6, c, 'stoke_lantern')
     for x, z in ((c - 6, c), (c + 6, c)): g.set(x, 4, z, 'stoke_lantern')
     for i in (-1, 1): g.set(c + 5 * i, 1, c - 3, 'warm_stone'); g.set(c + 7 * i, 3, c, 'warm_window'); pipe(g, (c + 7 * i, 2, c), (c + 9 * i, 2, c))
-    g.mark('chest:works', c, 1, c - 5); g.mark('mob:stoker', c - 4, 1, c + 1); g.mark('mob:cinderling:2', c + 4, 1, c + 2)
+    g.mark('chest:works', c, 1, c - 5); g.mark('mob:stoker', c - 4, 1, c + 1); g.mark('mob:cinderling', c + 4, 1, c + 2)
 
 
 @build('mining_camp', size=(25, 14, 25), front='south')
@@ -1574,7 +1574,7 @@ def dead_boiler(g):
     # below: three rooms, one after the other
     W = mix(('soot_brick', 5), ('slagstone', 2)); g.box(2, 0, 2, 40, gy - 1, 30, ROCK); cellar(g, 5, 2, 11, W, 'soot_brick', 'stoke_lantern'); cellar(g, 17, 2, 6, W, 'embersteel_grate', 'stoke_lantern', 9, 17, 9); cellar(g, 29, 2, 11, W, 'brass_plate', 'stoke_lantern', 8, 8, 6); g.box(15, 3, 15, 18, 5, 16, 'air'); g.box(26, 3, 15, 30, 5, 16, 'air')
     [g.set(9, 3 + i, 12, 'x') if False else None for i in range(2)]; g.box(8, 3, 13, 8, gy, 13, 'air'); g.box(7, 3, 13, 7, gy + 2, 13, W); g.ladder(8, 3, 13, gy, 'east'); g.box(19, 2, 9, 25, 2, 21, 'embersteel_grate'); [g.box(x, 3, z, x, 8, z, 'riveted_pipe[axis=y]') for x in (19, 25) for z in (9, 21)]; g.box(21, 3, 22, 23, 6, 23, 'magma_block'); g.set(22, 3, 21, 'heat_socket')
-    g.mark('mob:cinderling:3', 10, 3, 17); g.mark('mob:stoker:2', 22, 3, 14); g.mark('mob:gimbal', 22, 3, 18); g.mark('chest:works', 36, 3, 18); g.mark('chest:royal', 36, 3, 14); g.mark("sign:Warm all winter. Do not tell the Works.", 32, 3, 18)
+    g.mark('mob:cinderling', 10, 3, 17); g.mark('mob:stoker', 22, 3, 14); g.mark('mob:gimbal', 22, 3, 18); g.mark('chest:works', 36, 3, 18); g.mark('chest:royal', 36, 3, 14); g.mark("sign:Warm all winter. Do not tell the Works.", 32, 3, 18)
     stuffed(g, 30, 3, 12, 37, 19, ('brass_plate', 'barrel[facing=up]', 'cut_copper', 'barrel[facing=south]', 'chamber_gauge', 'raw_gold_block')); stuffed(g, 6, 3, 12, 14, 20, ('coal_block', 'barrel[facing=up]', 'slagstone', 'embersteel_ore', 'coal_block'), 'riveted_pipe[axis=y]')
 
 
@@ -1585,7 +1585,7 @@ def ice_cellar(g):
     g.where(0, gy, 0, 40, gy + 7, 32, lambda X, Y, Z: (Y - gy < 1.5 + 4.5 * np.clip((Z * -1 + 13) / 12., 0, 1) + 1.6 * np.sin(X * .5)) & (Z < 9), 'snow_block'); [g.cone(x, gy + 1, z, 2, 9 + x % 5, 'packed_ice', r2=.4) for x, z in ((5, 24), (35, 22), (33, 6))]
     cellar(g, 4, 3, 10, W, 'rime_brick', 'soul_lantern'); cellar(g, 16, 1, 5, W, 'packed_ice', 'soul_lantern', 9, 19, 10); cellar(g, 28, 3, 10, W, 'rime_brick', 'soul_lantern', 8, 8); g.box(14, 4, 14, 17, 6, 15, 'air'); g.box(14, 3, 14, 18, 3, 15, 'rime_brick'); g.box(25, 4, 14, 29, 6, 15, 'air'); g.box(24, 3, 14, 28, 3, 15, 'rime_brick'); [g.box(x, 2, z, x, 2, z, 'rime_brick') for x in (18, 24) for z in (13, 16)]
     g.box(18, 2, 14, 18, 2, 15, 'rime_brick_slab[type=bottom]'); g.box(24, 2, 14, 24, 2, 15, 'rime_brick_slab[type=bottom]'); g.box(13, 4, 12, 13, gy, 12, 'air'); g.box(14, 4, 12, 14, gy + 2, 12, W); g.ladder(13, 4, 12, gy - 1, 'west'); [g.cone(x, 2, z, 1, h, 'blue_ice', r2=.3) for x, z, h in ((18, 8, 5), (24, 21, 6), (19, 22, 4))]
-    g.box(20, 2, 7, 22, 4, 8, 'blue_ice'); g.set(21, 5, 7, 'red_wool'); g.mark('mob:dripper:2', 9, 4, 17); g.mark('mob:rime_crab:2', 21, 2, 18); g.mark('mob:snuffer', 21, 2, 12); g.mark('chest:cold', 35, 4, 18); g.mark('chest:royal', 35, 4, 13); g.mark("sign:They put the good plates down here in case. Nobody has ever come back for the good plates.", 31, 4, 18)
+    g.box(20, 2, 7, 22, 4, 8, 'blue_ice'); g.set(21, 5, 7, 'red_wool'); g.mark('mob:dripper', 9, 4, 17); g.mark('mob:rime_crab', 21, 2, 18); g.mark('mob:snuffer', 21, 2, 12); g.mark('chest:cold', 35, 4, 18); g.mark('chest:royal', 35, 4, 13); g.mark("sign:They put the good plates down here in case. Nobody has ever come back for the good plates.", 31, 4, 18)
     stuffed(g, 29, 4, 11, 36, 18, ('decorated_pot', 'barrel[facing=up]', 'oster_tiles', 'decorated_pot', 'chiseled_bookshelf', 'blue_ice'), 'blue_ice'); stuffed(g, 5, 4, 11, 13, 19, ('barrel[facing=up]', 'packed_ice', 'barrel[facing=south]', 'decorated_pot', 'snow_block'), 'rime_brick')
 
 
@@ -1595,7 +1595,7 @@ def moth_chapel(g):
     gy = 18; c = 19; W = mix(('palestone_brick', 6), ('palestone', 2), ('pale_moss', 1)); hall(g, 11, gy, 10, 27, 32, 9, W, 'soot_tiles', 'z', glass='orange_stained_glass', trim='palestone', floor='palestone_brick'); g.box(17, gy + 1, 32, 21, gy + 6, 32, 'air'); g.arch(c, gy + 1, 32, 5, 6, 'palestone', 'south'); g.ring(c, gy + 11, 33, 3, 'brass_plate', t=1, axis='z'); g.cyl(c, gy + 11, 9, 0, 1, 'palestone')
     g.cyl(c, gy, 8, 4, 26, W, t=1); g.cyl(c, gy + 1, 8, 3, 24, 'air'); g.cone(c, gy + 26, 8, 5, 11, 'soot_tiles'); g.sphere(c, gy + 20, 8, 2, 'lamp_vein'); [g.box(x, gy + 1, z, x + 3, gy + 1, z, 'spruce_stairs[facing=south]') for x in (13, 22) for z in (18, 21, 24, 27)]; g.box(c - 2, gy + 1, 12, c + 2, gy + 1, 13, 'palestone_brick'); g.set(c, gy + 2, 12, 'candle[candles=4,lit=true]')
     g.box(2, 0, 4, 36, gy - 1, 36, ROCK); M = mix(('palestone_brick', 4), ('bookshelf', 1), ('palestone', 2)); cellar(g, 4, 3, 14, M, 'palestone', 'stoke_lantern'); cellar(g, 15, 2, 12, M, 'pale_moss', 'stoke_lantern', 9, 16, 9); cellar(g, 26, 3, 16, M, 'palestone_brick', 'stoke_lantern', 8, 8); g.box(13, 4, 18, 16, 6, 19, 'air'); g.box(13, 3, 18, 16, 3, 19, 'palestone'); g.box(24, 4, 20, 27, 6, 21, 'air'); g.box(23, 3, 20, 27, 3, 21, 'palestone'); g.box(17, 3, 18, 17, 3, 19, 'palestone_brick_slab[type=bottom]')
-    g.box(12, 4, 15, 12, gy, 15, 'air'); g.box(13, 4, 15, 13, gy + 2, 15, M); g.ladder(12, 4, 15, gy - 1, 'west'); g.sphere(20, 8, 20, 2, 'white_wool'); [g.sphere(x, y, z, 1, 'white_wool') for x, y, z in ((17, 9, 15), (23, 9, 26), (18, 10, 25))]; g.mark('mob:snuffer:2', 8, 4, 19); g.mark('mob:snuffer:3', 20, 3, 24); g.mark('chest:archive', 32, 4, 23); g.mark('chest:temple', 32, 4, 19); g.mark("sign:Four notes. Then they stop, and wait, and look up.", 28, 4, 23)
+    g.box(12, 4, 15, 12, gy, 15, 'air'); g.box(13, 4, 15, 13, gy + 2, 15, M); g.ladder(12, 4, 15, gy - 1, 'west'); g.sphere(20, 8, 20, 2, 'white_wool'); [g.sphere(x, y, z, 1, 'white_wool') for x, y, z in ((17, 9, 15), (23, 9, 26), (18, 10, 25))]; g.mark('mob:snuffer', 8, 4, 19); g.mark('mob:snuffer', 20, 3, 24); g.mark('chest:archive', 32, 4, 23); g.mark('chest:temple', 32, 4, 19); g.mark("sign:Four notes. Then they stop, and wait, and look up.", 28, 4, 23)
     stuffed(g, 27, 4, 17, 34, 24, ('bookshelf', 'candle[candles=3,lit=true]', 'decorated_pot', 'white_wool', 'bookshelf', 'yellow_wool'), 'palestone'); stuffed(g, 5, 4, 15, 13, 23, ('white_wool', 'bookshelf', 'candle[candles=2,lit=true]', 'barrel[facing=up]', 'palestone'), 'bookshelf')
 
 

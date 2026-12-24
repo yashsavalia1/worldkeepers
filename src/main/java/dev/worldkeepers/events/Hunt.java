@@ -54,6 +54,17 @@ final class Hunt extends Happening {
             new Beast("the_evergreen", "The Evergreen", "false_heaven", "false_heaven:topiary_lion", "STUBBORN", "lindy", 0x4A9A3A, 6, 1.7,
                     new String[]{"oak_leaves,azalea_leaves,moss_block", "iron_block,moss_block,oak_leaves", "quartz_block,quartz_block,oak_leaves"}, "oak_leaves,flowering_azalea_leaves,moss_block,quartz_block,azalea_leaves"));
 
+    /** What to do against the signature move, and the metal of its world. */
+    private static final Map<String, String[]> TIPS = Map.of(
+            "old_jingle", new String[]{"When it roars, copper falls from the sky. Leave the marked circles.", "firstmark:firstmark_steel"},
+            "cold_albert", new String[]{"When he raises his arm, ice falls and slows you. Leave the marked circles.", "buried_sun:embersteel"},
+            "shortest_way", new String[]{"When it spins, it pulls you in. Run away from it, or roll.", "last_migration:treadwool"},
+            "uncle_button", new String[]{"When he raises his arms, three rings run over the floor. Jump over each one.", "sleeping_kingdom:dreamweave"},
+            "lady_mine", new String[]{"When she spins, she hits everything in front of her. Get behind her.", "bone_orchard:giantiron_ingot"},
+            "twelfth_sea", new String[]{"When it ducks, it throws you back. Do not stand with a drop behind you.", "borrowed_moon:staple_iron"},
+            "corporal_both", new String[]{"When it leans, lines appear on the floor. Stand between them.", "seventh_expedition:proofsteel"},
+            "the_evergreen", new String[]{"When it spins, it shoots leaves to all sides. Step between them, or stand behind a block.", "false_heaven:bell_metal"});
+
     private static final int NODES = 5, MARKS = 3, DEN = 4;
 
     /** Nodes and the path between them. The tests have no roads. */
@@ -403,6 +414,7 @@ final class Hunt extends Happening {
         Fx.sound(level, m.position(), Sounds.get("sfx.elite"), 2, .8f);
         Fx.shake(level, m.position(), 30, .6f, 12);
         for (ServerPlayer p : level.getPlayers(p -> p.distanceToSqr(m) < 50 * 50)) Fx.title(p, Component.literal(b.name), Component.literal("It has noticed you"), 5, 45, 15);
+        for (ServerPlayer p : level.getPlayers(p -> p.distanceToSqr(m) < 50 * 50)) StorySystem.toast(p, "tip", b.name, TIPS.get(b.id)[0], List.of());
     }
 
     private void chase(MinecraftServer s, ServerLevel level, CompoundTag t, Beast b) {
@@ -445,6 +457,7 @@ final class Hunt extends Happening {
             String flag = "events:beat_" + b.id;
             StorySystem.give(p, StorySystem.stack("worldkeepers:coin*" + (10 + act * 4)));
             StorySystem.give(p, Quirks.find(p, b.ns, act, 2));
+            StorySystem.give(p, StorySystem.stack(TIPS.get(b.id)[1] + "*4"));
             Hooks.run(p, List.of("xp:" + (40 + act * 30)));
             Feats.earn(p, "events:named");
             if (!k.flag(flag)) {
@@ -494,9 +507,9 @@ final class Hunt extends Happening {
         // Prints come first. Whoever loses them for two minutes is shown the place.
         boolean lost = leg == 0 || EventsSystem.clock(p.server) - t.getLong("since") > 2 * EventsSystem.MINUTE;
         BlockPos at = lost ? node(t, leg) : null;
-        return EventsSystem.page("hunt", b.name, b.ns, "Wanted, says the notice. The trail stays fresh for about " + (left > 10 ? left / 10 * 10 : left) + " minutes more.", "Effie Loud",
-                leg == 0 ? EventsSystem.step("witness", "Find the witness beside the road", world(b.ns) + ", at the side of the road.", 0, 1, at, b.ns)
-                        : EventsSystem.step("follow", "Follow the prints", "They lead from one thing it left behind to the next. Touch what you find.", leg - 1, MARKS + 1, at, b.ns));
+        return EventsSystem.page("hunt", b.name, b.ns, "Follow its tracks and beat it. You get marks, metal of its world and a found weapon or piece of armour. The tracks stay for about " + (left > 10 ? left / 10 * 10 : left) + " minutes more.", "Effie Loud",
+                leg == 0 ? EventsSystem.step("witness", "Talk to the witness beside the road, in " + (b.ns.equals("firstmark") ? "the fields outside Firstmark" : world(b.ns)), "Right click the witness and say: show me the prints.", 0, 1, at, b.ns)
+                        : EventsSystem.step("follow", leg == DEN ? "Follow the prints to its den and beat it" : "Follow the prints on the ground to the next \"?\" and right click it", "Three places with a \"?\", then its den. If you lose the prints for two minutes, a marker shows the place.", leg - 1, MARKS + 1, at, b.ns));
     }
 
     // ------------------------------------------------------------ for the tests and the cameras

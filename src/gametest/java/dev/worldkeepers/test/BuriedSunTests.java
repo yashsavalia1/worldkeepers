@@ -339,6 +339,173 @@ public final class BuriedSunTests implements FabricGameTest {
         }
     }
 
+    /** Moves a player along its own velocity, as its client would. */
+    private static void drift(ServerPlayer p) {
+        p.serverLevel().getChunkSource().move(p);
+        p.move(net.minecraft.world.entity.MoverType.SELF, p.getDeltaMovement());
+        Vec3 v = p.getDeltaMovement();
+        p.setDeltaMovement(v.x * .91, (v.y - .08) * .98, v.z * .91);
+    }
+
+    /** Whoever steps on a grate under a stone egg stands beside the chest in it, without touching a key. */
+    @GameTest(template = EMPTY_STRUCTURE, batch = "sun_eggs", timeoutTicks = 2400)
+    public void theGratesThrowYouIntoTheEggs(GameTestHelper t) {
+        ServerPlayer p = at(t, "temple_court");
+        ServerLevel l = p.serverLevel();
+        BlockPos c = WorldSystem.site(p.server, NS + "sunkeepers_temple").center();
+        List<BlockPos> grates = new ArrayList<>();
+        for (BlockPos b : BlockPos.betweenClosed(c.offset(-45, 0, -45), c.offset(45, 0, 45))) if (l.getBlockState(b).getBlock().getDescriptionId().endsWith("buried_sun.geyser")) grates.add(b.immutable());
+        t.assertTrue(grates.size() == 4, grates.size() + " grates under four eggs");
+        int[] n = {0};
+        t.onEachTick(() -> {
+            int turn = n[0] / 120, in = n[0]++ % 120;
+            if (turn >= 4) return;
+            BlockPos g = grates.get(turn);
+            if (in == 0) {
+                p.setDeltaMovement(Vec3.ZERO);
+                p.teleportTo(l, g.getX() + .2, g.getY() + 1, g.getZ() + .7, 0, 0);
+            }
+            drift(p);
+            if (in < 119) return;
+            boolean chest = BlockPos.betweenClosedStream(p.blockPosition().offset(-4, -2, -4), p.blockPosition().offset(4, 2, 4)).anyMatch(b -> l.getBlockEntity(b) instanceof net.minecraft.world.level.block.entity.RandomizableContainerBlockEntity);
+            Worldkeepers.LOG.info("GAME TESTS grate {}: {} blocks up, chest beside it {}", turn + 1, p.getY() - g.getY(), chest);
+            t.assertTrue(p.onGround() && p.getY() - g.getY() > 50 && chest, "grate " + (turn + 1) + " leaves one at " + p.position().subtract(g.getCenter()) + ", chest " + chest);
+        });
+        t.runAtTickTime(500, () -> {
+            p.server.getPlayerList().remove(p);
+            t.succeed();
+        });
+    }
+
+    /** Taken out of a chest, the Royal Blueprint opens the greatsword at the forge and brings its metal, once. */
+    @GameTest(template = EMPTY_STRUCTURE, batch = "sun_blueprint", timeoutTicks = 400)
+    public void theBlueprintIsWorthSomething(GameTestHelper t) {
+        ServerPlayer p = t.makeMockServerPlayerInLevel();
+        String id = NS + "greatsword_blueprint", metal = NS + "embersteel";
+        var item = net.minecraft.core.registries.BuiltInRegistries.ITEM.get(net.minecraft.resources.ResourceLocation.parse(id));
+        t.assertTrue(sword(p) == null, "the forge knows the greatsword before the blueprint");
+        // A new player first gets a share of the quests other tests have finished.
+        int[] had = {0};
+        t.runAtTickTime(60, () -> {
+            had[0] = dev.worldkeepers.story.StorySystem.count(p, metal);
+            t.assertTrue(sword(p) == null, "the forge knows the greatsword before the blueprint");
+            p.getInventory().add(new ItemStack(item));
+        });
+        t.runAtTickTime(120, () -> {
+            var made = sword(p);
+            t.assertTrue(made != null && made.lock() == null, "the forge does not offer the greatsword");
+            StringBuilder cost = new StringBuilder();
+            made.cost().forEach(c -> cost.append(c.need()).append(' ').append(c.item()).append(' '));
+            t.assertTrue(cost.toString().equals("2 buried_sun:solar_core 8 buried_sun:embersteel 1 buried_sun:living_flame "), "the text is wrong, the forge asks " + cost);
+            int got = dev.worldkeepers.story.StorySystem.count(p, metal) - had[0];
+            t.assertTrue(got == 8, got + " embersteel came with it");
+            Worldkeepers.LOG.info("GAME TESTS blueprint: in the bag {}, seen by quests {}, embersteel {}", p.getInventory().countItem(item), dev.worldkeepers.story.StorySystem.count(p, id), got);
+            // Lost and handed back: the drawing again, the metal not.
+            dev.worldkeepers.story.StorySystem.take(p, id, 1);
+            Hooks.run(p, List.of("give:" + id));
+        });
+        t.runAtTickTime(180, () -> {
+            t.assertTrue(dev.worldkeepers.story.StorySystem.count(p, id) == 1 && dev.worldkeepers.story.StorySystem.count(p, metal) == had[0] + 8, "a second blueprint pays again");
+            p.server.getPlayerList().remove(p);
+            t.succeed();
+        });
+    }
+
+    private static dev.worldkeepers.combat.Forge.Option sword(ServerPlayer p) {
+        return dev.worldkeepers.combat.Forge.options(p, Keeper.of(p).tag(), k -> Facts.get(p.server, k)).stream().filter(o -> o.key().equals("w:" + NS + "solheart_greatsword")).findFirst().orElse(null);
+    }
+
+    private static BlockPos block(GameTestHelper t, ServerPlayer p, String what, int r) {
+        for (BlockPos b : BlockPos.withinManhattan(p.blockPosition(), r, 5, r)) if (p.serverLevel().getBlockState(b).getBlock().getDescriptionId().equals("block.buried_sun." + what)) return b.immutable();
+        throw new net.minecraft.gametest.framework.GameTestAssertException("no " + what + " near " + p.blockPosition());
+    }
+
+    private static void go(ServerPlayer p, String point, float heat) {
+        BlockPos b = WorldSystem.find(p.server, NS + point);
+        p.teleportTo(p.serverLevel(), b.getX() + .5, b.getY(), b.getZ() + .5, 0, 0);
+        Keeper.of(p).sub("buried_sun").putFloat("heat", heat);
+    }
+
+    private static void step(GameTestHelper t, ServerPlayer p, String quest, String want) {
+        String is = Facts.questState.apply(p, NS + quest);
+        t.assertTrue(is.equals(want), quest + " is at " + is + ", not at " + want);
+    }
+
+    /** The Cold Line with the hands a player has: every step in its order, each at the place its marker shows. */
+    @GameTest(template = EMPTY_STRUCTURE, batch = "sun_story", timeoutTicks = 1200)
+    public void theColdLine(GameTestHelper t) {
+        ServerPlayer p = at(t, "lift_engine");
+        ServerLevel l = p.serverLevel();
+        for (var q : Content.objects(Content.file("buried_sun"), "quests")) for (var s : Content.objects(q, "steps")) {
+            String goal = Content.str(s, "goal", ""), pin = goal.startsWith("boss:") ? goal.substring(5) : Content.str(s, "pin", "");
+            boolean person = !pin.isEmpty() && Content.get("npcs", pin) != null, zone = pin.equals(NS + "hollow") || pin.equals(NS + "lampwood");
+            t.assertTrue(person || zone || pin.isEmpty() && Content.str(s, "id", "").equals("valve") || !pin.isEmpty() && WorldSystem.find(p.server, pin) != null, Content.str(q, "id", "") + " " + Content.str(s, "id", "") + " leads nowhere: " + pin);
+        }
+        Hooks.run(p, List.of("start:" + NS + "cold_line", "signal:" + NS + "heatglass_given"));
+        step(t, p, "cold_line", "step:lift");
+        Keeper.of(p).sub("buried_sun").putFloat("heat", 45);
+        t.runAtTickTime(60, () -> {
+            float heat = Keeper.of(p).sub("buried_sun").getFloat("heat");
+            t.assertTrue(heat > 50, "the boiler does not warm anybody who stands at the marker: " + heat);
+            use(p, "vent");
+            step(t, p, "cold_line", "step:ride|step:down");
+            t.assertTrue(Facts.get(p.server, NS + "lift").equals("running"), "the lift stands");
+            go(p, "lift_stop", 48);
+            BlockPos panel = block(t, p, "lift_down", 4);
+            t.assertTrue(panel.closerThan(p.blockPosition(), 4.5), "the marker is not at the panel");
+            go(p, "west_furnace", 48);
+        });
+        t.runAtTickTime(120, () -> {
+            step(t, p, "cold_line", "step:stones");
+            go(p, "warm_stones", 48);
+            Hooks.USES.get(NS + "warm_stone").use(p, l, block(t, p, "warm_stone_full", 3), ItemStack.EMPTY);
+            step(t, p, "cold_line", "step:pilot");
+            float heat = Keeper.of(p).sub("buried_sun").getFloat("heat");
+            t.assertTrue(heat >= 85, "one stone leaves " + heat);
+            go(p, "pilot", heat);
+            use(p, "vent");
+            step(t, p, "cold_line", "step:valve_ore|step:valve_smelt|step:valve");
+            t.assertTrue(p.getInventory().countItem(net.minecraft.world.item.Items.IRON_PICKAXE) == 1, "no pickaxe for the ore");
+            go(p, "west_seam", 48);
+            block(t, p, "embersteel_ore", 6);
+            block(t, p, "slag_glass", 6);
+            Hooks.run(p, List.of("give:" + NS + "relief_valve"));
+            Hooks.signal(p, "craft:" + NS + "relief_valve");
+            step(t, p, "cold_line", "step:fit");
+            go(p, "west_break", 48);
+            Hooks.USES.get(NS + "west_line").use(p, l, block(t, p, "west_line", 5), ItemStack.EMPTY);
+            step(t, p, "cold_line", "step:knock");
+            Hooks.signal(p, NS + "heard_knock");
+            step(t, p, "cold_line", "done");
+            step(t, p, "two_leads", "step:pump|step:charts");
+            p.server.getPlayerList().remove(p);
+            t.succeed();
+        });
+    }
+
+    /** Somebody slow, with five seconds between two clicks, lights the First Furnace in the order the steps give. */
+    @GameTest(template = EMPTY_STRUCTURE, batch = "sun_fires", timeoutTicks = 2400)
+    public void threeFiresCanBeLit(GameTestHelper t) {
+        ServerPlayer p = at(t, "chamber_3");
+        ServerLevel l = p.serverLevel();
+        Hooks.run(p, List.of("start:" + NS + "three_fires"));
+        Hooks.signal(p, "boss:" + NS + "mother_soot");
+        step(t, p, "three_fires", "step:hot|step:steady|step:light");
+        String[] order = {"chamber_3", "chamber_3", "chamber_2", "chamber_1"};
+        for (int i = 0; i < 4; i++) {
+            int k = i;
+            t.runAtTickTime(40 + i * 100, () -> {
+                go(p, order[k], 88);
+                Hooks.USES.get(NS + "chamber").use(p, l, block(t, p, "chamber_gauge", 5), ItemStack.EMPTY);
+            });
+        }
+        t.runAtTickTime(700, () -> {
+            step(t, p, "three_fires", "done");
+            p.server.getPlayerList().remove(p);
+            t.succeed();
+        });
+    }
+
     @GameTest(template = EMPTY_STRUCTURE, batch = "sun_words")
     public void everybodyHasAnEncore(GameTestHelper t) {
         Content.objects(Content.file("buried_sun"), "mobs").stream().filter(m -> Content.str(m, "kind", "").matches("boss|miniboss")).forEach(m -> t.assertTrue(Content.objects(m, "encore").size() > 1, Content.str(m, "id", "") + " has nothing new for an encore"));

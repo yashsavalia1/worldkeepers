@@ -187,6 +187,20 @@ public final class SkillSystem {
         if (Tree.of(Keeper.of(p).tag()) != null) Hooks.signal(p, "worldkeepers:class_chosen");
     }
 
+    /** Opens the page of the techniques, or of the classes for whoever has none. */
+    public static void plan(ServerPlayer p) {
+        practice(p, p.blockPosition());
+    }
+
+    public static void welcome(ServerPlayer p) {
+        Fx.send(p, new Bar("open", "welcome", 0));
+    }
+
+    /** A sheet of paper on the right with a title and a few lines. */
+    public static void paper(ServerPlayer p, String title, String text) {
+        Fx.send(p, new Bar("paper", title + "\n" + text, 0));
+    }
+
     /** What came with the class and how it is used, then the next step of the story with its light. */
     public static void card(ServerPlayer p, String clazz) {
         // Their client knows the class and the journal by then.
@@ -332,6 +346,10 @@ public final class SkillSystem {
             }
             case "ability" -> {
                 Abilities.use(p);
+                return;
+            }
+            case "welcomed" -> {
+                Hooks.signal(p, "firstmark:welcomed");
                 return;
             }
             case "pick" -> {

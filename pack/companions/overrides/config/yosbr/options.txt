@@ -11,7 +11,7 @@ chatOpacity:0.9
 chatHeightUnfocused:0.3
 key_key.saveToolbarActivator:key.keyboard.unknown
 key_key.loadToolbarActivator:key.keyboard.unknown
-key_zoomify.key.zoom:key.keyboard.z
+key_zoomify.key.zoom:key.keyboard.unknown
 key_zoomify.key.zoom.secondary:key.keyboard.unknown
 key_key.travelersbackpack.inventory:key.keyboard.h
 key_key.travelersbackpack.cycle_tool:key.keyboard.unknown

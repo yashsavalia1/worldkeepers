@@ -1,5 +1,6 @@
 package dev.worldkeepers.test;
 
+import dev.worldkeepers.combat.Accessories;
 import dev.worldkeepers.core.Facts;
 import dev.worldkeepers.core.Hooks;
 import dev.worldkeepers.core.Keeper;
@@ -12,6 +13,7 @@ import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.item.ItemStack;
@@ -122,27 +124,93 @@ public final class RideTests implements FabricGameTest {
         t.succeed();
     }
 
-    @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 300, batch = "ride_belt")
+    private static ItemStack thing(String id) {
+        return new ItemStack(BuiltInRegistries.ITEM.get(ResourceLocation.fromNamespaceAndPath("worldkeepers", id)));
+    }
+
+    private static int bag(ServerPlayer p, String id) {
+        return p.getInventory().countItem(thing(id).getItem());
+    }
+
+    private static boolean worn(ServerPlayer p, String place, String id) {
+        ItemStack s = Accessories.tool(p, place);
+        return s != null && (id.isEmpty() ? s.isEmpty() : s.is(thing(id).getItem()));
+    }
+
+    private static int can(ServerPlayer p, String place) {
+        return Keeper.of(p).sub("ride").getInt(place);
+    }
+
+    /** Glider and hook are things one wears: they put themselves on, the better one wins, and nobody gets one twice. */
+    @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 400, batch = "ride_belt")
     public void belt(GameTestHelper t) {
         ServerPlayer p = player(t);
         p.getInventory().clearContent();
+        int[] level = {3};
         // Other tests settle worlds, and first finds give levels. Both bring gliders.
         for (Kind k : Kind.values()) Facts.set(p.server, k.fact(), Facts.UNKNOWN);
-        t.onEachTick(() -> {
-            if (t.getTick() < 50) Keeper.of(p).tag().putInt("level", 1);
-        });
+        t.onEachTick(() -> Keeper.of(p).tag().putInt("level", level[0]));
         t.runAfterDelay(50, () -> {
-            t.assertTrue(Keeper.of(p).sub("ride").getInt("glider") == 0, "not at the very start: " + Keeper.of(p).sub("ride"));
-            Keeper.of(p).tag().putInt("level", 3);
+            t.assertTrue(worn(p, "glider", "") && can(p, "glider") == 0 && can(p, "hook") == 0, "nothing before Tolly: " + Keeper.of(p).sub("ride"));
+            p.getInventory().add(thing("paper_glider"));
         });
-        t.runAfterDelay(100, () -> {
-            t.assertTrue(Keeper.of(p).sub("ride").getInt("glider") == 1, "level 3 brings the glider");
-            for (String id : new String[]{"silk_canvas", "hook_line", "paper_glider"}) p.getInventory().add(new ItemStack(BuiltInRegistries.ITEM.get(ResourceLocation.fromNamespaceAndPath("worldkeepers", id))));
+        t.runAfterDelay(70, () -> {
+            t.assertTrue(worn(p, "glider", "paper_glider") && can(p, "glider") == 1 && bag(p, "paper_glider") == 0, "it goes into its place by itself: " + Accessories.tool(p, "glider"));
+            level[0] = 10;
+        });
+        t.runAfterDelay(130, () -> {
+            t.assertTrue(bag(p, "paper_glider") == 0 && worn(p, "glider", "paper_glider"), "level 10 brings no second one");
+            t.assertTrue(worn(p, "hook", "hook_line") && can(p, "hook") == 1, "but the hook");
+            p.getInventory().add(thing("silk_canvas"));
         });
         t.runAfterDelay(150, () -> {
-            t.assertTrue(Keeper.of(p).sub("ride").getInt("glider") == 2 && Keeper.of(p).sub("ride").getInt("hook") == 1, "crafted ones hang on the belt");
-            System.out.println("BELT " + p.getInventory().items.stream().filter(s -> !s.isEmpty()).toList());
-            t.assertTrue(p.getInventory().countItem(BuiltInRegistries.ITEM.get(ResourceLocation.fromNamespaceAndPath("worldkeepers", "paper_glider"))) == 1, "a spare one is not eaten");
+            t.assertTrue(worn(p, "glider", "silk_glider") && can(p, "glider") == 2, "the better one replaces it, also under its old name");
+            t.assertTrue(bag(p, "paper_glider") == 1 && bag(p, "silk_glider") == 0, "and the worse one is back in the bag");
+            // By hand, as in the inventory screen.
+            p.getInventory().add(Accessories.tool(p, "glider").copy());
+            Accessories.tool(p, "glider", ItemStack.EMPTY);
+        });
+        t.runAfterDelay(190, () -> {
+            t.assertTrue(worn(p, "glider", "") && can(p, "glider") == 0 && bag(p, "silk_glider") == 1, "what was taken off stays off");
+            act(p, "mode", "glide", 0, Vec3.ZERO);
+            t.assertTrue(Ride.mode(p).isEmpty(), "and does not work");
+            int at = p.getInventory().findSlotMatchingItem(thing("silk_glider"));
+            p.getInventory().selected = 0;
+            if (at != 0) {
+                ItemStack other = p.getInventory().getItem(0);
+                p.getInventory().setItem(0, p.getInventory().getItem(at));
+                p.getInventory().setItem(at, other);
+            }
+            p.gameMode.useItem(p, p.level(), p.getMainHandItem(), InteractionHand.MAIN_HAND);
+        });
+        t.runAfterDelay(200, () -> {
+            t.assertTrue(worn(p, "glider", "silk_glider") && bag(p, "silk_glider") == 0 && bag(p, "paper_glider") == 1, "a right click puts it on again, and nothing is lost: " + p.getInventory().items.stream().filter(s -> !s.isEmpty()).toList());
+            p.getInventory().clearContent();
+            p.kill();
+        });
+        t.runAfterDelay(206, () -> {
+            ServerPlayer again = p.server.getPlayerList().respawn(p, false, net.minecraft.world.entity.Entity.RemovalReason.KILLED);
+            t.assertTrue(worn(again, "glider", "silk_glider") && worn(again, "hook", "hook_line"), "both come through a death");
+            SkillProbe.leave(again);
+            t.succeed();
+        });
+    }
+
+    /** A save from before 0.2.9: the abilities were two numbers. */
+    @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 200, batch = "ride_before")
+    public void before(GameTestHelper t) {
+        ServerPlayer p = player(t);
+        p.getInventory().clearContent();
+        for (Kind k : Kind.values()) Facts.set(p.server, k.fact(), Facts.UNKNOWN);
+        t.onEachTick(() -> Keeper.of(p).tag().putInt("level", 12));
+        var old = new net.minecraft.nbt.CompoundTag();
+        old.putInt("glider", 2);
+        old.putInt("hook", 1);
+        Keeper.of(p).tag().put("ride", old);
+        t.runAfterDelay(100, () -> {
+            t.assertTrue(worn(p, "glider", "silk_glider") && worn(p, "hook", "hook_line"), "both are things now: " + Accessories.tool(p, "glider") + " " + Accessories.tool(p, "hook"));
+            t.assertTrue(can(p, "glider") == 2 && can(p, "hook") == 1, "and work as before");
+            t.assertTrue(bag(p, "paper_glider") + bag(p, "silk_glider") + bag(p, "hook_line") == 0, "once, not twice");
             SkillProbe.leave(p);
             t.succeed();
         });

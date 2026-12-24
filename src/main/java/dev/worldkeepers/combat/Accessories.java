@@ -11,6 +11,7 @@ import dev.worldkeepers.core.Content;
 import dev.worldkeepers.core.Fx;
 import dev.worldkeepers.core.Keeper;
 import dev.worldkeepers.gear.Artifacts;
+import dev.worldkeepers.ride.Ride;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
 import net.fabricmc.fabric.api.util.TriState;
 import net.minecraft.core.Holder;
@@ -43,7 +44,11 @@ public final class Accessories {
     private Accessories() {}
 
     static {
-        TrinketsApi.registerTrinketPredicate(Worldkeepers.id("place"), (stack, ref, who) -> !(stack.getItem() instanceof Worn w) ? TriState.DEFAULT : TriState.of(fits(w, ref) && !twice(w, ref, who)));
+        TrinketsApi.registerTrinketPredicate(Worldkeepers.id("place"), (stack, ref, who) -> {
+            Ride.Gear tool = Ride.gear(stack);
+            if (tool != null) return TriState.of(tool.key().equals(ref.inventory().getSlotType().getGroup()));
+            return !(stack.getItem() instanceof Worn w) ? TriState.DEFAULT : TriState.of(fits(w, ref) && !twice(w, ref, who));
+        });
         ServerPlayConnectionEvents.JOIN.register((handler, sender, server) -> move(handler.player));
     }
 
@@ -120,8 +125,25 @@ public final class Accessories {
 
     /** Null while the places of this creature are not known yet. */
     private static TrinketInventory place(LivingEntity who, int i) {
-        TrinketInventory t = TrinketsApi.getTrinketComponent(who).map(c -> c.getInventory().get(AT[i][0])).map(g -> g.get(AT[i][1])).orElse(null);
+        return place(who, AT[i][0], AT[i][1]);
+    }
+
+    private static TrinketInventory place(LivingEntity who, String group, String name) {
+        TrinketInventory t = TrinketsApi.getTrinketComponent(who).map(c -> c.getInventory().get(group)).map(g -> g.get(name)).orElse(null);
         return t == null || t.getContainerSize() == 0 ? null : t;
+    }
+
+    /** What sits in the place "glider" or "hook", null while the places are not known yet. */
+    public static ItemStack tool(LivingEntity who, String key) {
+        TrinketInventory t = place(who, key, key);
+        return t == null ? null : t.getItem(0);
+    }
+
+    public static void tool(LivingEntity who, String key, ItemStack stack) {
+        TrinketInventory t = place(who, key, key);
+        if (t == null) return;
+        t.setItem(0, stack);
+        t.markUpdate();
     }
 
     /** What is worn, in the order of {@link #PLACES}. Both sides, for every player one can see. */

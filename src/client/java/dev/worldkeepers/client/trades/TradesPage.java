@@ -23,6 +23,9 @@ public final class TradesPage {
 
     private static final Map<String, String[]> LOOK = Map.of("smith", new String[]{"The Smith", "worldkeepers:forge"}, "cook", new String[]{"The Cook", "trades:long_pot"}, "finder", new String[]{"The Finder", "trades:twig"});
 
+    private static final Map<String, String> GOOD = Map.of("smith", "Get more out of weapons and armour: take old ones apart, turn them into others, and combine them.",
+            "cook", "Get more out of food: extra dishes, faster eating, and food that helps friends in a fight.", "finder", "Find buried treasure, get lost gear back, and get more out of chests.");
+
     private TradesPage() {}
 
     private static CompoundTag mine() {
@@ -69,7 +72,8 @@ public final class TradesPage {
     private static int trade(GuiGraphics g, String trade, int px, int py, int pw) {
         int at = mine().getInt(trade), ty = py;
         boolean ready = Keeper.local.getCompound("flags").getBoolean("trades:" + trade + "_ready");
-        ty += Paper.text(g, "Taught by " + TradesSystem.teacher(trade) + " in Firstmark.", px, ty, pw, Paper.FAINT) + 5;
+        boolean open = Keeper.local.getCompound("flags").getBoolean("trades:open");
+        ty += Paper.text(g, GOOD.get(trade) + (open ? " Talk to " + TradesSystem.teacher(trade) + " in Firstmark to learn it." : " " + TradesSystem.teacher(trade) + " in Firstmark teaches it, after your first boss."), px, ty, pw, open ? Paper.INK : Paper.FAINT) + 5;
         for (int n = 1; n <= 5; n++) {
             JsonObject s = TradesSystem.lesson(trade, n);
             boolean has = n <= at, next = n == at + 1;
@@ -79,11 +83,12 @@ public final class TradesPage {
             if (has) ty += Paper.text(g, Content.str(s, "text", ""), px + 16, ty, pw - 16, Paper.INK) + 3;
             if (next) {
                 int need = Content.integer(s, "need", 1), n2 = Math.min(need, mine().getCompound(trade + "_seen").size());
-                ty += Paper.text(g, ready ? "Done. " + TradesSystem.teacher(trade) + " wants to hear about it. If the way is too long, a letter comes." : Content.str(s, "deed", ""), px + 16, ty, pw - 16, ready ? Paper.RED : Paper.INK) + 2;
+                ty += Paper.text(g, ready ? "Done. Talk to " + TradesSystem.teacher(trade) + " in Firstmark. If you are far away, it comes by letter." : "To do: " + Content.str(s, "deed", ""), px + 16, ty, pw - 16, ready ? Paper.RED : Paper.INK) + 2;
                 if (!ready && need > 1) {
                     for (int i = 0; i < need; i++) g.fill(px + 16 + i * 11, ty, px + 25 + i * 11, ty + 4, i < n2 ? Paper.BLUE : 0x402F5D8C);
                     ty += 7;
                 }
+                ty += Paper.text(g, "You get: " + Content.str(s, "text", ""), px + 16, ty, pw - 16, Paper.FAINT) + 2;
             }
             ty += 3;
         }
@@ -92,7 +97,7 @@ public final class TradesPage {
 
     private static int rod(GuiGraphics g, int px, int py, int pw) {
         int now = Fishing.notches(mine()), ty = py;
-        ty += Paper.text(g, "Throw it into whatever a world has instead of water. When it bites, click or crouch. Hold while the fish rests, let go while it runs. When it gives up, pull: that is worth three pulls.", px, ty, pw, Paper.INK) + 6;
+        ty += Paper.text(g, "Right click water with a fishing rod. Worlds without water have something else to fish in. When it bites, right click. Then hold right click while the fish rests, and let go while it runs. When it gives up, pull at once: that counts three times.", px, ty, pw, Paper.INK) + 6;
         for (int n = 1; n <= 5; n++) {
             boolean has = n <= now;
             int need = n == 5 ? Fishing.all() : Fishing.NOTCHES[n - 1];

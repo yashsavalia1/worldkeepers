@@ -6,6 +6,7 @@ import dev.worldkeepers.core.*;
 import dev.worldkeepers.mob.MobDef;
 import dev.worldkeepers.mob.MobSystem;
 import dev.worldkeepers.mob.WkMob;
+import dev.worldkeepers.story.StorySystem;
 import dev.worldkeepers.ui.Feats;
 import dev.worldkeepers.world.WorldSystem;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerEntityEvents;
@@ -131,7 +132,7 @@ public final class MuseumExtra {
         Hooks.use(NS + "trophy", (p, level, pos, stack) -> plinth(p, level, pos));
         Hooks.use(NS + "post", (p, level, pos, stack) -> {
             String q = Facts.questState.apply(p, NS + "nobody_made");
-            boolean key = p.getInventory().countItem(BuiltInRegistries.ITEM.get(ResourceLocation.parse(NS + "nobodys_key"))) > 0;
+            boolean key = StorySystem.count(p, NS + "nobodys_key") > 0;
             if (q.equals("step:parcel")) {
                 Fx.popup(level, pos.getCenter().add(0, 1, 0), "FOR YOU", GOLD);
                 Hooks.signal(p, NS + "parcel");
@@ -139,7 +140,7 @@ public final class MuseumExtra {
                 Fx.popup(level, pos.getCenter().add(0, 1, 0), "POSTED. YESTERDAY.", GOLD);
                 Hooks.signal(p, NS + "posted");
                 Feats.earn(p, NS + "nobodys_key");
-            } else return Museum.deny(p, q.equals("step:post") ? "It waits for the key. You do not have it on you." : "Empty. It was emptied yesterday.");
+            } else return Museum.deny(p, q.equals("step:post") ? "It waits for Nobody's Key. You do not have it with you." : "Empty. It was emptied yesterday.");
             Museum.sound(level, pos.getCenter(), "sfx.page", .8f);
             return true;
         });
@@ -156,7 +157,7 @@ public final class MuseumExtra {
             if (id.equals(NS + "stay")) Facts.set(p.server, NS + "night_from", String.valueOf(p.serverLevel().getGameTime()));
         });
         Hooks.use(NS + "strongbox", (p, level, pos, stack) -> {
-            if (!Facts.questState.apply(p, NS + "nobody_made").equals("step:open")) return Museum.deny(p, "Locked. There is a name on it. It is yours.");
+            if (!Facts.questState.apply(p, NS + "nobody_made").equals("step:open")) return Museum.deny(p, "Locked. Ask Mr Ollerton at Lost Property about it.");
             Museum.sound(level, pos.getCenter(), "sfx.gate_open", 1.4f);
             Fx.popup(level, pos.getCenter().add(0, 1, 0), "CLICK", GOLD);
             Hooks.signal(p, NS + "strongbox");
@@ -175,7 +176,7 @@ public final class MuseumExtra {
             return true;
         });
         Hooks.use(NS + "bench", (p, level, pos, stack) -> {
-            if (!Facts.questState.apply(p, NS + "somebody_you").equals("step:sit") || !Facts.get(p.server, NS + "bench").equals("empty")) return Museum.deny(p, "Somebody has warmed it for you.");
+            if (!Facts.questState.apply(p, NS + "somebody_you").equals("step:sit") || !Facts.get(p.server, NS + "bench").equals("empty")) return Museum.deny(p, "The bench is taken. It is empty after you have beaten the Attendant.");
             if (!Museum.send(level, p, null)) return true;
             Museum.sound(level, pos.getCenter(), "sfx.clock_strike", 1);
             UUID id = p.getUUID();
@@ -902,7 +903,7 @@ public final class MuseumExtra {
         switch (room) {
             // Stopped. Whatever leaves your hand stops as well.
             case "ferry" -> {
-                if (since == 30) Museum.tell(p, "Ten to four. It has been ten to four for a while. Throw something.");
+                if (since == 30) Museum.tell(p, "Time stands still in here. Right-click one of the three brass numbers. Its sign says what it changes.");
                 for (Entity e : level.getEntities(p, p.getBoundingBox().inflate(20), e -> e instanceof ItemEntity || e instanceof Projectile)) {
                     if (e.tickCount < 6) continue;
                     e.setNoGravity(true);
@@ -913,7 +914,7 @@ public final class MuseumExtra {
             }
             // Eleven seconds, as often as you like. Whoever you were the last time is still trying to help.
             case "oven" -> {
-                if (since == 30) Museum.tell(p, "You have eleven seconds. You have them as often as you like.");
+                if (since == 30) Museum.tell(p, "The same eleven seconds, again and again. Right-click one of the three brass numbers to change one thing.");
                 if (since > 0 && since % 220 == 0) {
                     Museum.send(level, p, null);
                     Fx.flash(p, 0xCCFFF6E0, 14);
@@ -924,7 +925,7 @@ public final class MuseumExtra {
             }
             // Nothing moves unless you do.
             case "pond" -> {
-                if (since == 30) Museum.tell(p, "Nothing here moves unless you do.");
+                if (since == 30) Museum.tell(p, "Time moves only while you walk. Right-click one of the three brass numbers to change one thing.");
                 WkMob boy = still(level, "skater", true);
                 Vec3 was = p.position().subtract(p.xOld, p.yOld, p.zOld);
                 double step = Math.hypot(was.x, was.z), way = first ? 0 : WALKED.getOrDefault(p.getUUID(), 0.0) + (step < 1 ? step : 0);
@@ -959,7 +960,7 @@ public final class MuseumExtra {
             }
             // Backwards. The swarm flies the way you came, from here to where you were.
             case "bees" -> {
-                if (since == 30) Museum.tell(p, "Do not go back the way you came. They do.");
+                if (since == 30) Museum.tell(p, "The bees fly the way you walked. Do not turn back. Right-click one of the three brass numbers.");
                 int t = (int) (since % 160);
                 Vec3 at = Museum.ago(p, t);
                 if (since < 120 || at == null || t > 150) return;

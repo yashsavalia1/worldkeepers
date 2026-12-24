@@ -6,6 +6,8 @@ import net.minecraft.world.InteractionHand;
 import dev.worldkeepers.story.Quests;
 import dev.worldkeepers.story.StorySystem;
 import dev.worldkeepers.skills.SkillSystem;
+import dev.worldkeepers.skills.Tree;
+import dev.worldkeepers.combat.Forge;
 import dev.worldkeepers.combat.Weapon;
 import dev.worldkeepers.combat.Type;
 import com.google.gson.JsonObject;
@@ -21,6 +23,7 @@ import net.fabricmc.fabric.api.event.lifecycle.v1.ServerEntityEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.fabricmc.fabric.api.event.player.AttackBlockCallback;
+import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleOptions;
 import net.minecraft.core.particles.ParticleTypes;
@@ -64,6 +67,8 @@ public final class Firstmark {
     private static final String[] INCH = {"inch_1", "inch_2", "arch", "smithy", "stables", "bell"};
     private static final Map<WkMob, List<Vec3>> SPOTS = new WeakHashMap<>();
     private static final Set<UUID> WAKING = new HashSet<>();
+    /** The three Scribbles at the well, for each player their own. */
+    private static final Map<UUID, List<WkMob>> FIRST = new HashMap<>();
     private static long lightUntil, stoneReady, bellReady, today = -1;
 
     private Firstmark() {}
@@ -82,7 +87,9 @@ public final class Firstmark {
             }
         });
         // Both arrival marks lie on the south side of what one should see first, and the engine looks south.
+        ServerPlayConnectionEvents.DISCONNECT.register((h, server) -> calm(h.player));
         ServerEntityWorldChangeEvents.AFTER_PLAYER_CHANGE_WORLD.register((p, from, to) -> {
+            calm(p);
             String ahead = Map.of("museum", "museum:hall_gate", "workshop", "workshop:first_gap").get(Worldkeepers.ns(to));
             if (ahead != null) Sched.in(2, () -> {
                 BlockPos at = WorldSystem.find(p.server, ahead);
@@ -93,6 +100,18 @@ public final class Firstmark {
         });
         uses();
         effects();
+        Hooks.STEPS.put("firstmark:second_map fight", p -> HOW.getOrDefault(TRADE.getOrDefault(Keeper.of(p).tag().getString("class"), ""), "Left click hits.") + (!Tree.trained(Keeper.of(p).tag()) ? "" : Keeper.of(p).sub("bar").isEmpty() ? " Your technique works by itself." : " R uses your technique."));
+        Hooks.STEPS.put("firstmark:second_map upgrade", p -> {
+            if (!p.getInventory().contains(s -> s.getItem() instanceof Weapon)) return "You have no weapon with you. Get it from your grave, or hit the target of your class in Marta's yard.";
+            int have = p.getInventory().countItem(item(Forge.FIRST.item()));
+            return have >= Forge.FIRST.need() ? "You have the steel." : "You have " + have + " of " + Forge.FIRST.need() + " steel. Marta has more: right-click her.";
+        });
+        Hooks.STEPS.put("firstmark:long_round ride", p -> {
+            List<String> left = new ArrayList<>();
+            int round = round(p.serverLevel());
+            for (int k = 0; k < ROUND.length; k++) if ((round & 1 << k) == 0) left.add(SPOKEN[k]);
+            return "Still to go today: " + String.join(", ", left) + ".";
+        });
         FirstmarkExtra.init();
         FirstmarkRelics.init();
         Hooks.attack("firstmark:dead_end", Firstmark::deadEnd);
@@ -107,6 +126,13 @@ public final class Firstmark {
             if (id.equals("firstmark:pony")) pony(p);
             if (id.equals("firstmark:coat")) coat(p);
             if (id.startsWith("class:")) signed(p, Keeper.of(p));
+            if (id.startsWith("skill:")) trained(p, true);
+            if (id.equals("worldkeepers:upgraded")) learned(p, "first_upgrade");
+            if (id.equals("firstmark:plan")) SkillSystem.plan(p);
+            if (id.equals("firstmark:steel")) steel(p);
+            if (id.equals("firstmark:pack")) pack(p);
+            if (id.equals("firstmark:glider")) glider(p);
+            if (id.equals("firstmark:welcomed")) Keeper.of(p).flag("firstmark:welcomed", true);
             if (id.equals("firstmark:run")) FirstmarkExtra.Run.begin(p);
             if (id.equals("firstmark:plumb")) FirstmarkExtra.swing();
             if (id.equals("firstmark:militia")) Facts.set(p.server, Night.MILITIA, String.valueOf(Math.min(6, Night.militia(p.server) + 1)));
@@ -131,6 +157,7 @@ public final class Firstmark {
             Night.forget();
             SPOTS.clear();
             WAKING.clear();
+            FIRST.clear();
             today = -1;
             lightUntil = stoneReady = bellReady = 0;
         });
@@ -166,7 +193,10 @@ public final class Firstmark {
 
     static boolean pay(ServerPlayer p, Item item) {
         if (p.isCreative()) return true;
-        return p.getInventory().clearOrCountMatchingItems(s -> s.is(item), 1, p.inventoryMenu.getCraftSlots()) > 0;
+        String id = BuiltInRegistries.ITEM.getKey(item).toString();
+        if (StorySystem.count(p, id) < 1) return false;
+        StorySystem.take(p, id, 1);
+        return true;
     }
 
     static long dayOf(ServerLevel level) {
@@ -186,8 +216,13 @@ public final class Firstmark {
         if (city == null) return;
         double home = Math.sqrt(city.center().distSqr(p.blockPosition()));
         if (step(p, "letters", "bench") && at(s, "nettie_bench") instanceof Vec3 bench && bench.distanceTo(p.position()) < 4) Hooks.signal(p, "firstmark:bench");
-        // The difficulty paper comes first. On a server without an operator nobody is ever asked.
-        if (!k.flag("firstmark:woke") && home < 90 && (p.tickCount > 1200 || !Facts.get(s, Difficulty.FACT).equals(Facts.UNKNOWN)) && WAKING.add(p.getUUID())) {
+        // The difficulty paper comes first, for whoever may decide it.
+        boolean decides = p.hasPermissions(2) || s.isSingleplayerOwner(p.getGameProfile()), asked = !decides || p.tickCount > 1200 || !Facts.get(s, Difficulty.FACT).equals(Facts.UNKNOWN);
+        if (!k.flag("firstmark:welcomed") && asked) {
+            if (k.flag("firstmark:fed") || k.flag("firstmark:woke") || !k.tag().getString("class").isEmpty()) k.flag("firstmark:welcomed", true);
+            else if (home < 90) SkillSystem.welcome(p);
+        }
+        if (!k.flag("firstmark:woke") && home < 90 && asked && (k.flag("firstmark:welcomed") || p.tickCount > 2400) && WAKING.add(p.getUUID())) {
             Fx.title(p, Component.literal("Firstmark"), Component.literal("Every road was measured from here"), 30, 70, 30);
             Fx.sound(level, p.position(), Sounds.get("sfx.bell"), .7f, 1);
             for (int i = 1; i <= 7; i++) {
@@ -233,10 +268,7 @@ public final class Firstmark {
                 tell(p, "You walked straight on, and the road has brought you here instead.");
             }
         }
-        if (k.flag("firstmark:fed") && !k.flag("firstmark:first_fight") && home < 40 && p.onGround() && level.canSeeSky(p.blockPosition())) {
-            k.flag("firstmark:first_fight", true);
-            firstFight(p, level);
-        }
+        begin(p, k, level);
         longRound(p, level);
         if (p.tickCount % 40 == 0) lamps(level, p);
         WkMob mile = MobSystem.find(level, MILE);
@@ -247,53 +279,130 @@ public final class Firstmark {
         }
     }
 
-    /** The first two minutes should not pass without somebody to hit. */
-    private static void firstFight(ServerPlayer p, ServerLevel level) {
-        Vec3 well = at(p.server, "well");
-        if (well == null) return;
-        Fx.popup(level, well.add(0, 3, 0), "SCRIBBLE SCRIBBLE", 0xF4EFE0, 1.6f);
-        Fx.sound(level, well, Sounds.get("sfx.pencil"), 1.6f, .8f);
-        tell(p, "Something is drawing itself beside the well. You have a ladle.");
-        List<WkMob> lot = new ArrayList<>();
-        Sched.repeat(3, 25, i -> {
-            double a = i * 2.1;
-            WkMob m = MobSystem.spawn(level, "worldkeepers:scribble", BlockPos.containing(well.add(Math.cos(a) * 3.5, 0, Math.sin(a) * 3.5)));
-            if (m == null) return;
-            lot.add(m);
-            level.sendParticles(ParticleTypes.CLOUD, m.getX(), m.getY() + 1, m.getZ(), 16, .4, .6, .4, .02);
-            if (i == 1) Fx.popup(level, m.position().add(0, 2.4, 0), "IT HAS DRAWN YOU. BADLY.", 0xF4EFE0, 1.1f);
-            if (Hooks.mayHurt(m, p)) m.setTarget(p);
-        });
-        chalk(p, level, lot, 0);
+    // --- the first twenty minutes -------------------------------------------------------------------------------------
+
+    /** Once a second: what the steps of the beginning need, for each player. Whoever did a thing before its step came has done it. */
+    private static void begin(ServerPlayer p, Keeper k, ServerLevel level) {
+        if (!p.isAlive() || p.isSpectator()) return;
+        trained(p, false);
+        // Saves from before 0.3.0 had their three Scribbles right after the food.
+        if (k.flag("firstmark:first_fight") && !k.flag("firstmark:first_win")) {
+            if (Facts.get(p.server, ROAD_OPEN).equals("yes")) List.of("first_win", "first_upgrade").forEach(f -> learned(p, f));
+            else won(p);
+        }
+        firstFight(p, k, level);
+        if (!k.flag("firstmark:first_upgrade") && p.getInventory().contains(s -> s.getItem() instanceof Weapon && CombatSystem.tier(s) > 0)) learned(p, "first_upgrade");
+        Vec3 smithy = at(p.server, "smithy");
+        if (k.flag("firstmark:first_win") && !k.flag("firstmark:first_upgrade") && smithy != null && smithy.distanceTo(p.position()) < 14)
+            BlockPos.findClosestMatch(BlockPos.containing(smithy), 7, 3, pos -> level.getBlockState(pos).is(block("worldkeepers:forge").getBlock())).ifPresent(pos -> glint(p, Vec3.atBottomCenterOf(pos).add(0, -.6, 0)));
+        Vec3 boss = at(p.server, "turnaround_in");
+        if (step(p, "second_map", "mile") && !k.flag("firstmark:ready") && boss != null && boss.distanceTo(p.position()) < 110) {
+            k.flag("firstmark:ready", true);
+            ready(p, k);
+        }
     }
 
-    /** When the last one falls, its line runs on to the slab with the tin box. */
-    private static void chalk(ServerPlayer p, ServerLevel level, List<WkMob> lot, int tries) {
-        Sched.in(20, () -> {
-            if (p.isRemoved() || tries > 120) return;
-            Vec3 slab = at(p.server, "loose_slab");
-            if (tries < 5 || lot.stream().anyMatch(m -> m.isAlive()) || slab == null) {
-                chalk(p, level, lot, tries + 1);
-                return;
-            }
-            tell(p, "The last one runs off along the paving, as a line. Under one of the stones something rattles.");
-            Sched.repeat(20, 40, i -> {
-                if (p.isRemoved() || Keeper.of(p).flag("firstmark:slab") || p.position().distanceTo(slab) > 40) return;
-                Fx.line(level, ParticleTypes.WAX_OFF, p.position().add(0, .2, 0), slab.add(0, .2, 0), .7);
-                glint(p, slab.add(0, -1.2, 0));
-            });
-        });
+    /** A step of the beginning is done for this player. */
+    private static void learned(ServerPlayer p, String flag) {
+        if (Keeper.of(p).flag("firstmark:" + flag)) return;
+        Keeper.of(p).flag("firstmark:" + flag, true);
+        Hooks.signal(p, "firstmark:" + flag);
+    }
+
+    /** now: a technique was bought this moment, so its key is explained. */
+    private static void trained(ServerPlayer p, boolean now) {
+        Keeper k = Keeper.of(p);
+        if (k.flag("firstmark:first_spell") || !Tree.trained(k.tag())) return;
+        learned(p, "first_spell");
+        if (now) SkillSystem.card(p, k.tag().getString("class"));
+    }
+
+    /** Three Scribbles draw themselves beside the well, one a second. One that got lost is drawn again, one that was beaten counts. */
+    private static void firstFight(ServerPlayer p, Keeper k, ServerLevel level) {
+        Vec3 well = at(p.server, "well");
+        if (!k.flag("firstmark:first_spell") || k.flag("firstmark:first_win") || well == null) return;
+        List<WkMob> lot = FIRST.computeIfAbsent(p.getUUID(), u -> new ArrayList<>());
+        if (well.distanceTo(p.position()) > 48) calm(p);
+        lot.removeIf(m -> m.isRemoved() && !m.isDeadOrDying());
+        if (lot.size() == 3) {
+            if (lot.stream().allMatch(LivingEntity::isDeadOrDying)) won(p);
+            return;
+        }
+        if (well.distanceTo(p.position()) > 14) return;
+        double a = lot.size() * 2.1;
+        WkMob m = MobSystem.spawn(level, "worldkeepers:scribble", BlockPos.containing(well.add(Math.cos(a) * 3.5, 0, Math.sin(a) * 3.5)));
+        if (m == null) return;
+        if (lot.isEmpty()) {
+            Fx.popup(level, well.add(0, 3, 0), "SCRIBBLE SCRIBBLE", 0xF4EFE0, 1.6f);
+            Fx.sound(level, well, Sounds.get("sfx.pencil"), 1.6f, .8f);
+            tell(p, "Beat the three Scribbles. When the ground changes colour, step off it.");
+        }
+        lot.add(m);
+        level.sendParticles(ParticleTypes.CLOUD, m.getX(), m.getY() + 1, m.getZ(), 16, .4, .6, .4, .02);
+        if (Hooks.mayHurt(m, p)) m.setTarget(p);
+    }
+
+    /** Nobody is there to beat them: they go, and draw themselves again when the player is back. */
+    private static void calm(ServerPlayer p) {
+        FIRST.getOrDefault(p.getUUID(), List.of()).stream().filter(LivingEntity::isAlive).forEach(WkMob::discard);
+    }
+
+    private static void won(ServerPlayer p) {
+        FIRST.remove(p.getUUID());
+        learned(p, "first_win");
+        Hooks.run(p, List.of("give:" + Forge.FIRST.item() + "*" + Forge.FIRST.need(), "xp:300", "say:Marta throws you three bars of Firstmark Steel. \"For your weapon. Bring it to my forge.\""));
+    }
+
+    /** Whoever lost the steel for the first upgrade gets it again, once a day. */
+    private static void steel(ServerPlayer p) {
+        Keeper k = Keeper.of(p);
+        int lacks = Forge.FIRST.need() - p.getInventory().countItem(item(Forge.FIRST.item()));
+        long day = p.server.overworld().getDayTime() / 24000 + 1;
+        if (lacks <= 0 || k.flag("firstmark:first_upgrade") || k.tag().getLong("firstmark:steel") == day) return;
+        k.tag().putLong("firstmark:steel", day);
+        Hooks.run(p, List.of("give:" + Forge.FIRST.item() + "*" + lacks));
+    }
+
+    private static void pack(ServerPlayer p) {
+        if (Keeper.of(p).flag("firstmark:packed")) return;
+        // Without the mod of the backpacks there is only a kind word.
+        if (BuiltInRegistries.ITEM.containsKey(ResourceLocation.parse("travelersbackpack:standard")))
+            Hooks.run(p, List.of("give:travelersbackpack:standard*1", "say:A backpack. Hold it and right-click to put it on. H opens it."));
+        else Hooks.run(p, List.of("give:minecraft:bundle*1", "say:A bundle. It keeps many small things in one place of your bag."));
+        learned(p, "packed");
+    }
+
+    private static void glider(ServerPlayer p) {
+        Keeper k = Keeper.of(p);
+        if (k.flag("firstmark:glider")) return;
+        if (Math.max(k.sub("ride").getInt("glider"), k.sub("ride").getInt("given_glider")) < 1 && !p.getInventory().contains(s -> s.is(item("worldkeepers:paper_glider")))) Hooks.run(p, List.of("give:worldkeepers:paper_glider*1"));
+        Hooks.run(p, List.of("say:The Paper Glider is now in its own slot in your inventory. Jump, then press jump again in the air to open it."));
+        learned(p, "glider");
+    }
+
+    /** Once, on the way to the first boss: what one should have, and what is missing. */
+    private static void ready(ServerPlayer p, Keeper k) {
+        List<String> out = new ArrayList<>();
+        if (!k.flag("firstmark:first_spell")) out.add("a technique (key K)");
+        if (!k.flag("firstmark:first_upgrade")) out.add("a better weapon (Marta's forge)");
+        if (p.getArmorValue() < 1) out.add("armour (Marta)");
+        if (!p.getInventory().contains(s -> s.has(net.minecraft.core.component.DataComponents.FOOD))) out.add("food (Bram at the inn)");
+        SkillSystem.paper(p, "The first boss is close", (out.isEmpty() ? "You have what you need: a better weapon, a technique, armour and food." : "You still need " + String.join(", ", out) + ".") + "\nEat until you are full. Your weapon belongs in your hand.\nIf you fall, nothing is lost: your things lie in a grave where you fell.");
     }
 
     private static void glint(ServerPlayer p, Vec3 at) {
         if (at != null) p.serverLevel().sendParticles(p, ParticleTypes.WAX_ON, true, at.x, at.y + 1.6, at.z, 8, .7, .9, .7, 0);
     }
 
+    /** Kept in the save, or a restart at noon costs the whole morning. */
+    private static int round(ServerLevel level) {
+        String[] kept = Facts.get(level.getServer(), "firstmark:round").split("/");
+        return kept.length == 2 && kept[0].equals(String.valueOf(dayOf(level))) ? Integer.parseInt(kept[1]) : 0;
+    }
+
     private static void longRound(ServerPlayer p, ServerLevel level) {
         if (!step(p, "long_round", "ride") || level.getDayTime() % 24000 > 12800) return;
-        // Kept in the save, or a restart at noon costs the whole morning.
-        String[] kept = Facts.get(p.server, "firstmark:round").split("/");
-        int round = kept.length == 2 && kept[0].equals(String.valueOf(dayOf(level))) ? Integer.parseInt(kept[1]) : 0;
+        int round = round(level);
         for (int i = 0; i < ROUND.length; i++) {
             WorldSystem.Site site = WorldSystem.site(p.server, "firstmark:" + ROUND[i]);
             if ((round & 1 << i) != 0 || site == null || !site.box().inflatedBy(6).isInside(p.blockPosition())) continue;
@@ -461,15 +570,22 @@ public final class Firstmark {
     private static final Map<String, String> HOW = Map.of("sword", "Left click three times, the third is heavy. Right click guards.", "bow", "Hold right click and let go.", "staff", "Left click: bolts. Hold right click: the big one.",
         "daggers", "Left click: fast cuts. Right click: dash.", "hammer", "Left click: slam. Right click blocks.", "catalyst", "Left click: a wisp. Right click: call a helper.");
 
-    /** For the first blow at a target: its weapon, to keep. Whoever lost the one of their own class gets another, once a day. */
+    /** A target is for practice. Whoever lost the weapon of their own class gets another one here, once a day. */
     private static void lend(ServerPlayer p, BlockPos pos, String type) {
         Keeper k = Keeper.of(p);
-        String flag = "firstmark:target_" + type;
+        String mine = TRADE.get(k.tag().getString("class"));
+        k.flag("firstmark:target_" + type, true);
+        if (mine == null) {
+            Hooks.run(p, List.of("class"));
+            return;
+        }
+        if (!type.equals(mine)) {
+            String owner = TRADE.entrySet().stream().filter(e -> e.getValue().equals(type)).map(Map.Entry::getKey).findFirst().orElse("");
+            tell(p, "This is a target for the " + owner + ". You can change your class in Marta's order book.");
+            return;
+        }
         long day = p.server.overworld().getDayTime() / 24000 + 1;
-        boolean lost = k.flag(flag) && type.equals(TRADE.get(k.tag().getString("class"))) && k.tag().getLong("firstmark:lent") != day;
-        if (k.flag(flag) && !lost) return;
-        k.flag(flag, true);
-        if (has(p, type)) return;
+        if (has(p, type) || k.tag().getLong("firstmark:lent") == day) return;
         k.tag().putLong("firstmark:lent", day);
         ServerLevel level = p.serverLevel();
         ItemStack stack = new ItemStack(item("worldkeepers:keeper_" + type));
@@ -483,7 +599,7 @@ public final class Firstmark {
             Fx.sound(level, p.position(), Sounds.get("sfx.equip"), 1, 1);
         });
         StorySystem.give(p, stack);
-        Hooks.run(p, List.of("say:" + (type.equals("daggers") ? "Daggers" : "A " + type) + ". Yours to keep, in your bag. " + HOW.get(type)));
+        Hooks.run(p, List.of("say:" + (type.equals("daggers") ? "New daggers" : "A new " + type) + " for you, in your bag. " + HOW.get(type)));
     }
 
     /** Bram's ladle is a hammer too, but only borrowed. */
@@ -505,7 +621,9 @@ public final class Firstmark {
             p.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(item("worldkeepers:keeper_" + type)));
             if (!old.isEmpty()) StorySystem.give(p, old);
         }
-        if (!had || !road) SkillSystem.card(p, id);
+        // The page of the techniques opens by itself the first time. The card with the keys comes when one is learned.
+        if (!road && !Tree.trained(k.tag())) Sched.in(5, () -> SkillSystem.plan(p));
+        else if (!had || !road) SkillSystem.card(p, id);
     }
 
     /** Marta puts it on. Where somebody already wears something it goes into the bag. */
@@ -525,14 +643,14 @@ public final class Firstmark {
         Fx.sound(p.level(), p.position(), Sounds.get("sfx.equip"), 1, 1);
     }
 
-    /** Once for everybody who has a class, however long ago they chose it: the wages of the old side quest. They make a beginner level 4, enough for the first technique. */
+    /** Once for everybody who has a class, however long ago they chose it: the wages of the old side quest. */
     private static void signed(ServerPlayer p, Keeper k) {
         CompoundTag paid = k.sub("paid");
         if (!TRADE.containsKey(k.tag().getString("class"))) return;
         equip(p, k);
         if (paid.getBoolean("firstmark:six_targets")) return;
         paid.putBoolean("firstmark:six_targets", true);
-        Hooks.run(p, List.of("xp:300", "give:worldkeepers:coin*6", "give:minecraft:cooked_beef*4", "say:Marta blows the ink dry. There is an advance on your wages, and something to eat. In her yard stand six targets, each with a weapon. Hit one, keep it: all six are for you."));
+        Hooks.run(p, List.of("give:worldkeepers:coin*6", "give:minecraft:cooked_beef*4", "say:Marta gives you six coins and something to eat."));
     }
 
     /** Whoever leaves for the first boss with no class hears once where to get one. The step stays in "What now?". */
@@ -825,10 +943,10 @@ public final class Firstmark {
             for (int g = 0; g < Math.min(wave, 3); g++) {
                 Vec3 gate = at(level.getServer(), GATES[g]);
                 if (gate == null) continue;
-                List<String> who = new ArrayList<>(Collections.nCopies(Math.min(12, (int) ((g == 0 ? 6 : 4) * more) + late / 2), "worldkeepers:scribble"));
-                who.addAll(Collections.nCopies(Math.min(9, (int) ((wave == 1 ? 2 : g == 0 ? 3 : 2) * more) + late / 2), "worldkeepers:outline"));
-                if (wave > 1 && g == 1) who.addAll(Collections.nCopies(1 + late / 3, "worldkeepers:smudge"));
-                if (wave > 2 && g > 0) who.add("worldkeepers:eraser");
+                List<String> who = new ArrayList<>(Collections.nCopies(Math.min(4, (int) ((wave == 1 ? 2 : 1) * more) + late / 4), "worldkeepers:scribble"));
+                if (wave > 1 && g == 0) who.addAll(Collections.nCopies(Math.min(3, (int) more + late / 4), "worldkeepers:outline"));
+                if (wave > 1 && g == 1) who.addAll(Collections.nCopies(1 + late / 6, "worldkeepers:smudge"));
+                if (wave > 2 && g == 2) who.add("worldkeepers:eraser");
                 if (boss && g == 0) who.add(number == 1 || number == 3 && wave % 2 == 1 ? "firstmark:the_correction" : "firstmark:the_fair_copy");
                 Vec3 in = stone.subtract(gate).multiply(1, 0, 1).normalize();
                 for (String id : who) {

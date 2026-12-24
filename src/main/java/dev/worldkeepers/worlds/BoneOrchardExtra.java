@@ -82,6 +82,7 @@ final class BoneOrchardExtra {
             if (walk != null) List.copyOf(walk.riders).forEach(walk::off);
             walk = null;
             bowl = null;
+            BOARS.clear();
         });
     }
 
@@ -95,6 +96,32 @@ final class BoneOrchardExtra {
         }
         if (at(p, "chart_top", 7)) Feats.earn(p, id("chart"));
         if (at(p, "mulch_knee", 4)) Feats.earn(p, id("on_the_knee"));
+        boars(p);
+    }
+
+    private static final Map<UUID, WkMob> BOARS = new HashMap<>();
+
+    /** Whoever hunts for Vetch's quest finds one boar at a time on the Furrow, whatever else lives there. */
+    static void boars(ServerPlayer p) {
+        WkMob now = BOARS.get(p.getUUID());
+        if (now != null && now.isAlive()) {
+            if (now.level() != p.level() || now.distanceTo(p) > 60) now.discard();
+            else return;
+        }
+        if (p.tickCount % 100 >= 20 || !p.isAlive() || p.isSpectator() || !Facts.questState.apply(p, id("own_bone")).contains("step:hunt")) return;
+        ServerLevel level = p.serverLevel();
+        WorldSystem.Site furrow = WorldSystem.site(p.server, id("furrow"));
+        if (furrow == null || !furrow.box().inflatedBy(24).isInside(p.blockPosition())) return;
+        for (int i = 0; i < 12; i++) {
+            Vec3 v = p.position().add(new Vec3(16 + p.getRandom().nextInt(6), 0, 0).yRot(p.getRandom().nextFloat() * Mth.TWO_PI));
+            BlockPos at = level.getHeightmapPos(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, BlockPos.containing(v));
+            if (Math.abs(at.getY() - p.getY()) > 7 || !level.getFluidState(at.below()).isEmpty()) continue;
+            WkMob boar = MobSystem.spawn(level, id("root_boar"), at);
+            if (boar == null) return;
+            BOARS.put(p.getUUID(), boar);
+            Fx.popup(level, boar.getEyePosition().add(0, .8, 0), "SNORT", 0xE8894A, 1.2f);
+            return;
+        }
     }
 
     private static boolean at(ServerPlayer p, String point, double r) {
@@ -108,12 +135,14 @@ final class BoneOrchardExtra {
     }
 
     // --- Lantern Head -------------------------------------------------------------------------------------------------
+    private static final String[] WICKS = {"wick0", "wick1", "wick2", "wick3", "wick4", "wick5"};
+
     private static boolean wick(ServerPlayer p, ServerLevel level, BlockPos pos, net.minecraft.world.item.ItemStack stack) {
         int n = 0;
         for (int i = 0; i < 6; i++) {
-            Vec3 v = point(p.server, "wick" + i);
-            if (v != null && pos != null && v.distanceTo(Vec3.atBottomCenterOf(pos)) < 3) Facts.set(p.server, id("wick" + i), "lit");
-            if (Facts.get(p.server, id("wick" + i)).equals("lit")) n++;
+            Vec3 v = point(p.server, WICKS[i]);
+            if (v != null && pos != null && v.distanceTo(Vec3.atBottomCenterOf(pos)) < 3) Facts.set(p.server, id(WICKS[i]), "lit");
+            if (Facts.get(p.server, id(WICKS[i])).equals("lit")) n++;
         }
         Vec3 c = pos == null ? p.position() : Vec3.atCenterOf(pos);
         level.sendParticles(ParticleTypes.FLAME, c.x, c.y + .5, c.z, 24, .2, .3, .2, .03);

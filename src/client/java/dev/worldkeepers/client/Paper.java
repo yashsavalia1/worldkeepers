@@ -369,7 +369,7 @@ public final class Paper {
             boolean on = selected.getAsBoolean();
             sprite(g, !active ? "button_off" : on || isHoveredOrFocused() ? "button_on" : "button", getX(), getY(), width, height);
             Font font = Minecraft.getInstance().font;
-            int color = !active ? FAINT : on ? BLUE : INK, room = width - 8 - (icon == null ? 0 : 15);
+            int color = !active ? FAINT : on ? BLUE : INK, room = Math.max(0, width - 8 - (icon == null ? 0 : 15));
             String label = getMessage().getString();
             int size = Math.min(16, height - 2), left = getX() + (width - Math.min(room, font.width(label)) - (icon == null ? 0 : label.isEmpty() ? size : size + 3)) / 2;
             if (icon != null) {

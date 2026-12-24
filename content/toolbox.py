@@ -49,7 +49,7 @@ block('ember_spark', 'Ember Spark', 'metal', ['#f26a1b', '#ffc24a'], shape='prop
 
 loot('dug_up', [('minecraft:bone', 1, 3, .5), ('minecraft:iron_nugget', 2, 6, .5), ('minecraft:gold_nugget', 1, 6, .4), ('minecraft:emerald', 1, 2, .15), ('minecraft:diamond', 1, 1, .04), ('minecraft:clay_ball', 2, 5, .3), ('minecraft:amethyst_shard', 1, 3, .2)])
 
-block('bench', 'Polishing Bench', 'planks', ['#8a5a3a', '#6a4028'], shape='prop', hard=2, use='toolbox:bench', text='Makes rings, amulets, belts and charms better, up to +5. Hold one and click.', model=[
+block('bench', 'Polishing Bench', 'planks', ['#8a5a3a', '#6a4028'], shape='prop', hard=2, use='toolbox:bench', text='Makes rings, amulets, belts and charms better, up to +5. Hold one and right click the bench.', model=[
     B((1, 0, 2), (2, 11, 2), '#6a4028'), B((13, 0, 2), (2, 11, 2), '#6a4028'), B((1, 0, 12), (2, 11, 2), '#6a4028'), B((13, 0, 12), (2, 11, 2), '#6a4028'),
     B((0, 11, 1), (16, 2, 14), '#8a5a3a', 'wood'), B((2, 13, 4), (7, 1, 8), '#2f5a46'), B((4, 14, 6), (3, 1, 3), GILT), B((4.8, 14.9, 6.8), (1.4, 1.2, 1.4), '#8fb7ff', glow=True),
     B((11, 13, 5), (1.5, 6, 1.5), BRASS), B((9.5, 18, 4.2), (4.5, 1, 3), BRASS), B((12.6, 13, 9), (2, 3, 2), '#c96f4a')])

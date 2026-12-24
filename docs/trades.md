@@ -4,7 +4,7 @@ Namespace `trades`. Content: `content/trades.py`. Server: `src/main/java/dev/wor
 
 ## How a step works
 
-A step is one entry of kind `step` in the content (`deed`, `need`, `text`, `gift`). `TradesSystem.deed(player, trade, at, key)` counts towards it, and the same key counts once. A deed counts even if nobody asked for it. When it is done, the flag `trades:<trade>_ready` opens an answer at the teacher, and `trades:learn_<trade>` brings the step. Whoever does not get to Firstmark receives the lesson as a letter after five minutes, so no step depends on the route.
+A step is one entry of kind `step` in the content (`deed`, `need`, `text`, `gift`). `TradesSystem.deed(player, trade, at, key)` counts towards it, and the same key counts once. A deed counts even if nobody asked for it. When it is done, the flag `trades:<trade>_ready` opens an answer at the teacher, and `trades:learn_<trade>` brings the step. Whoever does not get to Firstmark receives the lesson as a letter, after five minutes and when `EventsSystem.turn` lets it through, so no step depends on the route. Before a player's first boss (`trades:open`) the teachers offer nothing and no letter comes, deeds count silently, and nobody is told about a trade they have not asked for.
 
 The teachers are Marta Hask (smith), Bram Odel (cook) and Nettie Odel (finder). Their lines stand in `trades:lines_marta`, `lines_bram` and `lines_nettie`, three people who are never placed. `TradesSystem.lines()` puts them into the three from Firstmark when the server starts, but not into a page that waits for a flag to be set: there they hand over food, tools or the tag first.
 

@@ -312,7 +312,7 @@ recipe('twig', 1, 'stick*3', 'string', 'sweet_berries')
 recipe('folding_forge', 1, 'anvil', 'campfire', 'leather*2')
 recipe('long_pot', 1, 'cauldron', 'bowl*3', 'copper_ingot*2')
 
-miniboss('lost_trunk', "Somebody's Trunk", 'Has been waiting to be opened', hits=34, hurts='normal', speed=1.1, move='hop', size=1.25, box=(1.7, 1.5), voice='wood', gesture='bite', arena=20, body=[
+miniboss('lost_trunk', "Somebody's Trunk", 'Has been waiting to be opened', tip='Stand beside it, not in front of the lid. When it slams the lid, a ring runs over the floor: jump over it.', hits=34, hurts='normal', speed=1.1, move='hop', size=1.25, box=(1.7, 1.5), voice='wood', gesture='bite', arena=20, body=[
     P('body', (0, 2, 0), [B((-10, 0, -6), (20, 10, 12), '#7a4a2e', 'wood'), B((-10.5, 0, -6.5), (3, 10, 13), '#b08d4c', 'metal'), B((7.5, 0, -6.5), (3, 10, 13), '#b08d4c', 'metal'), B((-8, 8, -5), (16, 2, 10), '#f3ead2', 'letters'), B((-6, 9, -3), (4, 3, 4), '#c8505a', 'cloth'), B((2, 9, -1), (5, 3, 4), '#4a78a8', 'cloth')], role='body'),
     P('jaw', (0, 12, 6), [B((-10, 0, -12), (20, 6, 12), '#8a5a3a', 'wood'), B((-10.5, 0, -12.5), (3, 6.5, 13), '#b08d4c', 'metal'), B((7.5, 0, -12.5), (3, 6.5, 13), '#b08d4c', 'metal'), B((-2, -2, -13), (4, 5, 1.5), '#cf9b41', 'metal'), *[B((x, -2, -11.6), (2, 2, 1), '#fbf5e4', 'bone') for x in (-7, -4, 3, 6)], B((-6, 2, -12.4), (3, 3, 1), '#ffd24a', 'glow', True), B((3, 2, -12.4), (3, 3, 1), '#ffd24a', 'glow', True)], role='jaw'),
     P('tag', (10, 6, 0), [B((0, -4, -2), (1, 5, 4), '#f3e6c4', 'letters')], role='sway'), *[P(f'leg_{i}', (x, 3, z), [B((-1.5, -3, -1.5), (3, 3, 3), '#5a3a22', 'wood')], role='leg') for i, (x, z) in enumerate(((-8, -4), (8, -4), (-8, 4), (8, 4)))]],
@@ -322,6 +322,7 @@ miniboss('lost_trunk', "Somebody's Trunk", 'Has been waiting to be opened', hits
     encore=[atk('rain', windup=30, cooldown=160, range=24, count=8, radius=10, look='minecraft:chest', tell='LEFT LUGGAGE!')])
 
 # --- the teachers ------------------------------------------------------------------------------------------------------
+# flag:open is set by TradesSystem after a player's first boss.
 # These three are never met. TradesSystem gives their lines to Marta, Bram and Nettie.
 ASK = {'smith': 'Teach me something about iron.', 'cook': 'Teach me something about cooking.', 'finder': 'Teach me something about finding.'}
 DONE = {'smith': 'I did what you said.', 'cook': 'It is cooked.', 'finder': 'I found it.'}
@@ -331,9 +332,9 @@ def teacher(who, name, trade, steps, end):
     asks, nodes = [], []
     for i, (errand, more, lesson) in enumerate(steps):
         at = f'flag:{trade}_at_{i}'
-        asks += [opt(DONE[trade], when={at: True, f'flag:{trade}_ready': True}, goto=f'{trade}_lesson_{i + 1}'), opt(ASK[trade], when={at: True, f'flag:{trade}_ready': False}, goto=f'{trade}_errand_{i + 1}')]
+        asks += [opt(DONE[trade], when={at: True, 'flag:open': True, f'flag:{trade}_ready': True}, goto=f'{trade}_lesson_{i + 1}'), opt(ASK[trade], when={at: True, 'flag:open': True, f'flag:{trade}_ready': False}, goto=f'{trade}_errand_{i + 1}')]
         nodes += [node(f'{trade}_errand_{i + 1}', text=errand, ask=[opt('I will.', do=[f'signal:errand_{trade}', *more])]), node(f'{trade}_lesson_{i + 1}', text=lesson, ask=[opt('Thank you.', do=[f'signal:learn_{trade}'])])]
-    asks.append(opt(ASK[trade], when={f'flag:{trade}_at_5': True}, goto=f'{trade}_end')); nodes.append(node(f'{trade}_end', text=end))
+    asks.append(opt(ASK[trade], when={f'flag:{trade}_at_5': True, 'flag:open': True}, goto=f'{trade}_end')); nodes.append(node(f'{trade}_end', text=end))
     npc(f'lines_{who}', name, 'Teaches', look=person('#c89070', '#8a8078', '#6a3a2c', '#3a3430'), talk=[node(text=['...'], ask=asks[0::2]), node('more', text=['...'], ask=asks[1::2]), *nodes])
     talk = wk.cur.data['npcs'][-1]['talk']; talk[0]['ask'] = asks  # more answers than fit on a page: only one of them is ever true
 
@@ -382,21 +383,21 @@ def step(trade, name, deed, need, text, gift=''):
     wk.cur.data['gear'].append(dict(kind='step', id=f'trades:{trade}_{n}', trade=trade, n=n, name=name, deed=deed, need=need, text=text, gift=wk.stacks(gift, 'gift') if gift else []))
 
 
-step('smith', 'Nothing Is Scrap', 'Make one thing at a forge.', 1, 'Crouch and click a forge, an anvil, a smithing table or a grindstone with a weapon or a piece of armour in your hand. Take it apart and get metal back. The last thing you took apart can be put together again.')
-step('smith', 'Same Iron, Other Handle', 'Take two things apart.', 2, 'Turn a weapon into another one of the same family. It keeps its rank, its habits and its name. A habit that does not fit sleeps until it does.')
-step('smith', 'The Folding Forge', 'Three pieces of work at a forge.', 3, 'A forge that folds. Put it down wherever you are and work.', 'folding_forge')
-step('smith', 'Whose Habit Is It', 'Work on things from two different worlds, at a forge.', 2, 'Lift a habit out of one find and put it into another. What is left of the first one is metal.')
-step('smith', 'Two on One Handle', 'Beat something that has a name.', 1, 'Put a second weapon on the other end of the handle. Crouch and press the key for swapping hands, and the handle turns over.')
-step('cook', 'One Too Many', 'Make two dishes.', 2, 'Whenever you cook, there is one more than there should be.')
-step('cook', 'Eaten Standing', 'Cook something that swam.', 1, 'You eat a dish in two bites, and hardly slow down for it.')
-step('cook', 'Feed Them', 'Make four different dishes.', 4, 'Click somebody with a dish. A friend eats it at once, an animal of yours heals and gets strong, and an enemy sits down to eat.')
-step('cook', 'Second Helping', 'Feed three different friends, tame animals or enemies.', 3, 'Two of the long dishes work at the same time.')
-step('cook', 'The Long Pot', 'Cook dishes from three different worlds.', 3, 'Put three different dishes in. Six bowls come out, and everybody who takes one gets something else, for four minutes.', 'long_pot')
-step('finder', 'It Knocks', 'Open two chests that others left behind. Your own do not count.', 2, 'Crouch and keep still, out in the open. If something is lost nearby, it knocks. The faster, the closer. Then dig.')
-step('finder', 'Labels', 'Dig up two things that knock.', 2, 'Hold a label, and in the other hand what it is for. Whatever wears one comes back once when it is lost, to you or to the fire.', 'label*4')
-step('finder', 'The Nosy Twig', 'Catch three sorts of fish.', 3, 'Hold the twig, and one of something in the other hand. It points to the rest.', 'twig')
-step('finder', 'False Bottom', 'Let the twig look for three different things.', 3, 'The first time you open a chest that others left behind, it has a second bottom, with something in it.')
-step('finder', 'It Thumps', 'Dig up lost things, or find false bottoms, in three different worlds.', 3, "Some lost things are too big to knock. In every world there is one that thumps. Do not go alone, or do, and hit hard.")
+step('smith', 'Nothing Is Scrap', 'Make or upgrade one weapon or piece of armour at a forge.', 1, 'Take old weapons and armour apart to get their metal back. Hold one, crouch, and right click a forge, an anvil, a smithing table or a grindstone. If you change your mind, the last one can be put together again.')
+step('smith', 'Same Iron, Other Handle', 'Take two weapons or pieces of armour apart: hold one, crouch, and right click a forge.', 2, 'Turn a weapon into another one of the same metal, for example a sword into a bow. It keeps its upgrades. Hold it, crouch, and right click a forge. A quirk that does not fit sleeps until it does.')
+step('smith', 'The Folding Forge', 'Do three more things at a forge: make, upgrade, take apart or turn.', 3, 'You get a forge to carry. Put it down anywhere with a right click, and work there.', 'folding_forge')
+step('smith', 'Whose Habit Is It', 'Work on things made of two different metals, from two different worlds, at a forge.', 2, 'Move a quirk from one found weapon or piece of armour to a better one. Hold the better one, crouch, and right click a forge. The other one becomes metal.')
+step('smith', 'Two on One Handle', 'Beat a miniboss or a boss.', 1, 'Put a second weapon on the same handle: hold one, crouch, and right click a forge. In a fight, crouch and press the key for swapping hands to change between the two.')
+step('cook', 'One Too Many', 'Cook two dishes. The recipes are in the recipe book.', 2, 'Whenever you cook a dish, you get one more for free.')
+step('cook', 'Eaten Standing', 'Cook a dish with fish in it.', 1, 'You eat much faster, and hardly slow down while you eat.')
+step('cook', 'Feed Them', 'Cook four different dishes.', 4, 'Right click somebody with a dish in your hand. A friend eats it at once, your animal heals and gets strong, and an enemy sits down to eat and stops fighting.')
+step('cook', 'Second Helping', 'Feed three different friends, tame animals or enemies: right click them with a dish.', 3, 'Two dishes with a long effect now work at the same time.')
+step('cook', 'The Long Pot', 'Cook dishes from three different worlds.', 3, 'You get the Long Pot. Put it down and right click it with three different dishes. You get six bowls, and each gives its eater a strong effect for four minutes.', 'long_pot')
+step('finder', 'It Knocks', 'Open two chests that you find in the world. Your own do not count.', 2, 'Buried treasure knocks. Stand outside, crouch and keep still. Faster knocking means you are closer. Then dig there.')
+step('finder', 'Labels', 'Dig up two buried things: crouch and keep still outside, follow the knocking, dig.', 2, 'You get four labels. Hold a label, put a weapon, tool or piece of armour in your other hand, and right click. If you ever lose it, it comes back to you once.', 'label*4')
+step('finder', 'The Nosy Twig', 'Catch three different kinds of fish: right click water with a fishing rod.', 3, 'You get a twig that finds things. Hold it, put a block or an item in your other hand, and right click. It points to the nearest one.', 'twig')
+step('finder', 'False Bottom', 'Let the twig look for three different things: hold it, one thing in your other hand, right click.', 3, 'Every chest you find in the world now gives you something extra, the first time you open it.')
+step('finder', 'It Thumps', 'Dig up buried things, or find false bottoms, in three different worlds.', 3, 'In every world one very big thing is buried. It thumps. Dig it up and beat it for a lot of loot. Bring good gear or a friend.')
 for d, w in zip(FISH_DISHES, [n for n in WATERS for _ in (0, 1)]): wk.cur.data['gear'].append(dict(kind='dish', id=f'trades:{d}', ns=w))
 for ns, *what in (
         ('firstmark', 'firstmark:firstmark_steel', 'minecraft:iron_ingot', 'firstmark:tallow', 'minecraft:emerald'), ('museum', 'museum:afterbrass', 'museum:clock_spring', 'museum:red_cord', 'museum:ticket_stub'), ('workshop', 'workshop:tacksteel', 'workshop:glue', 'workshop:waywool', 'workshop:moth_silk'),

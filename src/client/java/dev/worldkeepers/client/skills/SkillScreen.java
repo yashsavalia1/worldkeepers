@@ -234,7 +234,8 @@ final class SkillScreen extends Screen {
     }
 
     private void plan(GuiGraphics g, Tree.Clazz c) {
-        Paper.title(g, "The " + c.name() + ". " + c.line(), (LEFT + width) / 2, 6);
+        if (Tree.trained(me())) Paper.title(g, "The " + c.name() + ". " + c.line(), (LEFT + width) / 2, 6);
+        else Paper.fitted(g, Tree.owns(me(), "basic") ? Tree.canBuy(me()) ? "2. Click a green square on the right: your first technique" : SkillClient.practises() ? "Not enough points. Click Hand points back on the left, then start again" : "Not enough points. Right-click Marta, then hand your points back" : "1. Click the green square on the left: Basic Training", LEFT + 10, 6, 8, width - LEFT - 20, Paper.RED);
         List<Node> trunk = c.all().stream().filter(n -> n.kind() == Tree.Kind.TRUNK).toList();
         for (int i = 1; i < 4; i++) link(g, trunk.get(i - 1), trunk.get(i));
         for (int b = 0; b < 3; b++) {

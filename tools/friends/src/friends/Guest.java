@@ -106,6 +106,14 @@ public final class Guest implements ClientModInitializer {
         return "creating";
     }
 
+    /** Starts a script of client/ui/Qa*.java, as ./check shots does. Returns how many ticks it wants. */
+    static Object qa(String[] a) {
+        var s = dev.worldkeepers.client.Scenes.ALL.get(a[0]);
+        if (s == null) throw new IllegalArgumentException("no script " + a[0] + " in " + dev.worldkeepers.client.Scenes.ALL.keySet());
+        s.setup().accept(mc());
+        return s.ticks();
+    }
+
     static Object load(String[] a) {
         mc().createWorldOpenFlows().openWorld(a[0], () -> mc().setScreen(new TitleScreen()));
         return "loading";

@@ -140,8 +140,8 @@ final class Raid extends Happening {
         EventsSystem.data(s).putString("last_party", party.ns);
         Facts.set(s, "events:party", party.ns);
         Facts.set(s, "events:answer", "none");
-        EventsSystem.cry(s, "RAID ON FIRSTMARK! " + party.name.toUpperCase(Locale.ROOT) + " WANT OUR STORES. YES, NO OR TOMORROW? READ THE BOARD, OR THIS SLIP.", true);
-        for (ServerPlayer p : s.getPlayerList().getPlayers()) if (p.getInventory().countItem(Stage.item("slip").getItem()) == 0) StorySystem.give(p, Stage.item("slip"));
+        EventsSystem.cry(s, "RAID ON FIRSTMARK! " + party.name.toUpperCase(Locale.ROOT) + " WANT OUR FOOD. RIGHT CLICK THIS SLIP TO SAY YES, NO OR TOMORROW. NOTHING HAPPENS IF YOU SAY NO.", true);
+        for (ServerPlayer p : s.getPlayerList().getPlayers()) if (!EventsSystem.fresh(p) && p.getInventory().countItem(Stage.item("slip").getItem()) == 0) StorySystem.give(p, Stage.item("slip"));
         return true;
     }
 
@@ -157,7 +157,7 @@ final class Raid extends Happening {
             case "raid_yes" -> {
                 t.putLong("until", EventsSystem.clock(s) + 5 * EventsSystem.MINUTE);
                 Facts.set(s, "events:answer", "yes");
-                EventsSystem.cry(s, "WE HOLD THE STORES! FIVE MINUTES. BARRICADES, NIGHT LAMPS, CAKE. TELL ME IF YOU ARE READY SOONER.", true);
+                EventsSystem.cry(s, "WE HOLD THE STORES! THEY COME IN FIVE MINUTES. READY SOONER? RIGHT CLICK THE SLIP AGAIN.", true);
             }
             case "raid_later" -> {
                 EventsSystem.cry(s, "THEY HAVE BEEN ASKED TO COME ANOTHER DAY. THEY SAID THAT IS FAIR.", false);
@@ -197,10 +197,10 @@ final class Raid extends Happening {
         Party party = party(t);
         long minutes = Math.max(1, (t.getLong("until") - EventsSystem.clock(p.server) + EventsSystem.MINUTE - 1) / EventsSystem.MINUTE);
         String soon = minutes == 1 ? "less than a minute" : minutes + " minutes";
-        JsonObject step = t.getString("phase").equals("on") ? EventsSystem.step("hold", "Hold the stores. Whoever carries a sack runs for a gate", "Hit the one with the sack. A fallen sack goes home when you touch it.", 0, 1, mid, "firstmark")
-                : Facts.get(p.server, "events:answer").equals("yes") ? EventsSystem.step("ready", "Get ready, they come in " + soon, "Put barricades in the streets and night lamps by the doors: kitchen, smithy, market. Tell Effie Loud when you are ready.", 0, 1, mid, "firstmark")
-                : EventsSystem.step("answer", "Answer the crier. Without a word from you they go home in " + soon, "Read the slip, or the board beside the First Stone. You may say no, and you may say tomorrow.", 0, 1, board, "firstmark");
-        return EventsSystem.page("raid", "Nine Sacks", "firstmark", party.name + " want the stores of Firstmark. Effie Loud has it in writing.", "Effie Loud", step);
+        JsonObject step = t.getString("phase").equals("on") ? EventsSystem.step("hold", "Stop the thieves in Firstmark. A thief with a sack glows and runs for a gate", "Hit the thief until the sack falls. Then walk over the sack, and it goes back.", 0, 1, mid, "firstmark")
+                : Facts.get(p.server, "events:answer").equals("yes") ? EventsSystem.step("ready", "Be in Firstmark. They come in " + soon, "They want the nine sacks at the kitchen, the smithy and the market. To start now, right click the slip or talk to Effie Loud at the notice board.", 0, 1, mid, "firstmark")
+                : EventsSystem.step("answer", "Say yes, no or tomorrow: right click the slip, or the notice board in Firstmark", "If you do not answer, they go home in " + soon + ". Saying no costs nothing.", 0, 1, board, "firstmark");
+        return EventsSystem.page("raid", "Nine Sacks", "firstmark", party.name + " want to steal nine sacks of food. For holding them you get marks, Firstmark Steel and a found weapon or piece of armour. The more sacks you keep, the better.", "Effie Loud", step);
     }
 
     // ------------------------------------------------------------ the fight
@@ -309,7 +309,7 @@ final class Raid extends Happening {
         Party party = party(t);
         ServerLevel level = run.town.level;
         boolean last = wave == run.waves;
-        int n = Math.min(16, Math.max(2, 3 + act / 2 + wave / 2 + (hard == 0 ? -1 : hard - 1)) + 2 * (Math.max(1, here.size()) - 1));
+        int n = Math.min(6, 1 + act / 3 + wave / 2 + Math.max(0, hard - 1) + Math.max(1, here.size()) - 1);
         for (int i = 0; i < n + (last ? 1 : 0); i++) {
             boolean leader = i == n;
             Vec3 gate = run.town.gates.get(leader ? 0 : i % Math.min(wave, run.town.gates.size()));
@@ -562,6 +562,7 @@ final class Raid extends Happening {
             Hooks.run(p, List.of("xp:" + (20 + act * 25) * (left + 3) / 4));
             if (left == 0) continue;
             StorySystem.give(p, Quirks.find(p, party.ns, Math.max(act, 0), left == SACKS ? 2 : left >= 5 ? 1 : 0));
+            StorySystem.give(p, StorySystem.stack("firstmark:firstmark_steel*" + (left >= 5 ? 4 : 2)));
             Hooks.signal(p, "events:raid_held");
             Keeper k = Keeper.of(p);
             if (left >= 5 && !k.flag("events:tenth_sack")) {

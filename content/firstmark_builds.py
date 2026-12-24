@@ -558,7 +558,7 @@ def city(g):
     path(g, h, [(x, 13 + (x + 27) / 2) for x in range(-27, -38, -1)], lambda x: ((x, -39), (x, -38))); rails(g, p, h)
     for i in range(1, 25):                                                      # places where lost and returned things turn up
         t = i * 2.39996; r = 24 + (i * 7) % 42; x, z = min(((a - C, b - C) for a, b in order[i::40]), key=lambda c: math.hypot(c[0] - r * math.cos(t), c[1] - r * math.sin(t))); g.mark(f'point:returned_{i}', X(x), G + lv(x, z) + 1, Z(z))
-    square_lights(g); lights(g, 'city')
+    square_lights(g); lights(g, 'city'); inn_front(F_(-32, T + 1, -22, 'south'))
 
 
 def square_lights(g):
@@ -617,7 +617,7 @@ LIGHTS = {
         '-1,122,7,h0 -31,12,-54,h0 13,37,-29,h0 -74,1,6,h2 5,1,-79,h2 5,1,73,h2 72,1,27,h2 18,43,-26,we 33,64,1,h4 72,1,-27,h2 31,16,-3,wn -75,9,-13,h0 1,13,24,h5 -3,10,36,h0 '
         '-20,10,-27,h0 -80,1,-6,h2 18,27,-27,h4 -3,107,0,h0 -6,1,79,h2 -73,1,-1,h1 -11,25,-34,h0 -2,1,73,ww -29,1,-72,h2 31,9,69,we -7,10,44,h0 69,9,-32,h0 69,9,31,ww '
         '-29,1,72,h2 -72,1,-29,h2 31,9,-69,we -72,1,29,h2 -32,9,69,h0 -69,9,-32,h0 27,1,-72,h2 -58,5,-13,ww -32,9,-69,h0 39,11,12,h0 27,1,72,h2 6,9,-76,h0 -69,9,31,we '
-        '-14,15,-21,wn -31,8,-48,h0 -9,10,-32,we -80,10,3,h0 3,10,36,h0 -1,16,-28,h2 -1,1,-73,h1 -3,10,-80,h0 4,9,79,h0 1,10,44,h0 3,89,-2,i 10,8,-53,wn -6,9,75,h0 -3,12,27,ww '
+        '-31,8,-48,h0 -9,10,-32,we -80,10,3,h0 3,10,36,h0 -1,16,-28,h2 -1,1,-73,h1 -3,10,-80,h0 4,9,79,h0 1,10,44,h0 3,89,-2,i 10,8,-53,wn -6,9,75,h0 -3,12,27,ww '
         '-4,78,-1,i -20,10,-35,h0 -31,35,-14,we 49,8,-4,h0 18,8,-65,we -31,14,0,h4 13,9,51,ws -27,8,-54,h0 -5,9,-72,h0 -19,25,-33,h0 -23,15,3,ws -12,9,60,ww 30,7,-50,h0 '
         '-34,13,-11,h0 -73,9,4,h0 -24,19,17,we 3,122,-6,h0 12,43,-34,ww 6,9,75,h0 -50,7,-26,h0 -75,9,-6,h0 4,100,1,i 71,9,-25,h0 71,9,25,h0 34,37,1,we -73,9,-27,ww 3,122,5,h0 '
         '-26,9,-72,h2 -27,9,73,we 16,8,61,wn -34,12,-51,h0 -73,9,25,h0 10,8,-63,ww -12,21,-23,h0 24,9,-72,we 24,15,25,h0 -5,9,80,h0 35,7,45,h0 22,15,-11,we 56,7,-11,ws '
@@ -625,15 +625,15 @@ LIGHTS = {
         '34,55,1,we 17,43,-31,h2 1,11,29,h7 -24,24,-12,we 30,1,71,h2 -27,10,-26,h0 11,9,55,h0 -28,16,-51,h0 -51,1,60,we 59,1,-52,ww 33,15,-17,ws 51,1,-60,ww 63,4,-1,p '
         '16,5,63,p -3,10,-49,ws 37,9,-40,p 60,9,46,p -45,9,63,p 25,6,52,p 59,1,52,ww 17,15,1,i -19,6,60,p 25,14,21,ws 76,1,22,ww 75,1,-24,ww -59,1,-52,we -2,6,-59,ww '
         '37,6,41,ws -1,15,-13,i 7,7,62,p -22,15,19,ww 42,10,12,h0 47,8,-23,wn -20,5,-56,wn 46,8,-29,we 52,1,59,ww -39,9,12,ww 4,10,39,h0 17,42,-20,p -37,10,-32,p 8,15,-37,p '
-        '-85,1,-3,p -14,122,1,i 11,100,3,i 30,1,-66,wn -9,15,-21,wn -1,111,12,i -22,15,-8,ws 49,6,27,p -42,1,67,we 25,14,28,h0 1,15,-22,h3 17,14,28,h0 -57,9,50,p -72,2,-11,wn '
-        '25,11,-38,ww -20,15,-19,h0 57,9,-50,p 3,1,-85,p -56,1,56,we 3,1,85,p 50,9,-57,p -20,15,9,h0 68,3,-21,p 46,9,-12,p -8,14,23,we 9,15,-15,wn -48,8,14,we 34,1,-73,ww '
+        '-85,1,-3,p -14,122,1,i 11,100,3,i 30,1,-66,wn -1,111,12,i -22,15,-8,ws 49,6,27,p -42,1,67,we 25,14,28,h0 1,15,-22,h3 17,14,28,h0 -57,9,50,p -72,2,-11,wn '
+        '25,11,-38,ww -25,15,-21,wn 57,9,-50,p 3,1,-85,p -56,1,56,we 3,1,85,p 50,9,-57,p -20,15,9,h0 68,3,-21,p 46,9,-12,p -8,14,23,we 9,15,-15,wn -48,8,14,we 34,1,-73,ww '
         '41,4,54,p -34,9,-40,p -55,1,-57,we -9,9,75,we -47,9,6,we -2,100,-7,h0 3,129,0,h4 6,111,-2,h0 -5,100,4,h0 9,67,0,h0 -3,133,-6,wn -5,111,-3,h0 4,133,7,ww -7,133,2,ws '
         '-7,133,-4,ws -4,133,7,we 2,133,-7,we 7,133,4,wn 7,133,-4,ws 0,67,10,wn -6,67,1,ww -5,89,-2,ww -1,67,-6,wn -3,122,-4,h0 -1,67,6,ws 0,67,-10,ws 6,67,2,we -10,67,0,we '
         '4,133,-7,ww -2,133,7,ww 3,111,4,ws -7,133,4,wn -2,89,-5,wn -4,89,4,ww -3,133,-8,ws -8,100,-2,we 5,67,-4,we -1,78,6,ws -7,133,-2,wn 2,133,7,we 2,89,5,ws -1,111,6,h0 '
         '25,42,-7,p 0,133,-10,p 0,133,10,p -10,133,0,p -5,67,-4,ww 4,67,5,ws -2,122,4,h0 8,100,-1,ww 2,100,-4,h5 4,78,5,ws -2,78,-6,ww 10,133,-1,p 15,67,1,p 3,78,-5,wn '
         '-8,100,2,we 2,100,-8,ws -5,100,-3,ww -5,67,4,ww 4,67,-1,h5 2,67,-5,h5 3,111,-4,wn 0,100,5,ws 5,89,3,we -4,133,-3,h4 4,67,-8,ws 5,67,7,ww 0,133,-5,h4 -7,111,-3,we '
         '-4,133,3,h4 8,67,4,ww -6,133,-7,h4 -5,67,7,we 8,133,3,ww 7,67,-5,ww 11,43,-25,h3 -5,67,-7,we -1,111,-5,wn -8,67,-4,we 0,133,5,h4 -8,67,4,we 16,31,-32,h0 -45,7,-29,ww '
-        '20,7,-58,ww -61,3,-27,p -75,9,7,h0 8,15,18,we 31,15,1,wn 34,27,-2,we -7,10,51,ww -48,7,-32,h0 -41,9,25,we -32,12,-21,wn 9,9,75,ww 28,5,-54,we 3,9,-72,h0 -52,7,-15,h4 '
+        '20,7,-58,ww -61,3,-27,p -75,9,7,h0 8,15,18,we 31,15,1,wn 34,27,-2,we -7,10,51,ww -48,7,-32,h0 -41,9,25,we -28,15,-21,wn 9,9,75,ww 28,5,-54,we 3,9,-72,h0 -52,7,-15,h4 '
         '22,14,31,h0'),
 }
 
@@ -983,8 +983,8 @@ def inn(f):
     """The Long Table. 25 by 15, three storeys, a cellar, and one place too many."""
     W, D = 25, 15; top = shell(f, W, D, 3, 'valley_brick', 'limewash', first=5, jetty=1, deep=8)
     f.box(17, 1, 1, 17, 4, 13, 'spruce_planks'); f.box(18, 1, 7, 23, 4, 7, 'spruce_planks'); f.box(17, 1, 3, 17, 2, 4, 'air'); f.box(17, 1, 11, 17, 2, 11, 'air'); door(f, 20, 0, 7); door(f, 21, 0, 14, to='out'); f.box(21, 1, 15, 21, 2, 16, 'air')
-    for x, hinge in ((8, 'right'), (9, 'left')): door(f, x, 0, 0, 'dark_oak', hinge=hinge); f.box(x, 0, -1, x, 0, -1, COB)
-    for x in (2, 5, 12, 15, 20): window(f, 'front', x, 0, W, D, 0, 2, box=False)
+    for x, hinge in ((20, 'left'), (21, 'right')): door(f, x, 0, 0, 'dark_oak', hinge=hinge); f.box(x, 0, -1, x, 0, -1, COB)
+    for x in (2, 5, 8, 12, 15): window(f, 'front', x, 0, W, D, 0, 2, box=False)
     # common room
     for x in range(3, 15): f.put(x, 1, 7, TABLE); f.put(x, 1, 6, 'spruce_stairs[facing=@out]'); f.put(x, 1, 8, 'spruce_stairs[facing=@in]')
     f.put(2, 1, 7, 'air'); f.put(15, 1, 7, 'spruce_stairs[facing=@right]')
@@ -1033,12 +1033,31 @@ def inn(f):
     gable(f, 0, W - 1, -1, D - 1, top, 'w', 'slate_shingle', 'limewash')
     f.box(-2, 14, 5, 0, 23, 9, 'valley_brick'); f.box(-1, 23, 7, -1, 23, 7, 'hay_block'); f.put(-1, 24, 7, 'campfire[lit=true]')
     for x in (5, 12, 19): dormer(f, x, top + 2, 1, 'slate_shingle')
-    # porch, tables outside, the sign: a table with too many legs
-    for x in (6, 11): f.box(x, 1, -3, x, 3, -3, 'oak_frame[axis=y]')
-    for x in range(5, 13): f.put(x, 4, -4, 'slate_shingle_stairs[facing=@in]'); f.put(x, 4, -3, 'oak_frame[axis=@w]'); f.put(x, 5, -3, 'slate_shingle_stairs[facing=@in]'); f.put(x, 5, -2, 'slate_shingle')
-    f.put(7, 3, -3, 'brass_lamp'); f.put(10, 3, -3, 'brass_lamp')
-    for x in (1, 15, 20): f.put(x, 1, -3, TABLE); f.put(x - 1, 1, -3, 'spruce_stairs[facing=@left]'); f.put(x + 1, 1, -3, 'spruce_stairs[facing=@right]'); f.put(x, 2, -3, 'candle[candles=1,lit=true]')
+    # The street falls three blocks to the west: a terrace as high as the floor, and steps down to it.
+    f.box(4, -4, -3, 24, 0, -1, COB); f.box(4, 1, -3, 24, 3, -1, 'air')
+    for i, x in enumerate((3, 2, 1)): f.box(x, -5, -3, x, -i - 1, -1, COB); f.box(x, 1 - i, -3, x, 3, -1, 'air'); [f.put(x, -i, z, 'road_cobble_stairs[facing=@right]') for z in (-3, -2, -1)]
+    f.box(0, -3, -3, 0, -3, -1, COB)
+    for x, top in ((1, -1), (2, 0), (3, 1), (4, 1)): f.box(x, -4, -4, x, top - 1, -4, COB); f.put(x, top, -4, 'road_cobble_wall')
+    for x in (*range(5, 13), 16): f.put(x, 0, -4, 'road_cobble_slab[type=bottom]')
+    f.box(17, 0, -3, 24, 0, -1, 'road_cobble')
+    for x in range(17, 25): f.put(x, 0, -4, 'road_cobble_stairs[facing=@in]')
+    for x in (18, 23): window(f, 'front', x, 0, W, D, wide=1)
+    f.put(24, 4, -1, 'air')
+    f.put(25, 0, -3, 'road_cobble_slab[type=bottom]'); f.put(21, 0, 15, 'road_cobble_slab[type=bottom]')
+    # porch, tables outside, the sign: a table with too many legs. The door is on the right, the tower and the pool are in front of the rest.
+    for x in (17, 24): f.box(x, 1, -3, x, 3, -3, 'oak_frame[axis=y]')
+    for x in range(17, 25): f.put(x, 4, -4, 'slate_shingle_stairs[facing=@in]'); f.put(x, 4, -3, 'oak_frame[axis=@w]'); f.put(x, 5, -3, 'slate_shingle_stairs[facing=@in]'); f.put(x, 5, -2, 'slate_shingle')
+    f.put(19, 3, -3, 'brass_lamp'); f.put(22, 3, -3, 'brass_lamp')
+    for x in (7, 13): f.put(x, 1, -3, TABLE); f.put(x - 1, 1, -3, 'spruce_stairs[facing=@left]'); f.put(x + 1, 1, -3, 'spruce_stairs[facing=@right]'); f.put(x, 2, -3, 'candle[candles=1,lit=true]')
     f.mark('point:inch_2', 10, 1, -2); f.mark('point:inn_door', 9, 1, -5)
+
+
+def inn_front(f):
+    """The paving from the door of the inn to the square. Drawn last, a street lamp and flowers land there by chance."""
+    f.box(18, 0, -5, 24, 3, -5, 'air'); f.box(18, -1, -5, 24, -1, -5, 'road_cobble')
+    for x, z in ((19, -6), (19, -7), (20, -6), (20, -7), (20, -8), (20, -9)): f.box(x, 0, z, x, 3, z, 'air'); f.put(x, -1, z, 'road_cobble')
+    f.put(21, 0, -6, 'air')
+    lamp_post(f.g, *f.at(25, -1, -5))
 
 
 def smithy(f):

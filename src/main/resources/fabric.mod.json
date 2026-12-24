@@ -11,6 +11,7 @@
   "icon": "assets/worldkeepers/icon.png",
   "environment": "*",
   "entrypoints": {
+    "preLaunch": ["dev.worldkeepers.core.OldSettings"],
     "main": [
       "dev.worldkeepers.Worldkeepers"
     ],

@@ -1,6 +1,7 @@
 package dev.worldkeepers.client.skills;
 
 import dev.worldkeepers.client.ui.UiClient;
+import dev.worldkeepers.client.ui.WelcomeScreen;
 import dev.worldkeepers.client.story.StoryClient;
 import com.mojang.blaze3d.platform.InputConstants;
 import dev.worldkeepers.client.Paper;
@@ -55,6 +56,8 @@ public final class SkillClient {
     private static net.minecraft.resources.ResourceKey<net.minecraft.world.level.Level> practiceIn;
     private static long slowUntil;
     private static int held;
+    /** The first page: 0 not asked for, 1 waits for the screen to be free, 2 was read. */
+    private static int welcome;
 
     private SkillClient() {}
 
@@ -96,9 +99,11 @@ public final class SkillClient {
             FILL.clear();
             Shapes.clear();
             practice = null;
+            welcome = 0;
         }));
         ClientTickEvents.END_CLIENT_TICK.register(SkillClient::tick);
         HudRenderCallback.EVENT.register((g, delta) -> hud(g));
+        PointsSign.init();
         scenes();
         dev.worldkeepers.client.ride.RideClient.init();
     }
@@ -111,6 +116,10 @@ public final class SkillClient {
             case "fill" -> FILL.put(b.id(), b.ticks());
             case "slow" -> slowUntil = Util.getMillis() + Math.min(400, b.ticks());
             case "open" -> {
+                if (b.id().equals("welcome")) {
+                    if (welcome == 0) welcome = 1;
+                    return;
+                }
                 practice = mc.player.position();
                 practiceIn = mc.player.level().dimension();
                 mc.setScreen(Tree.of(Keeper.local) == null ? new ClassScreen() : new SkillScreen());
@@ -119,6 +128,7 @@ public final class SkillClient {
                 Tree.Clazz c = Tree.CLASSES.get(b.id());
                 if (c != null) StoryClient.card(c.name(), manual(c));
             }
+            case "paper" -> StoryClient.card(b.id().split("\n", 2)[0], b.id().split("\n", 2)[1]);
             case "next" -> UiClient.next();
             default -> {}
         }
@@ -136,11 +146,15 @@ public final class SkillClient {
         };
         Tree.Node first = c.nodes().get(Keeper.local.getCompound("bar").getString("0"));
         String key = keyName(SLOTS[0]), plan = keyName(PLAN);
-        return use + (first != null ? "\n" + key + ": " + first.name() + ".\n" + plan + ": all techniques." : "\n" + plan + ": take Basic Training and your first technique. Then " + key + " uses it.");
+        return use + (first != null ? "\n" + key + ": " + first.name() + ".\n" + plan + ": all techniques." : "\n" + plan + ": your techniques. The one you have works by itself.");
     }
 
     private static void tick(Minecraft mc) {
         if (mc.player == null) return;
+        if (welcome == 1 && mc.screen == null) {
+            welcome = 2;
+            mc.setScreen(new WelcomeScreen(() -> send("welcomed", "", 0)));
+        }
         for (int i = 0; i < 4; i++) {
             boolean down = SLOTS[i].isDown() && mc.screen == null;
             while (SLOTS[i].consumeClick()) if (!down && !DOWN[i] && mc.screen == null) {
@@ -263,7 +277,7 @@ public final class SkillClient {
             k.sub("points").putInt("class", 5);
             for (String a : new String[]{"ask_the_way", "again", "vent", "nap"}) k.flag("ability_" + a, true);
             k.tag().putString("ability", "vent");
-            for (String id : new String[]{"basic", "mastery1", "perfect_parry", "duelist.0", "duelist.1", "riposte", "duelist.2", "duelist.3", "duelist.4", "counterattack", "elemental_edge", "spellblade.0", "spellblade.1", "mana_infusion"}) SkillProbe.buy(p, id);
+            for (String id : new String[]{"basic", "perfect_parry", "mastery1", "duelist.0", "duelist.1", "riposte", "duelist.2", "duelist.3", "duelist.4", "counterattack", "elemental_edge", "spellblade.0", "spellblade.1", "mana_infusion"}) SkillProbe.buy(p, id);
             k.sync();
             then.accept(p);
         });

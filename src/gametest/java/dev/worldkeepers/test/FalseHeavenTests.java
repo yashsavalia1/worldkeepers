@@ -7,6 +7,8 @@ import dev.worldkeepers.core.*;
 import dev.worldkeepers.mob.Dummy;
 import dev.worldkeepers.mob.MobSystem;
 import dev.worldkeepers.mob.WkMob;
+import dev.worldkeepers.story.Quests;
+import dev.worldkeepers.story.StorySystem;
 import dev.worldkeepers.ui.Feats;
 import dev.worldkeepers.world.WorldSystem;
 import dev.worldkeepers.worlds.FalseHeavenExtra;
@@ -261,6 +263,77 @@ public final class FalseHeavenTests implements FabricGameTest {
         });
     }
 
+    private static int clappers(ServerPlayer p) {
+        return StorySystem.count(p, NS + "great_clapper");
+    }
+
+    /** The light goes from place to place where the way is not a straight one, and every one of those places can be walked to. */
+    @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 600, batch = "false_heaven_way")
+    public void theLightLeadsTheWholeWay(GameTestHelper t) {
+        Drawn city = Drawn.of("everwell");
+        Walk walk = new Walk(city, null);
+        Set<BlockPos> seen = walk.from(city.marks("spawn"));
+        for (String n : List.of("fall_edge", "cafe", "fall_room", "fall_hook", "falling_tower", "screw_gallery", "bell_stone")) {
+            BlockPos at = city.marks("point:" + NS + n).getFirst();
+            t.assertTrue(BlockPos.betweenClosedStream(at.offset(-3, -3, -3), at.offset(3, 3, 3)).anyMatch(seen::contains), "nobody can walk to " + n + " at " + at.toShortString());
+        }
+        for (String n : List.of("rising_1", "rising_2")) t.assertTrue(BuiltInRegistries.BLOCK.getKey(city.at(city.marks("point:" + NS + n).getFirst().getX(), city.marks("point:" + NS + n).getFirst().getY(), city.marks("point:" + NS + n).getFirst().getZ()).getBlock()).getPath().equals("rising_water"), "no water at " + n);
+        BlockPos shaft = city.marks("point:" + NS + "water_shaft").getFirst(), rim = city.marks("point:" + NS + "wishing").getFirst().below();
+        t.assertTrue(city.at(shaft.getX() - 1, shaft.getY(), shaft.getZ()).is(Blocks.WATER), "no water in the glass shaft");
+        t.assertTrue(BuiltInRegistries.BLOCK.getKey(city.at(rim.getX(), rim.getY(), rim.getZ()).getBlock()).getPath().equals("wishing_rim"), "no wishing rim under its light");
+
+        ServerLevel level = EmptyThroneTests.open(t.getLevel().getServer(), "false_heaven");
+        ServerPlayer p = Dummy.join(level, "way_finder");
+        // Whoever joins for the first time stands in the first valley.
+        ServerLevel home = p.serverLevel();
+        p.setServerLevel(level);
+        try {
+            String[][] ways = {{"ever_well clapper", "south_gate", "fall_edge"}, {"ever_well clapper", "fall_edge", "cafe"}, {"ever_well clapper", "cafe", "fall_room"}, {"ever_well clapper", "fall_room", "fall_hook"},
+                    {"ever_well clapper", "fall_hook", "falling_tower"}, {"ever_well clapper", "bell_floor", "falling_tower"}, {"ever_well clapper", "the_palm", "fall_edge"}, {"two_columns under", "screw_gallery", "well"},
+                    {"two_columns under", "water_shaft", "the_palm"}, {"whose_account hang", "south_gate", "rising_"}, {"gap_in_the_tune tune", "south_gate", "bell_2"}};
+            for (String[] w : ways) {
+                BlockPos from = WorldSystem.find(p.server, NS + w[1]);
+                p.setPos(from.getX() + .5, from.getY(), from.getZ() + .5);
+                var at = Quests.MOVES.get(NS + w[0]).apply(p);
+                t.assertTrue(at != null, w[0] + " from " + w[1] + " has no light at all");
+                BlockPos to = at.pos();
+                t.assertTrue(java.util.stream.Stream.of(w[2], w[2] + "1", w[2] + "2").anyMatch(n -> to.equals(WorldSystem.find(p.server, NS + n))), w[0] + " from " + w[1] + " leads to " + to.toShortString() + " instead of " + w[2]);
+            }
+        } finally {
+            p.setServerLevel(home);
+            CombatTests.leave(p);
+            EmptyThroneTests.close(level);
+        }
+        t.succeed();
+    }
+
+    /** One ring breaks a cherub, and a second one, while it lies in pieces, ends it. Nobody has to wait eight seconds in between. */
+    @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 400, batch = "false_heaven_pieces")
+    public void aSecondRingEndsWhatIsInPieces(GameTestHelper t) {
+        ServerLevel level = EmptyThroneTests.open(t.getLevel().getServer(), "false_heaven");
+        BlockPos at = new BlockPos(3000, 200, 3000);
+        level.getChunkAt(at);
+        ServerPlayer p = Dummy.join(level, "bell_ringer");
+        ItemStack bell = new ItemStack(BuiltInRegistries.ITEM.get(ResourceLocation.parse(NS + "handbell")));
+        try {
+            p.setPos(at.getX() + .5, at.getY(), at.getZ() + .5);
+            WkMob m = MobSystem.spawn(level, NS + "chipped_cherub", at.offset(2, 0, 0));
+            m.hurt(level.damageSources().playerAttack(p), 1000);
+            t.assertTrue(m.getHealth() == m.getMaxHealth(), "the hit did not wait");
+            t.assertTrue(Keeper.of(p).sub("heaven").getBoolean("knows_hits"), "nobody explained why the hit did nothing");
+            Hooks.USES.get(NS + "handbell").use(p, level, at, bell);
+            t.assertTrue(m.isAlive() && m.state() == WkMob.State.DOWN, "after one ring the cherub is " + m.state());
+            t.assertTrue(p.getCooldowns().isOnCooldown(bell.getItem()), "the bell does not hum at all");
+            p.getCooldowns().removeCooldown(bell.getItem());
+            Hooks.USES.get(NS + "handbell").use(p, level, at, bell);
+            t.assertTrue(!m.isAlive(), "the second ring left it in pieces");
+        } finally {
+            CombatTests.leave(p);
+            EmptyThroneTests.close(level);
+        }
+        t.succeed();
+    }
+
     @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 900, batch = "false_heaven_bell")
     public void theStrokeHangsTheClapper(GameTestHelper t) {
         ServerLevel level = t.getLevel();
@@ -281,20 +354,22 @@ public final class FalseHeavenTests implements FabricGameTest {
             Runnable touch = () -> Hooks.USES.get(NS + "great_bell").use(p, level, floor, ItemStack.EMPTY);
             Facts.set(level.getServer(), NS + "bell", Facts.UNKNOWN);
             touch.run();
-            t.assertTrue(!p.getInventory().contains(clapper), "a clapper before the Bellkeeper was beaten");
+            t.assertTrue(clappers(p) == 0, "a clapper before the Bellkeeper was beaten");
             Facts.set(level.getServer(), NS + "bell", "fetched");
             for (int i = 0; i < 36; i++) p.getInventory().setItem(i, new ItemStack(Items.DIRT, 64));
             touch.run();
             t.assertTrue(level.getEntitiesOfClass(ItemEntity.class, p.getBoundingBox().inflate(8), i -> i.getItem().is(clapper.getItem())).isEmpty(), "a clapper fell on the floor");
+            t.assertTrue(clappers(p) == 1, "a full bag gets no clapper");
+            StorySystem.take(p, NS + "great_clapper", 1);
             p.getInventory().clearContent();
             touch.run();
-            t.assertTrue(p.getInventory().countItem(clapper.getItem()) == 1, "whoever comes later gets no clapper");
+            t.assertTrue(clappers(p) == 1, "whoever comes later gets no clapper");
         });
-        t.runAfterDelay(130, () -> t.assertTrue(p.getInventory().contains(clapper), "the clapper went before the bell was hung"));
+        t.runAfterDelay(130, () -> t.assertTrue(clappers(p) == 1, "the clapper went before the bell was hung"));
         t.runAfterDelay(240, () -> {
             t.assertTrue(Facts.get(level.getServer(), NS + "bell").equals("hung"), "the bell is not hung");
-            t.assertTrue(!p.getInventory().contains(clapper), "the clapper is still in the pocket");
-            t.assertTrue(!friend.getInventory().contains(clapper), "the friend still carries a clapper");
+            t.assertTrue(clappers(p) == 0, "the clapper is still in the pocket");
+            t.assertTrue(clappers(friend) == 0, "the friend still carries a clapper");
         });
         t.runAfterDelay(460, () -> {
             Facts.set(level.getServer(), NS + "bell", before);

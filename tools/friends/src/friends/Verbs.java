@@ -134,6 +134,39 @@ final class Verbs {
         return best == null ? List.of() : List.of(best.getX(), best.getY(), best.getZ());
     }
 
+    /** shoulder PLAYER: what is in the hand goes into its place next to the armour, as by the inventory. */
+    static Object shoulder(String[] a) {
+        return dev.emi.trinkets.api.TrinketItem.equipItem(p(a[0]), p(a[0]).getMainHandItem());
+    }
+
+    /** fill PLAYER [ITEM COUNT ...]: these things into the backpack this player wears. */
+    static Object fill(String[] a) throws ReflectiveOperationException {
+        ServerPlayer p = p(a[0]);
+        Class<?> bag = Class.forName("com.tiviacz.travelersbackpack.component.ComponentUtils");
+        for (var m : bag.getMethods()) if (m.getName().equals("getBackpackWrapper") && m.getParameterCount() == 1) {
+            Object wrapper = m.invoke(null, p), storage = wrapper.getClass().getMethod("getStorage").invoke(wrapper);
+            for (int i = 1; i + 1 < a.length; i += 2) for (var set : storage.getClass().getMethods()) if (set.getName().equals("setStackInSlot"))
+                set.invoke(storage, (i - 1) / 2 * 5, new ItemStack(BuiltInRegistries.ITEM.get(net.minecraft.resources.ResourceLocation.parse(a[i])), Integer.parseInt(a[i + 1])));
+        }
+        return "on";
+    }
+
+    /** kit PLAYER: accessories in their order, the backpack with everything in it, the game's level and ours. */
+    static Object kit(String[] a) throws ReflectiveOperationException {
+        ServerPlayer p = p(a[0]);
+        Map<String, Object> o = new LinkedHashMap<>();
+        o.put("places", dev.worldkeepers.combat.Accessories.stacks(p).stream().map(x -> x.isEmpty() ? "" : BuiltInRegistries.ITEM.getKey(x.getItem()).toString()).toList());
+        for (var m : Class.forName("com.tiviacz.travelersbackpack.component.ComponentUtils").getMethods()) if (m.getName().equals("getWearingBackpack")) {
+            ItemStack x = (ItemStack) m.invoke(null, p);
+            o.put("backpack", x.isEmpty() ? "" : x.save(p.registryAccess()).toString());
+        }
+        o.put("experience", p.experienceLevel + " " + Math.round(p.experienceProgress * 100));
+        var tag = Keeper.of(p).tag();
+        o.put("level", tag.getInt("level") + " " + tag.getInt("xp"));
+        o.put("tree", String.valueOf(tag.get("tree")));
+        return o;
+    }
+
     /** edge PLAYER RADIUS: the nearest place to stand with nothing at all beside it, and the way out. */
     static Object edge(String[] a) {
         ServerPlayer p = p(a[0]);

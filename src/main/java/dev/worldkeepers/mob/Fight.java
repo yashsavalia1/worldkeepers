@@ -202,6 +202,8 @@ final class Fight {
         }
         calm = film ? 70 : 40;
         speak(Content.str(mob.json(), "start", ""));
+        String tip = Content.str(mob.json(), "tip", "");
+        if (!tip.isEmpty() && !encore) for (ServerPlayer p : present()) dev.worldkeepers.story.StorySystem.toast(p, "tip", mob.def().name, tip, java.util.List.of());
         audience();
         if (!mob.guest) MobData.of(level.getServer()).down(mob.contentId(), false);
         WkMob other = partner();

@@ -9,7 +9,7 @@ FREE = {'links', 'night_shift', 'toolbox', 'pantry', 'events', 'trades', 'firstm
 WORDS = lambda s: set(s.split())
 LOOKS = WORDS('stone bricks tiles planks log metal plate grate cloth quilt carpet glass ice dirt sand gravel grass moss paper chalk blueprint letters bone crystal ore rust baize parquet marble plaster roof_tiles leaves lamp lantern plant flower crop vine web smooth stripes checker circuit scales wax gold')
 SHAPES = WORDS('cube pillar set plant tall_plant pane carpet leaves ladder fence door prop falling')
-ITEMS = WORDS('ingot gem shard dust coin button cloth thread feather bone tooth letter book key tag bottle jar bell gear seed fruit root bread bowl meat egg lamp mask cord map ticket stone ring charm horn compass hook whistle flask boots pin seal cup heart leaf flower tool')
+ITEMS = WORDS('ingot gem shard dust coin button cloth thread feather bone tooth letter book key tag bottle jar bell gear seed fruit root bread bowl meat egg lamp mask cord map ticket stone ring charm horn compass hook whistle flask boots pin seal cup heart leaf flower tool glider')
 STYLES = WORDS('ember felt dream bone moon plate seraph state clock tack')
 SOUNDS = WORDS('stone wood metal glass wool grass gravel sand snow bone crystal paper slime leaves copper moss chain lantern')
 WEAPONS = 'sword bow staff daggers hammer catalyst shield spear greatsword crossbow spellbook throwing totem scythe gauntlets flail cannon'.split()
@@ -448,13 +448,13 @@ def mob(id, name, body=[], hits=5, hurts='normal', speed=1.0, mood='hostile', mo
 
 
 def boss_(kind):
-    def f(id, name, title='', body=[], hits=150 if kind == 'boss' else 45, phases=[], start='', end='', drops=[], music=None, arena=16, first=[], point=kind == 'boss', pair=None, mercy=False, hurts='heavy', speed=1.0, mood='hostile', move='walk', size=1.0, box=None, traits=[], attacks=[], voice='', gesture='charge', text='', encore=[]):
+    def f(id, name, title='', body=[], hits=150 if kind == 'boss' else 45, phases=[], start='', end='', drops=[], music=None, arena=16, first=[], point=kind == 'boss', pair=None, mercy=False, hurts='heavy', speed=1.0, mood='hostile', move='walk', size=1.0, box=None, traits=[], attacks=[], voice='', gesture='charge', text='', encore=[], tip=''):
         ph = seq(phases, 'phases') or [dict(at=1.0, attacks=seq(attacks, 'attacks'), traits=[], say='')]
         if not any(p['attacks'] for p in ph): err(f'{id} has no attacks')
         ph.sort(key=lambda p: -p['at'])
         for f_ in seq(first, 'first'):
             if len(f_) != 2: err("first must be [('item', 2)]")
-        cur.data['mobs'].append(creature(kind, id, name, body, hits, hurts, speed, mood, move, size, box, traits, attacks, drops, voice, gesture, text, title=title, phases=ph, start=start, end=end, music=music or ('boss' if cur.ns in ('worldkeepers', 'links', 'night_shift', 'toolbox') else 'miniboss' if kind == 'miniboss' else f'boss_{cur.ns}'), arena=num(arena, 'arena', 3, 100), first=[[iref(a), num(n, 'n', 1, 64)] for a, n in seq(first, 'first')], point=bool(point), pair=pair and Ref(pair, 'boss'), mercy=bool(mercy), encore=seq(encore, 'encore')))
+        cur.data['mobs'].append(creature(kind, id, name, body, hits, hurts, speed, mood, move, size, box, traits, attacks, drops, voice, gesture, text, title=title, **({'tip': txt(tip, 'tip')} if tip else {}), phases=ph, start=start, end=end, music=music or ('boss' if cur.ns in ('worldkeepers', 'links', 'night_shift', 'toolbox') else 'miniboss' if kind == 'miniboss' else f'boss_{cur.ns}'), arena=num(arena, 'arena', 3, 100), first=[[iref(a), num(n, 'n', 1, 64)] for a, n in seq(first, 'first')], point=bool(point), pair=pair and Ref(pair, 'boss'), mercy=bool(mercy), encore=seq(encore, 'encore')))
         return id
     f.__name__ = kind
     return dsl(f)
@@ -554,13 +554,14 @@ def rewards(v):
 
 
 @dsl
-def quest(id, name, cat='main', giver=None, why='', act=None, steps=[], reward=[], then=None, needs=None, after=None):
+def quest(id, name, cat='main', giver=None, why='', act=None, steps=[], reward=[], then=None, needs=None, after=None, quiet=False):
+    """quiet: its steps stand only in the box on the left, without a note on the right."""
     one(cat, ('main', 'world', 'class', 'discovery', 'mastery'), 'cat'); steps = seq(steps, 'steps')
     if not steps: err(f'quest {id} has no steps')
     ids = [s['id'] for s in steps]
     if len(set(ids)) != len(ids): err(f'quest {id}: two steps have the same id')
     then = [Ref(t, 'quest') for t in ([then] if isinstance(then, str) else seq(then, 'then'))]
-    cur.data['quests'].append(dict(id=cur.add('quest', id), name=txt(name, 'name'), cat=cat, giver=giver and Ref(giver, 'npc'), why=txt(why, 'why'), act=getattr(cur, 'act', 0) if act is None else act, steps=steps, reward=rewards(reward), then=then, needs=cond(needs), after=after)); return id
+    cur.data['quests'].append(dict(**({'quiet': True} if quiet else {}), id=cur.add('quest', id), name=txt(name, 'name'), cat=cat, giver=giver and Ref(giver, 'npc'), why=txt(why, 'why'), act=getattr(cur, 'act', 0) if act is None else act, steps=steps, reward=rewards(reward), then=then, needs=cond(needs), after=after)); return id
 
 
 @dsl

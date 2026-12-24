@@ -43,7 +43,8 @@ import static dev.worldkeepers.core.Content.*;
 
 /** Whatever a player loses, breaks off or does in the wrong order, the story can go on. */
 public final class RescueTests implements FabricGameTest {
-    private static final String KEY = "buried_sun:pump_key";
+    /** The first lives in the journal, the second in the bag. */
+    private static final String KEY = "buried_sun:pump_key", SLIP = "events:slip";
     private static final String TEST = """
             {'quests':[
               {'id':'zz:need','name':'Need','cat':'side','giver':'buried_sun:oda','why':'','steps':[{'id':'a','text':'a','goal':'have:buried_sun:pump_key'},{'id':'b','text':'b','goal':'signal:zz:never'}],'reward':[],'then':[]},
@@ -78,7 +79,7 @@ public final class RescueTests implements FabricGameTest {
     }
 
     private static int count(ServerPlayer p, String id) {
-        return p.getInventory().countItem(item(id));
+        return StorySystem.count(p, id);
     }
 
     /** Other tests leave quests open in the one save of the test world. */
@@ -109,10 +110,13 @@ public final class RescueTests implements FabricGameTest {
         // It came without the help of the story, from a chest or the ground.
         p.getInventory().add(new ItemStack(item(KEY)));
         second(p);
-        p.getInventory().clearContent();
+        StorySystem.take(p, KEY, 1);
+        Keeper.of(p).sub("had").putBoolean(KEY, true);
         Quests.start(p, "zz:need");
         t.assertTrue(Rescue.lost(p).contains(KEY) && count(p, KEY) == 1, "the key comes back");
         t.assertTrue(!Rescue.lost(p).contains(KEY) && count(p, KEY) == 1, "but only one");
+        // Out of the journal into the bag, and from there into the chest.
+        dev.worldkeepers.story.Papers.move(p, KEY);
         p.getEnderChestInventory().setItem(0, p.getInventory().removeItem(p.getInventory().findSlotMatchingItem(new ItemStack(item(KEY))), 1));
         // It lies in the ender chest, the quest has seen it, so nothing is missing.
         t.assertTrue(!Rescue.lost(p).contains(KEY), "the ender chest counts");
@@ -343,13 +347,13 @@ public final class RescueTests implements FabricGameTest {
         p.getAbilities().instabuild = false;
         for (int i = 0; i < 41; i++) p.getInventory().setItem(i, new ItemStack(Items.STONE_SWORD));
         // On real land a new player is first taken to the city.
-        t.runAfterDelay(40, () -> StorySystem.give(p, StorySystem.stack(KEY)));
+        t.runAfterDelay(40, () -> StorySystem.give(p, StorySystem.stack(SLIP)));
         t.runAfterDelay(50, () -> {
-            var drop = p.serverLevel().getEntitiesOfClass(ItemEntity.class, p.getBoundingBox().inflate(12)).stream().filter(e -> e.getItem().is(item(KEY))).findFirst();
+            var drop = p.serverLevel().getEntitiesOfClass(ItemEntity.class, p.getBoundingBox().inflate(12)).stream().filter(e -> e.getItem().is(item(SLIP))).findFirst();
             t.assertTrue(drop.isPresent(), "it lies at the feet");
             drop.get().discard();
             p.getInventory().setItem(3, ItemStack.EMPTY);
-            t.assertTrue(Rescue.lost(p).contains(KEY) && count(p, KEY) == 1, "and even if it is gone, it comes back");
+            t.assertTrue(Rescue.lost(p).contains(SLIP) && count(p, SLIP) == 1, "and even if it is gone, it comes back");
             p.server.getPlayerList().remove(p);
             t.succeed();
         });

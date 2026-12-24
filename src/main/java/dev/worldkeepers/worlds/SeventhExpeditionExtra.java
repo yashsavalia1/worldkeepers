@@ -1,17 +1,21 @@
 package dev.worldkeepers.worlds;
 
+import com.google.gson.JsonObject;
 import com.mojang.math.Transformation;
 import dev.worldkeepers.Worldkeepers;
 import dev.worldkeepers.core.*;
 import dev.worldkeepers.mob.Danger;
 import dev.worldkeepers.mob.MobSystem;
 import dev.worldkeepers.mob.WkMob;
+import dev.worldkeepers.story.Quests;
+import dev.worldkeepers.story.StorySystem;
 import dev.worldkeepers.ui.Feats;
 import dev.worldkeepers.world.WorldSystem;
 import net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.fabricmc.fabric.api.event.player.AttackEntityCallback;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.GlobalPos;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -47,7 +51,7 @@ import java.util.*;
 public final class SeventhExpeditionExtra {
     private SeventhExpeditionExtra() {}
 
-    private static final String NS = "seventh_expedition", P = NS + ":", SOLDIER = "wk_march", TURNS = "wk_governor", PUPPET = "wk_puppet";
+    private static final String NS = "seventh_expedition", P = NS + ":", SOLDIER = "wk_march", TURNS = "wk_governor", PUPPET = "wk_puppet", HOUND = "wk_yard_hound";
     private static final String[] JOIN = {"", "Doors shut. We walk.", "We have agreed to agree, until supper.", "At last. AT LAST.", "Bring the big spanner.", "All in favour? Carried. March.", "Rope's on. Nobody falls."};
 
     /** wave 0 gathers, 1 to 3 fight, -1 is three friends who came to a horn. */
@@ -103,6 +107,7 @@ public final class SeventhExpeditionExtra {
         });
         uses();
         attacks();
+        light();
     }
 
     private static Block block(String id) {
@@ -111,7 +116,7 @@ public final class SeventhExpeditionExtra {
 
     private static void give(ServerPlayer p, String id, int n) {
         ItemStack s = new ItemStack(BuiltInRegistries.ITEM.get(ResourceLocation.parse(P + id)), n);
-        dev.worldkeepers.story.StorySystem.give(p, s);
+        StorySystem.give(p, s);
     }
 
     private static boolean cool(ServerLevel l, BlockPos pos, int ticks) {
@@ -155,12 +160,97 @@ public final class SeventhExpeditionExtra {
         for (WkMob m : near(l, p.position(), 48))
             if (m.getTags().contains(SOLDIER) && !SeventhExpedition.clashing(l) && (march == null || !march.ours.contains(m) && !march.theirs.contains(m)) && (games == null || !games.cast.contains(m)) && (post == null || !post.foes.contains(m)) && m.tickCount > 40) m.discard();
         for (int i = 1; i <= 2; i++) puppet(p, l, i);
-        // The step needs three of them, and they can fall into something or be beaten by somebody else.
-        if (p.tickCount % 100 < 20 && at(p, "practice", 16) && Facts.questState.apply(p, P + "seven_cups").equals("step:pack") && near(l, p.position(), 48).stream().noneMatch(m -> m.contentId().equals(P + "tryhound")))
-            Hooks.run(p, List.of("spawn:" + P + "tryhound"));
+        if (first) hounds(l);
         if (at(p, "crown", 9)) Feats.earn(p, P + "view");
         if (at(p, "left_hand", 6)) Feats.earn(p, P + "let_go");
         if (at(p, "small_print", 5)) Feats.earn(p, P + "small_print");
+    }
+
+    /** The three of the practice yard, minus those already beaten: always there while the step is open, whatever became of the others. */
+    private static void hounds(ServerLevel l) {
+        BlockPos yard = WorldSystem.find(l.getServer(), P + "practice");
+        if (yard == null || !l.isLoaded(yard) || !l.areEntitiesLoaded(ChunkPos.asLong(yard))) return;
+        Vec3 c = Vec3.atBottomCenterOf(yard);
+        ServerPlayer p = l.players().stream().filter(q -> q.isAlive() && !q.isSpectator() && q.position().distanceTo(c) < 40).findFirst().orElse(null);
+        if (p == null) return;
+        List<WkMob> all = new ArrayList<>(near(l, c, 60).stream().filter(m -> m.getTags().contains(HOUND)).toList());
+        boolean open = Facts.questState.apply(p, P + "seven_cups").equals("step:pack");
+        List<WkMob> lost = all.stream().filter(m -> !open || m.position().distanceTo(c) > 40).toList();
+        leave(l, lost);
+        all.removeAll(lost);
+        if (!open) return;
+        String had = Facts.get(l.getServer(), P + "hounds");
+        for (int i = all.size(), want = Math.max(1, 3 - (had.equals(Facts.UNKNOWN) ? 0 : Integer.parseInt(had))); i < want; i++) {
+            double a = Math.PI * 2 * i / 3;
+            WkMob m = MobSystem.spawn(l, P + "tryhound", SeventhExpedition.floor(l, c, c.add(Math.sin(a) * 5, 0, Math.cos(a) * 5)));
+            if (m == null) return;
+            m.addTag(HOUND);
+            m.setTarget(p);
+        }
+    }
+
+    private static int houndTick = -1;
+
+    /** Two players may report the same one in one tick. */
+    static void hound(ServerPlayer p) {
+        if (houndTick == p.server.getTickCount() || !Facts.questState.apply(p, P + "seven_cups").equals("step:pack")) return;
+        houndTick = p.server.getTickCount();
+        String had = Facts.get(p.server, P + "hounds");
+        Facts.set(p.server, P + "hounds", "" + ((had.equals(Facts.UNKNOWN) ? 0 : Integer.parseInt(had)) + 1));
+    }
+
+    // --- where the light of the story leads
+
+    private static final String[] ERRAND = {"", "nothing_yet", "a_citation", "acting_officer", "three_times", "quorum", "a_pear"}, LEADER = {"", "agnes", "blount", "rudge", "arkell", "emil", "ilse_hask"};
+    private static final String[] ASK = {"", "Ask Agnes about the letter that is stuck in the Door", "Tell Doctor Blount that there is an outside", "Ask Sergeant Rudge who the last officer was", "Ask H. Arkell to teach you the steel", "Ask Emil who chairs the committee", "Ask Birdie, beside Captain Hask, about pears"};
+
+    private static GlobalPos home(ServerPlayer p, String id) {
+        GlobalPos home = MobSystem.home(p.server, P + id);
+        return home != null ? home : WorldSystem.locate(p.server, P + id);
+    }
+
+    /** The open step of the errand that earns this wheel, or null. */
+    private static JsonObject errand(ServerPlayer p, int n) {
+        String state = Facts.questState.apply(p, P + ERRAND[n]);
+        if (!state.startsWith("step:")) return null;
+        String id = state.split("\\|")[0].substring(5);
+        return Content.objects(Content.get("quests", P + ERRAND[n]), "steps").stream().filter(s -> Content.str(s, "id", "").equals(id)).findFirst().orElse(null);
+    }
+
+    private static boolean heard(ServerPlayer p, int n) {
+        return Facts.get(p.server, P + "heard_" + n).equals("yes");
+    }
+
+    /** What to do next for a wheel: hear them out, take the errand, do the errand. */
+    private static String next(ServerPlayer p, int n) {
+        if (!heard(p, n)) return "First: ask " + Content.str(Content.get("npcs", P + LEADER[n]), "name", "them") + " what happened.";
+        JsonObject step = errand(p, n);
+        return "Next: " + (step == null ? ASK[n] : Content.str(step, "text", "")) + ".";
+    }
+
+    private static GlobalPos way(ServerPlayer p, int n) {
+        if (!heard(p, n)) return home(p, LEADER[n]);
+        JsonObject step = errand(p, n);
+        if (step == null) return home(p, n == 6 ? "birdie" : LEADER[n]);
+        String goal = Content.str(step, "goal", ""), to = Content.str(step, "pin", goal.contains(">") ? goal.substring(goal.indexOf('>') + 1) : goal.substring(goal.indexOf(':') + 1).replaceFirst("\\*.*", ""));
+        return home(p, to.substring(to.indexOf(':') + 1));
+    }
+
+    private static void light() {
+        for (int i = 1; i <= 6; i++) {
+            int n = i;
+            Quests.MOVES.put(P + "seven_wheels wheel_" + n, p -> way(p, n));
+            Hooks.STEPS.put(P + "seven_wheels wheel_" + n, p -> next(p, n));
+        }
+        Hooks.STEPS.put(P + "seven_wheels seventh", p -> "You have " + StorySystem.count(p, P + "proofsteel") + " of 4.");
+        Hooks.STEPS.put(P + "seven_wheels rivets", p -> "You have " + StorySystem.count(p, P + "line_rivet") + " of 4.");
+        Hooks.STEPS.put(P + "bad_habits all", p -> SeventhExpedition.unused(p));
+        // The deck of Homefire hangs high over the ground, and only the basket goes up.
+        Quests.DETOUR.put(NS, (p, there) -> {
+            BlockPos deck = WorldSystem.find(p.server, P + "homefire_deck"), basket = WorldSystem.find(p.server, P + "homefire_basket");
+            if (deck == null || basket == null || !NS.equals(Worldkeepers.ns(p.level())) || there.pos().getY() < deck.getY() - 8 || p.getY() > deck.getY() - 8 || Math.hypot(there.pos().getX() - deck.getX(), there.pos().getZ() - deck.getZ()) > 60) return there;
+            return GlobalPos.of(there.dimension(), basket);
+        });
     }
 
     /** Once a second: whoever began it counts. When they are gone or in another world, the first player here. */
@@ -354,10 +444,10 @@ public final class SeventhExpeditionExtra {
             Fx.sound(l, m.at, Sounds.get("sfx.rumble"), 2, 1);
             Fx.shake(l, m.at, 60, .8f, 14);
             if (m.wave == 1) {
-                foes(l, m, "chalk_hand", 12, 120);
-                for (int n = 1; n <= 6; n++) if (Facts.get(l.getServer(), P + "standing_" + n).equals("war")) foes(l, m, "soldier_" + n, 2, 60 + n * 10);
-            } else if (m.wave == 2) { foes(l, m, "old_fault", 3, 70); foes(l, m, "chalk_hand", 6, 120); }
-            else { foes(l, m, "eighth_fault", 1, 0); foes(l, m, "chalk_hand", 4, 120); }
+                foes(l, m, "chalk_hand", 4, 90);
+                for (int n = 1; n <= 6; n++) if (Facts.get(l.getServer(), P + "standing_" + n).equals("war")) foes(l, m, "soldier_" + n, 1, 0);
+            } else if (m.wave == 2) { foes(l, m, "old_fault", 1, 0); foes(l, m, "chalk_hand", 2, 90); }
+            else { foes(l, m, "eighth_fault", 1, 0); foes(l, m, "chalk_hand", 1, 0); }
             if (m.theirs.isEmpty()) { end(l, false, p); return; }
             for (WkMob e : m.theirs) if (e.contentId().endsWith("eighth_fault")) e.begin(p);
         }
@@ -489,8 +579,8 @@ public final class SeventhExpeditionExtra {
         post = new Post();
         post.player = p.getUUID();
         post.pos = pos.immutable();
-        List<String> mind = new ArrayList<>(List.of("deserter", "deserter", "scarecut"));
-        for (int n = 1; n <= 6; n++) if (Facts.get(p.server, P + "standing_" + n).equals("war")) { mind.add(0, "soldier_" + n); mind.add(0, "soldier_" + n); break; }
+        List<String> mind = new ArrayList<>(List.of("deserter", "scarecut"));
+        for (int n = 1; n <= 6; n++) if (Facts.get(p.server, P + "standing_" + n).equals("war")) { mind.set(0, "soldier_" + n); break; }
         for (int i = 0; i < mind.size(); i++) {
             double a = i * Math.PI * 2 / mind.size();
             BlockPos b = l.getHeightmapPos(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, pos.offset((int) (Math.sin(a) * 14), 0, (int) (Math.cos(a) * 14)));
@@ -647,16 +737,25 @@ public final class SeventhExpeditionExtra {
 
     // --- things to pull, tie and hold
 
+    private static final String[][] ROPES = {{"homefire_basket", "homefire_basket_top"}, {"arm_basket", "crown_basket"}};
+
+    /** The two great lifts go sideways too, so their ends are named. Any other basket has its partner right above or below. */
+    public static BlockPos otherEnd(ServerLevel l, BlockPos pos) {
+        for (String[] rope : ROPES) for (int i = 0; i < 2; i++) if (pos.equals(WorldSystem.find(l.getServer(), P + rope[i]))) return WorldSystem.find(l.getServer(), P + rope[1 - i]);
+        for (BlockPos b : BlockPos.betweenClosed(pos.offset(-6, -170, -6), pos.offset(6, 170, 6))) if (Math.abs(b.getY() - pos.getY()) > 5 && l.isInWorldBounds(b) && l.getBlockState(b).is(block("basket"))) return b.immutable();
+        return null;
+    }
+
     private static void uses() {
         Hooks.use(P + "march", (p, l, pos, stack) -> { ring(p); return true; });
         Hooks.use(P + "post", (p, l, pos, stack) -> { contest(p, pos); return true; });
         Hooks.use(P + "games", (p, l, pos, stack) -> { games(p, pos); return true; });
         Hooks.use(P + "horn", (p, l, pos, stack) -> horn(p, stack));
         Hooks.use(P + "lift", (p, l, pos, stack) -> {
-            BlockPos other = null;
-            for (BlockPos b : BlockPos.betweenClosed(pos.offset(-6, -170, -6), pos.offset(6, 170, 6))) if (Math.abs(b.getY() - pos.getY()) > 5 && l.isInWorldBounds(b) && l.getBlockState(b).is(block("basket"))) { other = b.immutable(); break; }
+            BlockPos other = otherEnd(l, pos);
             if (other == null) { p.displayClientMessage(Component.literal("The rope goes up, and nothing is on the other end."), true); return true; }
             Fx.sound(l, p.position(), Sounds.get("sfx.creak"), 1.2f, 1);
+            l.getChunk(other);
             p.teleportTo(other.getX() + .5, other.getY() + .6, other.getZ() + .5);
             p.fallDistance = 0;
             Fx.sound(l, p.position(), Sounds.get("sfx.bell_small"), 1, 1.2f);

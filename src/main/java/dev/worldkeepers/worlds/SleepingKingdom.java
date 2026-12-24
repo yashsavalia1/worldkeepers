@@ -9,6 +9,7 @@ import dev.worldkeepers.mob.Danger;
 import dev.worldkeepers.mob.MobSystem;
 import dev.worldkeepers.mob.WkMob;
 import dev.worldkeepers.mob.WkNpc;
+import dev.worldkeepers.story.StorySystem;
 import dev.worldkeepers.ui.Feats;
 import dev.worldkeepers.world.WorldSystem;
 import net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents;
@@ -60,7 +61,9 @@ import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 
 import java.util.*;
+import java.util.stream.Stream;
 import java.util.function.Consumer;
+import java.util.function.Function;
 
 /**
  * Two layers of one place. The dream is the same land again, {@link #m()} blocks to the east. Falling asleep leaves a body behind and moves
@@ -98,7 +101,7 @@ final class SleepingKingdom {
     private static WkMob knocker, queue, osbert;
     private static long calm, looked;
     private static int nods, tuck;
-    private static boolean gateSeen;
+    private static boolean gateSeen, entered;
 
     private SleepingKingdom() {}
 
@@ -130,6 +133,7 @@ final class SleepingKingdom {
         });
         uses();
         attacks();
+        words();
         SleepingKingdomExtra.init();
         SleepingKingdomRelics.init();
         UseBlockCallback.EVENT.register((player, level, hand, hit) -> {
@@ -145,7 +149,7 @@ final class SleepingKingdom {
             p.setHealth(p.getMaxHealth() / 2);
             rise(p);
             Fx.popup(p.serverLevel(), p.getEyePosition(), "!", 0xFFFFFF, 1.6f);
-            tell(p, "You wake with a start. Nothing is lost.");
+            tell(p, "You wake with a start, at half health. Nothing is lost: fall asleep again to go on.");
             return false;
         });
         WkMob.RIDDLES.add(m -> shielded(m) != null);
@@ -185,7 +189,7 @@ final class SleepingKingdom {
             WAKING.clear();
             knocker = queue = osbert = null;
             calm = looked = nods = tuck = 0;
-            gateSeen = false;
+            gateSeen = entered = false;
         });
         Hooks.onSignal((p, id, count) -> {
             if (id.startsWith(NS + ":wake_")) getUp(p, id.substring(NS.length() + 6));
@@ -318,24 +322,50 @@ final class SleepingKingdom {
         s.putFloat("yaw", p.getYRot());
         s.putFloat("comfort", 0);
         s.putInt("blankets", 0);
-        body(p.server, p.getUUID()).ifPresent(Entity::discard);
-        WkMob body = MobSystem.spawn(level, NS + ":own_body", p.blockPosition());
-        if (body != null) {
-            body.addTag("body:" + p.getUUID());
-            body.setCustomName(Component.literal(p.getScoreboardName() + ", asleep"));
-            body.setCustomNameVisible(true);
-            body.setInvulnerable(true);
-            body.setPersistenceRequired();
-            body.setPos(p.position());
-        }
+        leaveBody(p, p.position());
         Vec3 from = p.position();
         move(p, to);
         crossed(p, from);
         if (!p.getInventory().hasAnyMatching(i -> List.of("dream_lantern", "bolster_roll").contains(BuiltInRegistries.ITEM.getKey(i.getItem()).getPath()))) Hooks.run(p, List.of("give:" + NS + ":dream_lantern*1"));
         int nights = s.getInt("nights");
         s.putInt("nights", nights + 1);
-        if (nights < 3) Fx.title(p, Component.literal("You are asleep"), Component.literal("Use the lantern or any bed to wake up"), 10, 60, 20);
+        if (nights < 3) Fx.title(p, Component.literal("You are asleep"), Component.literal("Right-click with the lantern, or on any bed, to wake up"), 10, 60, 20);
+        learn(p, "dream", "Two sides", "This is the same land, dreamed. Your body stays where you lay down. Some people and things are only on this side, others only on the waking one. Right-click with the Dream Lantern to change sides. Pink sky: you dream. Dark blue sky: you are awake. In the dream you cannot die, you only wake up.");
         Hooks.signal(p, NS + ":asleep");
+    }
+
+    private static void leaveBody(ServerPlayer p, Vec3 at) {
+        body(p.server, p.getUUID()).ifPresent(Entity::discard);
+        WkMob body = MobSystem.spawn(p.serverLevel(), NS + ":own_body", BlockPos.containing(at));
+        if (body == null) return;
+        body.addTag("body:" + p.getUUID());
+        body.setCustomName(Component.literal(p.getScoreboardName() + ", asleep"));
+        body.setCustomNameVisible(true);
+        body.setInvulnerable(true);
+        body.setPersistenceRequired();
+        body.setPos(at);
+    }
+
+    /** These fights send a player to and fro. Whoever lies far away would wake far away, so the body has walked after them. */
+    private static void sleepwalk(ServerPlayer p, ServerLevel level) {
+        BlockPos me = awake(p.blockPosition());
+        if (at(p).closerThan(me, 28) || Stream.of(knocker, queue, osbert).noneMatch(b -> b != null && b.isAlive() && awake(b.blockPosition()).closerThan(me, 28))) return;
+        Vec3 to = Vec3.atBottomCenterOf(safe(level, me));
+        lay(p, to);
+        leaveBody(p, to);
+        tell(p, "Your body has walked here in its sleep. You wake up right here.");
+    }
+
+    /** A note about how this world works, once, in the moment it first matters. */
+    private static void learn(ServerPlayer p, String id, String title, String text) {
+        if (state(p).getBoolean("told_" + id)) return;
+        state(p).putBoolean("told_" + id, true);
+        StorySystem.toast(p, "learn", title, text, List.of());
+    }
+
+    /** Counts only while the story waits for it: what somebody did by chance before does not pass the step. */
+    private static void expect(ServerPlayer p, String quest, String step, String signal) {
+        if (Facts.questState.apply(p, NS + ":" + quest).equals("step:" + step)) Hooks.signal(p, NS + ":" + signal);
     }
 
     /** Back into the body, wherever it is now. */
@@ -356,8 +386,10 @@ final class SleepingKingdom {
         p.setYRot(s.getFloat("yaw"));
         if (p.level() == level) move(p, at);
         crossed(p, from);
-        if (s.getInt("nights") <= 3) Fx.title(p, Component.literal("Awake"), Component.empty(), 5, 25, 15);
+        if (s.getInt("nights") <= 3) Fx.title(p, Component.literal("Awake"), Component.literal("You are back where you lay down"), 5, 40, 15);
+        learn(p, "awake", "You wake where you lay down", "However far you walk in the dream, you wake up in your body. So walk to a place awake first, then fall asleep there.");
         Hooks.signal(p, NS + ":awake");
+        expect(p, "bed_forty_one", "wake", "back_in_bed");
     }
 
     /** Forgets the sleep without moving anybody. */
@@ -480,8 +512,10 @@ final class SleepingKingdom {
             thread(level, p, n);
         }
         if (t % 80 == 40 && wrongSide(p) instanceof String hint) tell(p, hint);
+        if (t % 60 == 20 && n.hold == 0 && inFight(p) instanceof String hint) tell(p, hint);
         if (t % 20 == 0) {
             if (!asleep) tired(level, p);
+            else sleepwalk(p, level);
             if (Math.abs(level.getGameTime() - looked) >= 20) bosses(level);
             glimmer(level, p, asleep);
         }
@@ -524,6 +558,7 @@ final class SleepingKingdom {
             return;
         }
         if (p.tickCount % 20 != 0) return;
+        if (c >= 30) learn(p, "comfort", "Comfort", "The bar fills while you sleep. From 30 on, every nod counts twice. At 100 you end up in a cosy room: one thing in it is wrong, click it to wake up. Waking up empties the bar.");
         if (c >= 100 && n.room < 0 && !busy(p)) room(p, n, level);
         if (near(p, p.blockPosition(), "far_side", 4)) Hooks.signal(p, NS + ":at_far_side");
         if (near(p, p.blockPosition(), "bins", 6)) Hooks.signal(p, NS + ":at_bins");
@@ -534,10 +569,10 @@ final class SleepingKingdom {
             if (pos.closerThan(p.blockPosition(), 24)) whisper(level, p, pos, w.what);
         });
         List<WkMob> round = mobs(level, Vec3.atCenterOf(mine), 10);
-        boolean guarded = round.stream().anyMatch(b -> named(b, "bolster_hound"));
+        boolean guarded = busy(p) || round.stream().anyMatch(b -> named(b, "bolster_hound"));
         for (WkMob mob : round) if (hostile(mob) && mob.getTarget() == null && !guarded) mob.getNavigation().moveTo(mine.getX() + .5, mine.getY(), mine.getZ() + .5, 1);
         n.paw = !guarded && round.stream().anyMatch(b -> hostile(b) && b.distanceToSqr(Vec3.atCenterOf(mine)) < 7) ? n.paw + 1 : 0;
-        if (n.paw == 2) tell(p, "Something is pawing at you, out there.");
+        if (n.paw == 2) tell(p, "A creature is clawing at your sleeping body. You wake up in a moment.");
         if (n.paw >= 5) rise(p);
     }
 
@@ -643,6 +678,7 @@ final class SleepingKingdom {
     }
 
     private static void follow(ServerLevel level, ServerPlayer p) {
+        if (followers(p) >= 3) expect(p, "bed_forty_one", "guests", "three_follow");
         FOLLOW.entrySet().removeIf(e -> {
             if (!e.getValue().equals(p.getUUID())) return false;
             Entity mob = level.getEntity(e.getKey());
@@ -651,6 +687,10 @@ final class SleepingKingdom {
             if (mob instanceof WkMob w && d > 3 && d < 48) w.getNavigation().moveTo(p, 1.25);
             return false;
         });
+    }
+
+    private static int followers(ServerPlayer p) {
+        return (int) FOLLOW.entrySet().stream().filter(e -> e.getValue().equals(p.getUUID()) && p.serverLevel().getEntity(e.getKey()) instanceof WkMob w && w.isAlive() && w.distanceTo(p) < 48).count();
     }
 
     /** Friends in the other layer show as warm footprints, or as something white that walks about. */
@@ -690,7 +730,13 @@ final class SleepingKingdom {
         List<WkMob> crowd = mobs(level, Vec3.atCenterOf(pos), 10).stream().filter(b -> b instanceof WkNpc || named(b, "guest") || named(b, "courtier") || named(b, "house_cat")).toList();
         int friends = (int) level.players().stream().filter(o -> o != p && asleep(o) && o.blockPosition().closerThan(pos, 10)).count(), have = crowd.size() * worth + friends;
         if (have < need) {
-            tell(p, need + " nods, please. " + have + " here. Guests follow anyone who asks" + (worth == 1 ? ", and count twice once you are comfortable." : "."));
+            // Where nobody is left to ask, somebody comes to look.
+            long round = mobs(level, Vec3.atCenterOf(pos), 40).stream().filter(b -> named(b, "guest") || named(b, "courtier")).count() * worth;
+            for (; round < need; round += worth) {
+                double a = p.getRandom().nextDouble() * Math.PI * 2;
+                MobSystem.spawn(level, NS + ":guest", safe(level, pos.offset((int) (Math.cos(a) * 13), 0, (int) (Math.sin(a) * 13))));
+            }
+            tell(p, have + " of " + need + " nods. Right-click guests so that they follow you, and bring them here" + (worth == 1 ? ". From 30 Comfort on each counts twice." : "."));
             return;
         }
         n.busy = p.tickCount + 12 * crowd.size() + 10;
@@ -740,6 +786,7 @@ final class SleepingKingdom {
             Fx.popup(level, Vec3.atCenterOf(pos).add(0, 1.5, 0), "SETTLED", BUTTER, 1.8f);
             Fx.sound(level, Vec3.atCenterOf(pos), SoundEvents.BELL_RESONATE, 1, 1.2f);
             tell(p, "That is agreed, then. It is there on both sides.");
+            Hooks.signal(p, NS + ":three_follow");
             Hooks.signal(p, NS + ":settled");
             if (need < 9) return;
             Hooks.signal(p, NS + ":nodded_nine");
@@ -760,15 +807,48 @@ final class SleepingKingdom {
     }
 
     /** A step has one light. Where several places would do, it goes on to the next that is open. */
-    static void aim(MinecraftServer s) {
+    static void aim(ServerLevel level) {
+        MinecraftServer s = level.getServer();
         aim(s, "whom_to_wake", "wake", false, "cuthbert", "millers_pillow", "enoch", "enoch_bed", "maud", "maud_bed", "winifred", "winifred_bed", "ambrose", "ambrose_bed");
         aim(s, "kings_house", "inside", true, "cuthbert", "way_water", "ambrose", "way_cellar", "winifred", "way_back");
+        for (int i = 0; i < SLEEPERS.length; i++) {
+            String who = SLEEPERS[i];
+            if (!Facts.get(s, NS + ":" + who).equals("awake") || level.players().stream().allMatch(p -> Keeper.of(p).flag(NS + ":recalled_" + who))) continue;
+            pin("what_they_remember", "listen", "kitchen_" + (i + 1));
+            break;
+        }
+        BlockPos hall = WorldSystem.find(s, NS + ":hall"), pantry = WorldSystem.find(s, NS + ":pantry");
+        ServerPlayer in = hall == null || pantry == null ? null : level.getPlayers(p -> !dream(p) && p.blockPosition().closerThan(hall, 110)).stream().findFirst().orElse(null);
+        if (in == null) entered = false;
+        else {
+            for (String way : List.of("way_water", "way_cellar", "way_back")) entered |= WorldSystem.find(s, NS + ":" + way) instanceof BlockPos w && w.closerThan(in.blockPosition(), 8);
+            boolean low = in.getBlockY() < pantry.getY() + 4;
+            if (entered) pin("kings_house", "inside", low ? "stairs_below" : "hall");
+            pin("housekeeping_book", "book", low ? "pantry" : "stairs_above");
+        }
+        pin("not_yet", "knocker", knocker != null && knocker.phase() == 1 && calm < level.getGameTime() ? "cupboard" : "belfry_top");
+        pin("shut_gate", "queue", queue != null && queue.phase() > 0 ? "shut_gate_leaf" : "shut_gate");
+        pin("kings_house", "king", osbert != null && osbert.phase() > 0 ? "queens_lamp" : "hall");
+        int knob = SleepingKingdomExtra.knob();
+        pin("housekeeping_book", "sky", knob == 0 ? "hall" : "knob_" + knob);
+        pin("dont_wake_the_house", "carry", NOW.values().stream().anyMatch(n -> n.glasses >= 0) ? "tray_end" : "tray_start");
+        pin("snore_choir", "hum", "snore_" + Math.min(6, 1 + NOW.values().stream().mapToInt(n -> n.snores).max().orElse(0)));
+        for (int i = 1; i <= 4; i++) {
+            BlockPos peg = WorldSystem.find(s, NS + ":peg_" + i);
+            if (peg == null || NOW.values().stream().anyMatch(n -> n.thread.stream().anyMatch(b -> b.closerThan(peg, 3)))) continue;
+            pin("dark_blue_cloth", "thread", "peg_" + i);
+            break;
+        }
+    }
+
+    private static void pin(String quest, String step, String place) {
+        for (JsonObject o : Content.objects(Content.get("quests", NS + ":" + quest), "steps")) if (Content.str(o, "id", "").equals(step)) o.addProperty("pin", NS + ":" + place);
     }
 
     private static void aim(MinecraftServer s, String quest, String step, boolean up, String... places) {
         for (int i = 0; i < places.length; i += 2) {
             if (Facts.get(s, NS + ":" + places[i]).equals("awake") != up) continue;
-            for (JsonObject o : Content.objects(Content.get("quests", NS + ":" + quest), "steps")) if (Content.str(o, "id", "").equals(step)) o.addProperty("pin", NS + ":" + places[i + 1]);
+            pin(quest, step, places[i + 1]);
             return;
         }
     }
@@ -782,9 +862,88 @@ final class SleepingKingdom {
                 GlobalPos home = MobSystem.home(p.server, pin);
                 if (home == null || home.dimension() != p.level().dimension() || dream(home.pos()) == dream(p) || !awake(home.pos()).closerThan(awake(p.blockPosition()), 7)) continue;
                 if (List.of(Facts.questState.apply(p, Content.str(quest, "id", "")).split("\\|")).contains("step:" + Content.str(o, "id", "")))
-                    return dream(p) ? "Nobody here on this side. Wake up first." : "Nobody here on this side. Go to sleep here.";
+                    return dream(p) ? "Not on this side. Right-click with the Dream Lantern to wake up." : "Not on this side. Right-click with the Dream Lantern to fall asleep.";
             }
         return null;
+    }
+
+    // --- what the step says about the side one is on --------------------------------------------------------------------
+
+    private static final String[] SLEEPERS = {"cuthbert", "ambrose", "winifred", "maud", "enoch"};
+    private static final Map<String, String> LIES = Map.of("cuthbert", "Cuthbert the miller, upstairs in the Weir Mill", "enoch", "Enoch the lamplighter, on a terrace in Lull", "maud", "Maud the hedger, in the middle of the hedge maze", "winifred", "Winifred the nurse, at the foot of the tallest pine", "ambrose", "Ambrose the mason, up on the viaduct");
+    private static final String SLEEP = "You are awake: right-click with the Dream Lantern to fall asleep", WAKE = "You are asleep: right-click with the Dream Lantern to wake up";
+
+    private static void says(String step, Function<ServerPlayer, String> more) {
+        Hooks.STEPS.put(NS + ":" + step, p -> {
+            String s = here(p.level()) ? more.apply(p) : "";
+            return s.isEmpty() ? "" : "(" + s + ")";
+        });
+    }
+
+    /** What is only dreamed, or only there awake. */
+    private static String side(ServerPlayer p, String step, boolean dream) {
+        if (asleep(p) == dream) return "";
+        if (!dream) return WAKE + ", back where you lay down";
+        String[] q = step.split(" ");
+        for (JsonObject o : Content.objects(Content.get("quests", NS + ":" + q[0]), "steps")) {
+            if (!Content.str(o, "id", "").equals(q[1])) continue;
+            String pin = Content.str(o, "pin", "");
+            GlobalPos home = MobSystem.home(p.server, pin);
+            BlockPos at = home != null ? home.pos() : WorldSystem.find(p.server, pin);
+            if (at != null && !awake(at).closerThan(p.blockPosition(), 60)) return "Walk to the marker awake, then right-click with the Dream Lantern to fall asleep there";
+        }
+        return SLEEP;
+    }
+
+    /** In a fight the box on the left only names the boss, so what to do now stands over the hotbar. */
+    static String inFight(ServerPlayer p) {
+        WkMob[] bosses = {knocker, queue, osbert};
+        String[] steps = {"not_yet knocker", "shut_gate queue", "kings_house king"};
+        for (int i = 0; i < 3; i++) {
+            WkMob b = bosses[i];
+            if (b == null || !b.isAlive() || !awake(b.blockPosition()).closerThan(awake(p.blockPosition()), 40)) continue;
+            if (b.state() == WkMob.State.SIT) return "Asleep: nothing hurts it now. Smash the lights around it to wake it up.";
+            String s = Hooks.STEPS.get(NS + ":" + steps[i]).apply(p);
+            if (!s.isEmpty() && (b.phase() > 0 || dream(b) != dream(p))) return s.substring(1, s.length() - 1) + ".";
+        }
+        return null;
+    }
+
+    private static void words() {
+        for (String s : List.of("bed_forty_one talk", "bed_forty_one report", "the_minnow pillow", "not_yet climb", "not_yet thanks", "whom_to_wake supper", "what_they_remember listen", "what_they_remember tell", "shut_gate gate", "kings_house house", "kings_house inside", "housekeeping_book book",
+                "housekeeping_book decide", "breakfast eat", "dark_blue_cloth show", "ivys_bed ask", "ivys_bed pillow", "sixty_beds push", "how_tall_we_were awake", "bed_nine read", "bed_nine nine")) says(s, p -> side(p, s, false));
+        for (String s : List.of("bed_forty_one cross", "the_minnow commodore", "shut_gate sheet", "ivys_bed tell", "the_bins look", "the_bins persuade", "how_tall_we_were dream", "the_warm_one gate", "the_warm_one heart", "pillow_fight ring", "next_room climb", "next_room beard",
+                "next_room dream")) says(s, p -> side(p, s, true));
+        says("bed_forty_one guests", p -> asleep(p) ? followers(p) + " of 3 follow you" : SLEEP);
+        says("bed_forty_one nods", p -> !asleep(p) ? SLEEP : followers(p) < 3 ? "Only " + followers(p) + " of 3 follow you: right-click more guests" : "");
+        says("whom_to_wake wake", p -> {
+            if (asleep(p)) return WAKE;
+            if (StorySystem.count(p, NS + ":knockers_pole") == 0) return "You have no pole: Elias has a spare one, up in the Old Belfry";
+            for (String who : List.of("cuthbert", "enoch", "maud", "winifred", "ambrose")) if (!Facts.get(p.server, NS + ":" + who).equals("awake")) return "At the marker: " + LIES.get(who);
+            return "";
+        });
+        says("not_yet knocker", p -> {
+            if (knocker == null || knocker.phase() != 1) return side(p, "not_yet knocker", true);
+            if (calm < p.level().getGameTime()) return asleep(p) ? "He has grown, nothing hurts him. " + WAKE : "Right-click the tied cupboard at the marker";
+            return asleep(p) ? "He is small now: hit him" : "He is small now. " + SLEEP;
+        });
+        says("shut_gate queue", p -> {
+            int phase = queue == null ? 0 : queue.phase();
+            if (phase != 1 || gateSeen) return asleep(p) ? WAKE : phase == 2 ? "Nothing hurts Nan: right-click the gate three times to push with her" : "";
+            return !asleep(p) ? "Arms linked, nothing hurts them. " + SLEEP : followers(p) < 3 ? "Right-click three guests so that they follow you, " + followers(p) + " of 3" : "Lead them to the gate and right-click it";
+        });
+        says("kings_house king", p -> {
+            int phase = osbert == null ? 0 : osbert.phase();
+            if (phase != 1 || nods >= 9) return asleep(p) ? WAKE : phase == 2 ? "Or right-click the lamp at the marker and stay beside it for 10 seconds" : phase == 0 ? "Stay near a burning candle" : "Hit him";
+            return asleep(p) ? "Right-click the courtiers so that they follow you, lead them to the lamp at the marker and right-click it, " + nods + " of 9 nods" : "Hands catch every blow. " + SLEEP;
+        });
+        says("housekeeping_book sky", p -> SleepingKingdomExtra.knob() > 0 ? "Right-click the golden bed knob at the marker" : asleep(p) ? WAKE : "");
+        says("dont_wake_the_house carry", p -> now(p).glasses < 0 ? "" : "Sides changed: " + Math.min(4, now(p).glasses) + " of 4");
+        says("snore_choir hum", p -> asleep(p) ? WAKE : now(p).snores + " of 6");
+        says("both_bells ring", p -> {
+            Ring r = RINGS.values().stream().filter(o -> o.until > p.level().getGameTime()).findFirst().orElse(null);
+            return r == null ? "" : r.dream == asleep(p) ? "Quick: right-click with the Dream Lantern to change sides" : "Quick: ring the same bell now";
+        });
     }
 
     /** One of the five gets up, and what they held lets go. */
@@ -837,7 +996,7 @@ final class SleepingKingdom {
     }
 
     private static boolean has(ServerPlayer p, String item) {
-        return p.getInventory().hasAnyMatching(s -> path(s).equals(item));
+        return StorySystem.count(p, NS + ":" + item) > 0;
     }
 
     /** At the miller's table, while the story waits for it, the minnow in the bag is meant, whatever the hand holds. */
@@ -892,7 +1051,7 @@ final class SleepingKingdom {
             if (!dream(b)) return;
             comfort(p, -20);
             tell(p, "We don't pull at things, dear.");
-            for (int i = 0; i < 2; i++) MobSystem.spawn(level, NS + ":host", safe(level, b.offset(i == 0 ? 6 : -6, 0, 4)));
+            MobSystem.spawn(level, NS + ":host", safe(level, b.offset(6, 0, 4)));
             if (near(p, b, "shut_gate_leaf", 24)) Hooks.signal(p, NS + ":gate_sheet");
         }));
         use("peg", (p, level, pos, stack) -> at(p, pos, b -> peg(p, level, b)));
@@ -922,12 +1081,12 @@ final class SleepingKingdom {
             else tell(p, "In the dream, that would fetch him.");
         }));
         use("cupboard", (p, level, pos, stack) -> at(p, pos, b -> {
-            if (dream(b)) tell(p, "Empty. He is standing behind you. Wake up: out there he is small, and still in it.");
+            if (dream(b)) tell(p, "Empty on this side. Wake up and right-click the cupboard again: awake he is small, and still in it.");
             else if (knocker == null || knocker.phase() != 1) tell(p, "Something small is breathing in there. The note says: Not yet.");
             else {
                 calm = level.getGameTime() + 700;
                 Fx.popup(level, Vec3.atCenterOf(b).add(0, 1, 0), "(sip)", BUTTER, 1.2f);
-                tell(p, "You set tea and his slippers by his ear. Go back, quickly. He is only small for a while.");
+                tell(p, "You set tea and slippers by his ear. Fall asleep again and hit him: he stays small for 35 seconds.");
                 knocker.say("... Is that tea?");
                 knocker.stagger(60);
             }
@@ -1010,7 +1169,7 @@ final class SleepingKingdom {
         Fx.popup(level, Vec3.atCenterOf(b).add(0, 1, 0), right ? "HRRR" : "hrm?", right ? BUTTER : 0xA9A6A0, 1);
         n.snores = right ? which : which == 1 ? 1 : 0;
         n.lastSnore = p.tickCount;
-        if (n.snores == 6) tell(p, "Now hold your breath for the seventh.");
+        if (n.snores == 6) tell(p, "All six. Now touch nothing for 3 seconds.");
     }
 
     /** A bed on castors goes two blocks nearer to the top of the bank. */
@@ -1105,13 +1264,13 @@ final class SleepingKingdom {
 
     private static void bosses(ServerLevel level) {
         looked = level.getGameTime();
-        aim(level.getServer());
         knocker = awakeBoss(level, "knocker_up");
         WkMob q = awakeBoss(level, "long_queue"), o = awakeBoss(level, "osbert");
         if (q == null) gateSeen = false;
         if (o == null || o.phase() == 0) nods = tuck = 0;
         queue = q;
         osbert = o;
+        aim(level);
         if (knocker != null) scale(knocker, knocker.phase() != 1 ? 1 : calm > level.getGameTime() ? .45 : 1.3);
     }
 
@@ -1128,9 +1287,9 @@ final class SleepingKingdom {
     }
 
     private static String hint(WkMob mob) {
-        if (named(mob, "knocker_up")) return "Everybody's fear makes him grow. Wake up, and see to the cupboard on this floor.";
-        if (named(mob, "long_queue")) return mob.phase() == 2 ? "Nan is not fighting. Go to the gate and push with her." : "They hold on to each other. Asleep, lead three guests to the gate, then right-click it.";
-        return "The court next door believes he is well. Asleep, lead the courtiers to the lamp in the window and right-click it. Nine nods.";
+        if (named(mob, "knocker_up")) return "Nothing hurts him while he is this tall. Wake up with the Dream Lantern and right-click the tied cupboard.";
+        if (named(mob, "long_queue")) return mob.phase() == 2 ? "Nan is not fighting. Right-click the gate three times to push with her." : "They hold on to each other. Fall asleep, right-click three guests, lead them to the gate and right-click it.";
+        return "The court in the dream believes he is well. Fall asleep, bring the courtiers to the lamp by the window and right-click it.";
     }
 
     private static void fights(ServerPlayer p, Now n, ServerLevel level, boolean asleep) {
@@ -1180,7 +1339,7 @@ final class SleepingKingdom {
         if (court.isEmpty()) {
             long left = mobs(level, Vec3.atCenterOf(b), 40).stream().filter(c -> named(c, "courtier")).count();
             if (left == 0) for (int i = 0; i < 5; i++) MobSystem.spawn(level, NS + ":courtier", safe(level, b.offset(i * 2 - 4, 0, -12)));
-            tell(p, "Bring the courtiers here. They follow if you ask.");
+            tell(p, "Right-click the courtiers so that they follow you, bring them here and right-click the lamp again.");
             return;
         }
         int worth = state(p).getFloat("comfort") >= 30 ? 2 : 1;
@@ -1193,7 +1352,7 @@ final class SleepingKingdom {
         }
         nods += court.size() * worth;
         Hooks.signal(p, NS + ":settled");
-        tell(p, nods >= 9 ? "Nobody believes he is well any more. Wake up. He can be reached." : nods + " nods of nine.");
+        tell(p, nods >= 9 ? "Nobody believes he is well any more. Wake up: now you can hit him." : nods + " of 9 nods. Right-click the lamp again.");
         if (nods < 9) return;
         osbert.say("They have ... all gone home?");
         osbert.stagger(100);
@@ -1211,7 +1370,7 @@ final class SleepingKingdom {
                 gateSeen = true;
                 Fx.popup(level, Vec3.atCenterOf(b), "CREEEAK", BUTTER, 1.8f);
                 Fx.sound(level, Vec3.atCenterOf(b), SoundEvents.WOODEN_DOOR_OPEN, 2, .5f);
-                tell(p, "A hand's width, on both sides. They have all turned round to look. Wake up!");
+                tell(p, "The gate is open a hand's width, on both sides. Wake up now and hit them!");
                 if (queue == null) return;
                 queue.say("... There is a light.");
                 queue.stagger(160);

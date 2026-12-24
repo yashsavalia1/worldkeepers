@@ -421,11 +421,11 @@ public final class NightShift {
         if (run == null) {
             ServerLevel level = p.serverLevel();
             if (Facts.get(p.server, "night_shift:gate").equals(Facts.UNKNOWN)) {
-                p.displayClientMessage(Component.literal("The card is blank. Somebody at the museum has to stamp it first."), true);
+                p.displayClientMessage(Component.literal("The card is blank. It works once the Attendant in the Museum of Tomorrow is beaten."), true);
                 return true;
             }
             if (Worldkeepers.ns(level).equals("night_shift")) {
-                p.displayClientMessage(Component.literal("You are here already. Punch the clock in the north to start."), true);
+                p.displayClientMessage(Component.literal("You are here already. Right click the small clock in the north to start."), true);
                 return true;
             }
             if (!p.onGround()) {
@@ -814,7 +814,7 @@ public final class NightShift {
         private List<String> kinds = List.of();
         private List<Offer> doors = List.of();
         WkMob boss;
-        int layer, age, waves, dead, total;
+        int layer, age, waves, dead, total, sent;
         boolean done, fighting;
         private int quiet, group, atDoor;
         private float turn;
@@ -904,13 +904,14 @@ public final class NightShift {
         private void wave() {
             waves--;
             boolean bad = offer.kind == Kind.ELITE;
-            int n = (int) Math.round((bad ? 2 : 3 + Math.min(4, run.round / 4.0)) * crowd() * (run.tonight == Tonight.CROWDED ? 1.6 : 1));
+            int n = (int) Math.round((1 + (bad ? 0 : Math.min(2, run.round / 10))) * crowd() * (run.tonight == Tonight.CROWDED ? 2 : 1));
             if (bad && waves == 0) {
                 List<String> minis = new ArrayList<>();
                 for (MobDef d : MobDef.ALL.values()) if (d.kind.equals("miniboss") && Content.str(d.json, "pair", "").isEmpty() && !NOT_HERE.contains(d.id)) minis.add(d.id);
                 coming(minis.get(random.nextInt(minis.size())), center.add(0, 0, -5), false, true);
                 n = 0;
             }
+            sent = Math.max(1, n);
             List<Vec3> spots = new ArrayList<>(all("foe"));
             Collections.shuffle(spots, random);
             for (int i = 0; i < Math.min(n, MOST - mobs.size()); i++) coming(kinds.get(random.nextInt(kinds.size())), spots.get(i % spots.size()).add(random.nextDouble() - .5, 0, random.nextDouble() - .5), bad && i == 0 || random.nextInt(100) < run.round, false);
@@ -1038,8 +1039,8 @@ public final class NightShift {
                 return;
             }
             int left = mobs.size() + pending;
-            run.bar.setProgress(Math.clamp((float) (left + waves * 4) / Math.max(1, total + waves * 4), 0, 1));
-            if (left <= 1 && waves > 0) {
+            run.bar.setProgress(Math.clamp((float) (left + waves * sent) / Math.max(1, total + waves * sent), 0, 1));
+            if (left * 3 <= sent && waves > 0) {
                 wave();
                 quiet = 30;
             } else if (left == 0) finish();
@@ -1065,7 +1066,7 @@ public final class NightShift {
 
         private void paid(WkMob m) {
             dead++;
-            int n = (m.def().boss() ? 15 + run.round : 1 + random.nextInt(2)) * (run.tonight == Tonight.GOLDEN ? 2 : 1);
+            int n = (m.def().boss() ? 15 + run.round : 4 + random.nextInt(4)) * (run.tonight == Tonight.GOLDEN ? 2 : 1);
             for (ServerPlayer p : run.up()) n += run.notes(p).tip(m);
             tip(n, m.position().add(0, m.getBbHeight() * .7, 0));
         }
@@ -1807,7 +1808,7 @@ public final class NightShift {
         Hooks.rule("night_shift", new Hooks.Rule() {
             @Override
             public void enter(ServerPlayer p) {
-                if (of(p) == null && fresh(p)) p.sendSystemMessage(words("Punch the small time clock at the foot of the big clock to start a shift. The Watchman beside it knows the rest.", GOLD));
+                if (of(p) == null && fresh(p)) p.sendSystemMessage(words("Right click the small time clock at the foot of the big clock to start a shift. You keep everything you own if you fall. The Watchman beside it explains the rest.", GOLD));
             }
 
             @Override

@@ -6,7 +6,7 @@ KEEP, FREE, SHARE = ({'resolution': r} for r in ('keep', 'free', 'share'))
 EW, CUR, COL, ACC, NIN = 'quest:ever_well', 'quest:the_curtain', 'quest:two_columns', 'quest:whose_account', 'quest:the_ninth_room'
 
 LOST = opt('I have lost my bell.', do=['signal:bell'])
-PAT = [LOST, opt('Is there more to ringing than ringing?', do=['start:balance_the_account', 'say:"Let one ring see off three of them, and come out of it owing nothing. My mother could do it with a loaf in one hand."'], when={EW: 'done', 'quest:balance_the_account': 'new'}),
+PAT = [LOST, opt('Is there more to ringing than ringing?', do=['start:balance_the_account', 'say:"Let one ring see off two of them, and come out of it owing nothing. My mother could do it with a loaf in one hand."'], when={EW: 'done', 'quest:balance_the_account': 'new'}),
        opt('You are humming.', do=['start:gap_in_the_tune', 'say:"Am I? It is the street bells, from the lowest up. There is a gap where the sixth is cracked. You learn to breathe there."'], when={EW: 'done', 'quest:gap_in_the_tune': 'new'})]
 ONE = opt('How few rings could have done it?', do=['start:one_ring', 'say:"Three. He gets up twice, so nobody can do it with less. The stone up there will let you try."'], when={'quest:one_ring': 'new', EW: 'done'})
 
@@ -40,7 +40,7 @@ npc('crane', 'Constant Crane', 'Auditor', look=person('#d9c4b2', '#6f6a72', WHIT
         node('country', text=["Four thousand, one hundred and twelve. And a goat.", "A man asked me about it once. He had a key to a house there. I showed him the register, so that he could see for himself."], ask=[opt('Who strikes a town with a cord?', goto='cord')]),
         node('cord', text=["The Worldsmith measured with a cord like that. Every world has the dents.", "She meant it kindly. It says so in the margin.", "I should like to see what else we keep behind things. There is a curtain in Quorum House."]),
         node(when={CUR: ['step:curtain', 'step:founder']}, text=["It would be rude to look.", "I have been polite for a very long time."]),
-        node(when={COL: 'step:under'}, text=["Down through the gallery. There is a well. One steps off, I am told.", "I have brought a new pencil."]),
+        node(when={COL: ['step:gallery', 'step:under']}, text=["Down through the gallery. There is a well. One steps off, I am told.", "I have brought a new pencil."]),
         node(when={COL: 'step:voice'}, text=["That is a wrist.", "They are not pillars. They are... I sat on one, at lunch, for forty-five years.", "I do not know what to write."], ask=[opt('Then do not write.', goto='voice')]),
         node('voice', text=["He opens his mouth, and the voice is not his. It is slow, and it smells of earth.", "THE BED WAS WORN OUT. ONE NIGHT, AND NO PAIN. THEN NEW.", "YOU MADE IT LAST SIX HUNDRED YEARS, AND YOU HAVE FELT EVERY ONE."],
              ask=[opt('Who are you?', goto='eight'), opt('There were people in that bed.', goto='people'), opt('What did you do to him?', goto='him')]),
@@ -125,7 +125,7 @@ npc('prudence', 'Prudence Arkwright', 'First Founder', look=person('#e4c5a9', '#
         node('where', text=["Out. I have never forgiven the door."], ask=[opt('And you were a midwife.', goto='nineteen')]),
         node('nineteen', text=["I had nineteen women on my list that month.", "I was not going to deliver them on a Monday and lose them on a Thursday.", "So I said no. It is a complete sentence."], ask=[opt('And were they born?', goto='born')]),
         node('born', text=["...", "Seventeen. Eighteen. Nineteen.", "Go down and look at them, if you must. Then come and tell me what you would have done. I should honestly like to know."], ask=[opt('I will look.', do=['signal:heard_founder'])]),
-        node(when={COL: ['step:under', 'step:voice']}, text=["The well is at the side of the gallery. One steps off.", "They will tell you that it would not have hurt. I am sure that is so."]),
+        node(when={COL: ['step:gallery', 'step:under', 'step:voice']}, text=["The well is at the side of the gallery. One steps off.", "They will tell you that it would not have hurt. I am sure that is so."]),
         node(when=KEEP, text=["It will hold. It has held.", "One, two, three. I can still say all the names. Do you want to hear them?"]),
         node(when=FREE, text=["I had forgotten how loud they are. It went right through me.", "Hopestill's was the first. I dropped nothing. My hands knew. Eighteen to go.", "I was wrong about some of it. I will tell you which part when I have slept. I sleep now."]),
         node(when=SHARE, text=["One a week, and I have asked for Sundays. I need to boil things.", "Mr Pugh is making me a proper table. He has started it four times, and he says that is the best part."]),
@@ -172,6 +172,7 @@ npc('silence', 'Silence Dray', 'Clerk, House of Audit', look=person('#cbb09a', '
     talk=[
         node(when={CUR: 'step:drawer'}, text=["Name. Purpose. Road.", "The back room is closed. It is behind the Auditor-General, on the left, and I did not tell you."]),
         node(when={CUR: ['step:crane_drawer', 'step:curtain', 'step:founder', 'done'], 'quest:what_the_order_left_out': 'new'}, text=["That map was cut in four, and I was told to file the pieces far apart.", "I filed them very neatly. I have felt bad about it for three hundred years, and I am only telling you because you did not ask."], ask=[opt('I will find them.', do=['start:what_the_order_left_out']), opt('Not today.')]),
+        node(when={'quest:what_the_order_left_out': 'step:map'}, text=["All four. I kept the glue ready. I have kept it ready for three hundred years.", "There. It is called Bide. Please do not tell me where you found it. I would have to write it down."]),
         node(when={'resolution': ['free', 'share']}, text=["We are opening roads. There is no form for it. I had to draw one.", "It has a little sun in the corner. Nobody has complained."]),
         node(when=KEEP, text=["Business as usual. We closed eleven yesterday.", "I put one back. By accident. It was a nice one."]),
         node(text=["The Auditor-General sees people by appointment. Appointments are made by the Auditor-General.", "If you see a thick black line on the wall, it is not a decoration. Step away from it."])])
@@ -192,7 +193,7 @@ npc('remember', 'Remember Tuck', 'Baker', look=person('#8a5a40', '#e9e6e2', '#f3
         node(when={'quest:ten': 'step:rise'}, text=["That is a very good batter. It will be a very good batter for ever.", "Stand by the oven with it, and ring. I will look the other way."]),
         node(when={'quest:ten': 'step:bring', 'item:birthday_cake': 1}, text=["He is still waiting. The cake is the one that rose."]),
         node(when={'quest:ten': 'step:bring', 'flag:cake_again': False}, text=["He is still waiting. The cake is the one that rose.", "If it did not last, the oven can do another. The ringing is already done."], ask=[opt('The cake did not last.', do=['give:birthday_cake*1', 'flag:cake_again'])]),
-        node(when={'quest:ten': 'step:bring'}, text=["That one did not last either? Then I need another batter. Waitfruit, bread and sugar, over a fire.", "Bring it here and I will put it in. The ringing is already done."], ask=[opt('Here is another batter.', do=['take:raw_cake*1', 'give:birthday_cake*1'], when={'item:raw_cake': 1})]),
+        node(when={'quest:ten': 'step:bring'}, text=["That one did not last either? Then I need another batter. Three waitfruit, a loaf and sugar, on a crafting table.", "Bring it here and I will put it in. The ringing is already done."], ask=[opt('Here is another batter.', do=['take:raw_cake*1', 'give:birthday_cake*1'], when={'item:raw_cake': 1})]),
         node(when=FREE, text=["A loaf went stale. I have it in the window. People come and knock on it."]),
         node(when=SHARE, text=["Bread on Mondays, after the bell. It rises! You have to watch it, it does not know when to stop."]),
         node(text=["I do bread, sugar and pie. The pie is not for sale to people who want to know what is in it.", "The carp likes coins. He is not greedy. He likes to read them."])])
@@ -220,34 +221,37 @@ npc('verity', 'Verity Knapp', 'Umpire, since the founding', look=person('#b97d58
 
 # --- the main quest ---------------------------------------------------------------------------------------------------
 quest('ever_well', 'Ever Well', cat='main', giver='patience', why='In this city everything waits, and something under it is getting tired of that.', steps=[
-    step('gardener', 'Say hello to the gardener by the roses', 'talk:patience', pin='patience'),
-    step('ring_first', "Eat Patience's bread, then ring the handbell she lent you (hold it, right click) by the wheelbarrow", 'signal:first_ring', pin='point:barrow', done=['say:"Whatever you hit waits as well. Hit it often. Ring once."']),
-    step('auditor', 'Hear what the Auditor is required to say', 'talk:crane', pin='crane'),
-    step('ringer', 'Find Hopestill Wray: first house on the right behind the south gate of Everwell', 'talk:hopestill', pin='hopestill', done=['give:held_breath*2', 'give:last_note', 'give:bell_metal*8', 'say:Hopestill has packed two Held Breaths, a Last Note and eight Bell Metal. That is one good weapon at the forge in the Workshop. Your Gate Key takes you there.']),
-    step('clapper', 'Climb the Falling Tower (planks north-west of Quorum House, then signs) and beat the Bellkeeper for the clapper', 'boss:bellkeeper', pin='point:falling_tower', done=['give:great_clapper', 'set:bell=fetched', 'set:crane_at=audit'])],
+    step('gardener', 'Talk to Patience Orme, the gardener by the roses (right click)', 'talk:patience', pin='patience'),
+    step('ring_first', "Your pale hearts are harm that waits. Eat Patience's bread, stand by the wheelbarrow, then hold the handbell and right click", 'signal:first_ring', pin='point:barrow', done=['say:"Whatever you hit waits as well. Hit it often. Ring once."']),
+    step('auditor', 'Talk to Constant Crane, the man in the white coat on the path (right click)', 'talk:crane', pin='crane'),
+    step('ringer', 'Talk to Hopestill Wray. Hers is the first house on the right behind the south gate of Everwell', 'talk:hopestill', pin='hopestill', done=['give:held_breath*2', 'give:last_note', 'give:bell_metal*8', 'say:Hopestill gives you two Held Breaths, a Last Note and eight Bell Metal: enough for one Seraphic weapon at the forge in the Workshop. Make it before you climb the tower. Your Gate Key takes you there.']),
+    step('clapper', 'Climb the Falling Tower and beat the Bellkeeper. The way starts at the planks north-west of Quorum House. Do not ring on the loose steps, they fall', 'boss:bellkeeper', pin='point:falling_tower', done=['give:great_clapper', 'set:bell=fetched', 'set:crane_at=audit'])],
     reward=['bell_metal*6', 'xp:300'], then='the_curtain')
 quest('the_curtain', 'What the Drawer Said', cat='main', giver='crane', why='Somebody sealed the lower doors. There must be a form for it.', needs={EW: 'done'}, steps=[
-    step('drawer', 'Open the black drawer without a label at the back of the House of Audit (right click)', 'use:struck_drawer', pin='point:struck_drawer', done=['give:crumpled_order']),
-    step('crane_drawer', 'Crane is standing very still. Talk to him', 'talk:crane', pin='crane', done=['set:crane_at=quorum']),
-    step('curtain', "Draw the Founders' Curtain at the back of Quorum House (right click)", 'use:founders_curtain', pin='point:curtain', done=['set:curtain=open']),
-    step('founder', 'Hear Prudence Arkwright out', 'signal:heard_founder', pin='point:founder_chair', done=['set:crane_at=under'])],
-    reward=['gold_thread*4', 'xp:300'], then='two_columns')
+    step('drawer', 'Go to the House of Audit. Right click the black drawer in the back wall. Auditor-General Strake stands in front of it: beat her or run past', 'use:struck_drawer', pin='point:struck_drawer', done=['give:crumpled_order']),
+    step('crane_drawer', 'Talk to Crane, beside the black drawer (right click)', 'talk:crane', pin='crane', done=['set:crane_at=quorum']),
+    step('curtain', 'Go back to Everwell. Right click the red curtain at the back of Quorum House, the great hall in the middle', 'use:founders_curtain', pin='point:curtain', done=['set:curtain=open']),
+    step('founder', 'Talk to Prudence Arkwright beside the curtain and hear her out (right click)', 'signal:heard_founder', pin='point:founder_chair', done=['set:crane_at=under'])],
+    reward=['bell_metal*6', 'gold_thread*4', 'xp:300'], then='two_columns')
 quest('two_columns', 'Two Columns', cat='main', giver='prudence', why='She told you to go and look at them. So go and look.', needs={CUR: 'done'}, steps=[
-    step('under', 'Go down the winding stair in Quorum House to the Screw Gallery, and step off into the well', 'visit:the_palm', pin='point:the_palm'),
-    step('voice', 'Talk to Crane, under the wrist', 'talk:crane', pin='point:crane_under', done=['set:crane_at=quiet', 'set:book=open']),
-    step('ledger', 'Read the Closed Book in the Quiet Quarter (right click)', 'use:closed_book', pin='point:closed_book', done=['give:two_columns']),
-    step('left_shoulder', 'Tell Crane what it says', 'signal:told_crane', pin='crane')],
+    step('gallery', 'Take the winding stair in Quorum House down to the round Screw Gallery', 'visit:screw_gallery', pin='point:screw_gallery'),
+    step('under', 'Step off the edge into the well beside the gallery. You land softly. Then follow the light to the great wrist', 'visit:the_palm', pin='point:the_palm'),
+    step('voice', 'Talk to Crane under the wrist (right click)', 'talk:crane', pin='point:crane_under', done=['set:crane_at=quiet', 'set:book=open']),
+    step('up', 'Go back to where you landed and step into the water in the glass shaft. It carries you up', 'signal:back_up', pin='point:water_shaft'),
+    step('ledger', 'Go to the Quiet Quarter, south-west of the city. Right click the Closed Book on its table', 'use:closed_book', pin='point:closed_book', done=['give:two_columns']),
+    step('left_shoulder', 'Talk to Crane beside the book and tell him what it says (right click)', 'signal:told_crane', pin='crane')],
     reward=['held_breath*1', 'xp:400'], then='whose_account')
 quest('whose_account', 'Whose Account', cat='main', giver='hopestill', why='Both sides move in the same hour, and you can only reach one of them.', needs={COL: 'done'}, steps=[
-    step('whom', 'Tell Hopestill whom you will stop', 'signal:chosen', pin='hopestill'),
-    step('stop', 'Stop Prudence. She is in the Screw Gallery, down the winding stair in Quorum House', 'signal:stopped_one', pin='point:screw_gallery', done=['set:crane_at=roof'], when={'stopped': ['prudence', 'unknown']}),
-    step('stop_hand', 'Stop the Hand. It is weeding the Garden Fives', 'signal:stopped_one', pin='point:garden_bed', done=['set:crane_at=roof'], when={'stopped': 'hand'}),
-    step('hang', 'Step into the rising water beside Quorum House, ride it up, and right click the Great Bell to hang the clapper', 'use:great_bell', pin='point:great_bell', done=['vote:everwell_bell']),
-    step('vote', 'Right click the Great Bell again and decide how things may end here', 'vote:everwell_bell', pin='point:great_bell')],
+    step('whom', 'Tell Hopestill whom you will stop, Prudence or the Hand. You can fight the other one later', 'signal:chosen', pin='hopestill'),
+    step('stop', 'Stop Prudence Arkwright in the Screw Gallery. Take the winding stair in Quorum House down', 'signal:stopped_one', pin='point:screw_gallery', done=['set:crane_at=roof'], when={'stopped': ['prudence', 'unknown']}),
+    step('stop_hand', 'Stop the Hand of Renewal in the Garden Fives, west of the city', 'signal:stopped_one', pin='point:garden_bed', done=['set:crane_at=roof'], when={'stopped': 'hand'}),
+    step('hang', 'Step into the rising water beside Quorum House and let it carry you up. Then right click the Great Bell to hang the clapper', 'use:great_bell', pin='point:great_bell', done=['vote:everwell_bell']),
+    step('vote', 'Right click the Great Bell again and vote on how things may end here', 'vote:everwell_bell', pin='point:great_bell')],
     reward=['nine_page*1', 'held_breath*1', 'bell_metal*8', 'xp:800', 'flag:ability_ring_out'], then='the_ninth_room')
 quest('the_ninth_room', 'The Ninth Room', cat='main', giver='clement', why='Nine rooms were built, and eight were used.', needs={ACC: 'done'}, steps=[
-    step('clement', 'Meet Clement Pugh at the View, by the gap in the balustrade', 'talk:clement', pin='clement'),
-    step('room', 'Go down the stair beside him into the ninth room', 'visit:ninth_room', pin='point:ninth_room', done=['set:empty_throne:gate=open', 'set:worldkeepers:act=4', 'popup:The door behind it is open', 'say:Past the flower, at the end of the balcony, a door stands open. Walk through it when you are ready.'])],
+    step('clement', 'Go to the View at the north edge of the land and talk to Clement Pugh (right click)', 'talk:clement', pin='clement'),
+    step('room', 'Take the stair beside him down into the ninth room', 'visit:ninth_room', pin='point:ninth_room', done=['set:empty_throne:gate=open', 'set:worldkeepers:act=4', 'popup:The door behind it is open']),
+    step('door', 'Walk past the flower to the end of the balcony and through the open door. It leads to the Empty Throne', 'signal:through', pin='point:throne_door')],
     reward=['last_note*1', 'xp:500', 'resident:clement'])
 
 vote('everwell_bell', 'The bell can ring again. How may things end in Everwell?',
@@ -258,47 +262,47 @@ vote('everwell_bell', 'The bell can ring again. How may things end in Everwell?'
 
 # --- side quests ------------------------------------------------------------------------------------------------------
 quest('a_bench', 'A Bench in Bell Street', cat='world', giver='crane', why='He asked if you would mind.', needs=FREE, steps=[
-    step('sit', 'Crane is sitting at the end of Bell Street', 'signal:asked_to_stay', pin='point:crane_bench'),
-    step('stay', 'Stay with him', 'signal:sat_with_crane', pin='point:crane_bench', done=['set:crane=gone', 'give:innkeeper_card', 'give:cranes_ledger'])], reward=['xp:300'])
+    step('sit', 'Talk to Crane on the bench at the end of Bell Street (right click)', 'signal:asked_to_stay', pin='point:crane_bench'),
+    step('stay', 'Stay beside the bench for one minute', 'signal:sat_with_crane', pin='point:crane_bench', done=['set:crane=gone', 'give:innkeeper_card', 'give:cranes_ledger'])], reward=['held_breath*1', 'bell_metal*4', 'xp:300'])
 quest('keep_knitting', 'Four Thousand and One', cat='world', giver='hopestill', why='She has run out of wool, and not out of evenings. There are no evenings.', needs=KEEP, steps=[
-    step('wool', 'Bring Hopestill six pieces of Stillwool', 'bring:stillwool*6>hopestill', pin='hopestill')], reward=['small_sock*1', 'gold_thread*4', 'morning_lamp*4', 'held_breath*1', 'xp:300'])
+    step('wool', 'Bring Hopestill six Stillwool. Still Lambs in the Quiet Quarter and on the Lawns drop it, and Remember Tuck the baker sells it', 'bring:stillwool*6>hopestill', pin='hopestill')], reward=['small_sock*1', 'gold_thread*4', 'morning_lamp*4', 'held_breath*1', 'coin*12', 'xp:300'])
 quest('the_walk', 'His Boots', cat='world', giver='thankful', why='She is ready. He is looking for his boots.', needs=SHARE, steps=[
-    step('comfort_ready', 'Tell Comfort that you will walk ahead', 'signal:walk_begins', pin='comfort'),
-    step('street', 'Ring once at the end of Bell Street', 'signal:ring_at_crane_bench', pin='point:crane_bench', done=['say:Behind you somebody says: "Not today, I think." Somebody else breathes out.'])], reward=['morning_lamp*4', 'held_breath*1', 'xp:300'])
+    step('comfort_ready', 'Talk to Comfort in the Quiet Quarter and offer to walk ahead (right click)', 'signal:walk_begins', pin='comfort'),
+    step('street', 'Walk to the bench at the end of Bell Street and ring your handbell (hold it, right click)', 'signal:ring_at_crane_bench', pin='point:crane_bench', done=['say:Behind you somebody says: "Not today, I think." Somebody else breathes out.'])], reward=['morning_lamp*4', 'held_breath*1', 'coin*12', 'xp:300'])
 quest('ten', 'Ten', cat='world', giver='increase', why='He wants a birthday. It takes a cake that somebody has finished.', steps=[
-    step('batter', 'Mix a cake: waitfruit, bread and sugar over a fire', 'have:raw_cake', pin='remember'),
-    step('rise', "Ring beside Remember Tuck's oven", 'signal:ring_at_oven', pin='point:oven', done=['take:raw_cake', 'give:birthday_cake*2', 'popup:IT ROSE!']),
+    step('batter', "Make a Cake That Will Not Rise on a crafting table: 3 Waitfruit, 1 Patience's Bread, 1 Sugar. Remember Tuck sells bread and sugar, Waitfruit grows on bushes in the Orchards", 'have:raw_cake', pin='remember'),
+    step('rise', "Stand beside Remember Tuck's oven and ring your handbell (hold it, right click)", 'signal:ring_at_oven', pin='point:oven', done=['take:raw_cake', 'give:birthday_cake*2', 'popup:IT ROSE!']),
     step('bring', 'Bring Increase his cake', 'bring:birthday_cake*1>increase', pin='increase'),
-    step('tooth', 'Ring beside Increase', 'signal:ring_at_increase_bench', pin='point:increase_bench', done=['give:milk_tooth_nine', 'popup:PLOP!'])], reward=['bell_metal*4', 'halo_wire*3', 'xp:250'])
+    step('tooth', 'Stand beside Increase and ring your handbell once more', 'signal:ring_at_increase_bench', pin='point:increase_bench', done=['give:milk_tooth_nine', 'popup:PLOP!'])], reward=['bell_metal*4', 'halo_wire*3', 'coin*12', 'xp:250'])
 quest('four_thousand_socks', 'Four Thousand Socks', cat='world', giver='hopestill', why='Somebody must need one sock.', steps=[
-    step('give_increase', 'One for Increase', 'bring:small_sock*1>increase', pin='increase'),
-    step('give_clement', 'One for Clement', 'bring:small_sock*1>clement', pin='clement'),
-    step('give_wait', 'One for Wait Barlow, on his ladder', 'bring:small_sock*1>wait', pin='wait'),
-    step('give_comfort', 'One for Comfort, in the Quiet Quarter', 'bring:small_sock*1>comfort', pin='comfort')], reward=['stillwool*6', 'small_sock*1', 'xp:250'])
+    step('give_increase', 'Bring Increase a sock (right click him)', 'bring:small_sock*1>increase', pin='increase'),
+    step('give_clement', 'Bring Clement Pugh a sock', 'bring:small_sock*1>clement', pin='clement'),
+    step('give_wait', 'Bring Wait Barlow a sock. He hangs beside a ladder in the Fall, past the café', 'bring:small_sock*1>wait', pin='wait'),
+    step('give_comfort', 'Bring Comfort a sock, in the Quiet Quarter', 'bring:small_sock*1>comfort', pin='comfort')], reward=['stillwool*6', 'bell_metal*4', 'coin*12', 'xp:250'])
 quest('table_on_the_stone', 'The Table on the Stone', cat='world', giver='temperance', why='The stone is falling. The tea is on.', steps=[
-    step('temperance', 'Talk Temperance down, or try to', 'signal:asked_temperance', pin='temperance'),
-    step('metal', 'Bring her four bars of Bell Metal', 'bring:bell_metal*4>temperance', pin='temperance')], reward=['founders_pie*4', 'pocket_steps*1', 'xp:250'])
+    step('temperance', 'Talk to Temperance Gow about moving her café (right click)', 'signal:asked_temperance', pin='temperance'),
+    step('metal', 'Bring Temperance four Bell Metal. Four scraps make one at a forge. For scraps, mine a Bell Vein and ring beside it', 'bring:bell_metal*4>temperance', pin='temperance')], reward=['founders_pie*4', 'pocket_steps*1', 'gold_thread*4', 'halo_wire*2', 'coin*20', 'xp:250'])
 quest('balance_the_account', 'Balance the Account', cat='class', giver='patience', why='Take what comes, make it good again, and ring once.', steps=[
-    step('balance', 'Let one ring finish three enemies while your own account comes out even', 'signal:balanced')], reward=['held_breath*1', 'xp:300'])
+    step('balance', 'Finish two enemies with one ring and lose no heart. Let them hit you, hit both until ENOUGH! shows, eat until the bar says Made good, then ring. The House of Audit always has some', 'signal:balanced', pin='house_of_audit')], reward=['held_breath*1', 'xp:300'])
 quest('why_five', 'Why Five', cat='discovery', giver='experience', why='Eight fives are forty. That is not the interesting part.', steps=[
-    *[step(f'five_{k}', f'Draw the pillars on the Rim, group {k} of 8', f'visit:five_{k}', pin=f'point:five_{k}', any=True) for k in range(1, 9)],
-    step('tell', 'Tell Experience what the eighth drawing explains', 'talk:experience', pin='experience')], reward=['bell_metal*4', 'marble_dust*8', 'xp:300'])
+    *[step(f'five_{k}', f'Walk up to the five white pillars, group {k} of 8', f'visit:five_{k}', pin=f'point:five_{k}', any=True) for k in range(1, 9)],
+    step('tell', 'Talk to Experience Moll at the south gate about what you drew', 'talk:experience', pin='experience')], reward=['midwifes_watch*1', 'bell_metal*4', 'marble_dust*8', 'xp:300'])
 quest('what_the_order_left_out', 'What the Order Left Out', cat='discovery', giver='silence', why='Someone cut the last map in four and filed the pieces apart.', needs={CUR: ['active', 'done']}, steps=[
-    step('quarters', 'Find four quarters of a map in the House of Audit', 'have:map_quarter*4', pin='house_of_audit'),
-    step('map', 'Put the struck map back together', 'craft:struck_map')], reward=['ledger_quill*3', 'xp:300'])
+    step('quarters', 'Search the House of Audit for four pieces of a map. One is on the ground floor, three are in the corners of the gallery upstairs', 'have:map_quarter*4', pin='house_of_audit'),
+    step('map', 'Bring the four pieces to Silence Dray at the front desk. She puts them together', 'bring:map_quarter*4>silence', pin='silence', done=['give:struck_map'])], reward=['road_seal*1', 'ledger_quill*3', 'xp:300'])
 quest('carps_coin', "The Carp's Coin", cat='discovery', giver='carp', why='He remembers every coin. The first one best.', steps=[
-    step('throw', 'Throw a coin over the Wishing Rim', 'use:wishing_rim', pin='point:fountain'),
-    step('tell', 'Ask the carp about the first one', 'signal:carp_told', pin='carp')], reward=['last_note*1', 'xp:200'])
+    step('throw', 'Right click the blue and gold stone on the edge of the fountain to throw in a coin', 'use:wishing_rim', pin='point:wishing'),
+    step('tell', 'Talk to the carp in the fountain about the first coin (right click)', 'signal:carp_told', pin='carp')], reward=['last_note*1', 'xp:200'])
 quest('gap_in_the_tune', 'The Gap in the Tune', cat='discovery', giver='patience', why='Seven street bells, and one of them is cracked.', steps=[
-    step('tune', 'Ring the street bells from the lowest to the highest, and leave out the cracked sixth', 'signal:tuned', pin='point:bell_1')], reward=['last_note*1', 'xp:250'])
+    step('tune', 'Right click the six good street bells from the lowest note to the highest. The light leads to the next one. A wrong bell starts the tune again', 'signal:tuned', pin='point:bell_2')], reward=['last_note*1', 'xp:250'])
 quest('one_ring', 'Three Rings', cat='mastery', giver='thankful', why='He counted the rings that day. Three would have done.', needs={EW: 'done'}, steps=[
-    step('one', 'Beat the Bellkeeper again with no more than three rings. Ring only when he has had ENOUGH', 'signal:one_ring', pin='point:falling_tower')], reward=['held_breath*2', 'xp:500'])
+    step('one', 'Right click the stone below the Falling Tower to fight the Bellkeeper again. Win with three rings at most: ring only when ENOUGH! stands above him', 'signal:one_ring', pin='point:bell_stone')], reward=['held_breath*2', 'xp:500'])
 quest('the_other_account', 'The Other Account', cat='mastery', giver='clement', why='You could only reach one of them that day. The other is still curious.', needs={ACC: 'done'}, steps=[
-    step('other', 'Face Prudence, whom you did not stop, in the Screw Gallery under Quorum House', 'signal:stopped_other', pin='point:frame_spot', when={'stopped': ['hand', 'unknown']}),
-    step('other_hand', 'Face the Hand, which you did not stop, in the Garden Fives', 'signal:stopped_other', pin='point:garden_bed', when={'stopped': 'prudence'})], reward=['held_breath*2', 'xp:600'])
+    step('other', 'Fight Prudence, whom you did not stop, in the Screw Gallery under Quorum House', 'signal:stopped_other', pin='point:frame_spot', when={'stopped': ['hand', 'unknown']}),
+    step('other_hand', 'Fight the Hand, which you did not stop, in the Garden Fives west of the city', 'signal:stopped_other', pin='point:garden_bed', when={'stopped': 'prudence'})], reward=['held_breath*2', 'xp:600'])
 
 quest('four_all', 'Four All', cat='world', giver='verity', why='It has been match point for four hundred years. Somebody from outside could end it.', steps=[
-    step('win', 'Win a match of Garden Fives, first to five. Talk to Verity Knapp to start', 'signal:won_fives', pin='verity')], reward=['bell_metal*6', 'gold_ingot*5', 'xp:350'])
+    step('win', 'Talk to Verity Knapp at the court and choose Play. Hit the ball (left click), it flies where you look. Five goals in the arch ahead of you win', 'signal:won_fives', pin='verity')], reward=['bell_metal*6', 'gold_ingot*5', 'coin*12', 'xp:350'])
 
 collect('last_sentence', 'Last Sentences', [
     'Tell my brother the ladder was not his fault.', 'The spare key is under the wrong pot. I moved it.', 'I did like the blue one. I said I did not mind.', 'Somebody feed the cat. She will say she has been fed.',

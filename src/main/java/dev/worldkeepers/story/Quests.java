@@ -8,15 +8,16 @@ import dev.worldkeepers.core.*;
 import dev.worldkeepers.mob.MobSystem;
 import dev.worldkeepers.skills.SkillSystem;
 import dev.worldkeepers.world.WorldSystem;
-import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.GlobalPos;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.level.Level;
 
 import java.util.*;
 import java.util.function.BiConsumer;
+import java.util.function.BiFunction;
 import java.util.function.Function;
 import java.util.stream.Stream;
 
@@ -26,6 +27,10 @@ import static dev.worldkeepers.core.Content.*;
 public final class Quests {
     /** Things to do that can happen again and so are no quests, in the form of a {@link #journal} entry. */
     public static final List<Function<ServerPlayer, List<JsonObject>>> ALSO = new ArrayList<>();
+    /** World to a function that sends somebody to another place first, for example to a bridge that is not built yet. */
+    public static final Map<String, BiFunction<ServerPlayer, GlobalPos, GlobalPos>> DETOUR = new HashMap<>();
+    /** Where a step leads right now, for things that move, by "quest id step id". null: its pin. */
+    public static final Map<String, Function<ServerPlayer, GlobalPos>> MOVES = new HashMap<>();
 
     /** extra: the person for {@code bring}, the value for {@code fact}. */
     public record Goal(String kind, String id, int n, String extra) {
@@ -36,13 +41,13 @@ public final class Quests {
 
     /** These go to everybody online when a step is done. Every other action happens once. */
     private static final Set<String> PERSONAL = Set.of("xp", "give", "flag", "effect", "say");
-    /** What lies in a Traveler's Backpack is not in the inventory, so quests cannot see it. */
-    private static final boolean BACKPACK = FabricLoader.getInstance().isModLoaded("travelersbackpack");
     private static final Map<String, Goal> GOALS = new HashMap<>();
     private static final Set<String> AUTO = new LinkedHashSet<>(), PLACES = new LinkedHashSet<>(), WANTED = new HashSet<>();
     private static final Map<String, Map<UUID, Integer>> TICK = new HashMap<>();
     /** Quests that only people hand out, with those people. */
     private static final Map<String, Set<String>> GIVERS = new LinkedHashMap<>();
+    /** Signal of a step to what somebody takes for it in a talk. */
+    private static final Map<String, Set<String>> TAKEN = new HashMap<>();
     /** "quest step" to {at, how} for steps that name no place, from tools/reach.py. */
     private static final JsonObject WHERE = where();
     private static Set<String> GONE;
@@ -62,6 +67,14 @@ public final class Quests {
         PLACES.clear();
         WANTED.clear();
         GIVERS.clear();
+        TAKEN.clear();
+        all("npcs").values().forEach(npc -> objects(npc, "talk").forEach(node -> objects(node, "ask").forEach(o -> {
+            List<String> acts = strings(o, "do"), takes = acts.stream().filter(a -> a.startsWith("take:")).map(a -> StorySystem.id(a.substring(5))).toList();
+            if (!takes.isEmpty()) for (String a : acts) {
+                String ends = a.startsWith("signal:") ? a.substring(7) : a.startsWith("set:") ? "fact:" + a.substring(4, a.indexOf('=')) : "";
+                if (!ends.isEmpty()) TAKEN.computeIfAbsent(ends, k -> new LinkedHashSet<>()).addAll(takes);
+            }
+        })));
         Set<String> started = new HashSet<>(), other = new HashSet<>();
         actions((where, action) -> {
             if (!action.startsWith("start:")) return;
@@ -79,6 +92,16 @@ public final class Quests {
                 if (g.kind.equals("visit")) PLACES.add(g.id);
             }
         });
+    }
+
+    /** Everything a step asks for: by its goal, by what a talk or a building takes for it. */
+    private static Set<String> items(String quest, JsonObject step) {
+        Goal g = goal(step);
+        Set<String> out = new LinkedHashSet<>(TAKEN.getOrDefault(g.signal(), Set.of()));
+        if (Set.of("have", "bring", "use", "craft").contains(g.kind) && StorySystem.known(g.id)) out.add(g.id);
+        if (!str(step, "part", "").isEmpty()) out.add(str(step, "part", ""));
+        Shares.needs(quest, step).forEach(n -> out.add(n.item()));
+        return out;
     }
 
     private static JsonObject where() {
@@ -207,7 +230,7 @@ public final class Quests {
             String story = Rescue.open(p, save);
             if (!main && Keeper.of(p).tag().getString("tracked").equals(id) && str(get("quests", story), "cat", "").equals("main")) track(p, story);
             // Up to nine signatures open in the same second. "Nine Lines" speaks for them, the journal lists them.
-            if (!id.startsWith("empty_throne:sign_")) StorySystem.toast(p, "start", str(json, "name", id), str(json, "why", ""), List.of());
+            if (!id.startsWith("empty_throne:sign_") && !Content.flag(json, "quiet", false)) StorySystem.toast(p, "start", str(json, "name", id), str(json, "why", ""), List.of());
         }
         check(by.server, by);
     }
@@ -369,7 +392,7 @@ public final class Quests {
             // Whoever owes a step hears about that one instead, see tell().
             if (!text.isEmpty()) for (ServerPlayer p : by.server.getPlayerList().getPlayers()) if (owed(p, json, q) == null) {
                 TOLD.put(p.getUUID(), "");
-                StorySystem.toast(p, "step", str(json, "name", id), text, List.of());
+                if (!Content.flag(json, "quiet", false)) StorySystem.toast(p, "step", str(json, "name", id), text, List.of());
             }
         }
         return true;
@@ -432,11 +455,11 @@ public final class Quests {
             if (mine == null) continue;
             now = e.getKey() + "/" + str(mine, "id", "");
             name = str(json, "name", "");
-            text = str(mine, "text", "");
+            text = Content.flag(json, "quiet", false) ? "" : str(mine, "text", "");
             break;
         }
         String before = TOLD.put(p.getUUID(), now);
-        if (before != null && !now.isEmpty() && !now.equals(before)) StorySystem.toast(p, "step", name, text, List.of());
+        if (before != null && !text.isEmpty() && !now.equals(before)) StorySystem.toast(p, "step", name, text, List.of());
     }
 
     static void forget(UUID player) {
@@ -607,6 +630,12 @@ public final class Quests {
         return pos != null && pos.distSqr(p.blockPosition()) < 100;
     }
 
+    /** Works for a world that is not loaded, too. */
+    private static String ns(GlobalPos at) {
+        var id = at.dimension().location();
+        return id.getPath().equals("world") ? id.getNamespace() : at.dimension() == Level.OVERWORLD ? "firstmark" : "";
+    }
+
     static JsonArray journal(ServerPlayer p) {
         Save save = Save.of(p.server);
         JsonArray out = new JsonArray();
@@ -631,19 +660,25 @@ public final class Quests {
                 JsonObject t = new JsonObject();
                 t.addProperty("id", str(s, "id", ""));
                 int have = done ? g.n : s == mine ? 0 : Math.min(g.n, g.kind.equals("bring") ? StorySystem.count(p, g.id) : have(p.server, save, q, s));
-                boolean hint = BACKPACK && have < g.n && (g.kind.equals("have") || g.kind.equals("bring"));
                 String more = done ? "" : Hooks.STEPS.getOrDefault(id + " " + str(s, "id", ""), x -> "").apply(p);
-                t.addProperty("text", str(s, "text", "") + (hint ? " (a backpack does not count)" : "") + (more.isEmpty() ? "" : " " + more));
+                t.addProperty("text", str(s, "text", "") + (more.isEmpty() ? "" : " " + more));
                 t.addProperty("need", g.n);
                 t.addProperty("have", have);
                 t.addProperty("done", done);
                 t.addProperty("open", !done);
                 t.addProperty("goal", g.kind);
+                JsonArray items = new JsonArray();
+                if (!done) items(id, s).forEach(items::add);
+                if (!items.isEmpty()) t.add("items", items);
                 String pin = pin(p, id, s), how = str(obj(WHERE, id + " " + str(s, "id", "")), "how", "");
                 if (!done && !how.isEmpty()) t.addProperty("how", how);
-                GlobalPos there = done || pin.isEmpty() ? null : where(p.server, pin);
+                GlobalPos there = done ? null : MOVES.getOrDefault(id + " " + str(s, "id", ""), x -> null).apply(p);
+                if (there != null && pin.isEmpty()) pin = ns(there) + ":" + str(s, "id", "");
+                if (there == null && !done && !pin.isEmpty()) there = where(p.server, pin);
+                var detour = there == null ? null : DETOUR.get(ns(there));
+                if (detour != null) there = detour.apply(p, there);
                 // The client reads the world from the pin.
-                if (there != null && Worldkeepers.dimension(pin.substring(0, pin.indexOf(':'))) != there.dimension()) pin = Worldkeepers.ns(p.server.getLevel(there.dimension())) + pin.substring(pin.indexOf(':'));
+                if (there != null && Worldkeepers.dimension(pin.substring(0, pin.indexOf(':'))) != there.dimension()) pin = ns(there) + pin.substring(pin.indexOf(':'));
                 t.addProperty("pin", pin);
                 if (there != null) {
                     BlockPos at = there.pos();

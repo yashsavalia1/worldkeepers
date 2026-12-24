@@ -115,10 +115,10 @@ item('shell_flake', 'Shell Flake', 'shard', [PALE, '#fffaf0'], 'White, curved, w
 item('cog', 'Loose Cog', 'gear', ['#8a7a6a', BRASS])
 item('sunwort', 'Sunwort Ear', 'seed', ['#ffcf5a', '#c89a3a'], 'It leaned toward the Lamp until you picked it. Now it leans toward you.')
 item('rime_mint_leaf', 'Rime Mint', 'leaf', ['#a9e0d8', '#6ab4b0'])
-item('relief_valve', 'Relief Valve', 'tool', [BRASS, PIPE], 'Lets out what would otherwise get out.', kind='key')
-item('heatglass', 'Heatglass', 'compass', [BRASS, EMBER], 'Vent: use this, or crouch twice quickly. 40 heat leaves you as a ring of hot air. Needs 50.', kind='tool', use='buried_sun:vent', stack=1)
-item('cooling_flask', 'Cooling Flask', 'flask', ['#6ab4b0', RIME], 'One sip: 25 heat less. Tastes of toothpaste and regret. Takes a moment to get cold again.', kind='tool', use='buried_sun:flask', stack=1)
-item('hot_flask', 'Coal Flask', 'flask', ['#c4573a', DAY], 'One sip: 25 heat more. Takes a moment to get hot again.', kind='tool', use='buried_sun:hot_flask', stack=1)
+item('relief_valve', 'Relief Valve', 'tool', [BRASS, PIPE], 'Lets out what would otherwise get out.', kind='tool')
+item('heatglass', 'Heatglass', 'compass', [BRASS, EMBER], 'Right-click to Vent, or crouch (Shift) twice, quickly. Needs 50 Heat and costs 40. Hot air bursts out of you.', kind='tool', use='buried_sun:vent', stack=1)
+item('cooling_flask', 'Cooling Flask', 'flask', ['#6ab4b0', RIME], 'Right-click for a sip: 25 Heat less. Tastes of toothpaste and regret. Takes a moment to get cold again.', kind='tool', use='buried_sun:flask', stack=1)
+item('hot_flask', 'Coal Flask', 'flask', ['#c4573a', DAY], 'Right-click for a sip: 25 Heat more. Takes a moment to get hot again.', kind='tool', use='buried_sun:hot_flask', stack=1)
 item('pump_key', 'Pump Key', 'key', ['#8a7a6a', EMBER], 'As long as your forearm. Lodd says it was made that way so nobody would take it home.', kind='key')
 item('kings_crown', "The King's Crown", 'ring', ['#cfe8f2', BRASS], 'There is a warm bead where the jewel should be.', kind='curio')
 item('stoke_note', "Oda's Note", 'letter', ['#e8e2d4', '#8a7a6a'], 'To whoever has our heat: we have children here. Do you? O. Brenn, Fifth Street.', kind='letter')
@@ -127,7 +127,7 @@ item('heartbeat_charts', 'Heartbeat Charts', 'letter', [PALE, EMBER], "Two hundr
 item('kings_order', "The King's Order", 'letter', [PALE, '#6a7a88'], "'Put a ring of pipes around it and draw off what it gives. It cannot object. That is the only reason I am able to sign this. H. Oster.' The last page has been torn out.", kind='letter')
 item('torn_page', 'The Torn Page', 'letter', [PALE, DAY], "Folded very small, and soft from being unfolded. 'It is asleep, not unlit. By my measure it is nearly ready, in about 250 years. It is coming along nicely. Somebody should be there.'", kind='letter')
 item('delivery_book', 'The Delivery Book', 'book', ['#7a3a2a', PALE], "Sent out: 'Daylight, nine mains, one for each.' Nine addresses follow. One is scraped out with great care. Came in: 'Sleep. Good roads. Tides, two a day. Earth for graves.' The last entry is six hundred years old: 'No answer from anybody. Kept the mains warm in case.'", kind='letter')
-item('greatsword_blueprint', 'Royal Blueprint', 'map', ['#2f5d8c', '#efe9dc'], "A sword as tall as a door. Pencilled underneath: 'For someone who does not need to be quick.'", kind='key')
+item('greatsword_blueprint', 'Royal Blueprint', 'map', ['#2f5d8c', '#efe9dc'], 'The forge can now make the Solheart Greatsword. You need 2 Solar Cores, 8 Embersteel and 1 Living Flame.', kind='key')
 item('blue_dye', 'Cold Flame Dye', 'bottle', ['#5ab4ff', '#dff4ff'], 'A bottle of cold blue. Wim says Solheart gear would burn hotter with it. Wim says a lot.', kind='curio')
 item('sandwiches', 'Eleven Sandwiches', 'bread', ['#e4d3ae', '#8a9a4a'], 'One for each member of the Upstairs Society. There were eleven.', kind='key', stack=1)
 
@@ -183,7 +183,9 @@ loot('mines', [('raw_embersteel', 2, 6, .9), ('coal', 3, 9, .7), ('slag_shard', 
 loot('archive', [('moth_dust', 1, 3, .6), ('embersteel', 1, 3, .6), ('book', 1, 3, .5), ('brass_ring', 1, 2, .5), ('burnt_ear_cuff', 1, 1, .1)])
 loot('temple', [('embersteel', 2, 4, .9), ('sun_tile', 2, 6, .5), ('living_flame', 1, 1, .15), ('stokebread', 1, 3, .5), ('sunwort', 2, 6, .5)])
 loot('cold', [('rime_shard', 2, 5, .8), ('rime_mint_leaf', 1, 4, .6), ('hot_flask', 1, 1, .25), ('embersteel', 1, 2, .4), ('crab_bun', 1, 2, .3)])
-loot('royal', [('embersteel', 3, 6, 1), ('greatsword_blueprint', 1, 1, 1), ('hot_flask', 1, 1, .6), ('kings_seal', 1, 1, .15)])
+loot('royal', [('embersteel', 3, 6, 1), ('hot_flask', 1, 1, .6), ('kings_seal', 1, 1, .15)])
+# The only chest with the blueprint, since a second one would do nothing.
+loot('armoury', [('greatsword_blueprint', 1, 1, 1), ('embersteel', 3, 6, 1), ('hot_flask', 1, 1, .6), ('kings_seal', 1, 1, .15)])
 loot('furnace', [('embersteel', 1, 3, .8), ('warm_stone', 1, 2, .8), ('slag_shard', 1, 4, .6), ('cooling_flask', 1, 1, .3)])
 
 
@@ -299,7 +301,7 @@ mob('lamplighter', 'Lamplighter', hits=6, speed=1.05, voice='wood', gesture='thr
     drops=[('embersteel_nugget', 1, 3, .7), ('stoke_lantern', 1, 1, .4), ('coal', 1, 3, .6)], text='Lights every lamp between here and the Rime, every night. Counts you as a lamp.')
 
 # --- minibosses -------------------------------------------------------------------------------------------------------
-miniboss('old_grist', 'Old Grist', 'Still on shift', hits=45, speed=.9, voice='metal', gesture='charge', size=1.7, arena=14, box=(3.4, 3.2),
+miniboss('old_grist', 'Old Grist', 'Still on shift', tip="Stand with a wall behind you. At STAND CLEAR! step aside: it drills into the wall and gets stuck. Then hit it from behind.", hits=45, speed=.9, voice='metal', gesture='charge', size=1.7, arena=14, box=(3.4, 3.2),
     body=[P('body', (0, 6, 0), [B((-9, 0, -8), (18, 14, 26), '#6d5550', 'rust'), B((-10, 2, -6), (20, 2, 22), BRASS, 'metal'), B((-6, 14, 4), (12, 8, 12), '#4b3a3a', 'metal'), B((-7, 22, 3), (14, 2, 14), '#8a5a40', 'rust'), B((-4, 16, 3.6), (8, 4, 1), DAY, 'glow', True), B((-3, 14, -5), (6, 9, 6), '#3a3033', 'metal'), B((-2, 23, -4), (4, 1, 4), EMBER, 'glow', True)], role='body'),
           P('drill', (0, 13, -9), [B((-8, -8, -4), (16, 16, 5), '#8a7a6a', 'metal'), B((-6, -6, -9), (12, 12, 5), '#a89a8a', 'stripes'), B((-4, -4, -14), (8, 8, 5), '#8a7a6a', 'metal'), B((-2, -2, -19), (4, 4, 5), '#cfc4b4', 'metal'), B((-1, -1, -22), (2, 2, 3), '#ffffff', 'metal')], role='spin')]
          + [p for i, z in enumerate((-4, 5, 14)) for p in pair(f'wheel{i}', 9, 4, z, [((0, -4, -4), (3, 8, 8), '#3a3033', 'metal'), ((3, -1, -1), (1, 2, 2), BRASS, 'metal')], 'spin')],
@@ -309,7 +311,7 @@ miniboss('old_grist', 'Old Grist', 'Still on shift', hits=45, speed=.9, voice='m
             phase(.5, [atk('charge', windup=25, cooldown=50, range=22, speed=1.8, length=22, power=1.3, tell='STAND CLEAR!', color=EMBER), atk('rain', windup=30, cooldown=120, range=16, count=9, radius=9, look='slagstone', power=.9, tell='MIND YOUR HEADS'), atk('melee', windup=20, cooldown=60, range=4, arc=80, tell='GRIND')], say='BEHIND QUOTA.')],
     first=[('shift_nine_drill', 1)], drops=[('embersteel', 3, 5, 1), ('cog', 2, 5, 1), ('steam_grate', 1, 1, .4)], text='Let it drill into the wall. Then go round the back.')
 
-miniboss('the_index', 'The Index', 'Everything in its place, including you', hits=45, speed=.8, voice='wood', gesture='shell', size=1.6, arena=15, box=(2.8, 4.4),
+miniboss('the_index', 'The Index', 'Everything in its place, including you', tip="Fire hurts it twice as much. Get over 75 Heat first, then your hits burn. Step out of the marked lines before they flash.", hits=45, speed=.8, voice='wood', gesture='shell', size=1.6, arena=15, box=(2.8, 4.4),
     body=[P('body', (0, 6, 0), [B((-13, 0, -7), (26, 34, 14), '#7a5a40', 'wood'), B((-14, 34, -8), (28, 3, 16), '#5a3c2e', 'wood'), B((-14, -2, -8), (28, 3, 16), '#5a3c2e', 'wood')], role='body')]
          + [P(f'drawer{i}', (x, y, -7), [B((-5.5, 0, -2 - i % 3 * 2), (11, 6, 3 + i % 3 * 2), '#a07a54', 'wood'), B((-1.5, 2, -3 - i % 3 * 2), (3, 2, 1), BRASS, 'metal'), B((-3, 4, -2.3 - i % 3 * 2), (6, 1.5, 1), PALE, 'letters')], 'body', role='bob') for i, (x, y) in enumerate(((-6.5, 9), (6.5, 9), (-6.5, 16), (6.5, 16), (-6.5, 30), (6.5, 30)))]
          + [P('face', (0, 28, -7), [B((-7, -4, -1.5), (5, 5, 2), PALE, 'eyes'), B((2, -4, -1.5), (5, 5, 2), PALE, 'eyes'), B((-6, -9, -1.5), (12, 2, 2), SOOT, 'plain')], 'body')] + legs4(10, 5, 4, 5, '#5a3c2e', 'wood')
@@ -320,7 +322,7 @@ miniboss('the_index', 'The Index', 'Everything in its place, including you', hit
             phase(.45, [atk('lines', windup=26, cooldown=70, range=16, count=5, length=16, width=2, power=1, tell='G TO Z', color=BRASS), atk('shoot', windup=16, cooldown=45, range=18, look='paper', count=11, spread=90, speed=1.2, power=.6, tell='SEE ALSO', color=PALE), atk('slam', windup=28, cooldown=100, range=6, radius=7, rings=2, power=1.1, tell='THUD')], say='THIS IS A LIBRARY.')],
     drops=[('embersteel', 2, 4, 1), ('moth_dust', 2, 4, 1), ('book', 1, 3, 1)], text='A house-high cabinet that files intruders. Do not breathe near the shelves when you glow.')
 
-miniboss('shut_off_man', 'The Shut-off Man', 'Saving heat since year four', hits=45, speed=.95, voice='metal', gesture='grab', size=1.5, arena=13, box=(1.2, 3.6),
+miniboss('shut_off_man', 'The Shut-off Man', 'Saving heat since year four', tip="Get hot at the two campfires. Then Vent next to a brass cup on the back wall: it stuns him and hurts him a lot. His hits make you cold.", hits=45, speed=.95, voice='metal', gesture='grab', size=1.5, arena=13, box=(1.2, 3.6),
     body=[P('body', (0, 18, 0), [B((-3, 0, -3), (6, 16, 6), '#4b4a52', 'metal'), B((-4, 12, -4), (8, 4, 8), IRON, 'rust'), B((-1, 4, -3.4), (2, 5, 1), RIME, 'glow', True)], role='body'),
           P('wheel', (0, 40, -1), [B((-10, -1.5, -1.5), (20, 3, 3), '#c4573a', 'metal'), B((-1.5, -10, -1.5), (3, 20, 3), '#c4573a', 'metal'), B((-10, -10, -1), (20, 2, 2), '#a8432c', 'metal'), B((-10, 8, -1), (20, 2, 2), '#a8432c', 'metal'), B((-10, -10, -1), (2, 20, 2), '#a8432c', 'metal'), B((8, -10, -1), (2, 20, 2), '#a8432c', 'metal'), B((-3, -3, -3), (6, 6, 5), BRASS, 'metal'), B((-1, -1, -3.5), (2, 2, 1), RIME, 'glow', True)], 'body', role='spin')]
          + pair('arm', 4, 32, 0, [((0, -20, -1.5), (3, 20, 3), '#4b4a52', 'metal'), ((-2, -26, -3), (7, 6, 6), IRON, 'metal')], 'arm') + pair('leg', 2, 18, 0, [((-1, -18, -1.5), (3, 18, 3), '#3a3a42', 'metal'), ((-2, -18, -5), (5, 2, 8), IRON, 'metal')], 'leg'),
@@ -330,17 +332,17 @@ miniboss('shut_off_man', 'The Shut-off Man', 'Saving heat since year four', hits
             phase(.5, [atk('dark', windup=26, cooldown=200, range=16, ticks=80, power=.2, tell='LIGHTS OUT'), atk('blink', windup=16, cooldown=100, range=16, tell='CLICK'), atk('melee', windup=18, cooldown=40, range=4, arc=140, power=1.1, gauge=-15, tell='SHUT', color=RIME)], say='Lights out. Rules are rules.')],
     drops=[('embersteel', 2, 4, 1), ('heat_socket', 1, 1, 1), ('brass_ring', 1, 3, 1)], text='Built to share out heat fairly. Fair turned out to mean none.')
 
-miniboss('mother_soot', 'Mother Soot', 'She has only just swept', hits=45, speed=1.0, move='float', voice='ghost', gesture='spit', size=1.6, arena=13, box=(2.6, 3.8),
+miniboss('mother_soot', 'Mother Soot', 'She has only just swept', tip="Her broom sweeps wide in front of her: step back at SWEEP, then hit her. Walk out of the smoke, it blinds you.", hits=45, speed=1.0, move='float', voice='ghost', gesture='spit', size=1.6, arena=13, box=(2.6, 3.8),
     body=[P('body', (0, 16, 0), [B((-14, -14, -12), (28, 8, 24), '#1a1618', 'fur'), B((-11, -6, -9), (22, 9, 18), '#262022', 'fur'), B((-8, 3, -7), (16, 13, 14), SOOT, 'fur'), B((-6, 4, -7.6), (12, 9, 1), '#6a6260', 'cloth')], role='sway'),
           P('head', (0, 33, 0), [B((-6, 0, -6), (12, 11, 12), '#262022', 'fur'), B((-7, 9, -7), (14, 4, 14), '#8a7a72', 'cloth'), B((-4, 4, -6.6), (3, 3, 1), EMBER, 'glow', True), B((1, 4, -6.6), (3, 3, 1), EMBER, 'glow', True), B((-3, 1, -6.4), (6, 1, 1), '#4a3f42', 'plain')], role='head')]
          + [P('arm_r', (9, 28, 0), [B((0, -14, -3), (6, 16, 6), SOOT, 'fur'), B((1, -18, -26), (3, 3, 34), '#8a6248', 'wood'), B((-4, -22, -36), (13, 9, 10), '#c49a6a', 'fur')], role='arm'), P('arm_l', (-9, 28, 0), [B((-6, -14, -3), (6, 16, 6), SOOT, 'fur')], role='arm')],
     start='Boots. BOOTS. I have only just swept.', end='Well. It could do with an airing.', traits=['weak:spit'],
     encore=[atk('rain', windup=28, cooldown=110, range=16, count=10, radius=11, look='coal_block', power=.9, tell='SPRING CLEANING', color=SOOT), atk('pull', windup=26, cooldown=130, range=12, radius=12, power=.6, tell='COME HERE, YOU', color='#c49a6a')],
     phases=[phase(1, [atk('melee', windup=22, cooldown=45, range=5, arc=160, power=1, tell='SWEEP', color='#6a6260'), atk('push', windup=26, cooldown=100, range=8, radius=8, power=.8, tell='SHOO!', color='#c49a6a'), atk('zone', windup=26, cooldown=90, range=12, radius=4, ticks=90, every=12, look='large_smoke', power=.5, effect='blindness:2', tell='COUGH', color=SOOT)]),
-            phase(.5, [atk('summon', windup=26, cooldown=220, range=20, mob='cinderling', count=2, power=.2, tell='CHILDREN!'), atk('melee', windup=20, cooldown=40, range=5, arc=200, power=1.1, tell='SWEEP', color='#6a6260'), atk('beam', windup=30, cooldown=130, range=14, length=14, sweep=80, ticks=40, power=.7, gauge=10, tell='OUT!', color=EMBER)], say='Out, out, OUT.')],
+            phase(.5, [atk('summon', windup=26, cooldown=220, range=20, mob='cinderling', count=1, power=.2, tell='CHILDREN!'), atk('melee', windup=20, cooldown=40, range=5, arc=200, power=1.1, tell='SWEEP', color='#6a6260'), atk('beam', windup=30, cooldown=130, range=14, length=14, sweep=80, ticks=40, power=.7, gauge=10, tell='OUT!', color=EMBER)], say='Out, out, OUT.')],
     drops=[('embersteel', 2, 4, 1), ('coal', 6, 12, 1), ('hot_flask', 1, 1, .5)], text='A hundred years of soot and one strong opinion about boots.')
 
-miniboss('the_lodger', 'The Lodger', 'Came down the pipe as a flea', hits=45, speed=1.0, move='hop', voice='growl', gesture='charge', size=1.8, arena=15, box=(2.4, 2.8),
+miniboss('the_lodger', 'The Lodger', 'Came down the pipe as a flea', tip="It jumps to where you stand. At BOING run out of the circle. Hit it when it has landed.", hits=45, speed=1.0, move='hop', voice='growl', gesture='charge', size=1.8, arena=15, box=(2.4, 2.8),
     body=[P('body', (0, 12, 2), [B((-7, -8, -8), (14, 18, 20), '#8a94a8', 'scales'), B((-6, 10, -6), (12, 4, 15), '#a8b2c4', 'scales'), B((-7.4, -4, -4), (15, 2, 14), EMBER, 'glow', True), B((-7.4, 2, -4), (15, 2, 14), HOT, 'glow', True)], role='body'),
           P('head', (0, 14, -7), [B((-5, -6, -7), (10, 11, 8), '#a8b2c4', 'scales'), B((-6, -1, -6), (2, 4, 4), SOOT, 'eyes'), B((4, -1, -6), (2, 4, 4), SOOT, 'eyes'), B((-1, -14, -6), (2, 9, 2), '#5a6478', 'plain')], role='head')]
          + pair('hind', 7, 12, 8, [((0, -4, -3), (3, 14, 5), '#6a7488', 'scales'), ((0, -12, 4), (3, 14, 3), '#5a6478', 'scales'), ((0, -12, -2), (3, 2, 9), '#5a6478', 'scales')], 'leg') + pair('fore', 6, 8, -4, [((0, -8, -2), (2, 9, 2), '#6a7488', 'scales')], 'leg'),
@@ -350,7 +352,7 @@ miniboss('the_lodger', 'The Lodger', 'Came down the pipe as a flea', hits=45, sp
             phase(.5, [atk('leap', windup=26, cooldown=40, range=20, radius=6, power=1.3, tell='BOING', gauge=8, color='#a8b2c4'), atk('slam', windup=26, cooldown=110, range=8, radius=8, rings=2, power=1.1, tell='BURP', gauge=12, color=EMBER)])],
     drops=[('embersteel', 3, 5, 1), ('living_flame', 1, 1, .5), ('shell_flake', 1, 3, .6)], text='It jumps far too high and lands far too slowly. Whatever it is used to, it is not this.')
 
-miniboss('old_forty', 'Old Forty', 'Forty paces, at the last count', hits=48, speed=.1, voice='growl', gesture='charge', size=2.6, arena=52, box=(3.4, 3), move='float', music='miniboss',
+miniboss('old_forty', 'Old Forty', 'Forty paces, at the last count', tip="Get off the burning line, it dives along it. When its head looks out of a pipe, go close and Vent: that stuns it. The shining river makes you hot again.", hits=48, speed=.1, voice='growl', gesture='charge', size=2.6, arena=52, box=(3.4, 3), move='float', music='miniboss',
     body=[P('body', (0, 9, 0), [B((-7, -7, -4), (14, 14, 16), '#2f4f78', 'scales'), B((-6, -8, -3), (12, 2, 14), DAY, 'glow', True), B((-1, 7, -2), (2, 6, 13), '#7db3a0', 'feathers')], role='body'),
           P('head', (0, 9, -4), [B((-8, -4, -16), (16, 11, 17), '#37598a', 'scales'), B((-6, 0, -24), (12, 7, 9), '#2f4f78', 'scales'), B((-8.6, 2, -13), (1, 5, 5), DAY, 'eyes', True), B((7.6, 2, -13), (1, 5, 5), DAY, 'eyes', True), B((-1.5, 7, -14), (3, 5, 13), '#7db3a0', 'feathers'), B((-5, -1.4, -23), (2, 3, 2), PALE, 'bone'), B((3, -1.4, -23), (2, 3, 2), PALE, 'bone'), B((-1, -1.4, -23.6), (2, 2, 2), PALE, 'bone')], 'body', role='head'),
           P('jaw', (0, 5, -5), [B((-7, -4, -17), (14, 4, 17), '#243d5e', 'scales'), B((-6, 0, -16), (12, 1, 15), HOT, 'glow', True), B((-6, 0, -17), (2, 3, 2), PALE, 'bone'), B((4, 0, -17), (2, 3, 2), PALE, 'bone')], 'head', role='jaw')]
@@ -362,7 +364,7 @@ miniboss('old_forty', 'Old Forty', 'Forty paces, at the last count', hits=48, sp
     drops=[('embersteel', 4, 6, 1), ('washing', 1, 2, 1), ('brass_ring', 2, 4, 1)], first=[('forty_throat', 1)], text='It lives in the mains. Vent at it, or into the cup beside a mouth, and it comes out stunned.')
 
 # --- bosses -----------------------------------------------------------------------------------------------------------
-boss('molten_behemoth', 'The Molten Behemoth', 'It came back and sat down', hits=132, speed=.7, voice='growl', gesture='charge', size=2.5, box=(7, 6.4), arena=27,
+boss('molten_behemoth', 'The Molten Behemoth', 'It came back and sat down', tip="From the front its shell stops almost everything. Get over 50 Heat and Vent next to a brass cup on the wall: that stuns it. At SCRAPE step aside and hit it from behind. At JUMP! jump over the ring.", hits=132, speed=.7, voice='growl', gesture='charge', size=2.5, box=(7, 6.4), arena=27,
     body=BEHEMOTH,
     start="It opens one eye, looks at you, and moves a little closer to the pump.", end="It lies down around the pump, the way you lie around something small.", traits=['front_armour'],
     music='boss_buried_sun', encore=[atk('safe', windup=44, cooldown=170, range=40, gaps=3, radius=27, power=1.4, tell='EVERYTHING!', gauge=12, color=HOT), atk('beam', windup=34, cooldown=140, range=30, length=26, sweep=150, ticks=50, power=1, tell='FURNACE BREATH', gauge=12, color=EMBER)],
@@ -372,20 +374,20 @@ boss('molten_behemoth', 'The Molten Behemoth', 'It came back and sat down', hits
     drops=[('embersteel', 8, 12, 1), ('slag_shard', 3, 6, 1), ('raw_embersteel', 3, 8, 1)], first=[('kettle', 1), ('pump_key', 1)], point=True,
     text='A slagback that never stopped growing. Six weeks ago it heard a heartbeat in the pump.')
 
-boss('king_upstairs', 'The King Upstairs', 'Harl Oster, who shut the door', hits=130, speed=.85, voice='ghost', gesture='throw', size=1.5, box=(1.4, 3.2), arena=24, music='boss_buried_sun',
+boss('king_upstairs', 'The King Upstairs', 'Harl Oster, who shut the door', tip="It is freezing here: drink the Coal Flask. At WHEEEEE hide behind a pillar. When the floor glows, stand on it to get hot. When he holds the door, Vent next to him 3 times.", hits=130, speed=.85, voice='ghost', gesture='throw', size=1.5, box=(1.4, 3.2), arena=24, music='boss_buried_sun',
     body=person('#9fb8c8', '#e8f2f8', '#6a7a90', '#4a5668', style='armour', hair_style='beard')
          + [P('crown', (0, 32, 0), [B((-5, 0, -5), (10, 3, 10), BRASS, 'metal'), B((-5, 3, -5), (2, 3, 2), '#cfe8f2', 'glass'), B((3, 3, -5), (2, 3, 2), '#cfe8f2', 'glass'), B((-1, 3, -5), (2, 5, 2), RIME, 'glass'), B((-5, 3, 3), (2, 4, 2), RIME, 'glass'), B((3, 3, 3), (2, 4, 2), RIME, 'glass'), B((-1, 1, -5.5), (2, 2, 1), HOT, 'glow', True)], 'head'),
             P('shield', (-8, 14, -5), [B((-8, -14, -2), (15, 30, 3), '#7a8aa0', 'metal'), B((-9, -15, -1), (17, 4, 3), RIME, 'glass'), B((-9, 13, -1), (17, 4, 3), '#cfe8f2', 'glass'), B((-3, -2, -3), (5, 6, 1), DAY, 'metal'), B((-7, -20, -1), (3, 6, 2), '#dff2fa', 'glass'), B((2, -18, -1), (3, 5, 2), '#dff2fa', 'glass')], role='sway'),
             P('mantle', (0, 24, 3), [B((-8, -22, 0), (16, 23, 2), '#8a9ab0', 'cloth'), B((-9, 0, -7), (18, 4, 10), '#e8f2f8', 'fur')], role='sway')],
     start='No further. There are people downstairs.', end='Is everyone down?', mercy=True, point=False, traits=['front_armour', 'weak:fire'],
-    encore=[atk('rain', windup=30, cooldown=120, range=26, count=14, radius=18, look='packed_ice', power=1, gauge=-6, tell='THE FIRST WINTER', color=RIME), atk('summon', windup=30, cooldown=260, range=30, mob='rime_crab', count=2, power=.2, tell='GUARDS')],
+    encore=[atk('rain', windup=30, cooldown=120, range=26, count=14, radius=18, look='packed_ice', power=1, gauge=-6, tell='THE FIRST WINTER', color=RIME), atk('summon', windup=30, cooldown=260, range=30, mob='rime_crab', count=1, power=.2, tell='GUARDS')],
     phases=[phase(1, [atk('charge', windup=32, cooldown=80, range=26, speed=1.5, length=24, power=1.3, gauge=-10, tell='SHOVE', color=RIME), atk('melee', windup=22, cooldown=45, range=4, arc=130, power=1, gauge=-6, tell='BACK', color=RIME), atk('lines', windup=30, cooldown=110, range=20, count=3, length=20, width=2, power=1, gauge=-8, tell='FORWARD', say='Forward, the three of you.', color='#8a9ab0')]),
             phase(.65, [atk('custom', windup=50, cooldown=130, range=60, hook='buried_sun:draught', power=.7, tell='WHEEEEE', color='#cfe8f2'), atk('shoot', windup=22, cooldown=60, range=26, look='rime_shard', count=5, spread=24, speed=1.5, power=.8, gauge=-6, tell='HAAAH', color=RIME), atk('melee', windup=20, cooldown=45, range=4, arc=130, power=1, gauge=-6, tell='BACK', color=RIME)], say='The shield falls off his arm. He looks at the hand as if it were news.'),
             phase(.25, [atk('custom', windup=44, cooldown=80, range=60, hook='buried_sun:draught', power=.7, tell='WHEEEEE', color='#cfe8f2')], say='He turns his back on you and holds the door shut with both hands.')],
     drops=[('embersteel', 4, 6, 1), ('rime_shard', 4, 8, 1)], first=[('last_door', 1), ('solar_core', 1), ('kings_seal', 1), ('kings_crown', 1)],
     text='He froze and did not stop. Vent into his hands and he can let go.')
 
-boss('sunkeeper', 'The Sunkeeper', 'Bet Lodd, night nurse', hits=150, speed=.9, voice='ghost', gesture='throw', size=1.7, box=(2, 5.6), arena=34, move='float',
+boss('sunkeeper', 'The Sunkeeper', 'Bet Lodd, night nurse', tip="Get over 50 Heat and Vent next to a brass cup on a pillar: that stuns her. Where the floor glows it burns next, so walk to a ring that is dark.", hits=150, speed=.9, voice='ghost', gesture='throw', size=1.7, box=(2, 5.6), arena=34, move='float',
     body=[P('body', (0, 20, 0), [B((-3, -16, -3), (6, 42, 6), '#fff0b8', 'glow', True)] + [B((-w, y, -w), (2 * w, 3, 2 * w), c, 'metal') for y, w, c in ((-18, 9, BRASS), (-13, 8, '#a87a3a'), (-8, 7, BRASS), (-3, 6, '#a87a3a'), (2, 6, BRASS), (7, 7, '#a87a3a'), (12, 8, BRASS), (17, 9, '#e0b86a'))], None, (12, 0, 0), 'body'),
           P('shawl', (0, 40, 0), [B((-11, -3, -7), (22, 5, 14), '#7a5a70', 'cloth'), B((-10, -14, 5), (20, 12, 2), '#7a5a70', 'cloth')], 'body', role='sway'),
           P('head', (0, 43, -6), [B((-5, 0, -5), (10, 10, 10), '#fff8dc', 'glow', True), B((-6, 8, -6), (12, 4, 12), '#e8e2d4', 'cloth'), B((-6, -1, -6), (12, 2, 12), BRASS, 'metal'), B((-6, 0, 3), (12, 9, 3), '#e8e2d4', 'cloth')], role='head'),

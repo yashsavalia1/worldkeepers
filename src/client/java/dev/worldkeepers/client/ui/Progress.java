@@ -225,6 +225,110 @@ final class Progress {
         return parts.isEmpty() ? "" : "At a forge: " + String.join(", ", parts) + ".";
     }
 
+    // ---------------------------------------------------------------- where to get a thing, in plain words
+
+    /** kind: quest ore boss mini mob chest shop craft. sure: every time, or only with luck. */
+    record Way(String kind, String ns, String id, String more, boolean sure) {
+        String icon() {
+            return switch (kind) {
+                case "quest" -> "quest";
+                case "ore" -> "mine";
+                case "boss", "mini" -> "skull";
+                case "mob" -> "paw";
+                case "chest" -> "chest";
+                case "shop" -> "shop";
+                default -> "bench";
+            };
+        }
+
+        /** Nobody hears a name from a world they have not seen. */
+        String text() {
+            if (!visited(ns)) return "In a world you have not seen yet.";
+            String in = " in " + UiClient.worldName(ns);
+            return switch (kind) {
+                case "quest" -> quest(id) ? "You already got some for the quest \"" + more + "\"." : "Finish the quest \"" + more + "\"" + in + ".";
+                case "ore" -> "Mine " + more + in + ".";
+                case "boss" -> (wins(id) > 0 ? "Beat " + Doll.name(id) + " again. " : "Beat the boss " + Doll.name(id) + ". ") + (sure ? "" : "With luck. ") + home(id);
+                case "mini" -> "Beat the small boss " + Doll.name(id) + ". " + (sure ? "" : "With luck. ") + home(id);
+                case "mob" -> "Beat a " + Doll.name(id) + ". " + (sure ? "" : "With luck. ") + home(id);
+                case "chest" -> "Open chests" + in + ".";
+                case "shop" -> "Buy it from " + Doll.name(id) + in + " for " + more + ".";
+                default -> "Make it from " + more + ".";
+            };
+        }
+    }
+
+    private static Map<String, List<Way>> ways;
+
+    private static void way(String item, Way w) {
+        List<Way> all = ways.computeIfAbsent(item, k -> new ArrayList<>());
+        if (all.stream().noneMatch(o -> o.kind.equals(w.kind) && o.ns.equals(w.ns) && (o.id.equals(w.id) || w.kind.equals("chest")))) all.add(w);
+    }
+
+    /** Every way to get a thing: what is sure and near first. */
+    static List<Way> ways(String item) {
+        if (ways == null) {
+            ways = new HashMap<>();
+            for (String ns : Content.namespaces()) {
+                JsonObject file = Content.file(ns);
+                for (JsonObject q : Content.objects(file, "quests")) {
+                    Way w = new Way("quest", ns, Content.str(q, "id", ""), Content.str(q, "name", ""), true);
+                    Content.strings(q, "reward").forEach(r -> way(r.split("\\*")[0], w));
+                    for (JsonObject s : Content.objects(q, "steps")) for (String a : Content.strings(s, "done")) if (a.startsWith("give:")) way(a.substring(5).split("\\*")[0], w);
+                }
+                for (JsonObject b : Content.objects(file, "blocks")) if (!Content.list(b, "ore").isEmpty()) way(Content.list(b, "ore").get(0).getAsString(), new Way("ore", ns, Content.str(b, "id", ""), Content.str(b, "name", ""), true));
+                for (JsonObject m : Content.objects(file, "mobs")) {
+                    String kind = Content.str(m, "kind", "mob"), id = Content.str(m, "id", "");
+                    if (kind.equals("npc")) continue;
+                    for (String key : new String[]{"first", "drops"}) for (JsonElement e : Content.list(m, key)) if (e instanceof JsonArray a && !a.isEmpty()) {
+                        boolean sure = key.equals("first") && wins(id) == 0 || a.size() < 4 || a.get(3).getAsDouble() >= 1;
+                        way(a.get(0).getAsString(), new Way(kind.equals("boss") ? "boss" : kind.contains("boss") ? "mini" : "mob", ns, id, "", sure));
+                    }
+                }
+                for (var e : Content.obj(file, "loot").entrySet()) for (JsonElement line : e.getValue().getAsJsonArray()) if (line.isJsonArray()) way(line.getAsJsonArray().get(0).getAsString(), new Way("chest", ns, e.getKey(), "", false));
+                for (JsonObject n : Content.objects(file, "npcs")) for (JsonElement t : Content.list(n, "shop")) {
+                    JsonArray trade = t.getAsJsonArray();
+                    List<String> price = new ArrayList<>();
+                    for (int i = 0; i < trade.size() - 1; i++) price.add(amount(trade.get(i).getAsString()));
+                    way(trade.get(trade.size() - 1).getAsString().split("\\*")[0], new Way("shop", ns, Content.str(n, "id", ""), String.join(" and ", price), true));
+                }
+                for (JsonObject r : Content.objects(file, "recipes")) way(Content.str(r, "out", ""), new Way("craft", ns, Content.str(r, "out", ""), Content.strings(r, "in").stream().map(Progress::amount).collect(Collectors.joining(", ")) + switch (Content.str(r, "at", "hand")) {
+                    case "forge" -> ", at a forge";
+                    case "cook" -> ", in a furnace or over a fire";
+                    default -> ", at a crafting table";
+                }, true));
+            }
+        }
+        List<String> order = List.of("quest", "ore", "boss", "mini", "shop", "mob", "chest", "craft");
+        return ways.getOrDefault(item, List.of()).stream().sorted(java.util.Comparator.comparing((Way w) -> !visited(w.ns)).thenComparing(w -> w.kind.equals("quest") && quest(w.id)).thenComparing(w -> w.kind.equals("quest") && !Content.str(Content.get("quests", w.id), "cat", "").equals("main")).thenComparing(w -> !w.sure).thenComparing(w -> order.indexOf(w.kind))).toList();
+    }
+
+    /** At most so many lines. All unseen worlds together are one. */
+    static List<Way> ways(String item, int most) {
+        List<Way> all = new ArrayList<>(), out = new ArrayList<>();
+        for (Way w : ways(item)) if (all.stream().noneMatch(o -> o.text().equals(w.text()))) all.add(w);
+        // One of each kind, before a second quest or a second boss.
+        for (int round = 1; round <= most; round++) for (Way w : all) {
+            int each = round;
+            if (out.size() < most && !out.contains(w) && out.stream().filter(o -> o.kind.equals(w.kind)).count() < each) out.add(w);
+        }
+        out.sort(java.util.Comparator.comparingInt(all::indexOf));
+        return out;
+    }
+
+    /** For things of the plain game, which our content does not explain. */
+    static String plain(String item) {
+        return switch (item) {
+            case "minecraft:iron_ingot" -> "Mine iron ore and melt it in a furnace.";
+            case "minecraft:stick" -> "Make it from two planks at a crafting table.";
+            case "minecraft:copper_ingot" -> "Mine copper ore and melt it in a furnace.";
+            case "minecraft:string" -> "Beat spiders, or cut cobwebs.";
+            case "minecraft:leather" -> "From cows.";
+            case "worldkeepers:coin" -> "Sell something, or beat somebody.";
+            default -> item.startsWith("minecraft:") ? "A thing of the plain game. Look at it in your bag and press R for its recipe." : "Look in the corners of " + UiClient.worldName(ns(item)) + ".";
+        };
+    }
+
     // ---------------------------------------------------------------- feats
 
     static int feat(String id) {

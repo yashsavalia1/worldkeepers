@@ -9,7 +9,9 @@ import dev.worldkeepers.mob.MobSystem;
 import dev.worldkeepers.mob.WkMob;
 import dev.worldkeepers.mob.WkNpc;
 import dev.worldkeepers.skills.SkillSystem;
+import dev.worldkeepers.story.Quests;
 import dev.worldkeepers.story.Rescue;
+import dev.worldkeepers.story.StorySystem;
 import dev.worldkeepers.world.WorldSystem;
 import net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
@@ -19,6 +21,7 @@ import net.fabricmc.fabric.api.event.player.PlayerBlockBreakEvents;
 import net.fabricmc.fabric.api.event.player.UseItemCallback;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.GlobalPos;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.particles.ParticleTypes;
@@ -73,7 +76,7 @@ final class FalseHeaven {
     private static final Map<UUID, Float> CRACKS = new HashMap<>();
     private static final Map<UUID, Integer> HITS = new HashMap<>(), RINGS = new HashMap<>(), TURN = new HashMap<>(), CLAMPED = new HashMap<>();
     private static final Map<UUID, Long> TOAST = new HashMap<>(), SURE = new HashMap<>(), TRIED = new HashMap<>(), STRUCK = new HashMap<>();
-    private static final Map<UUID, Integer> FELT = new HashMap<>(), ATE = new HashMap<>(), TUNED = new HashMap<>(), BENCHED = new HashMap<>(), QUIET = new HashMap<>();
+    private static final Map<UUID, Integer> FELT = new HashMap<>(), ATE = new HashMap<>(), TUNED = new HashMap<>(), BENCHED = new HashMap<>(), QUIET = new HashMap<>(), TRAIL = new HashMap<>();
     private static final Set<UUID> BELL_FIGHT = new HashSet<>();
     private static final Map<UUID, Float> LAST = new HashMap<>();
     private static final Map<UUID, Vec3> SAFE = new HashMap<>();
@@ -89,6 +92,7 @@ final class FalseHeaven {
         effects();
         FalseHeavenExtra.init();
         FalseHeavenRelics.init();
+        ways();
         Hooks.onSignal((p, id, n) -> {
             if (id.equals("false_heaven:scratched")) {
                 add(p, 4);
@@ -118,8 +122,11 @@ final class FalseHeaven {
             Falls.of(level).restore(level);
             for (ServerPlayer p : level.players()) nearby(level, p);
         });
+        ServerTickEvents.END_SERVER_TICK.register(server -> {
+            if (server.getTickCount() % 40 == 0) for (ServerPlayer p : server.getPlayerList().getPlayers()) if (p.getMainHandItem().getItem() instanceof Weapon w && BuiltInRegistries.ITEM.getKey(w).toString().startsWith("false_heaven:seraphic")) learn(p, "gold", "Harm turns into light", light(w));
+        });
         ServerLifecycleEvents.SERVER_STOPPED.register(s -> {
-            List.of(BEFORE, CRACKS, HITS, RINGS, TURN, CLAMPED, TOAST, SURE, TRIED, STRUCK, FELT, ATE, TUNED, BENCHED, QUIET, LAST, SAFE).forEach(Map::clear);
+            List.of(BEFORE, CRACKS, HITS, RINGS, TURN, CLAMPED, TOAST, SURE, TRIED, STRUCK, FELT, ATE, TUNED, BENCHED, QUIET, TRAIL, LAST, SAFE).forEach(Map::clear);
             BELL_FIGHT.clear();
         });
         Rescue.add(NS, (p, quest, step) -> here(p.level()) && bell(p) ? "You have a handbell again. Nothing here ends without one." : null);
@@ -127,8 +134,74 @@ final class FalseHeaven {
             if (!state.is(block("bell_vein")) || player.isCreative() || !here(level)) return true;
             level.setBlockAndUpdate(pos, block("cracked_vein").defaultBlockState());
             Fx.popup((ServerLevel) level, Vec3.atCenterOf(pos), "CRACK", GOLD);
+            if (player instanceof ServerPlayer p) learn(p, "vein", "Stone waits too", "The vein is cracked, but it holds until a bell rings. Hold your handbell and right click within 12 steps, and the metal drops out.");
             return false;
         });
+    }
+
+    /** Explains a rule of this world the first time it matters to somebody, and never again. */
+    static void learn(ServerPlayer p, String rule, String title, String text) {
+        CompoundTag known = Keeper.of(p).sub("heaven");
+        if (known.getBoolean("knows_" + rule)) return;
+        known.putBoolean("knows_" + rule, true);
+        StorySystem.toast(p, "rule", title, text, List.of());
+    }
+
+    /** How each Seraphic weapon uses up its gold hearts, with the click for it. */
+    private static String light(Weapon w) {
+        String gold = "A third of every hit on you waits as a gold heart for 8 seconds. Use it up in time and it never lands. ";
+        return switch (w.type) {
+            case BOW, CROSSBOW -> gold + "Hold right click for a full draw and hit somebody.";
+            case STAFF, SPELLBOOK -> gold + "Hold right click for the big spell.";
+            case DAGGERS -> gold + "Right click to dash: the hit stays behind for the next enemy.";
+            case CATALYST -> gold + "Right click calls a stone cherub that eats them.";
+            case HAMMER -> "Hold right click to block: every blocked hit fills the hammer. The next slam (left click) rings like a bell and ends all that waits near you.";
+            default -> gold + "Left click three times in a row: the third swing turns one into light.";
+        };
+    }
+
+    /** Where the light stands when the way to a place is not a straight one. */
+    private static void ways() {
+        way("ever_well clapper", p -> trail(p, "fall_edge", "cafe", "fall_room", "fall_hook", "falling_tower"));
+        way("two_columns under", p -> point(p.serverLevel(), below(p, "well", 5) ? "the_palm" : "well"));
+        way("whose_account hang", FalseHeaven::up);
+        way("whose_account vote", FalseHeaven::up);
+        way("gap_in_the_tune tune", p -> point(p.serverLevel(), "bell_" + TUNE[TUNED.getOrDefault(p.getUUID(), 0)]));
+    }
+
+    private static void way(String step, java.util.function.Function<ServerPlayer, BlockPos> to) {
+        Quests.MOVES.put(NS + ":" + step, p -> {
+            BlockPos at = here(p.level()) ? to.apply(p) : null;
+            return at == null ? null : GlobalPos.of(p.level().dimension(), at);
+        });
+    }
+
+    private static boolean below(ServerPlayer p, String name, int by) {
+        BlockPos b = point(p.serverLevel(), name);
+        return b != null && p.getY() < b.getY() - by;
+    }
+
+    private static BlockPos up(ServerPlayer p) {
+        if (!below(p, "great_bell", 12)) return null;
+        BlockPos a = point(p.serverLevel(), "rising_1"), b = point(p.serverLevel(), "rising_2");
+        return a == null || b == null || a.distSqr(p.blockPosition()) < b.distSqr(p.blockPosition()) ? a : b;
+    }
+
+    /** The next place on a winding way: the one after the last that was reached, or the first after a fall. */
+    private static BlockPos trail(ServerPlayer p, String... names) {
+        int last = names.length - 1, at = Math.min(TRAIL.getOrDefault(p.getUUID(), 0), last);
+        for (int i = last; i >= 0; i--) {
+            BlockPos b = point(p.serverLevel(), names[i]);
+            if (b == null || b.distSqr(p.blockPosition()) > 49) continue;
+            at = Math.min(i + 1, last);
+            break;
+        }
+        BlockPos before = at == 0 ? null : point(p.serverLevel(), names[at - 1]), top = point(p.serverLevel(), "bell_floor");
+        if (before != null && (p.getY() < before.getY() - 14 || before.distSqr(p.blockPosition()) > 1600)) at = 0;
+        // The tower falls floor by floor, and whoever fights in it is where they should be.
+        if (top != null && Math.hypot(top.getX() - p.getX(), top.getZ() - p.getZ()) < 13) at = last;
+        TRAIL.put(p.getUUID(), at);
+        return point(p.serverLevel(), names[at]);
     }
 
     /** A coat of gold takes half of what waits away again. */
@@ -152,6 +225,11 @@ final class FalseHeaven {
 
     static void tell(ServerPlayer p, String text) {
         p.displayClientMessage(Component.literal(text), true);
+    }
+
+    /** In the bag or on the Papers page. */
+    static int clappers(ServerPlayer p) {
+        return StorySystem.count(p, NS + ":great_clapper");
     }
 
     /** Nothing here can be beaten without a bell. False if the player has one. */
@@ -201,6 +279,7 @@ final class FalseHeaven {
             if (is(e, "prudence_afoot")) return false;
             if (e instanceof WkMob m && !is(m, "halo") && creatures(level, m.position().add(0, m.getBbHeight(), 0), 2.2).stream().anyMatch(h -> is(h, "halo"))) {
                 Fx.popup(level, m.getEyePosition(), "TING!", GOLD);
+                if (source.getEntity() instanceof ServerPlayer p) learn(p, "halo", "A Halo guards it", "Nothing hurts this enemy while the ring of light hangs over it. Hit the ring itself first.");
                 return false;
             }
             if (waits(e, source)) BEFORE.put(e, e.getHealth());
@@ -246,10 +325,15 @@ final class FalseHeaven {
                 return;
             }
             add(p, amount);
+            if (source.getEntity() instanceof WkMob) learn(p, "pale", "Pale hearts", "A pale heart is a hit that waits. Eat to make it good, then ring your handbell. When every heart is pale, the next hit ends you.");
             return;
         }
         WkMob m = (WkMob) e;
         UUID id = m.getUUID();
+        if (source.getEntity() instanceof ServerPlayer p) {
+            if (m.kind().equals("mob")) learn(p, "hits", "Your hits wait", "Nothing is hurt here until a bell rings. Hit until ENOUGH! shows, then hold your handbell and right click within 12 steps. All your hits land at once.");
+            if (is(m, "tally_heron")) learn(p, "heron", "It counts your hits", "Ring your handbell before it says SEVEN. At seven all your hits are gone, and it strikes back.");
+        }
         float had = CRACKS.getOrDefault(id, 0f), now = had + amount;
         CRACKS.put(id, now);
         int hits = HITS.merge(id, 1, Integer::sum);
@@ -349,10 +433,10 @@ final class FalseHeaven {
         }
         int fell = 0;
         for (WkMob m : creatures(level, at, r)) {
-            if (land(m, by)) fell++;
+            if (m.state() == WkMob.State.DOWN && m.kind().equals("mob") ? lose(m, m.getMaxHealth(), by) : land(m, by)) fell++;
             if (is(m, "faller")) drop(level, m, by);
         }
-        blocks(level, at, r);
+        if (blocks(level, at, r) && by != null) learn(by, "stones", "Loose stones fall", "Loose and hanging stones fall when a bell rings within 12 steps. They are back after 12 seconds. Do not ring while you stand on one.");
         bosses(level, at, r, by);
         FalseHeavenExtra.rung(level, at, r, by, fell);
         boolean felt = by != null && by.tickCount - FELT.getOrDefault(by.getUUID(), -100) < 40;
@@ -363,7 +447,7 @@ final class FalseHeaven {
                 Fx.popup(level, p.getEyePosition(), "LET GO!", GOLD);
             }
             if (p == by && felt) continue;
-            boolean even = p == by && fell >= 3 && waiting(p).getFloat("harm") > 0 && owed(p) <= 0;
+            boolean even = p == by && fell >= 2 && waiting(p).getFloat("harm") > 0 && owed(p) <= 0;
             settle(p, true);
             if (even && p.isAlive()) Hooks.signal(p, "false_heaven:balanced");
         }
@@ -430,7 +514,8 @@ final class FalseHeaven {
         });
     }
 
-    private static void blocks(ServerLevel level, Vec3 at, double r) {
+    /** True if part of the city fell. */
+    private static boolean blocks(ServerLevel level, Vec3 at, double r) {
         Block loose = block("loose_stone"), hanging = block("hanging_stone"), vein = block("cracked_vein"), bed = block("waiting_bed"), barrow = block("barrow");
         List<BlockPos> fallen = new ArrayList<>();
         Falls falls = Falls.of(level);
@@ -458,7 +543,7 @@ final class FalseHeaven {
                 if (crop.getBlock() instanceof CropBlock b && !b.isMaxAge(crop)) level.setBlockAndUpdate(f.immutable(), b.getStateForAge(b.getMaxAge()));
             }
         }
-        if (fallen.isEmpty()) return;
+        if (fallen.isEmpty()) return false;
         Sched.in(14, () -> {
             for (WkMob m : creatures(level, at, r + 4)) {
                 long over = fallen.stream().filter(p -> p.getY() > m.getY() + 1 && Math.hypot(p.getX() + .5 - m.getX(), p.getZ() + .5 - m.getZ()) < 1.4 + m.getBbWidth() / 2).count();
@@ -467,6 +552,7 @@ final class FalseHeaven {
                 lose(m, m.getMaxHealth() * Math.min(.5f, over * (m.kind().equals("mob") ? .3f : .025f)), null);
             }
         });
+        return true;
     }
 
     // --- bosses and the bell ------------------------------------------------------------------------------------------
@@ -680,10 +766,11 @@ final class FalseHeaven {
                 Fx.popup(p.serverLevel(), p.getEyePosition(), "FLUMP", PALE, 1.4f);
             }
             if (p.tickCount % 20 == 0) bench(p);
+            if (p.tickCount % 20 == 0 && Facts.questState.apply(p, "false_heaven:two_columns").equals("step:up") && !below(p, "well", 5)) Hooks.signal(p, "false_heaven:back_up");
             FalseHeavenExtra.tick(p);
             if (p.tickCount % 5 != 0) return;
             float owed = owed(p);
-            String note = w.getBoolean("sewn") ? "Sewn shut: ring twice" : harm <= 0 ? "" : owed >= hp - .01f ? "Eat before you ring!" : owed <= 0 ? "Made good. Ring" : hearts(harm) + " wait" + (w.getFloat("mend") > 0 ? ", " + hearts(w.getFloat("mend")) + " mend" : "");
+            String note = w.getBoolean("sewn") ? "Sewn shut: ring twice" : harm <= 0 ? "" : owed >= hp - .01f ? "Eat before you ring!" : owed <= 0 ? "Made good. Ring" : hearts(harm) + " pale" + (w.getFloat("mend") > 0 ? ", " + hearts(w.getFloat("mend")) + " made good" : "");
             Fx.gauge(p, Math.clamp(owed / Math.max(1, hp) * 100, 0, 100), note);
             if (DIRTY.remove(id)) Keeper.of(p).sync();
         }
@@ -786,7 +873,13 @@ final class FalseHeaven {
                     e.setTicksFrozen(0);
                 }
             }
-            p.getCooldowns().addCooldown(stack.getItem(), home ? 160 : 1200);
+            // What puts itself together again stands up after 90 ticks. The second ring has to come before that.
+            boolean apart = home && creatures(level, p.position(), 12).stream().anyMatch(m -> m.state() == WkMob.State.DOWN);
+            if (apart) {
+                learn(p, "apart", "It gets up again", "It lies in pieces, but it puts itself together. Ring your handbell a second time before it stands.");
+                tell(p, "In pieces. Ring again before it gets up!");
+            }
+            p.getCooldowns().addCooldown(stack.getItem(), apart ? 25 : home ? 160 : 1200);
             return true;
         });
         Hooks.use("false_heaven:bell_stand", (p, level, pos, stack) -> {
@@ -818,16 +911,10 @@ final class FalseHeaven {
             String bell = Facts.get(level.getServer(), "false_heaven:bell");
             boolean hung = bell.equals("hung");
             // The clapper went to those who were there when the Bellkeeper knelt. Whoever came later, or whose friend left with it, gets one here.
-            if (bell.equals("fetched") && p.getInventory().countItem(item("great_clapper")) == 0) {
-                if (p.getInventory().getFreeSlot() < 0) {
-                    p.displayClientMessage(Component.literal("The clapper needs a free place in your bag. It weighs four hundredweight."), true);
-                    return false;
-                }
-                Hooks.run(p, List.of("give:false_heaven:great_clapper"));
-            }
-            int slot = p.getInventory().findSlotMatchingItem(new ItemStack(item("great_clapper")));
-            if (!hung && slot < 0) {
+            if (bell.equals("fetched") && clappers(p) == 0) Hooks.run(p, List.of("give:false_heaven:great_clapper"));
+            if (!hung && clappers(p) == 0) {
                 Fx.popup(level, pos.getCenter(), "NO CLAPPER", PALE);
+                tell(p, "The bell has no clapper. The Bellkeeper in the Falling Tower has it.");
                 return false;
             }
             if (!hung) {
@@ -908,6 +995,7 @@ final class FalseHeaven {
                 waiting(p).putBoolean("sewn", true);
                 DIRTY.add(p.getUUID());
                 Fx.popup(p.serverLevel(), p.getEyePosition(), "STITCH!", GOLD, 1.3f);
+                learn(p, "sewn", "Sewn shut", "Your pale hearts are sewn shut and need two rings. Hit the one with the golden thread, and it snaps.");
             }
             return true;
         });

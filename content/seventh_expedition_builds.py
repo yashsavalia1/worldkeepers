@@ -187,7 +187,7 @@ def engine(g):
     for z in (95, 96): g.arch(C, A + 2, Q + z, 11, 14, None, 'south', 1, 'round', 'seal_plate')
     g.stairs(C, A, Q + 89, 2, 'cast_stone', 'south', 9)
     for i, x in enumerate((59, 63, 67, 75, 83, 87, 91)): g.box(X + x, A + 2, Q + 102, X + x, A + 2, Q + 102, 'cast_stone'); g.set(X + x, A + 3, Q + 102, 'wheel_socket'); g.box(X + x, A + 1, Q + 103, X + x, A + 1, Q + 105, f'flag_{i + 1 if i < 3 else 7 if i == 3 else i}')
-    g.mark('point:coupling_door', C, A + 2, Q + 105); g.set(C + 6, A + 2, Q + 105, 'march_bell'); g.mark('sign:RING FOR ALL SIX. Ring twice for tea', C + 7, A + 2, Q + 105)
+    g.mark('point:coupling_door', C, A + 2, Q + 105); g.set(C + 6, A + 2, Q + 105, 'march_bell'); g.mark('point:march_bell', C + 5, A + 2, Q + 105); g.mark('sign:RING FOR ALL SIX. Ring twice for tea', C + 7, A + 2, Q + 105)
     for n, d in enumerate((-46, -35, -24, 24, 35, 46), 1):  # six banners, hung by six peoples, each a little higher than the one before
         g.where(C - 38, A + 12 - n, Z, C + 38, A + 31, Z + 38, lambda X, Y, Q: (np.abs((np.degrees(np.arctan2(X - C, Q - Z)) - d)) * .61 < 2.6) & (wide(X, Q) > 34.6) & (wide(X, Q) < 35.9), f'flag_{n}')
 
@@ -227,7 +227,7 @@ def colossus(g):
     g.ring(C - 3, D + 7, Z, 7, 'orange_concrete', t=2); g.dome(C - 3, D + 7, Z, 6, 'blue_copper', h=5); g.arch(C + 3, D + 1, Z, 3, 3, None, 'east', 2, 'flat'); g.cyl(C - 3, D + 12, Z, 1, 12, 'line_pipe'); g.sphere(C - 3, D + 25, Z, 2.4, 'orange_concrete'); g.set(C - 3, D + 28, Z, 'line_lamp')
     for i in range(7): g.set(C - 6 + i, D + 1, Z - 4, 'lever[face=floor,facing=south]') if abs(i - 3) < 3 else None
     g.set(C - 7, D + 1, Z + 2, 'spruce_stairs[facing=west]'); g.set(C - 5, D + 1, Z + 3, 'barrel[facing=up]'); g.set(C - 5, D + 2, Z + 3, 'worn_cup'); g.hanging_lamp(C - 3, D + 10, Z, 2); g.mark('chest:crown', C - 7, D + 1, Z - 1); g.mark('sign:Seven levers. Six are painted on', C - 1, D + 1, Z + 3)
-    g.mark('point:crown', C + 9, D + 1, Z); g.set(C + 6, D + 1, Z - 6, 'basket'); g.box(C + 11, D + 1, Z + 5, C + 11, D + 2, Z + 5, 'lightning_rod'); g.line((C + 9, D + 3, Z + 4), (C + 13, D + 4, Z + 7), 'cut_copper'); [g.set(C + x, D + 1, Z - 5, 'spruce_stairs[facing=south]') for x in (-12, -11, 10, 11)]
+    g.mark('point:crown', C + 9, D + 1, Z); g.set(C + 6, D + 1, Z - 6, 'basket'); g.mark('point:crown_basket', C + 6, D + 1, Z - 6); g.box(C + 11, D + 1, Z + 5, C + 11, D + 2, Z + 5, 'lightning_rod'); g.line((C + 9, D + 3, Z + 4), (C + 13, D + 4, Z + 7), 'cut_copper'); [g.set(C + x, D + 1, Z - 5, 'spruce_stairs[facing=south]') for x in (-12, -11, 10, 11)]
     for s in (-1, 1): limb(g, s)
     for x0, y0, x1, y1 in ((C + 14, D, C + 54, CY + 22), (C - 14, D, C - 56, CY + 22), (C - 12, D, C - 66, CY + 42)):
         for q in (-6, 6):
@@ -262,11 +262,11 @@ def limb(g, s):
             else: g.barrels(X + 4, y, Z - 3, 3); g.set(X - 4, y, Z + 3, 'speaking_tube')
         elif s < 0:
             g.crates(X + 5, y, Z - 4, 4); g.box(X - 5, y, Z + 3, X - 5, y + 2, Z + 3, 'cobweb') if i % 2 else None
-            if i in (1, 3): g.mark('mob:rivetjack:2', X - 5, y, Z)
-            if i == 2: g.mark('mob:revision_1:2', X + 5, y, Z + 2); g.mark('chest:trial', X - 7, y, Z - 3)
+            if i in (1, 3): g.mark('mob:rivetjack', X - 5, y, Z)
+            if i == 2: g.mark('mob:revision_1', X + 5, y, Z + 2); g.mark('chest:trial', X - 7, y, Z - 3)
             if i == 5: g.mark('mob:linewalker', X - 4, y, Z)
     if s > 0:
-        g.spiral(X, A, Z, 3, 101, 'cast_stone', 'line_pipe'); g.arch(X, A, Z + 15, 5, 6, 'orange_concrete', 'south', 8, 'round'); g.set(X + 4, A, Z + 6, 'basket'); g.mark('sign:BASKET. One at a time. The Sixth are not responsible', X + 5, A, Z + 7); g.mark('point:arm_foot', X, A, Z + 17)
+        g.spiral(X, A, Z, 3, 101, 'cast_stone', 'line_pipe'); g.arch(X, A, Z + 15, 5, 6, 'orange_concrete', 'south', 8, 'round'); g.set(X + 4, A, Z + 6, 'basket'); g.mark('point:arm_basket', X + 4, A, Z + 6); g.mark('sign:BASKET. One at a time. The Sixth are not responsible', X + 5, A, Z + 7); g.mark('point:arm_foot', X, A, Z + 17)
         for y in (A + 52,): g.arch(X, y, Z + 13, 3, 4, 'black_plate', 'south', 5); g.balcony(X, y - 1, Z + 14, 9, 4, 'south', 'black_plate', 'iron_bars')
         # the elbow room and the forearm you walk through
         p, q = (X - 4, A + 102, Z), (C + 34, CY + 28, Z); g.line((p[0], p[1] + 2, Z), (q[0] + 1, q[1] + 1, Z), STEEL, r=6)
@@ -640,7 +640,7 @@ def second_opinion(g):
     g.mark('boss:footnote', tx, A, tz + 2); g.mark('rematch:footnote', tx - 11, A, tz + 9); g.set(tx, A, tz + 11, 'lectern')
     # the glass house, the maze and the pear tree
     hx, hz = C + 58, D - 42; g.box(hx - 16, G, hz - 8, hx + 16, G, hz + 8, 'cast_stone'); g.where(hx - 16, A, hz - 9, hx + 16, A + 11, hz + 9, lambda X, Y, Q: (np.hypot(Q - hz, (Y - A) * .85) < 8.9) & ((np.hypot(Q - hz, (Y - A) * .85) > 7.7) | (np.abs(X - hx) == 16)), 'lecture_glass'); g.where(hx - 16, A, hz - 9, hx + 16, A + 11, hz + 9, lambda X, Y, Q: (np.hypot(Q - hz, (Y - A) * .85) < 8.9) & (np.hypot(Q - hz, (Y - A) * .85) > 7.7) & ((X - hx) % 8 == 0), 'blue_copper'); g.where(hx - 15, A, hz - 9, hx + 15, A + 10, hz + 9, lambda X, Y, Q: np.hypot(Q - hz, (Y - A) * .85) < 7.6, 'air'); g.arch(hx - 16, A, hz, 3, 4, 'blue_copper', 'west', 1)
-    g.garden(hx - 13, G, hz - 6, hx + 13, hz - 2, ('trial_bush', 'fern', 'azure_bluet', 'blue_orchid', 'trial_bush'), 'moss_block', density=.9); g.garden(hx - 13, G, hz + 2, hx + 13, hz + 6, ('blotroot_plant', 'fern', 'allium', 'cornflower'), 'moss_block', density=.9); [g.tree(hx + x, A, hz + z, 'jungle', 5) for x, z in ((-9, -4), (1, 4), (10, -4))]; g.mark('chest:opinion', hx + 14, A, hz)
+    g.garden(hx - 13, G, hz - 6, hx + 13, hz - 2, ('trial_bush', 'fern', 'azure_bluet', 'blue_orchid', 'trial_bush'), 'moss_block', density=.9); g.garden(hx - 13, G, hz + 2, hx + 13, hz + 6, ('blotroot_plant', 'fern', 'allium', 'cornflower'), 'moss_block', density=.9); [g.tree(hx + x, A, hz + z, 'jungle', 5) for x, z in ((-9, -4), (1, 4), (10, -4))]; g.mark('chest:opinion', hx + 14, A, hz); g.mark('point:blotroot', hx, A, hz + 1)
     mx, mz = C - 58, D - 42; rng = np.random.default_rng(4); n = 7; seen = {(3, 0)}; stack = [(3, 0)]; g.box(mx - 14, A, mz - 14, mx + 14, A + 2, mz + 14, 'azalea_leaves[persistent=true]'); g.box(mx - 14, G, mz - 14, mx + 14, G, mz + 14, 'gravel')
     cell = lambda i, j: (mx - 12 + 4 * i, mz + 12 - 4 * j); g.box(cell(3, 0)[0] - 1, A, mz + 12, cell(3, 0)[0] + 1, A + 3, mz + 15, 'air')
     while stack:
@@ -726,7 +726,7 @@ def fort_reply(g):
         for k in range(2):
             zt = C + 74 + 8 * k; g.box(C + s * 14, G - 2, zt, C + s * 46, G - 2, zt + 2, 'spruce_planks'); g.box(C + s * 14, G - 1, zt, C + s * 46, A + 2, zt + 2, 'air'); g.box(C + s * 14, A, zt + 3, C + s * 46, A, zt + 3, 'sandbags'); g.box(C + s * 13, G - 1, zt, C + s * 13, G - 1, zt + 2, 'spruce_slab'); [g.set(C + s * x, G - 1, zt, 'spruce_fence') for x in range(16, 46, 5)]
         [g.line((C + s * x, A, C + 88), (C + s * (x + 2), A + 2, C + 86), 'stripped_oak_log') for x in range(12, 40, 4)]
-    g.box(C + 8, A, C + 80, C + 10, A, C + 82, 'dark_oak_planks'); g.mark('point:puppet_2', C + 9, A + 1, C + 81); g.mark('sign:Enemy, one. Do not feed', C + 6, A, C + 83); g.mark('mob:soldier_3:3', C + 7, A, C + 78); g.mark('npc:pike', C - 5, A, z0 - 4); g.mark('mob:tryhound:2', C + 30, A, 112)
+    g.box(C + 8, A, C + 80, C + 10, A, C + 82, 'dark_oak_planks'); g.mark('point:puppet_2', C + 9, A + 1, C + 81); g.mark('sign:Enemy, one. Do not feed', C + 6, A, C + 83); g.mark('mob:soldier_3:3', C + 7, A, C + 78); g.mark('npc:pike', C - 5, A, z0 - 4); g.mark('mob:tryhound', C + 30, A, 112)
     for x, z in ((C - 20, 80), (C + 20, 80), (C - 27, 128), (C + 27, 128), (C - 5, z0 + 30), (C + 5, z0 + 30), (C - 44, 86), (C + 44, 86), (C - 14, 44), (C + 14, 44)): lamp(g, x, A, z, 4, 'fort_brick_wall')
     meadow(g, A, 420, 13, ('birch', 'oak'), ('dandelion', 'short_grass', 'red_tulip', 'short_grass'), ('poppy', 'red_tulip', 'dandelion'), 'fort_brick_wall', lambda x, z: abs(x - C) > 8 or z < C)
     g.mark('sign:DAYS SINCE LAST ATTACK: 73,048', C + 1, A, z0 + 24); [g.mark('mob:folk_3:2', C + x, A, z) for x, z in ((-30, 100), (30, 86))]
@@ -768,7 +768,7 @@ def halves(g):
     g.cyl(40, G - 3, 30, 6, 3, 'magma_block'); g.cyl(40, G - 2, 30, 5, 3, 'air'); g.cyl(40, G - 3, 30, 5, 1, 'lava'); g.cyl(40, G, 30, 5, 1, 'orange_stained_glass'); g.ring(40, G, 30, 6, 'black_plate'); g.line((22, A + 11, 24), (62, A + 11, 24), 'black_plate', r=1); g.box(40, A + 5, 24, 40, A + 10, 24, 'chain'); g.box(39, A + 3, 23, 41, A + 4, 25, 'black_plate')
     for i in range(8): g.box(56 + i, A + 1, 46, 56 + i, A + 5, 46, 'lightning_rod'); g.set(56 + i, A, 46, 'black_plate')
     for x, z in ((48, 38), (34, 40), (46, 44), (30, 24)): g.set(x, A, z, 'anvil'); g.set(x + 1, A, z + 1, 'cauldron')
-    g.stove(18, A, 44, 'east', 'fort_brick', 9); g.mark('npc:arkell', 48, A, 35); g.mark('point:casting_pit', 48, A, 29); g.mark('chest:works', 64, A, 20); [g.hanging_lamp(x, A + 12, z, 3, 'line_lamp') for x in (20, 34, 48, 62) for z in (22, 42)]
+    g.stove(18, A, 44, 'east', 'fort_brick', 9); g.mark('npc:arkell', 48, A, 35); g.mark('point:casting_pit', 48, A, 29); g.set(60, A, 40, 'furnace[facing=west]'); g.mark('point:works_furnace', 59, A, 40); g.mark('chest:works', 64, A, 20); [g.hanging_lamp(x, A + 12, z, 3, 'line_lamp') for x in (20, 34, 48, 62) for z in (22, 42)]
     # the gasometer, the viaduct with its train, streets of black houses back to back
     g.tube(18, A, 66, 10, 14, 'corrugated', t=1, inside=None); g.dome(18, A + 14, 66, 10, 'corrugated', h=4, inside=None); [(lambda p: g.box(p[0], A, p[1], p[0], A + 22, p[1], 'black_plate'))(polar(18, 66, 12, 45 * k)) for k in range(8)]; g.ring(18, A + 22, 66, 12, 'orange_concrete'); g.ring(18, A + 12, 66, 12, 'black_plate')
     for x in range(6, W - 4, 11): g.box(x, A, 137, x + 2, A + 9, 142, 'soot_brick'); g.box(x + 3, A + 9, 137, x + 10, A + 9, 142, 'soot_brick'); [g.box(x + k, A + 9 - h, 137, x + k, A + 9, 142, 'soot_brick') for k, h in ((3, 3), (4, 1), (9, 1), (10, 3))]
@@ -889,7 +889,7 @@ def homefire(g):
     for i in range(7): g.line((C - 3 + i, T + 10, 7), (C - 12 + 4 * i, T + 6, Q - 21), 'chain' if i % 2 else 'orange_wool')
     for i in range(7): g.set(C - 9 + 3 * i, T + 1, Q - 20 + abs(i - 3), 'strand')
     for s in (-1, 1): g.set(C + s * 16, T + 1, Q + 4, 'flare_pan'); g.set(C + s * 12, T + 1, Q + 14, 'flare_pan')
-    g.mark('boss:ilse', C, T + 1, Q); g.mark('rematch:ilse', C + 17, T + 1, Q + 10); g.mark('point:ilse_seat', C + 7, T + 1, Q - 9); g.mark('point:homefire_deck', C, T + 1, Q + 20); g.mark('npc:birdie', C - 15, T + 1, Q + 12); g.set(C - 16, T + 1, Q + 12, 'barrel'); g.set(C - 16, T + 1, Q + 13, 'orange_shulker_box'); g.set(C + 5, T + 1, Q + 21, 'basket'); g.set(C + 5, G + 1, Q + 30, 'basket'); g.box(C + 5, G, Q + 30, C + 5, G, Q + 30, 'stripped_spruce_log'); g.mark('sign:BASKET. Up. Hold on to your hat', C + 7, A, Q + 30)
+    g.mark('boss:ilse', C, T + 1, Q); g.mark('rematch:ilse', C + 17, T + 1, Q + 10); g.mark('point:ilse_seat', C + 7, T + 1, Q - 9); g.mark('point:homefire_deck', C, T + 1, Q + 20); g.mark('npc:birdie', C - 15, T + 1, Q + 12); g.set(C - 16, T + 1, Q + 12, 'barrel'); g.set(C - 16, T + 1, Q + 13, 'orange_shulker_box'); g.set(C + 5, T + 1, Q + 21, 'basket'); g.mark('point:homefire_basket_top', C + 5, T + 1, Q + 21); g.set(C + 5, G + 1, Q + 30, 'basket'); g.mark('point:homefire_basket', C + 5, G + 1, Q + 30); g.box(C + 5, G, Q + 30, C + 5, G, Q + 30, 'stripped_spruce_log'); g.mark('sign:BASKET. Up. Hold on to your hat', C + 7, A, Q + 30)
     # at the foot: the winch yard, more tents, and eleven stones
     g.path([(C, G, 170), (C, G, Q + 26)], mix(('gravel', 2), ('coarse_dirt', 3)), 5)
     for k, (a, x, z) in enumerate(ring_of(C, Q, 64, 17, lambda a: abs(a - 180) < 9)):
@@ -913,7 +913,7 @@ def the_gap(g):
     g.where(20, A, 0, 70, 58, 16, lambda X, Y, Z: np.abs(X - 45 - 3 * np.sin(Y * .23)) < edge(Y - A) + 1.6, 'black_plate'); g.where(20, A, 0, 70, 58, 16, lambda X, Y, Z: np.abs(X - 45 - 3 * np.sin(Y * .23)) < edge(Y - A), 'air'); g.where(20, A, 0, 70, 58, 1, lambda X, Y, Z: np.abs(X - 45 - 3 * np.sin(Y * .23)) < edge(Y - A), 'chalk_bed'); g.where(20, A, 2, 70, 58, 2, lambda X, Y, Z: (np.abs(X - 45 - 3 * np.sin(Y * .23)) < edge(Y - A) - 1) & ((X + Y) % 5 == 0), 'light_blue_stained_glass')
     [g.light(45, y, 5, 15) for y in range(A + 1, 56, 6)]; g.box(41, G, 2, 49, G, 14, 'chalk_bed'); g.mark('chest:gap', 45, A, 4); g.mark('point:gap', 45, A, 9)
     g.cyl(45, G, 30, 15, 1, 'cast_stone'); g.ring(45, G, 30, 15, 'orange_concrete'); g.mark('boss:old_lesson', 45, A, 26); g.mark('rematch:old_lesson', 56, A, 40)
-    g.tower(76, G, 32, 5, 22, 'cast_stone', 'blue_copper', 'cone', trim='black_plate', floor='spruce_planks', door='west'); g.mark('mob:deserter:2', 68, A, 38); g.mark('chest:chest', 76, A, 34)
+    g.tower(76, G, 32, 5, 22, 'cast_stone', 'blue_copper', 'cone', trim='black_plate', floor='spruce_planks', door='west'); g.mark('mob:deserter', 68, A, 38); g.mark('chest:chest', 76, A, 34)
     g.table(18, A, 34, 2, 1, 'birch'); g.mark('npc:crane', 20, A, 36); g.set(16, A, 36, 'white_carpet'); [g.set(26 + 3 * i, A, 44, 'birch_stairs[facing=south]') for i in range(6)]; [lamp(g, x, A, z) for x, z in ((12, 42), (34, 44), (58, 44), (82, 44), (30, 18), (60, 18))]
     for x0 in (28, 57):  # somebody has been trying to plaster it over
         for y in range(A, A + 41, 8): g.box(x0, y + 7, 17, x0 + 6, y + 7, 20, 'spruce_planks'); [g.box(x, y, z, x, y + 6, z, 'spruce_fence') for x in (x0, x0 + 6) for z in (17, 20)]; g.set(x0 + 1 + y // 8 % 4, y + 8, 18, ('barrel', 'cauldron', 'lantern', 'white_wool')[y // 8 % 4])
@@ -997,7 +997,7 @@ def numbered_hill(g):
 def deserters_camp(g):
     g.cyl(13, 1, 13, 11, 1, mix(('coarse_dirt', 4), ('grass_block', 2))); g.cyl(13, 2, 13, 11, 8, 'air'); g.set(13, 2, 13, 'campfire'); [g.set(13 + i, 2, 13 + j, 'spruce_log[axis=%s]' % a) for i, j, a in ((3, 0, 'z'), (-3, 0, 'z'), (0, 3, 'x'))]
     for x, z, m in ((6, 7, 'orange_canvas'), (20, 7, 'red_wool'), (6, 20, 'light_blue_wool'), (20, 20, 'gray_wool')): g.gable(x - 2, 2, z - 2, x + 2, z + 2, m, 'z', 1, 0); g.box(x, 2, z - 2, x, 2, z + 2, 'air'); g.box(x, 3, z - 2, x, 3, z + 2, 'air'); g.set(x, 2, z, 'white_carpet')
-    g.set(16, 2, 9, 'hat_pile'); g.crates(10, 2, 8, 4); g.mark('mob:deserter:3', 13, 2, 16); g.mark('chest:chest', 13, 2, 6); flag(g, 13, 2, 4, 'white_wool', 8, 4, 3)
+    g.set(16, 2, 9, 'hat_pile'); g.crates(10, 2, 8, 4); g.mark('mob:deserter', 13, 2, 16); g.mark('chest:chest', 13, 2, 6); flag(g, 13, 2, 4, 'white_wool', 8, 4, 3)
 
 
 @build('failed_bridge', size=(15, 22, 47), base=(7, 6, 23))
@@ -1091,12 +1091,12 @@ def long_field(g):
     # the Fourth's walking engine, which walked eleven steps
     x, z = 144, 48; g.box(x - 9, A + 15, z - 6, x + 9, A + 26, z + 6, STEEL); g.box(x - 8, A + 16, z - 5, x + 8, A + 25, z + 5, 'air'); g.box(x - 10, A + 20, z - 7, x + 10, A + 20, z + 7, 'orange_concrete'); g.box(x - 9, A + 15, z - 6, x + 9, A + 15, z + 6, 'black_plate'); g.box(x - 9, A + 27, z - 6, x + 9, A + 27, z + 6, TURF); g.tree(x - 4, A + 28, z, 'oak', 8); g.sphere(x + 12, A + 22, z, 5, STEEL); g.sphere(x + 16, A + 23, z - 2, 1.4, 'line_lamp'); g.sphere(x + 16, A + 23, z + 2, 1.4, 'line_lamp'); stack(g, x - 6, A + 27, z - 4, 1.5, 9, 'black_plate')
     for a, b, f in ((-7, -8, -6), (7, -8, 5), (-7, 8, 4), (7, 8, -5)): g.line((x + a, A + 16, z + b), (x + a + f, A + 9, z + b * 1.3), 'black_plate', r=1.6); g.line((x + a + f, A + 9, z + b * 1.3), (x + a, A, z + b * 1.3), 'black_plate', r=1.4); g.box(x + a - 2, G, z + b * 1.3 - 2, x + a + 2, A, z + b * 1.3 + 2, 'black_plate')
-    g.cyl(x - 11, G - 2, z, 3, 3, STONES); g.cyl(x - 11, A, z, 3, 3, 'air'); g.box(x - 9, A, z, x - 9, A + 14, z, 'black_plate'); g.box(x - 9, A + 16, z - 1, x - 9, A + 18, z + 1, 'air'); g.ladder(x - 10, A, z, 16, 'west'); g.set(x + 7, A + 16, z, 'spruce_stairs[facing=east]'); g.mark('chest:siege', x + 6, A + 16, z + 4); g.mark('mob:rivetjack:2', x, A + 16, z); g.hanging_lamp(x, A + 25, z, 2, 'line_lamp'); g.mark('sign:Eleven steps. Twelve were promised', x - 12, A, z + 2)
+    g.cyl(x - 11, G - 2, z, 3, 3, STONES); g.cyl(x - 11, A, z, 3, 3, 'air'); g.box(x - 9, A, z, x - 9, A + 14, z, 'black_plate'); g.box(x - 9, A + 16, z - 1, x - 9, A + 18, z + 1, 'air'); g.ladder(x - 10, A, z, 16, 'west'); g.set(x + 7, A + 16, z, 'spruce_stairs[facing=east]'); g.mark('chest:siege', x + 6, A + 16, z + 4); g.mark('mob:rivetjack', x, A + 16, z); g.hanging_lamp(x, A + 25, z, 2, 'line_lamp'); g.mark('sign:Eleven steps. Twelve were promised', x - 12, A, z + 2)
     for k in range(11): g.floor(x - 26 - 6 * (k // 2), G, z - 9 + 16 * (k % 2), x - 23 - 6 * (k // 2), z - 6 + 16 * (k % 2), 'water', border='coarse_dirt') if x - 26 - 6 * (k // 2) > 110 else None
     # the middle: a table for two, laid every year on the same day
     g.cyl(74, G, 50, 5, 1, 'cast_stone'); g.table(73, A, 50, 3, 1, 'birch'); flag(g, 69, A, 47, 'flag_1', 12); flag(g, 79, A, 47, 'flag_3', 12); g.mark('sign:Here they stopped, for cake', 74, A, 53); g.mark('point:long_table', 74, A, 48)
     meadow(g, A, 620, 15, ('oak', 'birch', 'dead', 'oak'), ('poppy', 'poppy', 'short_grass', 'fern', 'cornflower'), ('poppy', 'waitwheat_plant', 'blotroot_plant'), 'spruce_fence')
-    g.mark('mob:deserter:3', 60, A, 60); g.mark('mob:scarecut:2', 118, A, 40); g.mark('mob:swatch_sheep:4', 86, A, 62)
+    g.mark('mob:deserter', 60, A, 60); g.mark('mob:scarecut', 118, A, 40); g.mark('mob:swatch_sheep:4', 86, A, 62)
     g.rails('-50,21,7,-46,21,7 -49,30,-6,-47,30,-6 -49,30,6,-45,30,6 -48,12,8,-39,12,8 -47,12,-8,-37,12,-8 -44,39,-5,-40,39,-5 -43,21,-7,-38,21,-7 -42,12,-1,-41,12,1 -42,30,-6,-40,30,-6 37,69,-4,40,69,-1', 'spruce_fence')
 
 
@@ -1160,7 +1160,7 @@ def fine_print(g):
     for s in (-1, 1):
         for i in range(260): t = i / 260; x = 24 + 112 * t if s > 0 else 136 - 112 * t; y = A + 34 * t; d = face_(x, y) + .4; [g.box(x, int(y) + 1, M(x) + s * (d + q), x, int(y) + 3, M(x) + s * (d + q), 'air') for q in (0, 1, 2)]; [g.set(x, int(y), M(x) + s * (d + q), 'spruce_slab[type=%s]' % ('top' if y % 1 > .5 else 'bottom')) for q in (0, 1, 2)]; (g.set(x, int(y) + 3, M(x) + s * (d + 3), 'line_lamp') if i % 26 == 13 else None)
     for x in (62, 98): g.bridge((x, A + 30, M(x) - 18), (x, A + 30, M(x) + 18), 'spruce_planks', 3, 'spruce_fence', 4)
-    g.mark('point:fine_print', 80, A, int(M(80))); g.mark('mob:deserter:2', 30, A, int(M(30)) - 3); g.mark('mob:linewalker', 98, A, int(M(98)) + 4); g.mark('mob:secondling:2', 130, A, int(M(130)) + 4)
+    g.mark('point:fine_print', 80, A, int(M(80))); g.mark('mob:deserter', 30, A, int(M(30)) - 3); g.mark('mob:linewalker', 98, A, int(M(98)) + 4); g.mark('mob:secondling', 130, A, int(M(130)) + 4)
     # the pen they signed with, in its well. You climb up inside the quill
     x, z = 80, 87; g.cyl(x, G - 1, z, 9, 2, STONES); g.tube(x, A, z, 8, 9, 'black_plate', t=2); g.cyl(x, A, z, 6, 6, 'black_concrete'); g.ring(x, A + 8, z, 8, 'brass_boss'); g.ring(x, A + 9, z, 6, 'black_plate', t=2)
     for h in range(38, 113):  # the vane, wider on one side, split where the wind has been at it
@@ -1175,8 +1175,8 @@ def fine_print(g):
     g.mark('sign:THE PEN. Six to lift it. That was the idea', x + 3, A, z + 9)
     # what nobody read: three rooms behind the wall
     x, z = 98, round(M(98) - 14); g.box(x - 1, A, z - 7, x + 1, A + 2, z + 3, 'air'); g.box(x - 1, A, z + 1, x + 1, A + 2, z + 1, 'second_step'); g.mark('sign:See small print', x + 3, A, z + 3)
-    g.hollow(x - 7, G, z - 18, x + 7, A + 6, z - 6, 'cast_stone', floor='spruce_planks'); g.box(x - 1, A, z - 6, x + 1, A + 2, z - 6, 'air'); [g.shelf(x + d, A, z - 17, 5, 4, 'south', 'chiseled_bookshelf', 'spruce_planks') for d in (-4, 4)]; g.hanging_lamp(x, A + 6, z - 12, 2, 'line_lamp'); g.mark('mob:revision_2:2', x, A, z - 12); g.table(x - 1, A, z - 11, 3, 1, 'spruce')
-    g.box(x + 7, A, z - 13, x + 11, A + 2, z - 11, 'air'); g.hollow(x + 11, G, z - 18, x + 25, A + 7, z - 6, 'fort_brick', floor='black_plate'); g.box(x + 11, A, z - 13, x + 11, A + 2, z - 11, 'air'); g.mark('mob:scarecut:3', x + 18, A, z - 12); [g.box(x + 14 + 4 * i, A, z - 16, x + 14 + 4 * i, A + 4, z - 16, f'flag_{i + 1}') for i in range(3)]; g.hanging_lamp(x + 18, A + 7, z - 12, 2, 'line_lamp')
+    g.hollow(x - 7, G, z - 18, x + 7, A + 6, z - 6, 'cast_stone', floor='spruce_planks'); g.box(x - 1, A, z - 6, x + 1, A + 2, z - 6, 'air'); [g.shelf(x + d, A, z - 17, 5, 4, 'south', 'chiseled_bookshelf', 'spruce_planks') for d in (-4, 4)]; g.hanging_lamp(x, A + 6, z - 12, 2, 'line_lamp'); g.mark('mob:revision_2', x, A, z - 12); g.table(x - 1, A, z - 11, 3, 1, 'spruce')
+    g.box(x + 7, A, z - 13, x + 11, A + 2, z - 11, 'air'); g.hollow(x + 11, G, z - 18, x + 25, A + 7, z - 6, 'fort_brick', floor='black_plate'); g.box(x + 11, A, z - 13, x + 11, A + 2, z - 11, 'air'); g.mark('mob:scarecut', x + 18, A, z - 12); [g.box(x + 14 + 4 * i, A, z - 16, x + 14 + 4 * i, A + 4, z - 16, f'flag_{i + 1}') for i in range(3)]; g.hanging_lamp(x + 18, A + 7, z - 12, 2, 'line_lamp')
     g.box(x - 11, A, z - 13, x - 7, A + 2, z - 11, 'air'); g.hollow(x - 23, G, z - 18, x - 11, A + 6, z - 6, 'smooth_quartz', floor='smooth_quartz'); g.box(x - 11, A, z - 13, x - 11, A + 2, z - 11, 'air'); g.set(x - 17, A, z - 16, 'lectern'); g.mark('chest:small_print', x - 21, A, z - 12); g.hanging_lamp(x - 17, A + 6, z - 12, 2, 'line_lamp'); g.mark('point:small_print', x - 17, A, z - 12); g.mark('sign:Clause 9. Whoever reads this may keep what is in the box', x - 19, A, z - 15)
     for i in range(70): x_, s = 6 + rng.random() * 148, 1 if i % 2 else -1; z_ = M(x_) + s * (4 + rng.random() * 6); (g.rocks(int(x_), A, int(z_), 1.5) if i % 5 == 0 else grow(g, int(x_), A, int(z_), ('fern', 'short_grass', 'poppy', 'orange_tuft')[i % 4]))
     g.rails('-25,10,12,-9,15,21 7,11,-19,21,15,-18 18,23,11,27,26,11 23,8,-17,31,10,-16', 'spruce_fence', beside='spruce_planks')
@@ -1203,7 +1203,7 @@ def ladder_forever(g):
 def bunker(g):
     """Four rooms under a hedge, built by the Third against the Third."""
     g.box(1, 1, 1, 33, 11, 33, None); g.hollow(12, 4, 12, 22, 10, 22, 'fort_brick', floor='stone_bricks'); g.stairs(17, 5, 25, 8, 'stone_bricks', 'south', 3); g.box(16, 5, 22, 18, 7, 24, 'air'); g.box(15, 5, 25, 15, 12, 33, 'stone_bricks'); g.box(19, 5, 25, 19, 12, 33, 'stone_bricks'); g.box(15, 13, 26, 15, 13, 32, 'sandbags'); g.box(19, 13, 26, 19, 13, 32, 'sandbags')
-    for x, z, m, mob_, c in ((2, 12, 'fort_brick', 'mob:deserter:2', None), (22, 12, 'black_plate', 'mob:tryhound:3', None), (12, 2, 'cast_stone', 'mob:scarecut:2', 'chest:bunker')): g.hollow(x, 4, z, x + 10, 10, z + 10, m, floor='spruce_planks'); g.mark(mob_, x + 5, 5, z + 5); g.hanging_lamp(x + 5, 10, z + 5, 2, 'line_lamp'); g.crates(x + 2, 5, z + 2, 4); (g.mark(c, x + 5, 5, z + 1) if c else None)
+    for x, z, m, mob_, c in ((2, 12, 'fort_brick', 'mob:deserter', None), (22, 12, 'black_plate', 'mob:tryhound', None), (12, 2, 'cast_stone', 'mob:scarecut', 'chest:bunker')): g.hollow(x, 4, z, x + 10, 10, z + 10, m, floor='spruce_planks'); g.mark(mob_, x + 5, 5, z + 5); g.hanging_lamp(x + 5, 10, z + 5, 2, 'line_lamp'); g.crates(x + 2, 5, z + 2, 4); (g.mark(c, x + 5, 5, z + 1) if c else None)
     for x0, z0, x1, z1 in ((11, 16, 13, 18), (21, 16, 23, 18), (16, 11, 18, 13)): g.box(x0, 5, z0, x1, 7, z1, 'air')
     g.hanging_lamp(17, 10, 17, 2, 'line_lamp'); g.mark('sign:PASSWORD: password', 14, 5, 20); g.cyl(17, 12, 14, 9, 1, TURF); g.sphere(17, 13, 13, 5, 'oak_leaves[persistent=true]', squash=.6); g.set(20, 13, 25, 'hat_pile')
 
@@ -1213,7 +1213,7 @@ def broken_line(g):
     """A piece of Line Eight came down here. People have been told not to look into it."""
     g.line((2, 9, 11), (40, 8, 11), 'line_pipe', r=6.6); g.line((0, 9, 11), (42, 8, 11), 'air', r=4.6); g.line((44, 10, 11), (58, 24, 11), 'line_pipe', r=6.6); g.line((42, 8, 11), (60, 26, 11), 'air', r=4.6)
     for x in (8, 20, 32): [g.ring(x + k, 9, 11, 7, 'orange_concrete', t=1.6, axis='x') for k in (0, 1)]
-    g.box(4, 4, 7, 38, 4, 15, 'spruce_planks'); g.hollow(16, 4, 7, 24, 12, 15, None); g.mark('mob:rivetjack:2', 14, 5, 11); g.mark('mob:linewalker', 26, 5, 11); g.box(29, 5, 7, 30, 12, 15, 'black_plate'); g.box(29, 5, 11, 30, 6, 11, 'air'); g.mark('chest:trial', 36, 5, 11); g.set(33, 5, 8, 'line_lamp'); g.mark('sign:DO NOT ANSWER IF IT KNOCKS', 35, 5, 9); [g.soft(x, 4, z, 'fern') for x, z in ((3, 2), (12, 20), (27, 3), (44, 18))]; g.rocks(44, 4, 6, 3); g.box(50, 1, 8, 54, 14, 14, 'cast_stone')
+    g.box(4, 4, 7, 38, 4, 15, 'spruce_planks'); g.hollow(16, 4, 7, 24, 12, 15, None); g.mark('mob:rivetjack', 14, 5, 11); g.mark('mob:linewalker', 26, 5, 11); g.box(29, 5, 7, 30, 12, 15, 'black_plate'); g.box(29, 5, 11, 30, 6, 11, 'air'); g.mark('chest:trial', 36, 5, 11); g.set(33, 5, 8, 'line_lamp'); g.mark('sign:DO NOT ANSWER IF IT KNOCKS', 35, 5, 9); [g.soft(x, 4, z, 'fern') for x, z in ((3, 2), (12, 20), (27, 3), (44, 18))]; g.rocks(44, 4, 6, 3); g.box(50, 1, 8, 54, 14, 14, 'cast_stone')
 
 
 @build('strong_room', size=(47, 24, 27), base=(23, 12, 13))
@@ -1224,9 +1224,9 @@ def strong_room(g):
     g.gable(10, G + 8, 7, 18, 19, 'corrugated', 'x', pitch=.4); g.box(28, G + 6, 7, 36, G + 6, 19, 'cast_stone'); g.hanging_lamp(14, G + 7, 13, 2, 'line_lamp'); g.hanging_lamp(32, G + 5, 13, 1, 'line_lamp'); g.box(19, G + 1, 12, 27, G + 3, 12, 'polished_blackstone'); g.mark('sign:SAFE. As in: strongbox. Not as in: you', 14, G + 1, 21); g.crates(34, G + 1, 9, 5); g.barrels(11, G + 1, 9, 3)
     # down through the counting house, the ledger room, and the vault with two doors
     g.hollow(8, 2, 2, 20, 9, 14, 'soot_brick', floor='polished_blackstone_bricks'); g.box(13, G - 2, 8, 15, G, 18, 'air'); [g.box(13, 3 + k, 9 + k, 15, 3 + k, 9 + k, 'polished_blackstone_brick_stairs[facing=south]') for k in range(10)]; [g.box(13, 4 + k, 9 + k, 15, 7 + k, 9 + k, 'air') for k in range(10)]
-    g.mark('mob:rivetjack:2', 10, 3, 5); g.hanging_lamp(11, 9, 6, 2, 'line_lamp'); g.box(20, 3, 6, 22, 5, 8, 'air')
-    g.hollow(22, 2, 2, 33, 9, 14, 'cast_stone', floor='smooth_stone'); g.box(22, 3, 6, 22, 5, 8, 'air'); [g.shelf(x, 3, 3, 3, 5, 'south', 'chiseled_bookshelf', 'spruce_planks') for x in (25, 30)]; g.table(26, 3, 9, 4, 1, 'oak'); g.mark('mob:revision_3:2', 28, 3, 7); g.hanging_lamp(28, 9, 8, 2, 'line_lamp'); g.box(33, 3, 7, 35, 4, 7, 'air'); g.mark('sign:Total: one goat', 24, 3, 12)
-    g.hollow(35, 2, 2, 45, 9, 14, 'black_plate', floor='black_plate'); g.box(35, 3, 7, 35, 4, 7, 'air'); g.ring(34, 5, 7, 3, 'brass_boss', axis='x'); g.box(41, 3, 4, 42, 4, 5, 'iron_ore'); [g.set(x, 3, z, 'brass_boss') for x, z in ((38, 4), (38, 12), (43, 12))]; g.mark('mob:scarecut:3', 40, 3, 8); g.mark('chest:bunker', 43, 3, 8); g.hanging_lamp(40, 9, 8, 2, 'line_lamp'); g.set(44, 3, 4, 'hat_pile')
+    g.mark('mob:rivetjack', 10, 3, 5); g.hanging_lamp(11, 9, 6, 2, 'line_lamp'); g.box(20, 3, 6, 22, 5, 8, 'air')
+    g.hollow(22, 2, 2, 33, 9, 14, 'cast_stone', floor='smooth_stone'); g.box(22, 3, 6, 22, 5, 8, 'air'); [g.shelf(x, 3, 3, 3, 5, 'south', 'chiseled_bookshelf', 'spruce_planks') for x in (25, 30)]; g.table(26, 3, 9, 4, 1, 'oak'); g.mark('mob:revision_3', 28, 3, 7); g.hanging_lamp(28, 9, 8, 2, 'line_lamp'); g.box(33, 3, 7, 35, 4, 7, 'air'); g.mark('sign:Total: one goat', 24, 3, 12)
+    g.hollow(35, 2, 2, 45, 9, 14, 'black_plate', floor='black_plate'); g.box(35, 3, 7, 35, 4, 7, 'air'); g.ring(34, 5, 7, 3, 'brass_boss', axis='x'); g.box(41, 3, 4, 42, 4, 5, 'iron_ore'); [g.set(x, 3, z, 'brass_boss') for x, z in ((38, 4), (38, 12), (43, 12))]; g.mark('mob:scarecut', 40, 3, 8); g.mark('chest:bunker', 43, 3, 8); g.hanging_lamp(40, 9, 8, 2, 'line_lamp'); g.set(44, 3, 4, 'hat_pile')
 
 
 @build('hat_tree', size=(19, 22, 19), base=(9, 2, 9))

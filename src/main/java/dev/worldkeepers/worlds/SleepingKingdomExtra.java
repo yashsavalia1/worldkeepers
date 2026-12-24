@@ -215,6 +215,13 @@ public final class SleepingKingdomExtra {
         return SleepingKingdom.wrongSide(p);
     }
 
+    /** 0 while the castle stands, else the next bed knob that still sticks out. */
+    static int knob() {
+        if (nap == 0 || now < nap) return 0;
+        for (int i = 0; i < 4; i++) if ((knobs & 1 << i) == 0) return i + 1;
+        return 4;
+    }
+
     /** In the tournament or on the flying castle. */
     static boolean playing(ServerPlayer p) {
         return round != 0 && PLAYING.contains(p.getUUID()) || nap != 0 && RIDING.contains(p.getUUID());
@@ -564,7 +571,7 @@ public final class SleepingKingdomExtra {
                 }
                 Fx.flash(p, 0xFFF3D98B, 24);
                 lieDown(p, hall);
-                Fx.title(p, Component("... and off it goes"), Component("Four bed knobs, one at each corner outside. Tuck it in!"), 10, 80, 20);
+                Fx.title(p, Component("... and off it goes"), Component("Right-click the four golden bed knobs, outside at the corners"), 10, 80, 20);
             }
         }
         RIDING.removeIf(id -> !(level.getPlayerByUUID(id) instanceof ServerPlayer p) || !p.isAlive() || !asleep(p) || !p.blockPosition().closerThan(yard, 200));
@@ -591,16 +598,14 @@ public final class SleepingKingdomExtra {
                 tell(p, "The castle noticed. It went round and caught you.");
             }
             if (t % 80 == 60 && !p.isShiftKeyDown() && p.onGround()) Fx.launch(p, p.getKnownMovement().add(Math.cos(a) * (.75 - Integer.bitCount(knobs) * .15), .25, Math.sin(a) * (.75 - Integer.bitCount(knobs) * .15)));
-            if (t % 20 == 0) tell(p, "Asleep, and drifting. Tucked in: " + Integer.bitCount(knobs) + " of 4" + (t % 80 == 40 ? "   Hold on! (sneak)" : ""));
+            if (t % 20 == 0) tell(p, "Bed knobs tucked in: " + Integer.bitCount(knobs) + " of 4" + (t % 80 == 40 ? "   Hold on: sneak now!" : ""));
         }
         if (t % 80 == 40) Fx.sound(level, c, SoundEvents.CHEST_OPEN, 4, .5f);
         if (t % 80 == 60) {
             Fx.popup(level, c.add(0, 5, 0), "ROLLS OVER", DUSK, 3);
             Fx.shake(level, c, 80, 2, 16);
         }
-        if (t == 260 || t == 900) for (int i = 0; i < 2; i++) {
-            WkMob clock = MobSystem.spawn(level, NS + ":alarm_clock", safe(level, yard.offset(i * 6 - 3, 0, 0)));
-            if (clock == null) continue;
+        if (t == 260 && MobSystem.spawn(level, NS + ":alarm_clock", safe(level, yard)) instanceof WkMob clock) {
             clock.addTag("sk_scenery");
             SCENERY.add(clock.getUUID());
         }
@@ -724,7 +729,7 @@ public final class SleepingKingdomExtra {
         Fx.sound(level, mob.position(), SoundEvents.AMETHYST_BLOCK_RESONATE, 4, .5f);
         for (ServerPlayer p : watching(mob)) {
             Fx.flash(p, 0x88F3D98B, 14);
-            tell(p, "Asleep, and dreaming all of this. Knock out the " + (n == 3 ? "three" : "two") + " lights and it wakes up with a start.");
+            tell(p, "Asleep: nothing hurts it now. Smash the " + (n == 3 ? "three" : "two") + " lights around it to wake it up.");
         }
     }
 

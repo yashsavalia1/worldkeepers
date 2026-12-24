@@ -459,7 +459,7 @@ public final class WorkshopExtra {
         Sched.in(WAKE - 10, () -> {
             for (ServerPlayer near : level.players()) {
                 Fx.title(near, Component.literal("THE CRANE REMEMBERS"), Component.literal("It was carrying half a roof when the fire went out"), 10, 70, 20);
-                near.sendSystemMessage(Component.literal("HALYARD, from very high up: \"She is moving! It swings! Ring the bell at her foot when it hangs straight over the house!\""));
+                near.sendSystemMessage(Component.literal("HALYARD, from very high up: \"She is moving! It swings! If you want to help: right-click the bell at the foot of the crane each time the roof hangs straight over the house. Three good rings, and I throw you something!\""));
             }
             Fx.shake(level, down, 90, 1.6f, 60);
             Fx.sound(level, down.add(0, 60, 0), Sounds.get("sfx.steam"), 4, .4f);
@@ -1326,12 +1326,12 @@ final class Desk {
         }
         int n = known.size();
         Prize next = PRIZES.stream().filter(z -> z.at > n).findFirst().orElse(null);
-        List<ItemStack> fresh = p.getInventory().items.stream().filter(s -> isFind(s) && !known.contains(key(s))).toList();
+        List<ItemStack> fresh = finds(p).stream().filter(s -> isFind(s) && !known.contains(key(s))).toList();
         Map<Integer, Board.Key> keys = new HashMap<>();
         keys.put(3, new Board.Key(Board.icon(Items.WRITABLE_BOOK, n + " finds on the shelf", next == null ? "The shelf is full. So is the shelf's heart." : "At " + next.at + ": " + next.what), q -> {}));
         keys.put(5, new Board.Key(Board.icon(Items.BUNDLE, "Lay out everything new", "One of each kind from your bag.", (int) fresh.stream().map(Desk::key).distinct().count() + " new ones in there."), q -> {
             q.closeContainer();
-            learn(q, q.getInventory().items.stream().filter(s -> isFind(s) && !Keeper.of(q).sub("workshop_finds").contains(key(s))).toList());
+            learn(q, finds(q).stream().filter(s -> isFind(s) && !Keeper.of(q).sub("workshop_finds").contains(key(s))).toList());
         }));
         Board.open(p, "The research desk", 1, keys);
         return true;
@@ -1341,13 +1341,18 @@ final class Desk {
         return BuiltInRegistries.ITEM.getKey(s.getItem()).toString();
     }
 
+    /** The bag, and the papers in the journal. */
+    private static List<ItemStack> finds(ServerPlayer p) {
+        return java.util.stream.Stream.concat(p.getInventory().items.stream(), dev.worldkeepers.story.Papers.stacks(p).stream()).toList();
+    }
+
     static void learn(ServerPlayer p, List<ItemStack> stacks) {
         CompoundTag known = Keeper.of(p).sub("workshop_finds");
         int before = known.size();
         for (ItemStack s : stacks) {
             if (known.contains(key(s))) continue;
             known.putBoolean(key(s), true);
-            s.shrink(1);
+            dev.worldkeepers.story.StorySystem.take(p, key(s), 1);
         }
         int now = known.size();
         if (now == before) {

@@ -39,7 +39,7 @@ final class ClassScreen extends Screen {
     private void label() {
         boolean same = picked != null && picked.id().equals(Keeper.local.getString("class"));
         take.active = picked != null && !same;
-        take.setMessage(Component.literal(picked == null ? "Take a sheet" : same ? "That is you" : "Become " + ("AEIOU".indexOf(picked.name().charAt(0)) >= 0 ? "an " : "a ") + picked.name()));
+        take.setMessage(Component.literal(picked == null ? "Pick a class first" : same ? "That is you" : "Become " + ("AEIOU".indexOf(picked.name().charAt(0)) >= 0 ? "an " : "a ") + picked.name()));
     }
 
     private int cardX(int i) {

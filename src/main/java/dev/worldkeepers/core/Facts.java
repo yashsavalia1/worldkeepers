@@ -4,9 +4,7 @@ import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
 import net.minecraft.core.HolderLookup;
-import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.nbt.CompoundTag;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.level.saveddata.SavedData;
@@ -91,7 +89,7 @@ public final class Facts extends SavedData {
                 String state = questState.apply(player, key.substring(6));
                 ok = Arrays.stream(state.split("\\|")).anyMatch(one -> matches(want, one)) || state.startsWith("step:") && matches(want, "active");
             } else if (key.startsWith("item:")) {
-                ok = player.getInventory().countItem(BuiltInRegistries.ITEM.get(ResourceLocation.parse(key.substring(5)))) >= want.getAsInt();
+                ok = dev.worldkeepers.story.StorySystem.count(player, key.substring(5)) >= want.getAsInt();
             } else if (key.equals("level")) {
                 ok = Keeper.of(player).level() >= want.getAsInt();
             } else if (key.equals("class")) {

@@ -2,6 +2,161 @@
 
 Everything so far is an early version. 0.2.0 was first published as 2.0.0.
 
+## 0.3.0
+
+The biggest change so far: the pack explains itself. You need 0.3.0 on both sides to join a server, there are new items and slots.
+
+### Everywhere
+- All bosses and minibosses have half the health they had.
+- Five times fewer enemies walk around you, one at a time and not in groups. The Fire Drill calls nobody, and Label Moths no longer slow you down.
+- Every boss with a trick shows how to beat it when the fight starts.
+- Quest steps say in plain words what to do, where and with which click, and every place has its own waymarker.
+- The grappling hook (Y) no longer changes your view. The zoom has no key until you give it one in Controls.
+- Status effects no longer cover the accessory slots, and the orange frames around the slots are gone.
+
+### A real beginning
+- A new beginning: a short welcome page, then one thing at a time, from your first meal to your first boss.
+- You start with enough points for your first technique, and a small sign reminds you while you have points to spend.
+- Your first weapon upgrade happens in Firstmark, before the first boss, with 3 Firstmark Steel.
+- Marta gives you a backpack, and Tolly gives you a paper glider.
+- You get one weapon that fits your class. Lost it? Hit the target of your class in Marta's yard.
+- A note before the first boss tells you what you still need.
+- Every boss in Firstmark tells you how to beat it.
+- The side quests say plainly what to do, and more of them pay with steel.
+- Far fewer enemies in the Blank Night.
+
+### Goals and rewards
+- New Goals page in the journal: for every world, which boss to beat, what it drops, what you make from it and what that opens. Your next step is always marked in gold.
+- Click anything on it to see what it needs, how much you have and where to get the rest.
+- Pin one goal and it stays on your screen, with a live count.
+- After you beat a boss for the first time, a page shows what you got, what you can make now and your best next upgrade.
+- Every quest shows its reward before you do it. When it is done, you see what the reward is good for.
+- The journal's tabs fit in every window size.
+
+### Abilities, items and your bag
+- Glider and grappling hook are real items with their own slots in the inventory.
+- A card shows every new ability with its key, and a new page in the journal lists all of them.
+- Letters, quest things and curios go to the new Papers page, not into your bag.
+- Every item says what it is for. Quests count what is in your backpack.
+
+### The Museum of Tomorrow
+- The two ropes tell you each step, and right-clicking the second rope with the Day Ticket works. (Before it only rang the rope.)
+- The Day Ticket explains its three uses when you get it. Lost it? The Cloakroom gives you a new one.
+- The Attendant's clock hand is half as fast, so you have time to stop it alone.
+- Brass mats count for you and say when to run.
+- Markers lead you into the exhibits, to the right spot inside, and out again.
+- The Light Man and Quarter To always drop a Stopped Minute the first time you beat them: enough for the first real weapon.
+- Every boss has a "How to beat it" note.
+- Quests say in plain words what to do and where.
+
+### The Workshop
+- The story tells you every step in plain words: what to click, where, and with what.
+- Markers lead you to an unfinished bridge first, and to the isle once it is built.
+- When the forge burns, you make your first piece right away, and HUFF tells you what the forge can do.
+- HUFF and SPARE explain the worlds behind the new gateways. You choose: two of three are enough. Their names stand above the gateways.
+- New main quest "Farther Out" leads through the second set of worlds.
+- Story quests always give forge materials. World quests there also give coins.
+- NEARLY, OVERDONE, WRONG WAY UP, DO NOT WIND and WET PAINT each show how to beat them.
+- Fewer enemies on the isles, and side quests no longer start all at once.
+
+### The Buried Sun
+- It explains heat and venting with short picture notes, right when you need them.
+- Every quest says what to do, where and with which click, and each place has its own marker.
+- Oda lends you a pickaxe and coal for the relief valve, and the lift tells you which street you are on.
+- The grates under the temple throw you safely into the stone eggs, right beside the chest.
+- Three Fires gives you more time and shows all three chambers.
+- All nine bosses and minibosses tell you how to beat them.
+- Fewer enemies wait inside buildings, and you no longer come back from death frozen or boiling.
+- The Royal Blueprint in the armoury on the King's Stair teaches the forge the Solheart weapons and brings the 8 Embersteel for the greatsword.
+
+### The Last Migration
+- The Road Board lets you choose a road at the first camp again, and says which roads have a miniboss and which crates help.
+- The marker follows the walking town, Number Six, the Follower and the way down through Bide.
+- The first departure explains riding, pace, the White and the whistle. Right-clicking the drum in a camp also starts the journey.
+- Every boss and miniboss shows how to beat it.
+- Far fewer attackers on the road and on Yonder, and shorter side quests to match.
+- More quests give crafting material.
+
+### The Sleeping Kingdom
+- It explains falling asleep, waking up and Comfort the first time they matter.
+- Quest steps tell you when you are on the wrong side, and what to do about it.
+- Markers move on to the next thing you need, also in the middle of a boss fight.
+- Every boss and miniboss shows how to beat it.
+- Your sleeping body follows you into boss fights, so waking up no longer throws you out of them.
+- If there are not enough guests around to nod, new ones come.
+- Far fewer enemies wait in the buildings.
+- "Not Yet" and "What They Remember" also give Dreamweave.
+
+### The Bone Orchard
+- Every quest step says what to do, where, and with which tool.
+- Crouching beside a sleeping giant counts as care, as the quest always promised.
+- Root Boars come to you while you hunt them for Vetch.
+- Each of Lantern Head's six eyes has its own marker.
+- Every boss and miniboss shows how to beat it.
+- Bosses call fewer helpers, and enemy camps are smaller.
+- You get Hand Seeds before Bellwether, and more quests give Giantiron.
+
+### The Borrowed Moon
+- It explains itself: weight, stones, the plumb, posts, scale plates and tides each get a short note when you first need them.
+- Every quest step has a marker and says what to click.
+- Every boss tells you how to beat it when the fight starts.
+- Far fewer enemies, and nothing attacks you on the piece that tears off.
+- You can decide about the loans right away. Asking everybody first is up to you.
+- Every story quest gives something to craft with.
+- Lost your plumb? Craft a new one from 2 Staple Iron and 1 string.
+
+### The Seventh Expedition
+- Every quest step has a waymarker. The leaders and the six handwheels have one each, and the wheel markers follow the errand.
+- The baskets up to Homefire and to the crown of the Coupling work now.
+- The game explains that creatures learn how you hit, and tells you which hit works now.
+- The three Tryhounds of the practice yard are always there.
+- Every boss tells you its trick when the fight starts.
+- Far fewer enemies in camps, wars, boss fights and the March.
+- More side quests give Proofsteel.
+
+### The False Heaven
+- Every quest step says what to do, where, and with which click. The light leads you up the Falling Tower, into the well and back out.
+- The rules of waiting, pale hearts and the bell are explained the first time you meet them. So is how Seraphic weapons turn harm into light.
+- All eight bosses and minibosses tell you how to beat them when the fight starts.
+- Creatures that put themselves together again can be finished with a second ring right away.
+- Balance the Account needs two enemies instead of three. The struck map is put together by the clerk in the House of Audit.
+- Better rewards, and fewer helpers in the boss fights.
+
+### The Empty Throne
+- It explains its own rules the moment you need them: the teapot, the cord, the calls and the price of each knot.
+- Each of the three courts is two clear steps: one minute of work, then the fight.
+- Every boss tells you how to beat it.
+- Before you choose an ending, the game tells you which one is final and how many signatures you have.
+- All nine signatures for the fourth ending have a waymarker, and the quests say where to get what people ask for.
+- "An Hour Off" needs five calls instead of ten.
+
+### Between the worlds
+- Nothing is handed to you unasked before your first boss. After that, parcels and letters come one at a time, and each says what it is good for.
+- Finds from the pantry are rarer, and the first of each kind tells you what it does.
+- The quests between the worlds say plainly what to do and where, have better markers and give more to craft with.
+- "Bread Stair, Third Door" no longer depends on lucky chests.
+- Raids and the Night Shift send far fewer enemies. Raids and hunts tell you the reward first and also give metal.
+- Hunted beasts, the Night Shift bosses and Somebody's Trunk show you how to beat them.
+- The Trades page shows what each trade is good for, what to do next and what you get.
+
+### Not proven yet in 0.3.0
+- The later worlds passed their automatic tests, but nobody has played them through in the real game with this version.
+- How hard the bosses feel with half their health was not measured.
+- A "How to beat it" note can appear late when other notes are waiting.
+
+## 0.2.8
+
+- **The first quest is called "Find the Lost Building" now** and says so from the start. Tolly gives you one map instead of two. Right-click it: the big map opens, and the yellow sign is where to go next. The steps stand in the box on the left only, not a second time on the right.
+- Items in your inventory no longer turn green under the mouse.
+
+## 0.2.7
+
+- The door of the inn in Firstmark is on the right now, straight ahead when you come from the square. The tower, the pool and a street lamp no longer stand in front of it, wide steps and a paved way lead up to it.
+
+## 0.2.6
+
+- **The inn in Firstmark stands on the ground.** Its tables and porch hung in the air and the door was a block above the street. Now there is a stone terrace as high as the door, with steps down to the street, and the double door opens to the sides instead of into the middle of the way. Worlds you already play in get it too.
+
 ## 0.2.5
 
 - **A crash is gone** that could end the game a few seconds after you entered a world whose story you had not begun.
@@ -89,7 +244,7 @@ The same story, in worlds you have to look up at. Make a new world for this vers
 - **Something huge in every world,** and you can go inside: a sun as wide as a small town, a beast with a town on its back, a crane of 130 blocks behind your home, a white tower over paradise. You see it the moment you arrive.
 - **One big moment in every world** that you play instead of watching.
 - **<!--n:places-->154<!--/--> places on the map,** rebuilt with proper roofs, rooms and trees, and many small ones between them: camps, wrecks, graves, jokes, and cellars with a chest worth the way.
-- <!--n:people-->305<!--/--> people to talk to instead of 226, <!--n:creatures-->416<!--/--> creatures instead of 298, <!--n:quests-->219<!--/--> quests instead of 204.
+- <!--n:people-->305<!--/--> people to talk to instead of 226, <!--n:creatures-->416<!--/--> creatures instead of 298, <!--n:quests-->220<!--/--> quests instead of 204.
 
 **Fighting**
 

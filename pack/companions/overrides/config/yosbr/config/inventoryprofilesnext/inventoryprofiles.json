@@ -3,7 +3,8 @@
     "first_run": false,
     "enable_updates_check": false,
     "enable_profiles": false,
-    "villager_trading_enable": false
+    "villager_trading_enable": false,
+    "highlight_foused_items": false
   },
   "GuiSettings": {
     "enable_inventory_editor_button": false,
@@ -170,5 +171,13 @@
         "keys": ""
       }
     }
+  },
+  "Features": {
+    "highlight_foused_items": false
+  },
+  "LockedSlotsSettings": {
+    "enable_lock_slots": false,
+    "show_locked_slots_background": false,
+    "show_locked_slots_foreground": false
   }
 }

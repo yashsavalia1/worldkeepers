@@ -60,11 +60,11 @@ keeper('tarbuck', 'Mam Tarbuck', 'Runs the fair, nearly', person('#c98a62', '#c8
      (done('sleeping_kingdom'), ['We all slept last night. All of us, goose included.', 'Was that you? Do not answer, take a toffee.']),
      (done('last_migration'), ['We found you on the first go. We never find anything on the first go.', 'The roads hold now, and I hear you held them.']),
      (RAIDED, ['They say you stood in front of the sacks in town.', 'We could use somebody to stand in front of the toffee.'])],
-    ['Welcome to the Nearly Fair. Watch your feet, we are still setting up.', 'Tickets for winning, prizes for tickets.'],
+    ['Welcome to the Nearly Fair. Watch your feet, we are still setting up.', 'Four games, two marks a go. Win one and you get three tickets. I swap tickets for prizes: steel, balloons, lanterns.'],
     [('Show me the prizes.', ['shop'], None), ('What is this fair?', [], 'fair'), ('Could the whole fair move on?', [], 'away'), BYE],
     extra=[node('fair', text=['My mother started it. She got as far as the flags.', 'Four games, one stall, two marks a go. Win all four and I shall be put out.'], ask=[opt('Good to know.')]),
            node('away', text=['All of us? Tents, goose and all, for everybody?', 'We would not be back for a good while.'], ask=[opt('Yes. Please move on.', do=['signal:events:fair_no']), opt('No. Stay.')])],
-    shop=[('fair_ticket*6', 'paper_lantern*4'), ('fair_ticket*6', 'sparkler*8'), ('fair_ticket*9', 'tin_duck*1'), ('fair_ticket*12', 'balloon*6'), ('fair_ticket*18', 'carousel_horse*1'), ('fair_ticket*6', 'coin*3')])
+    shop=[('fair_ticket*6', 'paper_lantern*4'), ('fair_ticket*6', 'sparkler*8'), ('fair_ticket*9', 'tin_duck*1'), ('fair_ticket*12', 'balloon*6'), ('fair_ticket*18', 'carousel_horse*1'), ('fair_ticket*6', 'coin*3'), ('fair_ticket*4', 'firstmark:firstmark_steel*2')])
 
 keeper('wendel', 'Wendel Crisp', 'Ducks, and the organ', person('#e6b898', '#c4573a', '#3f9a92', '#4a3a30', style='apron', hat='cap'), 1.1,
     ['The organ plays itself. I have asked it to stop.', 'That hen is my own. Do not shoot my hen.', 'A duck got up on its own this morning. We are not talking about it.'],

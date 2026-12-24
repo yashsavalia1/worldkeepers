@@ -116,6 +116,11 @@ public final class StoryClient {
         return Content.str(marks, npc, "");
     }
 
+    /** Somebody speaks, or is about to. */
+    public static boolean talks() {
+        return !LINES.isEmpty();
+    }
+
     static void send(String kind, JsonObject data) {
         if (ClientPlayNetworking.canSend(StoryNet.In.TYPE)) ClientPlayNetworking.send(new StoryNet.In(kind, data.toString()));
     }
@@ -188,6 +193,11 @@ public final class StoryClient {
     /** What came with the class, and how it is used. */
     public static void card(String title, String text) {
         Minecraft.getInstance().getToasts().addToast(new PaperToast("kit", title, text, List.of()));
+    }
+
+    /** A note without the server, for pictures. */
+    public static void note(String kind, String title, String text, List<String> rewards) {
+        Minecraft.getInstance().getToasts().addToast(new PaperToast(kind, title, text, rewards));
     }
 
     private static void show(net.minecraft.client.gui.screens.Screen screen) {
@@ -331,6 +341,7 @@ public final class StoryClient {
     }
 
     private static void scenes() {
+        dev.worldkeepers.client.ui.GoalsPage.scenes();
         Scenes.add("talk", mc -> {
             if (!Content.all("npcs").isEmpty()) {
                 String id = Content.all("npcs").keySet().iterator().next();

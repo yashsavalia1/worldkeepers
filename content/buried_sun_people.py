@@ -22,12 +22,12 @@ npc('oda', 'Oda Brenn', 'Keeper of the west furnace', look=person('#c98f6a', '#5
         node('where', text=["Stoke. Six streets down, six hundred and forty people, one Lamp.", "That is the Lamp. You will have noticed it."], ask=[opt('And the furnace?', goto='heat')]),
         node('dark', text=["The Works turn the Lamp down at nine. After that it swings a little, all by itself. We set our clocks by it.", "Six weeks ago the west line went cold. Now it is dark all day on our side."], ask=[opt('Show me.', goto='heat')]),
         node('heat', text=["Here, a heatglass. It shows how much you are carrying. Under twenty-five you go slow, at a hundred you cook.", "Stand by the lift boiler until you glow. Then let it all go into that brass cup. We call that venting."],
-             ask=[opt('Stand by the boiler. Glow. Vent.', do=['give:heatglass', 'signal:heatglass_given', 'say:Vent: use the heatglass, or crouch twice quickly.']), opt('And if I boil?', goto='boil')]),
-        node('boil', text=["Then you say a word my daughter is not allowed to know, and you vent anyway."], ask=[opt('Right.', do=['give:heatglass', 'signal:heatglass_given', 'say:Vent: use the heatglass, or crouch twice quickly.'])]),
+             ask=[opt('Stand by the boiler. Glow. Vent.', do=['give:heatglass', 'signal:heatglass_given']), opt('And if I boil?', goto='boil')]),
+        node('boil', text=["Then you say a word my daughter is not allowed to know, and you vent anyway."], ask=[opt('Right.', do=['give:heatglass', 'signal:heatglass_given'])]),
         node(when={'quest:cold_line': 'step:lift'}, text=["Boiler. Glow. Brass cup.", "It is easier than it sounds. Everything here is easier than it sounds, except the stairs."], ask=[opt('I lost my heatglass.', do=['give:heatglass']), opt('On my way.')]),
         node(when={'quest:cold_line': 'step:down'}, text=["Fifth Street, west side. The one with no light in it.", "Take the lift, or the stairs if you want to meet people."], ask=[opt('On my way.')]),
-        node(when={'quest:cold_line': 'step:pilot'}, text=["That is the pilot light. That was the pilot light.", "The warm stones by the door still have something in them. Take it, carry it over, and do not dawdle. It leaks out of you."], ask=[opt('Take, carry, vent.')]),
-        node(when={'quest:cold_line': 'step:valve'}, text=["The pilot is on, and nothing is coming down the line. So the line is blocked further up.", "It wants a relief valve. Three embersteel and one slag shard. There is a seam up on the plain, by the west gate."],
+        node(when={'quest:cold_line': ['step:stones', 'step:pilot']}, text=["That is the pilot light. That was the pilot light.", "The warm stones by the door still have something in them. Right-click one, carry the heat over, and vent beside the pilot light."], ask=[opt('Take, carry, vent.')]),
+        node(when={'quest:cold_line': 'step:valve'}, text=["The pilot is on, and nothing is coming down the line. So the line is blocked further up.", "It wants a relief valve. Three embersteel and one slag shard. There is a seam up on the plain, west of the shaft. Take my pickaxe."],
              ask=[opt('How do I smelt it?', goto='smelt'), opt('I will make one.')]),
         node('smelt', text=["In any furnace. Ruth on Third Street has a good one and will let you know it.", "A slag shard you get from the brown glass by the seam, or in the big heaps. Hit it and mind your eyes. Ruth sells them for coal, too."], ask=[opt('I will make one.')]),
         node(when={'quest:cold_line': 'step:fit'}, text=["That is a proper valve. My grandmother would have complained about it, so it is good.", "The break is up top, west of the shaft. Look for the green pipe that hisses."], ask=[opt('I will fit it.')]),
@@ -218,7 +218,7 @@ npc('calf', 'The Small One', 'It is waiting', look=[P('body', (0, 5, 0), B_(((-5
         P('head', (0, 6, -6), B_(((-3, -2, -6), (6, 6, 7), '#7a6458', 'skin'), ((-3.4, 1, -4), (1, 2, 2), '#1e1a1d', 'eyes'), ((2.4, 1, -4), (1, 2, 2), '#1e1a1d', 'eyes')), role='head')]
         + [P(f'leg{i}', (x, 4, z), B_(((-2, -4, -2), (4, 4, 4), '#5a4a42', 'skin')), role='leg') for i, (x, z) in enumerate(((-4, -5), (4, -5), (-4, 5), (4, 5)))], voice=1.4, size=1.1,
     idle=['...', 'It looks at the gate.', 'Hmph.'],
-    talk=[node(when={'quest:egg_that_wasnt': 'step:sit'}, text=["It looks at you. It looks at the gate.", "It is shivering, which makes its shell click."], ask=[opt('Sit down beside it. (Vent here, three times.)')]),
+    talk=[node(when={'quest:egg_that_wasnt': 'step:sit'}, text=["It looks at you. It looks at the gate.", "It is shivering, which makes its shell click."], ask=[opt('Sit down beside it. (Get hot at the fire, then Vent here. Three times.)')]),
           node(when={'quest:egg_that_wasnt': 'done'}, text=["It leans on you. You are going to have a bruise there."], ask=[opt('Good calf.')]),
           node(text=["It is waiting for something."], ask=[opt('Leave it be.')])])
 
@@ -282,30 +282,34 @@ for i, (n, job, line, more, look) in enumerate((
 
 # --- the main quest ---------------------------------------------------------------------------------------------------
 quest('cold_line', 'The Cold Line', cat='main', giver='oda', why='The west side of Stoke has been dark for six weeks, and a child there sleeps in her coat.',
-    steps=[step('meet', 'Talk to Oda, the woman at the lift', 'signal:heatglass_given', pin='oda'),
-           step('lift', 'Get hot at the lift boiler, then Vent at its cup (crouch twice)', 'signal:lift_started', pin='lift_engine', done=['set:lift=running', 'sound:sfx.rumble', 'say:The lift shudders, coughs, and remembers how.']),
-           step('down', 'Go down to the west furnace on Fifth Street', 'visit:west_furnace', pin='west_furnace'),
-           step('pilot', 'Right-click a warm stone for heat, then Vent at the pilot light', 'signal:pilot_lit', pin='pilot'),
-           step('valve', 'Craft a relief valve: 3 embersteel, 1 slag shard', 'craft:relief_valve', pin='west_seam'),
-           step('fit', 'Right-click the broken pipe above the west side to fit the valve', 'signal:valve_fitted', pin='west_break', done=['say:The gauge jumps. Then it drops. Then it jumps. Like breathing. No. Like knocking.']),
-           step('knock', 'Show Oda what the gauge is doing', 'signal:heard_knock', pin='oda')],
+    steps=[step('meet', 'Right-click Oda, the woman at the lift', 'signal:heatglass_given', pin='oda'),
+           step('lift', 'Stand beside the boiler until your Heat is over 50. Then Vent next to its brass cup: crouch (Shift) twice, quickly', 'signal:lift_started', pin='lift_engine', done=['set:lift=running', 'sound:sfx.rumble', 'say:The lift shudders, coughs, and remembers how.']),
+           step('ride', 'Go to the lift. Right-click its lower panel 5 times, until it says FIFTH STREET', 'visit:west_furnace', pin='lift_stop', any=True),
+           step('down', 'On Fifth Street, walk to the west furnace', 'visit:west_furnace', pin='west_furnace', any=True),
+           step('stones', 'Right-click a glowing warm stone by the door. Each one gives you 40 Heat', 'signal:stone_taken', pin='warm_stones'),
+           step('pilot', 'Vent next to the pilot light: crouch (Shift) twice, quickly. You need 50 Heat', 'signal:pilot_lit', pin='pilot', done=['give:iron_pickaxe', 'give:coal*4', 'say:Oda gives you her pickaxe and four coal. "For the ore. Bring the pickaxe back, or do not, it squeaks."']),
+           step('valve_ore', 'Up on the plain, west of the shaft: mine 3 Embersteel Ore, and break brown Slag Glass for 1 Slag Shard', 'craft:relief_valve', pin='west_seam', any=True),
+           step('valve_smelt', 'Smelt the 3 Raw Embersteel into ingots with your coal. There is a furnace beside Ruth, on Third Street', 'craft:relief_valve', pin='ruth', any=True),
+           step('valve', 'Open your inventory and craft a Relief Valve: 3 Embersteel Ingots and 1 Slag Shard', 'craft:relief_valve', any=True),
+           step('fit', 'Right-click the broken pipe on the plain, west of the shaft. The valve goes in by itself', 'signal:valve_fitted', pin='west_break', done=['say:The gauge jumps. Then it drops. Then it jumps. Like breathing. No. Like knocking.']),
+           step('knock', 'Talk to Oda at the west furnace on Fifth Street', 'signal:heard_knock', pin='oda')],
     reward=['solar_core*2', 'living_flame', 'embersteel*8', 'warm_stone*2', 'xp:250', 'say:Oda has packed two Solar Cores, a Living Flame and eight Embersteel. That is one good weapon at the forge in the Workshop. Your Gate Key takes you there.'], then='two_leads')
 
 quest('two_leads', 'Two Leads', cat='main', giver='oda', why='The line knocks. Either the pump is broken or something is alive, and Oda would like it to be the pump.',
-    steps=[step('pump', 'North-west: find out what stopped the pump in the royal mines', 'boss:molten_behemoth', pin='royal_mines', any=True, done=['set:pump=running', 'say:Hob Lodd throws the lever. Far away, street by street, the west side of Stoke lights up.']),
-           step('charts', 'East: find what the archivist will not talk about', 'have:heartbeat_charts', pin='forbidden_archives', any=True),
-           step('back', 'Bring both answers to Oda', 'talk:oda', pin='oda')],
+    steps=[step('pump', 'Royal Mines, north-west: take the stairs in the yard down to the pump hall and beat what sits on the pump', 'boss:molten_behemoth', any=True, done=['set:pump=running', 'say:Hob Lodd throws the lever. Far away, street by street, the west side of Stoke lights up.']),
+           step('charts', 'Forbidden Archives, east: go down to the lowest floor. The Heartbeat Charts lie in the room at the back. A cabinet guards them', 'have:heartbeat_charts', pin='charts_desk', any=True),
+           step('back', 'Talk to Oda at the west furnace on Fifth Street', 'talk:oda', pin='oda')],
     reward=['embersteel*6', 'xp:400'], then='the_lamp')
 
 quest('the_lamp', 'The Lamp', cat='main', giver='oda', why='Somebody has been holding the other end of that chain for two hundred and fifty years.',
-    steps=[step('temple', 'Go south and take the seventh lift', 'visit:sunkeepers_temple', pin='sunkeepers_temple'),
-           step('keeper', 'Get past the Sunkeeper', 'boss:sunkeeper', pin='sunkeepers_temple', done=['set:sunkeeper=resting']),
-           step('page', 'Talk to Bet, the woman who is left', 'signal:bet_told', pin='cradle'),
-           step('ask_tove', 'Ask Tove, who counts everybody', 'signal:asked_tove', pin='tove', any=True),
-           step('ask_dell', 'Ask Dell, who was right', 'signal:asked_dell', pin='dell', any=True),
-           step('ask_pell', 'Ask Pell, who knocks', 'signal:asked_pell', pin='pell', any=True),
-           step('touch', 'Walk out on the Reach and Vent beside the shell, three times', 'signal:egg_knocked*3', pin='the_reach', done=['set:egg=answered', 'say:Three knocks. A pause. Three knocks back. Then the shell, politely, makes a door.']),
-           step('decide', 'Decide what happens to the egg: Vent here once more, or ask Oda', 'vote:egg', pin='the_reach')],
+    steps=[step('temple', 'Go to the white temple in the south', 'visit:sunkeepers_temple', pin='temple_court'),
+           step('keeper', 'Right-click the upper panel of the seventh lift, and beat the Sunkeeper at the top', 'boss:sunkeeper', done=['set:sunkeeper=resting']),
+           step('page', 'Talk to Bet. She sits by the big window', 'signal:bet_told', pin='cradle'),
+           step('ask_tove', 'Ask Tove about the egg, at the Works on First Street', 'signal:asked_tove', pin='tove', any=True),
+           step('ask_dell', 'Ask Dell about the egg, behind the laundry on Sixth Street', 'signal:asked_dell', pin='dell', any=True),
+           step('ask_pell', 'Ask Pell about the egg, upstairs beside the west furnace on Fifth Street', 'signal:asked_pell', pin='pell', any=True),
+           step('touch', 'Climb the stair tower west of the shaft, out to the Lamp. Its shell makes you hot: over 50 Heat, Vent beside it. Do this 3 times', 'signal:egg_knocked*3', pin='the_reach', done=['set:egg=answered', 'say:Three knocks. A pause. Three knocks back. Then the shell, politely, makes a door.']),
+           step('decide', 'Decide what happens to the egg: Vent here once more, or talk to Oda', 'vote:egg', pin='the_reach')],
     reward=['delivery_book', 'embersteel*10', 'solar_core', 'xp:900', 'flag:ability_vent', 'resident:lodd'])
 
 vote('egg', 'What happens to the egg?',
@@ -316,32 +320,35 @@ vote('egg', 'What happens to the egg?',
 
 # --- side quests ------------------------------------------------------------------------------------------------------
 quest('just_before_noon', 'Just Before Noon', cat='world', giver='nan', why='Sixth Street gets the back of the light. It used to get the front.',
-    steps=[*[step(f'mirror_{i}', f'Right-click the {n} old mirror on First Street', f'signal:mirror_{i}', pin=f'mirror_{i}', any=True) for i, n in enumerate(('first', 'second', 'third', 'fourth'), 1)],
-           step('mirrors', 'Turn the four old mirrors on First Street', 'signal:mirror_turned*4', pin='mirror_1', done=['set:mirrors=turned']), step('nan', 'Go down and see Nan\'s face', 'signal:nan_told', pin='nan')],
+    steps=[*[step(f'mirror_{i}', f'First Street: right-click the {n} old mirror', f'signal:mirror_{i}', pin=f'mirror_{i}', any=True) for i, n in enumerate(('first', 'second', 'third', 'fourth'), 1)],
+           step('mirrors', 'Turn the four old mirrors on First Street', 'signal:mirror_turned*4', pin='mirror_1', done=['set:mirrors=turned']), step('nan', 'Talk to Nan in the laundry on Sixth Street', 'signal:nan_told', pin='nan')],
     reward=['embersteel*4', 'cooling_flask', 'xp:150'])
 quest('supper', 'Supper for Forty', cat='world', giver='marn', why='Forty people, one pot, and nothing in it.',
-    steps=[step('caps', 'Bring Marn 8 sootcaps. They grow outside, in the ash', 'bring:sootcap_cap*8>marn', pin='hollow', any=True), step('wort', 'Bring Marn 6 ears of sunwort. It grows in the Lampwood', 'bring:sunwort*6>marn', pin='lampwood', any=True)],
+    steps=[step('caps', 'Pick 8 Sootcaps, the black mushrooms in the ash around the city, and bring them to Marn', 'bring:sootcap_cap*8>marn', pin='stoke', any=True), step('wort', 'Pick 6 Sunwort, the golden grain in the Lampwood, east, and bring it to Marn', 'bring:sunwort*6>marn', pin='forbidden_archives', any=True)],
     reward=['pipe_soup*6', 'crab_bun*4', 'embersteel*2', 'xp:120'])
 quest('shut_off', 'Rounding Down', cat='world', giver='dell', why='Something closes the valves on Sixth Street at night.',
-    steps=[step('find', 'Find the Shut-off Man in the Sump', 'boss:shut_off_man', pin='sump'), step('tell', 'Tell Dell it is quiet', 'signal:shut_off_told', pin='dell')],
+    steps=[step('find', 'Take the lift all the way down to the Sump and beat the Shut-off Man', 'boss:shut_off_man'), step('tell', 'Talk to Dell, behind the laundry on Sixth Street', 'signal:shut_off_told', pin='dell')],
     reward=['burnt_ear_cuff', 'embersteel*3', 'xp:220'])
 quest('egg_that_wasnt', "The Egg That Wasn't", cat='world', giver='lodd', why='A calf waits outside the pump hall and will not eat.', needs={'pump': 'running'},
-    steps=[step('sit', 'Sit with the small one and Vent, three times', 'signal:calf_warmed*3', pin='calf'), step('lodd', 'Tell Hob it ate', 'signal:lodd_told', pin='lodd')],
+    steps=[step('sit', 'Get over 50 Heat at the campfire. Then Vent next to the small one. Do this 3 times', 'signal:calf_warmed*3', pin='calf'), step('lodd', 'Talk to Hob Lodd, a few steps away', 'signal:lodd_told', pin='lodd')],
     reward=['slag_shard*6', 'raw_embersteel*6', 'xp:160'])
 quest('proof', 'Proof', cat='class', giver='ruth', why='Ruth tests everything that leaves her yard, and now you.', needs={'quest:cold_line': 'done'},
-    steps=[step('stand', 'Vent into the proving stand three times within a minute', 'signal:proof_held', pin='proving_stand'), step('tell', 'Talk to Ruth', 'signal:proof_told', pin='ruth')],
+    steps=[step('stand', 'Get over 50 Heat, then right-click the red and white proving stand. Do this 3 times within one minute', 'signal:proof_held', pin='proving_stand', any=True), step('grate', 'Step on a steam grate to get hot again: 25 Heat each time it throws you', 'signal:proof_held', pin='proving_grate', any=True), step('tell', 'Talk to Ruth, next door', 'signal:proof_told', pin='ruth')],
     reward=['embersteel*5', 'steam_grate*2', 'xp:300'])
 quest('three_fires', 'Three Fires', cat='discovery', giver='egon', why='The First Furnace went out before anybody now living was born.',
-    steps=[step('sweep', 'Face whoever is sweeping the chimney', 'boss:mother_soot', pin='first_furnace'), step('light', 'Bring the three chambers to cool, steady and hot at the same time', 'signal:chambers_right', pin='chamber_2')],
+    steps=[step('sweep', 'Beat Mother Soot, inside the First Furnace', 'boss:mother_soot'), step('hot', '1. The big chamber, red band, must be HOT: right-click its dial twice. A click needs 50 Heat, the warm stones here refill you', 'signal:chambers_right', pin='chamber_3', any=True),
+           step('steady', '2. The middle one, gold band, must be STEADY: right-click its dial once', 'signal:chambers_right', pin='chamber_2', any=True),
+           step('light', '3. The small one, blue band, must be COOL: right-click its dial once, then wait until all three say OK', 'signal:chambers_right', pin='chamber_1', any=True)],
     reward=['living_flame', 'embersteel*3', 'xp:260'])
 quest('tried_the_door', 'Has Anybody Tried the Door?', cat='discovery', giver='wim', why='In two hundred and fifty years nobody asked if it was locked.',
-    steps=[step('stair', "Climb the King's Stair. Bring something hot", 'visit:kings_stair', pin='kings_stair'), step('king', 'Try the door', 'boss:king_upstairs', pin='shut_door_p'), step('tell', 'Tell Wim', 'signal:wim_told', pin='wim')],
+    steps=[step('stair', "Go to the King's Stair in the north. It is freezing there: right-click with the Coal Flask when your Heat runs low", 'visit:kings_stair', pin='stair_foot'), step('king', 'Climb to the top and beat the King. Halfway up, a frozen tower holds the royal armoury: look into its chest', 'boss:king_upstairs'), step('tell', 'Talk to Wim. He has gone up to the open door', 'signal:wim_told', pin='wim')],
     reward=['crab_bun*5', 'embersteel*6', 'xp:400'])
 quest('not_our_thread', 'Not Our Thread', cat='discovery', giver='tove', why="A third of Stoke's heat goes down a pipe that Stoke did not build.",
-    steps=[step('look', 'Look at the pale pipe in the south-east', 'visit:the_tap', pin='the_tap'), step('lodger', 'Deal with what came down it', 'boss:the_lodger', pin='the_tap'), step('report', 'Tell Tove about the plate', 'signal:tap_reported', pin='tove')],
+    steps=[step('look', 'Go to the Tap, the pale pipe in the south-east', 'visit:the_tap', pin='the_tap'), step('lodger', 'Beat the Lodger, at the foot of the pipe', 'boss:the_lodger'), step('report', 'Talk to Tove at the Works on First Street', 'signal:tap_reported', pin='tove')],
     reward=['embersteel*4', 'heat_socket*2', 'xp:240'])
 quest('one_breath', 'One Breath', cat='mastery', giver='wim', why='Little Anni says you would not dare.', needs={'quest:tried_the_door': 'done'},
-    steps=[step('climb', 'Climb the stair, foot to door, without gaining any heat on the way', 'signal:one_breath', pin='stair_foot')],
+    steps=[step('climb', 'Start at the foot of the stair with as much Heat as you can. When it says GO, run', 'signal:one_breath', pin='stair_foot', any=True),
+           step('top', 'Reach the top without getting any Heat on the way: no flask, no fire, no warm stone', 'signal:one_breath', pin='stair_top', any=True)],
     reward=['buried_sun:blue_dye', 'embersteel*6', 'xp:350'])
 
 # --- people of the bridge, the Crown and the garden -------------------------------------------------------------------
@@ -376,7 +383,7 @@ npc('roos', 'Roos Oster', 'Looks after the roses', look=person('#e8c8b0', '#e8f2
           node('cellar', text=["The old boiler, and some crabs who think it is theirs. There is a good chest behind it. I cannot do the steps any more, so it may as well be yours."], ask=[opt('I will have a look.')])])
 
 quest('a_long_story', 'A Long Story', cat='discovery', giver='nils', why='It lives in the mains, it eats the washing, and nobody has ever measured it properly.',
-    steps=[step('down', 'Go down into the gorge. A geyser will bring you up again', 'boss:old_forty', pin='gorge'), step('tell', 'Tell Nils how long it is', 'signal:forty_told', pin='nils')],
+    steps=[step('down', 'Jump from the bridge into the gorge, warm air catches you. Beat Old Forty. A geyser throws you up again', 'boss:old_forty'), step('tell', 'Talk to Nils on the bridge', 'signal:forty_told', pin='nils')],
     reward=['embersteel*5', 'cooling_flask', 'xp:260'])
 
 collect('coat_button', 'Coat Button', [

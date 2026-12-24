@@ -58,6 +58,8 @@ final class Speeches {
         PoseStack pose = ctx.matrixStack();
         Minecraft mc = Minecraft.getInstance();
         UiClient.bubbles = new ArrayList<>();
+        // During a talk its page has the word.
+        if (net.minecraft.client.Minecraft.getInstance().screen instanceof dev.worldkeepers.client.story.TalkScreen) return;
         if (LIVE.isEmpty() || pose == null || mc.level == null) return;
         float across = ctx.projectionMatrix().m00(), tall = ctx.projectionMatrix().m11();
         MultiBufferSource.BufferSource buffers = mc.renderBuffers().bufferSource();

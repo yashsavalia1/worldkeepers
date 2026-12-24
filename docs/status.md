@@ -1,12 +1,12 @@
 # Status, 2026-12-23
 
-Version 0.2.5. This page says what the game contains. Counts come from the finished game data in `src/main/generated/wk`.
+Version 0.3.0. This page says what the game contains. Counts come from the finished game data in `src/main/generated/wk`.
 
 ## Tests
 
-There are 306 automatic tests in 35 classes. On 23 December all classes except the boss fights ran against this version, each on a server of its own, and passed.
+There are more than 400 automatic tests in 40 classes. On 23 December all of them ran against this version, each class on a server of its own, and passed.
 
-Scripted players walk the whole story on 24 routes, with every answer and all four endings, also with a friend who leaves for good. In the last round of boss fights they won 78 percent on Fair and 41 percent on Cruel.
+Scripted players walk the whole story on 24 routes, with every answer and all four endings, also with a friend who leaves for good. Bosses have half the health of 0.2.5; how often scripted players win was not measured again.
 
 What was not tested is under "Known limits" in the [changelog](../CHANGELOG.md#known-limits).
 
@@ -35,7 +35,7 @@ The Night Shift and the last act are both in the game.
 | Places to visit | 154 |
 | Feats | 186 |
 | Record boards | 36 |
-| Things to wear in the seven small places | 78 |
+| Things to wear in the small places | 78 |
 | Weapons in the 11 families | 118 |
 | Relics, single weapons with a skill of their own | 81 |
 | Tool sets | 11 |

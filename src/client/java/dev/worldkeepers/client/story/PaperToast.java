@@ -2,6 +2,7 @@ package dev.worldkeepers.client.story;
 
 import com.google.gson.JsonObject;
 import dev.worldkeepers.client.Paper;
+import dev.worldkeepers.client.ui.GoalsPage;
 import dev.worldkeepers.client.ui.UiClient;
 import dev.worldkeepers.core.Content;
 import net.minecraft.client.Minecraft;
@@ -40,6 +41,11 @@ public final class PaperToast implements Toast {
         this.kind = kind;
         this.title = title;
         Font font = Minecraft.getInstance().font;
+        if (kind.equals("start") && rewards.isEmpty()) rewards = GoalsPage.reward(title, text);
+        if (kind.equals("done") && !rewards.isEmpty()) {
+            String good = GoalsPage.good(rewards);
+            text += text.isEmpty() || good.isEmpty() ? good : "\n" + good;
+        }
         if (!text.isEmpty()) for (String part : text.split("\n")) {
             parts.add(part);
             // Two steps are two things to do.
@@ -67,6 +73,9 @@ public final class PaperToast implements Toast {
             case "done" -> "DONE";
             case "collect" -> "FOUND";
             case "vote" -> "VOTE";
+            case "tip" -> "HOW TO BEAT IT";
+            case "rule", "how" -> "HOW IT WORKS";
+            case "learn" -> "GOOD TO KNOW";
             case "kit" -> "YOU ARE NOW";
             default -> "NEWS";
         };
@@ -85,7 +94,17 @@ public final class PaperToast implements Toast {
 
     @Override
     public int height() {
-        return 36 + lines.size() * 10 + (rewards() ? 18 : 0);
+        return 36 + lines.size() * 10 + (rewards() ? paid() ? 30 : 18 : 0);
+    }
+
+    /** Read, not only noticed. */
+    private boolean read() {
+        return List.of("tip", "rule", "how", "learn").contains(kind);
+    }
+
+    /** The pictures are a reward, and not only what the words are about. */
+    private boolean paid() {
+        return kind.equals("start") || kind.equals("done") || kind.equals("late");
     }
 
     private boolean rewards() {
@@ -120,9 +139,13 @@ public final class PaperToast implements Toast {
             y += 10;
         }
         if (rewards()) {
+            if (paid()) {
+                g.drawString(font, done ? "You got:" : "Your reward:", 10, y + 1, Paper.BLUE, false);
+                y += 12;
+            }
             int x = 10;
             for (ItemStack s : items) {
-                if (x > WIDTH - 70) break;
+                if (x > WIDTH - 26 - font.width(xp)) break;
                 g.renderItem(s, x, y - 1);
                 g.renderItemDecorations(font, s, x, y - 1);
                 x += 20;
@@ -130,6 +153,6 @@ public final class PaperToast implements Toast {
             g.drawString(font, xp, x + 2, y + 4, Paper.BLUE, false);
         }
         g.pose().popPose();
-        return time > 1000 && over() || time >= (4500 + lines.size() * 600L) * toasts.getNotificationDisplayTimeMultiplier() ? Visibility.HIDE : Visibility.SHOW;
+        return time > 1000 && over() || time >= (4500 + lines.size() * 600L + (rewards() ? 2500 : 0)) * (read() ? 2 : 1) * toasts.getNotificationDisplayTimeMultiplier() ? Visibility.HIDE : Visibility.SHOW;
     }
 }

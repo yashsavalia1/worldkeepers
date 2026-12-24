@@ -520,8 +520,8 @@ public final class Weather extends Happening {
     JsonObject page(ServerPlayer p, CompoundTag t) {
         Kind k = of(t.getString("ns"));
         if (k == null) return null;
-        return EventsSystem.page("weather", k.name, k.ns, k.why + " It will not last long.", "Effie Loud",
-                EventsSystem.step("catch", "Bring something home from " + k.name, k.how, Math.min(1, got(t, p)), 1, null, k.ns));
+        return EventsSystem.page("weather", k.name, k.ns, k.why + " It lasts only a few minutes. What you catch can be used once.", "Effie Loud",
+                EventsSystem.step("catch", "Catch one " + Stage.item(k.thing).getHoverName().getString() + ", outside in " + Hunt.world(k.ns), k.how + " Right click it to take it.", Math.min(1, got(t, p)), 1, null, k.ns));
     }
 
     // ------------------------------------------------------------ what the things do

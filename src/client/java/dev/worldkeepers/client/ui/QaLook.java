@@ -14,6 +14,7 @@ public final class QaLook {
     private QaLook() {}
 
     public static void init() {
+        QaStory.init();
         Path f = Path.of("../../views.txt");
         if (!Files.exists(f)) return;
         try {

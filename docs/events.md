@@ -6,6 +6,7 @@ Four kinds of visit to a save: a raid on Firstmark, the Nearly Fair, hunts, and 
 
 - One at a time. `events:now` says which: none, raid_soon, raid, fair, hunt, weather.
 - Nothing comes, no hunt starts and the hour does not even run before the first boss is beaten (`museum:gate=open`, `early`). Whoever died in the last five minutes is left alone too (`fell`).
+- `fresh(player)`: before a player's own first boss no crier, slip, parcel, letter or journal page reaches them, and the travellers stay away. `turn(player)`: parcels and letters share one queue, ten minutes of play apart, never in a fight, a talk or a visit.
 - Nothing comes while everybody online is in their first hour of play, while somebody is in a talk, near a fighting boss, in the Empty Throne or the Night Shift, or during the Blank Night (`busy`).
 - The clock only runs while somebody is online. Everything lives in the save as `worldkeepers_events`.
 - Every visit can be sent away without loss: by Effie Loud, the slip, or Mam Tarbuck. The switch is J, wheel, Visitors (`worldkeepers:events` = off).
@@ -20,7 +21,7 @@ Four kinds of visit to a save: a raid on Firstmark, the Nearly Fair, hunts, and 
 
 ## Raid
 
-Nine sacks before three doors, 3 to 5 waves by act, more by players and difficulty, a miniboss of the raiding world last. Raiders come from Firstmark's bandits or from any settled world. Thieves run for a gate and drop the sack when hit hard, or at the bell. Barricades, night lamps and cake hold them up and are not used up. Leaders who kneel instead of dying count as beaten. Raiders beyond the reach of every player are moved along at a walk, or a wave would never end. Some neighbours fight, others sit under a crate. Result in `events:raid`: all, held, mostly, lost.
+Nine sacks before three doors, 3 to 5 waves by act, one to six raiders in each, by act, wave, players and difficulty, a miniboss of the raiding world last. Raiders come from Firstmark's bandits or from any settled world. Thieves run for a gate and drop the sack when hit hard, or at the bell. Barricades, night lamps and cake hold them up and are not used up. Leaders who kneel instead of dying count as beaten. Raiders beyond the reach of every player are moved along at a walk, or a wave would never end. Some neighbours fight, others sit under a crate. Result in `events:raid`: all, held, mostly, lost.
 
 ## The Nearly Fair
 

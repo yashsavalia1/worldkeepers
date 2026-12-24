@@ -23,6 +23,11 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.item.ItemStack;
 
+import dev.worldkeepers.combat.CombatSystem;
+import dev.worldkeepers.combat.Forge;
+import dev.worldkeepers.skills.Tree;
+import dev.worldkeepers.worlds.Firstmark;
+import net.minecraft.server.level.ServerLevel;
 import java.lang.reflect.Method;
 import java.util.ArrayList;
 import java.util.List;
@@ -66,7 +71,44 @@ public final class Beginning {
     private static void talk(ServerPlayer p, String npc) {
         Talks.open(p, "firstmark:" + npc, -1);
         Talks.answer(p, 0);
+        // Tolly has two things to give, one page each.
+        if (npc.equals("tolly")) Talks.answer(p, 0);
         Talks.close(p);
+    }
+
+    /** Level 1 is enough for Basic Training and a first technique, bought the way the page of the techniques does it. */
+    private static void learn(GameTestHelper t, ServerPlayer p) {
+        Keeper k = Keeper.of(p);
+        // Quests that other tests have finished in this save pay a point or two on top.
+        int before = Tree.free(k.tag());
+        t.assertTrue(k.level() == 1 && before >= 4 && Tree.canBuy(k.tag()), "level " + k.level() + " with " + before + " points");
+        // Weapon Mastery in between would eat the points for the technique.
+        for (String id : List.of("basic", "mastery1", Tree.of(k.tag()).branches().getFirst().techs().getFirst().id())) call(SkillSystem.class, "buy", new Class<?>[]{ServerPlayer.class, String.class}, p, id);
+        t.assertTrue(k.flag("firstmark:first_spell") && Tree.free(k.tag()) == before - 4 && !Tree.owns(k.tag(), "mastery1"), "no first technique, " + Tree.free(k.tag()) + " points left");
+    }
+
+    /** The three Scribbles are beaten, the steel is paid, and Marta's forge takes it. */
+    private static void fightAndForge(GameTestHelper t, ServerPlayer p) {
+        call(Firstmark.class, "won", new Class<?>[]{ServerPlayer.class}, p);
+        t.assertTrue(count(p, "firstmark:firstmark_steel") == 3, "the fight paid " + count(p, "firstmark:firstmark_steel") + " steel");
+        forge(t, p);
+    }
+
+    private static void forge(GameTestHelper t, ServerPlayer p) {
+        String key = "u:" + p.getInventory().selected + ":first";
+        p.serverLevel().setBlockAndUpdate(p.blockPosition().offset(2, 1, 0), BuiltInRegistries.BLOCK.get(ResourceLocation.parse("worldkeepers:forge")).defaultBlockState());
+        t.assertTrue(CombatSystem.tier(p.getMainHandItem()) == 0 && (boolean) call(Forge.class, "make", new Class<?>[]{ServerPlayer.class, String.class}, p, key), "the forge refuses " + hand(p));
+        t.assertTrue(CombatSystem.tier(p.getMainHandItem()) == 1 && count(p, "firstmark:firstmark_steel") == 0, "tier " + CombatSystem.tier(p.getMainHandItem()) + ", steel left " + count(p, "firstmark:firstmark_steel"));
+    }
+
+    private static Object call(Class<?> in, String name, Class<?>[] kinds, Object... with) {
+        try {
+            Method m = in.getDeclaredMethod(name, kinds);
+            m.setAccessible(true);
+            return m.invoke(null, with);
+        } catch (ReflectiveOperationException e) {
+            throw new IllegalStateException(e);
+        }
     }
 
     private static String tracked(ServerPlayer p) {
@@ -78,13 +120,7 @@ public final class Beginning {
     }
 
     private static void choose(ServerPlayer p, String id) {
-        try {
-            Method m = SkillSystem.class.getDeclaredMethod("choose", ServerPlayer.class, String.class);
-            m.setAccessible(true);
-            m.invoke(null, p, id);
-        } catch (ReflectiveOperationException e) {
-            throw new IllegalStateException(e);
-        }
+        call(SkillSystem.class, "choose", new Class<?>[]{ServerPlayer.class, String.class}, p, id);
     }
 
     private static int count(ServerPlayer p, String id) {
@@ -99,13 +135,7 @@ public final class Beginning {
 
     /** What the server does once a second in the valley. */
     private static void wages(ServerPlayer p) {
-        try {
-            Method m = Class.forName("dev.worldkeepers.worlds.Firstmark").getDeclaredMethod("signed", ServerPlayer.class, Keeper.class);
-            m.setAccessible(true);
-            m.invoke(null, p, Keeper.of(p));
-        } catch (ReflectiveOperationException e) {
-            throw new IllegalStateException(e);
-        }
+        call(Firstmark.class, "signed", new Class<?>[]{ServerPlayer.class, Keeper.class}, p, Keeper.of(p));
     }
 
     private static void leave(ServerPlayer... all) {
@@ -113,7 +143,7 @@ public final class Beginning {
         for (ServerPlayer p : all) p.server.getPlayerList().remove(p);
     }
 
-    /** One after the other: food, tools and armour, a class with its weapon, the maps, and only then the road. */
+    /** One after the other: food, tools and armour, a class with its weapon, a technique, a fight, a better weapon, the gifts, the map, and only then the road. */
     public static void order(GameTestHelper t) {
         ServerPlayer p = join(t, "first");
         fresh(p);
@@ -130,17 +160,24 @@ public final class Beginning {
         p.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.CLOCK));
         int coins = count(p, "worldkeepers:coin");
         choose(p, "mage");
-        t.assertTrue(Keeper.of(p).level() >= 4, "level " + Keeper.of(p).level() + " is not enough for the first technique");
         t.assertTrue(hand(p).equals("worldkeepers:keeper_staff") && count(p, "minecraft:clock") == 1, "a mage holds " + hand(p) + " and has " + count(p, "minecraft:clock") + " clocks");
-        is(t, p, "with a class", "tolly");
+        is(t, p, "with a class", "spell");
         t.assertTrue(tracked(p).equals(QUEST), "the light is on " + tracked(p));
         wages(p);
         wages(p);
         t.assertTrue(count(p, "worldkeepers:coin") == coins + 6 && count(p, "minecraft:cooked_beef") == 4, "the wages of the old side quest came " + (count(p, "worldkeepers:coin") - coins) / 6 + " times");
         t.assertTrue(count(p, "worldkeepers:keeper_staff") == 1 && worn(p) == 4, "a second set");
         t.assertTrue(Content.get("quests", SIDE) == null, "the side quest is still there as well");
+        learn(t, p);
+        is(t, p, "with a technique", "fight");
+        fightAndForge(t, p);
+        is(t, p, "with a better weapon", "bag");
+        talk(p, "marta");
+        is(t, p, "with a backpack", "glider");
+        t.assertTrue(p.getInventory().contains(s -> BuiltInRegistries.ITEM.getKey(s.getItem()).getPath().matches("bundle|standard")), "Marta gave no backpack");
         talk(p, "tolly");
         is(t, p, "after Tolly", "marker");
+        t.assertTrue(count(p, "worldkeepers:paper_glider") == 1 && count(p, "worldkeepers:travel_map") == 1, "gliders " + count(p, "worldkeepers:paper_glider") + ", maps " + count(p, "worldkeepers:travel_map"));
         leave(p);
         t.succeed();
     }
@@ -157,6 +194,16 @@ public final class Beginning {
         talk(p, "bram");
         talk(p, "marta");
         t.assertTrue(count(p, "minecraft:stone_axe") == 1 && worn(p) == 4 && count(p, "worldkeepers:keeper_medium_helmet") == 1, "Marta gave the set again, or no tools");
+        is(t, p, "with tools", "spell");
+        learn(t, p);
+        // The steel is lost, and Marta believes it once a day.
+        call(Firstmark.class, "won", new Class<?>[]{ServerPlayer.class}, p);
+        p.getInventory().clearOrCountMatchingItems(s -> BuiltInRegistries.ITEM.getKey(s.getItem()).getPath().equals("firstmark_steel"), 99, p.inventoryMenu.getCraftSlots());
+        for (int i = 0; i < 2; i++) talk(p, "marta");
+        t.assertTrue(count(p, "firstmark:firstmark_steel") == 3, "after the loss there are " + count(p, "firstmark:firstmark_steel") + " bars");
+        is(t, p, "with steel again", "upgrade");
+        forge(t, p);
+        talk(p, "marta");
         is(t, p, "with everything", "marker");
         leave(p);
         t.succeed();
@@ -203,7 +250,7 @@ public final class Beginning {
         t.succeed();
     }
 
-    /** A target answers to every thing in the hand and to both buttons, and lends its weapon once. */
+    /** A target answers to every thing in the hand and to both buttons. Only the own weapon comes out of it, when it is lost, once a day. */
     public static void targets(GameTestHelper t) {
         ServerPlayer p = join(t, "targets");
         fresh(p);
@@ -211,7 +258,8 @@ public final class Beginning {
         t.getLevel().setBlockAndUpdate(at, BuiltInRegistries.BLOCK.get(ResourceLocation.parse("firstmark:target_hammer")).defaultBlockState());
         for (String thing : List.of("minecraft:air", "firstmark:good_ladle", "worldkeepers:keeper_staff", "worldkeepers:keeper_bow", "minecraft:stone_axe", "minecraft:dirt", "minecraft:bread")) for (boolean left : new boolean[]{true, false}) {
             p.getInventory().clearContent();
-            Keeper.of(p).flag("firstmark:target_hammer", false);
+            Keeper.of(p).tag().putString("class", "guardian");
+            Keeper.of(p).tag().remove("firstmark:lent");
             p.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(BuiltInRegistries.ITEM.get(ResourceLocation.parse(thing))));
             t.assertTrue(thing.equals("minecraft:air") || !p.getMainHandItem().isEmpty(), "no such thing: " + thing);
             for (int i = 0; i < 2; i++) {
@@ -251,13 +299,14 @@ public final class Beginning {
         t.assertTrue(tracked(p).equals(QUEST), "the light is still on " + tracked(p));
         wages(p);
         Quests.second(p.server);
-        is(t, p, "the owner", "tolly");
+        is(t, p, "the owner", "spell");
         t.assertTrue(worn(p) == 4 && count(p, "worldkeepers:keeper_staff") == 1, "wears " + worn(p) + " pieces and has " + count(p, "worldkeepers:keeper_staff") + " staffs");
         t.assertTrue(count(p, "worldkeepers:coin") == 6, "the half done side quest paid " + count(p, "worldkeepers:coin"));
         wages(p);
         t.assertTrue(count(p, "worldkeepers:coin") == 6, "paid twice");
         talk(p, "tolly");
-        is(t, p, "the owner after Tolly", "marker");
+        learn(t, p);
+        is(t, p, "the owner after Tolly", "fight");
         leave(p);
         t.succeed();
     }
@@ -281,6 +330,15 @@ public final class Beginning {
         k.tag().putString("class", "guardian");
         wages(p);
         t.assertTrue(hand(p).equals("worldkeepers:keeper_hammer"), "a guardian from before holds " + hand(p));
+        is(t, p, "with a class", "spell", "mile");
+        learn(t, p);
+        // The three Scribbles came right after the food then. Nobody has to beat them again.
+        k.flag("firstmark:first_fight", true);
+        call(Firstmark.class, "begin", new Class<?>[]{ServerPlayer.class, Keeper.class, ServerLevel.class}, p, k, p.serverLevel());
+        is(t, p, "the old fight counts", "upgrade", "mile");
+        forge(t, p);
+        talk(p, "marta");
+        talk(p, "tolly");
         p.getInventory().clearContent();
         wages(p);
         t.assertTrue(count(p, "worldkeepers:keeper_hammer") == 0, "a hammer every second");
@@ -313,6 +371,9 @@ public final class Beginning {
         talk(a, "bram");
         talk(a, "marta");
         choose(a, "mage");
+        learn(t, a);
+        fightAndForge(t, a);
+        talk(a, "marta");
         talk(a, "tolly");
         is(t, a, "ready", "marker");
         is(t, b, "has done nothing", "inn", "marker");
@@ -326,7 +387,13 @@ public final class Beginning {
         t.assertTrue(hand(b).equals("worldkeepers:keeper_daggers"), "no weapon for the second");
         wages(b);
         t.assertTrue(count(b, "worldkeepers:coin") == 6, "no wages for the second");
-        is(t, b, "with a class", "tolly", "marker");
+        is(t, b, "with a class", "spell", "marker");
+        learn(t, b);
+        is(t, b, "with a technique", "fight", "marker");
+        fightAndForge(t, b);
+        is(t, b, "with a better weapon", "bag", "marker");
+        talk(b, "marta");
+        is(t, b, "with a backpack", "glider", "marker");
         talk(b, "tolly");
         is(t, b, "ready", "marker");
         leave(a, b);

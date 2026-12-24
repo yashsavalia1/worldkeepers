@@ -6,6 +6,7 @@ import dev.worldkeepers.core.*;
 import dev.worldkeepers.mob.Danger;
 import dev.worldkeepers.mob.MobSystem;
 import dev.worldkeepers.mob.WkMob;
+import dev.worldkeepers.story.StorySystem;
 import dev.worldkeepers.ui.Feats;
 import net.fabricmc.fabric.api.entity.event.v1.ServerEntityWorldChangeEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
@@ -23,7 +24,6 @@ import net.minecraft.world.entity.MoverType;
 import net.minecraft.world.entity.item.FallingBlockEntity;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.projectile.AbstractArrow;
-import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
@@ -80,6 +80,7 @@ public final class FalseHeavenExtra {
         });
         // The road leads north and the tower is taller than an eye looks by itself.
         ServerEntityWorldChangeEvents.AFTER_PLAYER_CHANGE_WORLD.register((p, from, to) -> {
+            if (dev.worldkeepers.Worldkeepers.ns(to).equals("empty_throne")) Hooks.signal(p, NS + "through");
             if (!here(to)) return;
             Sched.in(2, () -> {
                 BlockPos at = point(to, "first_sight");
@@ -186,7 +187,7 @@ public final class FalseHeavenExtra {
         if (level.getGameTime() % 10 != 0 || level.players().isEmpty()) return;
         people(level);
         // Several people may have been given one, and it is needed once.
-        if (rung(level.getServer())) for (ServerPlayer p : level.players()) p.getInventory().clearOrCountMatchingItems(s -> s.is(item("great_clapper")), -1, p.inventoryMenu.getCraftSlots());
+        if (rung(level.getServer())) for (ServerPlayer p : level.players()) if (clappers(p) > 0) StorySystem.take(p, NS + "great_clapper", clappers(p));
         for (ServerPlayer p : level.players()) for (WkMob m : creatures(level, p.position(), 60)) if (is(m, "bellkeeper") || is(m, "hand_of_renewal") || is(m, "iron_frame")) gilt(level, m);
     }
 
@@ -312,7 +313,7 @@ public final class FalseHeavenExtra {
         }
         Fives.rung(level, at, r);
         if (by == null) return;
-        if (fell >= 8) Feats.earn(by, NS + "eight_at_one_stroke");
+        if (fell >= 3) Feats.earn(by, NS + "eight_at_one_stroke");
         BlockPos dog = point(level, "old_dog"), lunch = point(level, "lunch");
         if (dog != null && dog.getCenter().distanceTo(at) < 8) goodDog(level, dog, by);
         if (lunch != null && lunch.getCenter().distanceTo(at) < 13) {
@@ -444,13 +445,12 @@ public final class FalseHeavenExtra {
         });
         Sched.in(182, () -> {
             boolean back = !p.isAlive() || p.hasDisconnected() || p.level() != level;
-            int slot = back ? -1 : p.getInventory().findSlotMatchingItem(new ItemStack(item("great_clapper")));
             for (ServerPlayer o : level.players()) Fx.tint(o, 0);
-            if (slot < 0) {
+            if (back || clappers(p) == 0) {
                 stroke = -1000;
                 return;
             }
-            p.getInventory().removeItem(slot, 1);
+            StorySystem.take(p, NS + "great_clapper", 1);
             Facts.set(level.getServer(), NS + "bell", "hung");
             Fx.sound(level, bell, Sounds.get("sfx.whoosh"), 4, .4f);
             Fx.popup(level, bell, "...ahhh.", PALE, 3);

@@ -7,8 +7,10 @@ import dev.worldkeepers.core.Hooks;
 import dev.worldkeepers.mob.MobSystem;
 import dev.worldkeepers.mob.WkMob;
 import dev.worldkeepers.story.Quests;
+import dev.worldkeepers.story.StorySystem;
 import dev.worldkeepers.story.Talks;
 import dev.worldkeepers.ui.Feats;
+import dev.worldkeepers.world.WorldSystem;
 import dev.worldkeepers.worlds.SeventhExpedition;
 import dev.worldkeepers.worlds.SeventhExpeditionExtra;
 import net.fabricmc.fabric.api.event.player.AttackBlockCallback;
@@ -19,6 +21,7 @@ import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
@@ -51,7 +54,7 @@ public final class SeventhExpeditionTests implements FabricGameTest {
         for (int x = -3; x <= 3; x++) for (int z = -3; z <= 3; z++) p.serverLevel().setChunkForced((p.getBlockX() >> 4) + x, (p.getBlockZ() >> 4) + z, keep);
     }
 
-    /** All three waves, 30 on the field at once, the prize is paid, and nobody is left standing about afterwards. */
+    /** All three waves, eighteen friends against four at most, the prize is paid, and nobody is left standing about afterwards. */
     @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 4000, batch = "seventh_march")
     public void march(GameTestHelper t) {
         ServerPlayer p = player(t);
@@ -66,7 +69,7 @@ public final class SeventhExpeditionTests implements FabricGameTest {
                 p.setHealth(p.getMaxHealth());
                 SeventhExpeditionExtra.second(p);
                 int[] c = SeventhExpeditionExtra.count();
-                if (c[1] + c[2] >= 28) slow[0] = Math.max(slow[0], p.server.getAverageTickTimeNanos() / 1e6);
+                if (c[1] + c[2] >= 20) slow[0] = Math.max(slow[0], p.server.getAverageTickTimeNanos() / 1e6);
                 if (c[0] >= 1) most[0] = Math.max(most[0], c[1] + c[2]);
                 if (c[0] > most[1]) System.out.println("MARCH wave " + c[0] + " after " + n + " seconds, " + c[1] + " against " + c[2]);
                 // As if a charge had carried it off: it has to come back by itself.
@@ -86,7 +89,7 @@ public final class SeventhExpeditionTests implements FabricGameTest {
                 leave(p);
                 t.assertTrue(won && all && most[1] == 3, "wave " + most[1] + ", won " + won + ", all six " + all + ", " + java.util.Arrays.toString(SeventhExpeditionExtra.count()) + ", left " + foes);
                 t.assertTrue(paid >= 18, "paid " + paid);
-                t.assertTrue(most[0] >= 30, "fighters at once: " + most[0]);
+                t.assertTrue(most[0] >= 20 && most[0] <= 24, "fighters at once: " + most[0]);
                 t.assertTrue(left == 0, "still here: " + left);
                 t.succeed();
             });
@@ -236,7 +239,7 @@ public final class SeventhExpeditionTests implements FabricGameTest {
         SeventhExpedition.wheels(p);
         SeventhExpedition.wheels(p);
         int one = has(p, "wheel_1"), two = has(p, "wheel_2"), four = has(p, "wheel_4");
-        p.getInventory().clearContent();
+        StorySystem.take(p, P + "wheel_1", 1);
         SeventhExpedition.wheels(p);
         int later = has(p, "wheel_1");
         for (int n : new int[]{1, 4}) Facts.set(p.server, P + "wheel_" + n, null);
@@ -246,7 +249,7 @@ public final class SeventhExpeditionTests implements FabricGameTest {
     }
 
     private static int has(ServerPlayer p, String item) {
-        return p.getInventory().countItem(BuiltInRegistries.ITEM.get(ResourceLocation.parse(P + item)));
+        return StorySystem.count(p, P + item);
     }
 
     private static int tokens(ServerPlayer p) {
@@ -351,9 +354,111 @@ public final class SeventhExpeditionTests implements FabricGameTest {
         for (String f : new String[]{"heard_1", "heard_3", "heard_5", "heard_three", "argument", "door_in_wall"}) Facts.set(p.server, P + f, null);
         marchers(p).forEach(Entity::discard);
         leave(p);
-        t.assertTrue(seen.equals(List.of("step:three", "step:three", "step:three_2", "step:bout")), "steps " + seen);
+        t.assertTrue(seen.equals(List.of("step:three|step:three_2|step:three_3|step:three_4|step:three_5", "step:three|step:three_2|step:three_3|step:three_5", "step:three_2|step:three_3|step:three_5", "step:bout")), "steps " + seen);
         t.assertTrue(brick.contains("What did your people find?"), "with the wall bricked up she no longer tells her account: " + brick);
         t.succeed();
+    }
+
+    /** Every step leads somewhere, every boss with a trick says it, and each wheel has its own light that follows the errand. */
+    @GameTest(template = EMPTY_STRUCTURE, batch = "seventh_light")
+    public void everyStepHasALight(GameTestHelper t) {
+        List<String> bad = new ArrayList<>();
+        Content.all("quests").forEach((id, q) -> {
+            if (id.startsWith(P)) for (var s : Content.objects(q, "steps")) if (Content.str(s, "pin", "").isEmpty() && !Content.str(s, "goal", "").matches("(boss|talk|visit|bring):.*")) bad.add(id + " " + Content.str(s, "id", ""));
+        });
+        Content.all("mobs").forEach((id, m) -> { if (id.startsWith(P) && Content.str(m, "kind", "").contains("boss") && Content.str(m, "tip", "").isEmpty()) bad.add("no tip: " + id); });
+        ServerPlayer p = player(t);
+        String quest = P + "seven_wheels wheel_1";
+        Facts.set(p.server, P + "heard_1", null);
+        String first = Hooks.STEPS.get(quest).apply(p);
+        Facts.set(p.server, P + "heard_1", "yes");
+        String ask = Hooks.STEPS.get(quest).apply(p);
+        Quests.start(p, P + "nothing_yet");
+        String then = Hooks.STEPS.get(quest).apply(p);
+        Facts.set(p.server, P + "heard_1", null);
+        leave(p);
+        t.assertTrue(bad.isEmpty(), "" + bad);
+        t.assertTrue(first.contains("what happened") && ask.contains("stuck in the Door") && then.contains("Right-click the letter"), first + " / " + ask + " / " + then);
+        t.succeed();
+    }
+
+    /** In the real Yard: both great lifts have a basket at each end, and each end leads to the other. */
+    @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 2400, batch = "seventh_ropes")
+    public void ropesHaveTwoEnds(GameTestHelper t) {
+        ServerLevel yard = yard(t.getLevel().getServer());
+        List<String> bad = new ArrayList<>();
+        for (String[] rope : new String[][]{{"homefire_basket", "homefire_basket_top"}, {"arm_basket", "crown_basket"}}) for (int i = 0; i < 2; i++) {
+            BlockPos at = WorldSystem.find(yard.getServer(), P + rope[i]), to = WorldSystem.find(yard.getServer(), P + rope[1 - i]);
+            if (at == null || to == null) { bad.add(rope[i] + " has no place"); continue; }
+            String there = BuiltInRegistries.BLOCK.getKey(yard.getBlockState(at).getBlock()).toString();
+            if (!there.equals(P + "basket")) bad.add(rope[i] + " is " + there);
+            if (!to.equals(SeventhExpeditionExtra.otherEnd(yard, at))) bad.add(rope[i] + " leads to " + SeventhExpeditionExtra.otherEnd(yard, at));
+        }
+        t.assertTrue(bad.isEmpty(), "" + bad);
+        t.succeed();
+    }
+
+    /** In the real Yard: three Tryhounds are there, a lost one comes back, a beaten one does not, and none stay behind. */
+    @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 1200, batch = "seventh_hounds")
+    public void threeHounds(GameTestHelper t) throws ReflectiveOperationException {
+        ServerPlayer p = player(t);
+        p.setInvulnerable(true);
+        ServerLevel yard = yard(p.server);
+        BlockPos at = WorldSystem.find(p.server, P + "practice");
+        forget(p.server, P + "seven_cups", "talk:" + P + "tib", P + "planted", P + "practiced");
+        Facts.set(p.server, P + "hounds", null);
+        Quests.start(p, P + "seven_cups");
+        Hooks.signal(p, "talk:" + P + "tib");
+        for (String s : List.of("planted", "practiced")) Hooks.signal(p, P + s);
+        String state = Quests.state(p, P + "seven_cups");
+        p.teleportTo(yard, at.getX() + .5, at.getY(), at.getZ() + .5, 0, 0);
+        chunks(p, true);
+        t.runAfterDelay(200, () -> {
+            SeventhExpeditionExtra.second(p);
+            List<WkMob> first = hounds(p);
+            if (!first.isEmpty()) first.getFirst().discard();
+            SeventhExpeditionExtra.second(p);
+            int back = hounds(p).size();
+            hounds(p).getFirst().discard();
+            Hooks.signal(p, "kill:" + P + "tryhound");
+            SeventhExpeditionExtra.second(p);
+            int two = hounds(p).size();
+            t.runAfterDelay(2, () -> Hooks.signal(p, "kill:" + P + "tryhound"));
+            t.runAfterDelay(4, () -> Hooks.signal(p, "kill:" + P + "tryhound"));
+            t.runAfterDelay(6, () -> {
+                String after = Quests.state(p, P + "seven_cups");
+                SeventhExpeditionExtra.second(p);
+                int left = hounds(p).size();
+                chunks(p, false);
+                Facts.set(p.server, P + "hounds", null);
+                leave(p);
+                t.assertTrue(state.equals("step:pack") && after.equals("done"), state + ", then " + after);
+                t.assertTrue(first.size() == 3 && back == 3 && two == 2 && left == 0, first.size() + ", one lost: " + back + ", one beaten: " + two + ", afterwards " + left);
+                t.succeed();
+            });
+        });
+    }
+
+    private static void forget(net.minecraft.server.MinecraftServer server, String... quests) throws ReflectiveOperationException {
+        Class<?> save = Class.forName("dev.worldkeepers.story.Save");
+        var of = save.getDeclaredMethod("of", net.minecraft.server.MinecraftServer.class);
+        of.setAccessible(true);
+        for (String name : List.of("quests", "seen")) {
+            var field = save.getDeclaredField(name);
+            field.setAccessible(true);
+            for (String q : quests) ((java.util.Map<?, ?>) field.get(of.invoke(null, server))).remove(q);
+        }
+    }
+
+    private static ServerLevel yard(net.minecraft.server.MinecraftServer server) {
+        ServerLevel yard = EmptyThroneTests.open(server, "seventh_expedition");
+        yard.getChunkSource().setViewDistance(5);
+        yard.getChunkSource().setSimulationDistance(5);
+        return yard;
+    }
+
+    private static List<WkMob> hounds(ServerPlayer p) {
+        return new ArrayList<>(p.serverLevel().getEntitiesOfClass(WkMob.class, p.getBoundingBox().inflate(60), e -> e.isAlive() && e.getTags().contains("wk_yard_hound")));
     }
 
     private static void pull(ServerPlayer p, BlockPos at) {

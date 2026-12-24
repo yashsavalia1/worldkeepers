@@ -24,7 +24,7 @@ import java.util.List;
 
 /** Keeps the land around each player alive with what its zone says. */
 public final class Spawner {
-    private static final int FOES = 9, FRIENDS = 6;
+    private static final int FOES = 2, FRIENDS = 6;
 
     private record Entry(MobDef mob, double weight, int low, int high) {}
 
@@ -33,7 +33,7 @@ public final class Spawner {
     static void tick(MinecraftServer server) {
         if (!server.getGameRules().getBoolean(GameRules.RULE_DOMOBSPAWNING)) return;
         for (ServerPlayer p : server.getPlayerList().getPlayers()) {
-            if ((server.getTickCount() + p.getId() * 7) % 30 == 0 && p.isAlive() && !p.isSpectator()) around(p);
+            if ((server.getTickCount() + p.getId() * 7) % 30 == 0 && p.isAlive() && !p.isSpectator()) around(p, server.getTickCount() / 30 % 5 == 0);
         }
     }
 
@@ -44,7 +44,7 @@ public final class Spawner {
 
     /** How many that attack may be round one player, ours and the game's own together. */
     static int most(ServerLevel level) {
-        int n = newcomers(level) ? 2 : Worldkeepers.ns(level).equals("firstmark") ? 5 : FOES;
+        int n = Worldkeepers.ns(level).equals("firstmark") ? 1 : FOES;
         return level.getDifficulty() == Difficulty.PEACEFUL ? Math.min(3, n) : n;
     }
 
@@ -53,7 +53,8 @@ public final class Spawner {
             : m instanceof Enemy && Math.abs(m.getY() - p.getY()) < 12 && m.distanceToSqr(p) < 40 * 40));
     }
 
-    static void around(ServerPlayer p) {
+    /** foesToo: only every fifth look brings somebody who attacks. */
+    static void around(ServerPlayer p, boolean foesToo) {
         ServerLevel level = p.serverLevel();
         String ns = Worldkeepers.ns(level);
         if (ns.isEmpty()) return;
@@ -61,7 +62,7 @@ public final class Spawner {
         List<Mob> all = foes(p);
         int foes = all.size(), most = most(level), friends = (int) here.stream().filter(m -> !m.def().mood.equals("hostile")).count();
         all.stream().filter(m -> m instanceof WkMob w && w.natural && !w.minion && w.elite == null && w.getTarget() == null && w.distanceToSqr(p) > 24 * 24).limit(Math.max(0, foes - most)).forEach(Entity::discard);
-        boolean peaceful = level.getDifficulty() == Difficulty.PEACEFUL, foesFull = foes >= most || all.stream().anyMatch(m -> m.getTarget() == p), friendsFull = friends >= FRIENDS;
+        boolean peaceful = level.getDifficulty() == Difficulty.PEACEFUL, foesFull = !foesToo || foes >= most || all.stream().anyMatch(m -> m.getTarget() == p), friendsFull = friends >= FRIENDS;
         if (foesFull && friendsFull) return;
         RandomSource random = level.random;
         boolean fresh = newcomers(level);
@@ -75,10 +76,9 @@ public final class Spawner {
             // On Peaceful a few still walk around, for what they carry and for the quests. They do not start anything.
             int n = peaceful && e.mob.mood.equals("hostile") ? 1 : e.low + random.nextInt(Math.max(1, e.high - e.low + 1)), made = 0;
             if (e.mob.mood.equals("hostile")) {
-                n = Math.min(n, most - foes);
+                n = Math.min(1, most - foes);
                 // Until the first boss one kind at a time, and a kind nobody here has beaten yet comes alone.
                 if (fresh && (one != null && one != e.mob || !known(p, e.mob) && foes > 0)) continue;
-                if (fresh && !known(p, e.mob)) n = 1;
             }
             for (int i = 0; i < n * 3 && made < n; i++) {
                 BlockPos spot = fit(level, e.mob, made == 0 && i < 2 ? at : at.offset(random.nextInt(9) - 4, 0, random.nextInt(9) - 4));

@@ -105,10 +105,8 @@ final class Motion {
                 lean = Mth.clamp(Mth.wrapDegrees(p.getYRot() - p.yRotO) * 1.1f, -14, 14);
                 fast = (float) Mth.clamp((speed - .4) / 1.4, 0, 1);
             }
-            case "swing" -> {
-                lean = (float) Mth.clamp(p.getDeltaMovement().dot(look(p).yRot(-Mth.HALF_PI)) * 9, -9, 9);
-                fast = (float) Mth.clamp((speed - .4) / 1.6, 0, 1);
-            }
+            // The hook leaves the view alone.
+            case "swing" -> {}
             case "roll" -> lean = (float) dir.dot(look(p).yRot(-Mth.HALF_PI)) * 7;
             case "slide" -> {
                 lean = -3;
@@ -180,7 +178,7 @@ final class Motion {
         if (!press && down) RideClient.letGo(RideClient.HOOK);
         if (!press || !free(p) || cooldown > 12) return;
         if (Keeper.local.getCompound("ride").getInt("hook") < 1) {
-            p.displayClientMessage(Component.literal("No hook yet. Make one from three iron and five string, or reach level 10."), true);
+            p.displayClientMessage(Component.literal("You wear no hook. " + dev.worldkeepers.client.ui.AbilitiesPage.how("hook", 0)), true);
             return;
         }
         throwIt(p);

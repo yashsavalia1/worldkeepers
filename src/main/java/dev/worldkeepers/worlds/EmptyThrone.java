@@ -12,6 +12,7 @@ import dev.worldkeepers.mob.MobSystem;
 import dev.worldkeepers.mob.WkMob;
 import dev.worldkeepers.mob.WkNpc;
 import dev.worldkeepers.skills.SkillSystem;
+import dev.worldkeepers.story.StorySystem;
 import dev.worldkeepers.ui.UiSystem;
 import dev.worldkeepers.world.WorldSystem;
 import net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents;
@@ -81,12 +82,12 @@ public final class EmptyThrone {
     private static final Map<String, List<String>> COURTS = new LinkedHashMap<>();
 
     static {
-        duty("warmth", "sky", "buried_sun", 0xE07A3C, "friends near you heal, small enemies burn", "you are cold: food heals half", "Pell, at the pipe. It has gone quiet.", "Oda Brenn. A stove, on Fifth Street.", "Six children, all at once. It is their first night alone.", "Somebody called Oda is cold.");
-        duty("weight", "sky", "borrowed_moon", 0x8D9299, "pin what you look at", "you are heavy: you hardly jump", "A cow, on the wrong square of grass.", "A clerk, at an empty desk. The desk is floating.", "Ster. The harbour is a hand too high.", "Somebody called Joss is drifting.");
-        duty("rest", "night", "sleeping_kingdom", 0x6F7FC8, "everything near you stops", "no rest: you heal only while you move", "Mabel Lamb. She has not sat down.", "Cuthbert, at breakfast. The other chair is empty.", "The ten o'clock lamp. Nobody has come to take it.", "Bram Odel, awake again.");
-        duty("memory", "night", "bone_orchard", 0x9FC07F, "a friend at your side, and once you get up again", "one picture in your hotbar goes blank", "Teasel, on her crate. She has lost the end of the story.", "Candlemas. What was the ribbon for?", "Medlar. Two cups, and he cannot think why.", "Somebody has forgotten a sister.");
-        duty("passage", "roads", "last_migration", 0xC9CED6, "step to where you look", "you run three seconds, then your legs forget", "Someone named Marl is tired.", "Rolf. A cart on the Reedwater road.", "Gerda. Half a line, and no lantern.", "Someone named Marl is tired.");
-        duty("daring", "roads", "seventh_expedition", 0xE0A030, "six seconds of double, both ways", "one warning in four is false", "Birdie, looking at a pear.", "Somebody called Agnes checked the letterbox.", "Six people, one ladder, no agreement.", "Somebody called Agnes checked the letterbox.");
+        duty("warmth", "sky", "buried_sun", 0xE07A3C, "for six seconds you and friends near you heal, and enemies near you burn", "food heals you only half as much", "Pell, at the pipe. It has gone quiet.", "Oda Brenn. A stove, on Fifth Street.", "Six children, all at once. It is their first night alone.", "Somebody called Oda is cold.");
+        duty("weight", "sky", "borrowed_moon", 0x8D9299, "the enemy you look at cannot move for three seconds", "you jump lower, but you can walk up one block", "A cow, on the wrong square of grass.", "A clerk, at an empty desk. The desk is floating.", "Ster. The harbour is a hand too high.", "Somebody called Joss is drifting.");
+        duty("rest", "night", "sleeping_kingdom", 0x6F7FC8, "all enemies near you stop for two seconds", "you heal only while you move", "Mabel Lamb. She has not sat down.", "Cuthbert, at breakfast. The other chair is empty.", "The ten o'clock lamp. Nobody has come to take it.", "Bram Odel, awake again.");
+        duty("memory", "night", "bone_orchard", 0x9FC07F, "calls a friend to your side. Alone, you get up again once when you die", "one item in your hotbar looks like paper. It is still there: select it", "Teasel, on her crate. She has lost the end of the story.", "Candlemas. What was the ribbon for?", "Medlar. Two cups, and he cannot think why.", "Somebody has forgotten a sister.");
+        duty("passage", "roads", "last_migration", 0xC9CED6, "jump to the place you look at, up to 30 blocks away", "you can only run for three seconds at a time", "Someone named Marl is tired.", "Rolf. A cart on the Reedwater road.", "Gerda. Half a line, and no lantern.", "Someone named Marl is tired.");
+        duty("daring", "roads", "seventh_expedition", 0xE0A030, "for six seconds you deal double damage and take double damage", "some warnings on the floor are false: the thin grey rings", "Birdie, looking at a pear.", "Somebody called Agnes checked the letterbox.", "Six people, one ladder, no agreement.", "Somebody called Agnes checked the letterbox.");
     }
 
     private static void duty(String id, String court, String ns, int color, String... t) {
@@ -343,6 +344,14 @@ public final class EmptyThrone {
         return Vec3.atBottomCenterOf(at);
     }
 
+    /** A rule of this realm, told to each player once, the moment it matters. */
+    private static void how(ServerPlayer p, String id, String title, String text) {
+        var told = Keeper.of(p).sub("throne_told");
+        if (told.getBoolean(id)) return;
+        told.putBoolean(id, true);
+        StorySystem.toast(p, "how", title, text, List.of());
+    }
+
     private static void start(ServerPlayer p, String quest) {
         if (Facts.questState.apply(p, NS + ":" + quest).equals("new")) Hooks.run(p, List.of("start:" + NS + ":" + quest));
     }
@@ -568,7 +577,7 @@ public final class EmptyThrone {
             return;
         }
         ItemStack paper = new ItemStack(Items.PAPER);
-        paper.set(net.minecraft.core.component.DataComponents.CUSTOM_NAME, Component.literal("..."));
+        paper.set(net.minecraft.core.component.DataComponents.CUSTOM_NAME, Component.literal("Still here. Select it"));
         p.connection.send(new ClientboundContainerSetSlotPacket(-2, 0, c.blank, paper));
         int slot = c.blank;
         for (int t = 5; t < 200; t += 5) Sched.in(t, () -> {
@@ -607,6 +616,8 @@ public final class EmptyThrone {
         c.caller = duty.equals(TEAPOT) ? "The tea is going cold." : DUTIES.get(duty).caller(p.server);
         c.left = c.total = duty.equals(TEAPOT) ? 240 : c.fight > 0 ? 200 : 300;
         c.hold = 0;
+        if (duty.equals(TEAPOT)) how(p, "teapot", "The teapot rings", "Crouch (hold Shift) and stand still for two seconds, until the ring at your feet has closed. Every knot on your cord is answered like this.");
+        else how(p, "call", "A knot rings", "Somebody needs you. Crouch (hold Shift) and stand still for two seconds. Then you heal, and your next hit is stronger. If you do not answer, the price of this knot doubles for a minute.");
     }
 
     private static void calls(ServerPlayer p) {
@@ -629,7 +640,7 @@ public final class EmptyThrone {
         int need = c.fight > 0 ? 28 : 40;
         if (--c.left % 20 == 0) {
             hum(p, c.ring.equals(TEAPOT) ? 7 : new ArrayList<>(DUTIES.keySet()).indexOf(c.ring) + 1);
-            bar(p, title(c.ring) + " rings. " + c.caller + (c.hold > 0 ? "" : "  (crouch, stand still)"), color);
+            bar(p, (c.hold > 0 ? "Stay like that. " : title(c.ring) + " rings: crouch and stand still. ") + c.caller, color);
         }
         boolean listening = p.isShiftKeyDown() && p.getDeltaMovement().horizontalDistanceSqr() < .003;
         c.hold = listening ? c.hold + 1 : Math.max(0, c.hold - 3);
@@ -692,7 +703,7 @@ public final class EmptyThrone {
             // Step flags go only to whoever was online. A later arrival still has to hold knots.
             if (known(s, "first_court") && p.isAlive() && !Keeper.of(p).flag(NS + ":cord")) {
                 Keeper.of(p).flag(NS + ":cord", true);
-                if (p.getInventory().countItem(item("knotted_cord")) == 0) Hooks.run(p, List.of("give:" + NS + ":knotted_cord"));
+                if (StorySystem.count(p, NS + ":knotted_cord") == 0) Hooks.run(p, List.of("give:" + NS + ":knotted_cord"));
             }
             // Basil only hands the brush out while the quest is new, and Shares does not pass that gift on.
             // Only into a free slot: with a full bag it would lie on the ground, and one more every second.
@@ -704,7 +715,7 @@ public final class EmptyThrone {
             BlockPos stove = WorldSystem.find(s, "workshop:stove");
             if (stove == null || stove.distSqr(p.blockPosition()) < 144) Hooks.signal(p, NS + ":been_home");
         }
-        if (p.tickCount % 100 < 20 && Keeper.of(p).flag(NS + ":cord") && Facts.get(s, "false_heaven:resolution").matches("keep|free|share|other")) {
+        if (p.tickCount % 100 < 20 && Keeper.of(p).flag(NS + ":cord") && known(s, "third_court") && Facts.get(s, "false_heaven:resolution").matches("keep|free|share|other")) {
             if (!Keeper.of(p).flag(NS + ":page")) Hooks.run(p, List.of("give:" + NS + ":page", "flag:" + NS + ":page"));
             start(p, "the_page");
             PAGE.forEach((duty, who) -> {
@@ -885,7 +896,7 @@ public final class EmptyThrone {
             if (STOPPED.add(name)) {
                 String[] home = HOME.get(name);
                 for (ServerPlayer p : players(l, me.position(), 40)) {
-                    if (p.getInventory().countItem(item(home[0])) == 0) continue;
+                    if (StorySystem.count(p, NS + ":" + home[0]) == 0) continue;
                     me.setHealth(me.getHealth() * .88f);
                     me.stagger(90);
                     me.say(home[1]);
@@ -943,18 +954,21 @@ public final class EmptyThrone {
         String first = known(s, "fell_" + court) ? Facts.get(s, NS + ":fell_" + court) : RULERS.get(court).getFirst();
         Long stood = STOOD.remove(court);
         FELL.remove(court);
+        Facts.set(s, NS + ":worked_" + court, "yes");   // whoever walked in without an hour of work has won all the same
+        hours(s);
         Facts.set(s, NS + ":court_" + court, first);
         for (String f : List.of("first_court", "second_court", "third_court")) {
             if (known(s, f)) continue;
             Facts.set(s, NS + ":" + f, "yes");
             break;
         }
+        hours(s);
         Facts.set(s, NS + ":odd", first + "@" + s.overworld().getDayTime() / 24000);
         for (ServerPlayer p : l.players()) {
             dev.worldkeepers.ui.Feats.count(p, NS + ":three_courts", 1);
             together(p, stood);
             Keeper.of(p).flag(NS + ":cord", true);
-            if (p.getInventory().countItem(item("knotted_cord")) == 0) Hooks.run(p, List.of("give:" + NS + ":knotted_cord"));
+            if (StorySystem.count(p, NS + ":knotted_cord") == 0) Hooks.run(p, List.of("give:" + NS + ":knotted_cord"));
             int t = 60;
             for (String d : COURTS.get(court)) {
                 Duty duty = DUTIES.get(d);
@@ -963,11 +977,19 @@ public final class EmptyThrone {
                     ServerPlayer holder = s.getPlayerList().getPlayers().stream().filter(o -> o.getStringUUID().equals(Facts.get(s, NS + ":held_" + d))).findFirst().orElse(p);
                     Fx.title(p, Component.literal(title(d)).withColor(duty.color), Component.literal(holder == p ? "a knot on your belt" : "a knot on the belt of " + holder.getScoreboardName()), 5, 40, 15);
                     p.sendSystemMessage(Component.literal(title(d) + ". ").withColor(duty.color).append(Component.literal("Power: " + duty.power + ". Price: " + duty.price + ".").withStyle(ChatFormatting.GRAY)));
+                    if (holder == p) how(p, "knot_" + d, "Your new knot: " + title(d), "Power: " + duty.power + ".\nPrice: " + duty.price + ".");
                 });
                 t += 80;
             }
+            Sched.in(t, () -> how(p, "cord", "Your Knotted Cord", "Hold the cord and right click: the power of the chosen knot. Crouch and right click: choose another knot. Right click a friend with it: hand the knot over. The prices only count in this realm."));
         }
         Sched.in(240, () -> RULERS.get(court).forEach(r -> dismiss(l, boss(r))));
+    }
+
+    /** For the way: whether a court is ready to be fought for, counted like the courts themselves. */
+    private static void hours(MinecraftServer s) {
+        long won = COURTS.keySet().stream().filter(c -> known(s, "court_" + c)).count();
+        if (won < 3 && COURTS.keySet().stream().anyMatch(c -> known(s, "worked_" + c) && !known(s, "court_" + c))) Facts.set(s, NS + ":" + List.of("first_hour", "second_hour", "third_hour").get((int) won), "yes");
     }
 
     // --- an hour of their work ----------------------------------------------------------------------------------------
@@ -987,7 +1009,7 @@ public final class EmptyThrone {
         w.names.addAll(STREETS);
         c.work = w;
         quiet(p, c);
-        for (ServerPlayer o : crew(p.serverLevel(), w)) Fx.title(o, Component.literal("An hour of their work"), Component.literal(Character.toUpperCase(task(court).charAt(0)) + task(court).substring(1)), 5, 70, 10);
+        for (ServerPlayer o : crew(p.serverLevel(), w)) Fx.title(o, Component.literal("An hour of their work"), Component.literal(Character.toUpperCase(task(court).charAt(0)) + task(court).substring(1)), 5, 110, 10);
         if (court.equals("roads")) letters(p, w);
     }
 
@@ -995,7 +1017,7 @@ public final class EmptyThrone {
         return switch (court) {
             case "sky" -> "right click the houses that go cold or come loose";
             case "night" -> "right click the beds where somebody wakes";
-            default -> "right click the door with the name on the letter. Five letters";
+            default -> "right click the door with the name on your letter. Five letters";
         };
     }
 
@@ -1007,7 +1029,7 @@ public final class EmptyThrone {
     private static void letters(ServerPlayer p, Work w) {
         Collections.shuffle(w.names);
         w.letter = p.getRandom().nextInt(12);
-        crew(p.serverLevel(), w).forEach(o -> bar(o, "Letter " + (w.done + 1) + " of 5, for: " + w.names.get(w.letter), 0xEFE9DC));
+        crew(p.serverLevel(), w).forEach(o -> bar(o, "Letter " + (w.done + 1) + " of 5: right click the door of " + w.names.get(w.letter), 0xEFE9DC));
     }
 
     private static void work(ServerPlayer p, Cord c) {
@@ -1022,9 +1044,10 @@ public final class EmptyThrone {
         if (w.court.equals("roads")) {
             if (w.tick % 35 == 1) {
                 for (int i = 0; i < 12; i++) Fx.popup(l, mid(w.at[i]).add(0, 2.4, 0), w.names.get(i), 0xEFE9DC, .8f);
-                crew(l, w).forEach(o -> bar(o, "Letter " + (w.done + 1) + " of 5, for: " + w.names.get(w.letter), 0xEFE9DC));
+                crew(l, w).forEach(o -> bar(o, "Letter " + (w.done + 1) + " of 5: right click the door of " + w.names.get(w.letter), 0xEFE9DC));
             }
         } else {
+            if (w.tick > 110 && w.tick % 35 == 1) crew(l, w).forEach(o -> bar(o, Character.toUpperCase(task(w.court).charAt(0)) + task(w.court).substring(1) + ". Saved: " + w.done, 0xEFE9DC));
             int every = Math.max(18, 60 - w.tick / 28);
             if (w.tick % every == 0) {
                 int i = p.getRandom().nextInt(12);
@@ -1087,6 +1110,8 @@ public final class EmptyThrone {
         ServerLevel l = Worldkeepers.level(p.server, NS);
         if (l != null && !w.court.equals("roads")) for (int i = 0; i < 12; i++) if (w.trouble[i] != 0) turn(l, w.at[i], WORK.get(w.court)[1]);
         if (!whole) return;
+        Facts.set(p.server, NS + ":worked_" + w.court, "yes");
+        hours(p.server);
         int lost = Math.max(2, w.lost);
         for (ServerPlayer o : crew(p.serverLevel(), w)) {
             Hooks.run(o, List.of("flag:" + NS + ":hour_" + w.court, "give:" + NS + ":waiting_tea", "xp:80"));
@@ -1094,7 +1119,7 @@ public final class EmptyThrone {
                 case "sky" -> "You lost " + lost + " of twelve. \"So do we,\" says Edmund. \"Every night.\"";
                 case "night" -> "One of them lies awake. \"It is usually the innkeeper,\" Ruth whispers. \"He never complains.\"";
                 default -> w.done + " of five. The horn goes. \"Nobody has ever done all five,\" says Abel. \"I tell everybody that.\"";
-            } + " Talk to one of them again when you are ready.");
+            } + " You did well. Right click one of them again when you are ready to fight.");
         }
     }
 
@@ -1117,7 +1142,7 @@ public final class EmptyThrone {
             if (k.isEmpty()) bar(p, "It is only a piece of string here.", 0xD8CDB4);
             else if (p.isShiftKeyDown()) {
                 String now = k.get(++cord(p).chosen % k.size());
-                bar(p, title(now) + ": " + (now.equals(MAKING) ? "a floor of chalk, where there is none" : DUTIES.get(now).power), now.equals(MAKING) ? 0x2F5D8C : DUTIES.get(now).color);
+                bar(p, title(now) + ": " + (now.equals(MAKING) ? "a bridge of chalk in front of you, for ten seconds" : DUTIES.get(now).power), now.equals(MAKING) ? 0x2F5D8C : DUTIES.get(now).color);
             } else power(p, k.get(cord(p).chosen % k.size()));
             return true;
         });
@@ -1216,17 +1241,25 @@ public final class EmptyThrone {
             p.sendSystemMessage(Component.literal("The Page").withStyle(ChatFormatting.GOLD));
             PAGE.forEach((duty, who) -> {
                 String now = Facts.get(p.server, who[0] + ":resolution");
-                String text = known(p.server, "signed_" + duty) ? "signed" : now.equals(Facts.UNKNOWN) ? "Go there first." : now.equals("share") ? "Ready to sign. Hold out the page." : "Would like one thing put right first. See your journal.";
+                String text = known(p.server, "signed_" + duty) ? "signed" : now.equals(Facts.UNKNOWN) ? "Finish the story of that world first." : now.equals("share") ? "Ready to sign. Go there and right click them." : "Wants one thing put right first. Your journal says what.";
                 p.sendSystemMessage(Component.literal(title(duty) + ", " + who[1] + ": ").append(Component.literal(text).withStyle(known(p.server, "signed_" + duty) ? ChatFormatting.GREEN : ChatFormatting.GRAY)));
             });
             return true;
         });
-        String[][] four = {{"chair", "The chair. You carry all nine. You will wear out."}, {"door", "A white door, still locked. The Hands begin again. This cannot be undone."},
+        String[][] four = {{"chair", "The chair. You carry all nine. You will wear out."}, {"door", "The white door. The Hands begin again. This is final: no other ending after it."},
                 {"pegs", "Three wooden pegs. Nobody carries anything for anybody."}, {"page_stand", ""}};
         for (String[] f : four) Hooks.use(NS + ":" + f[0], (p, l, pos, stack) -> {
             int n = signed(p.server);
             String how = Facts.get(p.server, NS + ":ending");
-            if (!playing.isEmpty()) return true;
+            if (!playing.isEmpty()) {
+                bar(p, playing.equals("tolly") ? "Not yet. Let them finish speaking." : "It is decided. Watch.", 0xEFE9DC);
+                return true;
+            }
+            if (f[0].equals("page_stand") && n < 9 && how.equals(Facts.UNKNOWN) && Facts.get(p.server, NS + ":draft").equals("seen")) {
+                StorySystem.toast(p, "how", "The Page: " + n + " of 9 signatures", "The fourth ending needs a signature from each of the nine worlds. You can leave now, collect them and come back.\nOr choose the chair or the pegs today: nine signatures can still change those later. Only the white door is final.", List.of());
+                Hooks.USES.get(NS + ":page").use(p, l, pos, stack);
+                return true;
+            }
             if (how.equals(Facts.UNKNOWN) && Facts.get(p.server, NS + ":draft").equals("seen")) {
                 bar(p, f[0].equals("page_stand") ? "Nine worlds, nine signatures. You have " + n + "." : f[1], 0xEFE9DC);
                 Hooks.run(p, List.of("vote:" + NS + ":ending"));
@@ -1241,12 +1274,12 @@ public final class EmptyThrone {
 
     /** Nothing is left to decide after the release. The nine names still get their place. */
     private static void lay(ServerPlayer p, BlockPos seat) {
-        boolean page = p.getInventory().countItem(item("page")) > 0;
+        boolean page = StorySystem.count(p, NS + ":page") > 0;
         if (!page && Facts.questState.apply(p, NS + ":the_page").equals("done")) {
             bar(p, "Nine names lie on the seat. Nobody has to sit on them.", 0xEFE9DC);
             return;
         }
-        p.getInventory().clearOrCountMatchingItems(i -> i.is(item("page")), -1, p.inventoryMenu.getCraftSlots());
+        StorySystem.take(p, NS + ":page", StorySystem.count(p, NS + ":page"));
         say(p, "You lay the nine names on the empty seat. Nobody rules any more. The nine lines stay, as a promise.");
         p.serverLevel().sendParticles(ParticleTypes.END_ROD, seat.getX() + .5, seat.getY() + 1.2, seat.getZ() + .5, 40, .4, .6, .4, .03);
         for (int i = 1; i <= 7; i++) {
@@ -1374,7 +1407,7 @@ public final class EmptyThrone {
             return true;
         });
         trick("called", (m, t, l, tick) -> {
-            outlines(m, l, 1 + m.phase());
+            outlines(m, l, 1);
             return true;
         });
         trick("ninth", (m, t, l, tick) -> {
@@ -1532,7 +1565,7 @@ public final class EmptyThrone {
             return tick > 60;
         });
         trick("tip_out", (m, t, l, tick) -> {
-            outlines(m, l, 2);
+            outlines(m, l, 1);
             return true;
         });
         trick("carpet", (m, t, l, tick) -> {
@@ -1545,7 +1578,7 @@ public final class EmptyThrone {
 
     /** Names, called: what was beaten last stands up in chalk. */
     private static void outlines(WkMob by, ServerLevel l, int n) {
-        if (l.getEntitiesOfClass(WkMob.class, by.getBoundingBox().inflate(40), e -> e.contentId().equals(NS + ":called_outline")).size() > 4) return;
+        if (l.getEntitiesOfClass(WkMob.class, by.getBoundingBox().inflate(40), e -> e.contentId().equals(NS + ":called_outline")).size() > 1) return;
         for (int i = 0; i < n; i++) {
             WkMob o = MobSystem.spawn(l, NS + ":called_outline", by.blockPosition().offset(by.getRandom().nextInt(7) - 3, 0, by.getRandom().nextInt(7) - 3));
             if (o == null) continue;
@@ -1743,11 +1776,14 @@ public final class EmptyThrone {
         if (!letGo(l)) asked = false;
         else {
             d.sit(Integer.MAX_VALUE);
-            if (!asked) near.forEach(p -> Fx.title(p, Component.literal("Let go"), Component.literal("Put the weapon away. Right click the people who came with you"), 10, 100, 20));
+            if (!asked) near.forEach(p -> Fx.title(p, Component.literal("Let go"), Component.literal("Stop hitting. Right click the friends who glow, and give them your knots"), 10, 140, 20));
             asked = true;
-            for (String g : guests(s)) if (DUTIES.keySet().stream().noneMatch(k -> Facts.get(s, NS + ":held_" + k).equals(g)) && MobSystem.find(l, NS + ":" + g) instanceof WkMob m) m.addEffect(new MobEffectInstance(MobEffects.GLOWING, 40, 0, true, false));
+            Set<String> holding = new HashSet<>();
+            DUTIES.keySet().forEach(k -> holding.add(Facts.get(s, NS + ":held_" + k)));
+            boolean all = holding.containsAll(guests(s));
+            for (String g : guests(s)) if ((all || !holding.contains(g)) && MobSystem.find(l, NS + ":" + g) instanceof WkMob m) m.addEffect(new MobEffectInstance(MobEffects.GLOWING, 40, 0, true, false));
             long out = DUTIES.keySet().stream().filter(k -> !given(s, l, k)).count();
-            for (ServerPlayer p : near) if (s.getTickCount() % 100 == 0) say(p, "You cannot win this by hitting. Put the weapon away. Give your knots to the people who came with you: right click them. " + out + " to go.");
+            for (ServerPlayer p : near) if (s.getTickCount() % 100 == 0) say(p, "Hitting does not help any more. Right click the friends who glow: each takes a knot from your cord. " + out + " to go.");
             if (out == 0) finale(l, near);
         }
         if (Facts.get(s, NS + ":draft").equals("held") && playing.isEmpty()) script(l, "tolly");
@@ -2101,7 +2137,7 @@ public final class EmptyThrone {
         at(2330, EmptyThrone::things);
         at(2340, l -> {
             for (ServerPlayer p : l.players()) {
-                if (p.getInventory().countItem(item("page")) == 0) Hooks.run(p, List.of("give:" + NS + ":page"));
+                if (StorySystem.count(p, NS + ":page") == 0) Hooks.run(p, List.of("give:" + NS + ":page"));
                 Fx.title(p, Component.literal("Four things on the floor"), Component.literal("No hurry. You may leave and come back"), 20, 80, 30);
             }
         });
@@ -2115,7 +2151,10 @@ public final class EmptyThrone {
             });
         }
         at(t + 80, l -> {
-            l.players().forEach(p -> Fx.tint(p, 0));
+            l.players().forEach(p -> {
+                Fx.tint(p, 0);
+                how(p, "four", "Four endings", "Right click one of the four things to read what it does. The chair and the pegs can still be changed later with nine signatures. The white door is final. The Page needs nine signatures: you have " + signed(l.getServer()) + ".");
+            });
             Facts.set(l.getServer(), NS + ":draft", "seen");
         });
     }
@@ -2129,6 +2168,10 @@ public final class EmptyThrone {
             l.sendParticles(ParticleTypes.END_ROD, at.getX() + .5, at.getY() + 1.6, at.getZ() + .5, 2, .3, .6, .3, .01);
         }
         Vec3 seat = spot(l, 0, 1.6, -2);
+        if (playing.isEmpty() && l.getServer().getTickCount() % 60 == 0) {
+            Fx.popup(l, seat.add(0, 1.2, 0), "THE CHAIR", 0xFFD070, 1.2f);
+            for (String[] t : new String[][]{{"choice_door", "THE WHITE DOOR"}, {"choice_pegs", "THREE PEGS"}, {"choice_page", "THE PAGE: " + signed(l.getServer()) + " OF 9"}}) if (point(l.getServer(), t[0]) instanceof BlockPos at) Fx.popup(l, mid(at).add(0, 2.6, 0), t[1], 0xFFF3CF, 1.2f);
+        }
         l.sendParticles(ParticleTypes.END_ROD, seat.x, seat.y, seat.z, 2, .3, .6, .3, .01);
     }
 

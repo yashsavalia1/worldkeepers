@@ -153,7 +153,9 @@ public final class Rescue {
 
     /** Handed over on purpose. */
     static void parted(ServerPlayer p, String id) {
-        if (StorySystem.count(p, id) == 0) Keeper.of(p).sub("had").remove(id);
+        if (StorySystem.count(p, id) > 0) return;
+        Keeper.of(p).sub("had").remove(id);
+        Papers.gone(p, id);
     }
 
     /** Once a second. */
@@ -161,6 +163,7 @@ public final class Rescue {
         Inventory inv = p.getInventory();
         for (int i = 0; i < inv.getContainerSize(); i++) if (!inv.getItem(i).isEmpty()) held(p, inv.getItem(i));
         if (p.isAlive()) restore(p);
+        Papers.second(p);
         // The first road leads by a few steps beside the waystation, so walking by is enough.
         WorldSystem.Site by = WorldSystem.siteAt(p.serverLevel(), p.blockPosition(), 24);
         if (by != null && HAVENS.containsKey(by.id())) Keeper.of(p).sub("havens").putBoolean(by.id(), true);
@@ -168,7 +171,7 @@ public final class Rescue {
 
     static boolean owns(ServerPlayer p, String id) {
         var item = BuiltInRegistries.ITEM.get(net.minecraft.resources.ResourceLocation.parse(id));
-        if (p.getInventory().countItem(item) > 0 || p.getEnderChestInventory().countItem(item) > 0 || p.containerMenu.getCarried().is(item)) return true;
+        if (StorySystem.count(p, id) > 0 || p.getEnderChestInventory().countItem(item) > 0 || p.containerMenu.getCarried().is(item)) return true;
         if (Accessories.stacks(p).stream().anyMatch(s -> s.is(item))) return true;
         // Waiting for a respawn or for the end of a shift is not lost.
         for (ListTag waiting : List.of(Keeper.of(p).tag().getList("kept", Tag.TAG_COMPOUND), Keeper.of(p).sub("night").getList("later", Tag.TAG_COMPOUND)))

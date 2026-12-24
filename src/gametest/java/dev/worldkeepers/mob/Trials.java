@@ -56,7 +56,7 @@ public final class Trials {
         m.discard();
     }
 
-    /** Few at a time before the first boss, more afterwards, and nobody joins while somebody is fighting. */
+    /** One at a time in the valley, before the first boss and after it, and nobody joins while somebody is fighting. */
     public static void crowd(GameTestHelper t, ServerPlayer p) {
         ServerLevel level = t.getLevel();
         String was = dev.worldkeepers.core.Facts.get(p.server, "museum:gate");
@@ -65,12 +65,12 @@ public final class Trials {
             Spawner.foes(p).forEach(Entity::discard);
             dev.worldkeepers.core.Facts.set(p.server, "museum:gate", round == 0 ? "shut" : "open");
             if (round == 2) MobSystem.spawn(level, plain().id, p.blockPosition().offset(6, 0, 0)).setTarget(p);
-            for (int i = 0; i < 400; i++) Spawner.around(p);
+            for (int i = 0; i < 400; i++) Spawner.around(p, true);
             seen[round] = Spawner.foes(p).size();
         }
         Spawner.foes(p).forEach(Entity::discard);
         dev.worldkeepers.core.Facts.set(p.server, "museum:gate", was);
-        t.assertTrue(seen[0] > 0 && seen[0] <= 2 && seen[1] > seen[0] && seen[1] <= 5 && seen[2] == 1, "round a newcomer, later, in a fight: " + Arrays.toString(seen));
+        t.assertTrue(seen[0] == 1 && seen[1] == 1 && seen[2] == 1, "round a newcomer, later, in a fight: " + Arrays.toString(seen));
     }
 
     /** Ordinary creatures leave a player's sight alone, only bosses take it. */

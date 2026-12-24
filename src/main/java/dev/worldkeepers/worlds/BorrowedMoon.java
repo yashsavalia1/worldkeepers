@@ -100,6 +100,9 @@ final class BorrowedMoon {
             @Override
             public void enter(ServerPlayer p) {
                 p.sendSystemMessage(Component.literal("A loudspeaker clears its throat. \"Welcome. You weigh three stones. Please keep them.\"").withColor(0xE8C33B));
+                Sched.in(160, () -> {
+                    if (here(p) && !p.hasDisconnected()) rule(p, "weight", "Your weight", "The bar on the right shows how heavy you are, in stones. Three is normal. With 0 or 1 you jump very high and fall slowly. With 5 or 6 you are slow, but nothing pushes you.");
+                });
             }
 
             @Override
@@ -220,6 +223,18 @@ final class BorrowedMoon {
         Fx.popup(p.serverLevel(), p.getEyePosition().add(p.getLookAngle().scale(1.6)), text, color, 1);
     }
 
+    /** Explains a rule of the moon, once per player, when it first matters. */
+    static void rule(ServerPlayer p, String id, String title, String text) {
+        Keeper k = Keeper.of(p);
+        if (k.flag(NS + ":told_" + id)) return;
+        k.flag(NS + ":told_" + id, true);
+        dev.worldkeepers.story.StorySystem.toast(p, "rule", title, text, List.of());
+    }
+
+    private static boolean on(ServerPlayer p, String quest, String step) {
+        return Facts.questState.apply(p, NS + ":" + quest).contains("step:" + step);
+    }
+
     // --- how much somebody weighs -------------------------------------------------------------------------------------
 
     /** -2 at high tide, +1 at low tide. */
@@ -278,6 +293,11 @@ final class BorrowedMoon {
         if (m.foreign != 0 && now > m.foreignDue) m.foreign = 0;
         speaker(p, now % TIDE);
         int w = weight(p);
+        if (p.tickCount % 10 == 0) {
+            if (p.getInventory().contains(s -> s.is(BuiltInRegistries.ITEM.get(ResourceLocation.fromNamespaceAndPath(NS, "plumb")))))
+                rule(p, "plumb", "The plumb moves weight", "Hold it and look at an iron post, a brass weight or a creature. Right-click: one stone goes from it to you. Sneak (Shift) and right-click: one stone goes from you to it.");
+            if (m.carry() <= 3 && on(p, "returns", "desk")) Hooks.signal(p, NS + ":desk_lent");
+        }
         AttributeInstance g = p.getAttribute(Attributes.GRAVITY);
         if (w != m.shown || g != null && !g.hasModifier(MOD)) {
             if (m.pinned > now && m.shown >= 0) {
@@ -303,6 +323,7 @@ final class BorrowedMoon {
         if (m.zero && w > 1) {
             m.zero = false;
             word(p, "TOO HEAVY FOR A BREEZE", 0x5C6672);
+            p.displayClientMessage(Component.literal("You weigh more than one stone. Start again at the pale plate on the weighbridge."), true);
         }
         if (!m.flip) lift(p);
         BorrowedMoonExtra.tick(p);
@@ -329,6 +350,7 @@ final class BorrowedMoon {
                 : t == TIDE / 2 ? "Low tide. You are one stone heavier. It is not the potatoes." : t == TIDE_LASTS || t == TIDE / 2 + TIDE_LASTS ? "The tide is over. You weigh what you weigh." : null;
         if (say == null) return;
         p.sendSystemMessage(Component.literal("Loudspeaker: " + say).withColor(0xE8C33B));
+        if (t % (TIDE / 2) == 0) rule(p, "tide", "The tide", "Every five minutes a tide changes everybody's weight for two minutes. High tide: two stones lighter. Low tide: one stone heavier. After that you weigh what you did before.");
         chime(p);
     }
 
@@ -363,6 +385,7 @@ final class BorrowedMoon {
             boolean far = id(s).equals("down_far");
             if (!far && !(id(s).equals("down_up") && i < 54)) return;
             soften(p);
+            rule(p, "down", "A down", "Plates with arrows change which way you fall. This one carries you up. Sneak (Shift) to sink again. The landing does not hurt.");
             if (!p.isShiftKeyDown()) quiet(p, MobEffects.LEVITATION, 4, far ? 17 : i < 48 ? 7 : 0);
             return;
         }
@@ -389,6 +412,7 @@ final class BorrowedMoon {
         m.flipUntil = ticks > 0 ? p.level().getGameTime() + ticks : 0;
         m.shown = -1;
         word(p, on ? "UP IS DOWN" : "DOWN IS DOWN", 0xFFE07A);
+        if (on && ticks == 0) rule(p, "flip", "The ceiling is your floor", "You stepped on a down that is turned over. Step on the next one like it, and you fall the usual way again.");
         Fx.sound(p.level(), p.position(), Sounds.get("sfx.boing"), 1, on ? .7f : 1.2f);
     }
 
@@ -416,6 +440,7 @@ final class BorrowedMoon {
             default -> false;
         };
         if (!right) {
+            if (id.startsWith("scale_")) rule(p, "plate", "Scale plates", "This plate wants a certain weight. Move stones with the plumb and a post or a brass weight nearby until the bar on the right is right. Then stand still on the plate.");
             if (!id.startsWith("scale_")) m.plate = null;
             else if (p.tickCount % 30 == 0) p.displayClientMessage(Component.literal(switch (id) {
                 case "scale_light" -> "One stone or less, please.";
@@ -561,7 +586,7 @@ final class BorrowedMoon {
             m.mobs.clear();
             m.due.clear();
             word(p, "ALL HOME", 0xF0CF7A);
-        } else p.displayClientMessage(Component.literal("Look at a post, a brass weight or a creature. Sneak in the open to call your stones home."), true);
+        } else p.displayClientMessage(Component.literal("Look at an iron post, a brass weight or a creature. To call all your stones back: look at the ground, sneak (Shift) and right-click."), true);
         return true;
     }
 
@@ -577,7 +602,10 @@ final class BorrowedMoon {
         if (!here(p) || !HOLDERS.containsKey(id)) return false;
         boolean give = p.isShiftKeyDown();
         boolean moved = move(p, of(p).blocks, pos, total(pos, id), HOLDERS.get(id)[1], give);
-        if (moved && give) Hooks.signal(p, NS + ":lent");
+        if (moved && give) {
+            Hooks.signal(p, NS + ":lent");
+            rule(p, "lent", "Lent stones", "The post keeps them until you take them back with a right-click. To call all of them home from anywhere: look at the ground, sneak (Shift) and right-click with the plumb.");
+        }
         // Also when somebody else has already made it light.
         if (id.equals("garden_gate") && (moved || !give) && (of(p).carry() >= 5 || total(pos, id) <= 1)) Hooks.signal(p, NS + ":gate_lifted");
         return true;
@@ -586,8 +614,8 @@ final class BorrowedMoon {
     /** One stone between the player and something. held: how many of the player's stones it has, below 0 the player has some of its own. */
     private static <K> boolean move(ServerPlayer p, Map<K, Integer> held, K key, int total, int most, boolean give) {
         int carry = of(p).carry();
-        String no = give ? carry <= 0 ? "No stones left to give. Use the plumb without sneaking to take one" : total >= most ? "It holds no more stones. Try another one" : null
-                : total <= 0 ? "No stones in it. Sneak and use the plumb to give one" : carry >= 6 ? "You cannot carry more stones" : null;
+        String no = give ? carry <= 0 ? "You have no stones left to give. Right-click without sneaking to take one" : total >= most ? "It holds no more stones. Try another one" : null
+                : total <= 0 ? "There is no stone in it. Sneak (Shift) and right-click to give it one" : carry >= 6 ? "You cannot carry more stones" : null;
         if (no != null) {
             p.displayClientMessage(Component.literal(no), true);
             return false;
@@ -603,7 +631,7 @@ final class BorrowedMoon {
         if (e.contentId().equals(NS + ":fathom") && !give) return anchor(p, level, e);
         int before = total(e), least = boss ? 6 : 0;
         if (!give && before <= least) {
-            p.displayClientMessage(Component.literal(boss ? "It will not lend you more than three" : "It weighs nothing"), true);
+            p.displayClientMessage(Component.literal(boss ? "It gives you three stones at most" : "It has no stones left"), true);
             return true;
         }
         if (!move(p, m.mobs, e.getUUID(), before, boss ? 11 : 7, give)) return true;
@@ -694,7 +722,9 @@ final class BorrowedMoon {
                 n = total(hit.getBlockPos(), id(s));
             }
         }
-        if (name != null) p.displayClientMessage(Component.literal(name + " " + "●".repeat(Math.max(0, n)) + (n == 0 ? "○" : "") + "     You " + "●".repeat(Math.max(0, m.carry())) + (m.carry() == 0 ? "○" : "")), true);
+        if (name == null) return;
+        String keys = Facts.questState.apply(p, NS + ":returns").equals("done") ? "" : "     Right-click: take one. Shift + right-click: give one";
+        p.displayClientMessage(Component.literal(name + " " + "●".repeat(Math.max(0, n)) + (n == 0 ? "○" : "") + "     You " + "●".repeat(Math.max(0, m.carry())) + (m.carry() == 0 ? "○" : "") + keys), true);
     }
 
     // --- things to travel with ----------------------------------------------------------------------------------------
@@ -781,7 +811,7 @@ final class BorrowedMoon {
         level.addFreshEntity(crate);
         p.startRiding(crate, true);
         word(p, "HUP", 0xA5814F);
-        p.displayClientMessage(Component.literal("Look where you want to go. Sneak to let go."), true);
+        p.displayClientMessage(Component.literal("It flies where you look. With 0 or 1 stones it climbs, with 5 or 6 it sinks. Sneak (Shift) to get off."), true);
         Moon m = of(p);
         BlockPos jetty = WorldSystem.find(p.server, NS + ":regatta");
         m.ring = here(p) && jetty != null && jetty.closerThan(pos, 24) ? 0 : -1;
@@ -928,7 +958,7 @@ final class BorrowedMoon {
             if (mob.distanceTo(target) > 5 + mob.getBbWidth() / 2 || !mob.strike(target, .7, json) || !(target instanceof ServerPlayer p)) return true;
             of(p).pinned = p.level().getGameTime() + 60;
             pop(mob, p.position(), "STAPLED", 0x5C6672);
-            p.displayClientMessage(Component.literal("Stapled down. Move a stone, any stone, to pull free."), true);
+            p.displayClientMessage(Component.literal("Stapled to the ground. Use the plumb on anything: when a stone moves, you are free."), true);
             return true;
         });
         attack("crow", (mob, target, json, t) -> {
@@ -955,7 +985,7 @@ final class BorrowedMoon {
             if (!(target instanceof ServerPlayer p)) return true;
             of(p).stamped = p.level().getGameTime() + 400;
             pop(mob, p.position(), "BORROWED", 0xB0463C);
-            p.displayClientMessage(Component.literal("You are on loan. Touch the yellow tiles at the edge before it takes your stones."), true);
+            p.displayClientMessage(Component.literal("BORROWED: you lose a stone every five seconds. Run to the yellow tiles at the edge to get rid of it."), true);
             return true;
         });
         attack("lift", (mob, target, json, t) -> {
@@ -974,7 +1004,7 @@ final class BorrowedMoon {
         });
         attack("grab_light", (mob, target, json, t) -> {
             List<ServerPlayer> all = near(mob, mob.position(), 34);
-            if (t == 0) all.forEach(p -> p.displayClientMessage(Component.literal(weight(p) >= 4 ? "You are too heavy for it." : "It takes whatever is lighter than four stones. Get heavy!"), true));
+            if (t == 0) all.forEach(p -> p.displayClientMessage(Component.literal(weight(p) >= 4 ? "You are too heavy for it." : "It pulls in everybody lighter than four stones. Right-click it with the plumb to take stones!"), true));
             if (t == 30) warn(mob, 7, 0, 30, 0x2F6C7D);
             for (ServerPlayer p : all) {
                 if (weight(p) >= 4) continue;
@@ -1039,7 +1069,7 @@ final class BorrowedMoon {
                 mob.setDeltaMovement(top.subtract(mob.position()).scale(.1));
                 if (t == 24) {
                     HANGING.put(mob.getUUID(), level.getGameTime() + 64);
-                    near(mob, mob.position(), 40).forEach(p -> p.displayClientMessage(Component.literal("She hangs. Use the plumb on her now!"), true));
+                    near(mob, mob.position(), 40).forEach(p -> p.displayClientMessage(Component.literal("She hangs. Right-click her with the plumb now!"), true));
                 }
                 if (t == 60) Danger.ring(level, c, 9, 34, 0xBFE6EE);
                 if (t % 8 == 0) Fx.ring(level, ParticleTypes.SPLASH, c.add(0, .3, 0), 8, 40);

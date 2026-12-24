@@ -18,10 +18,6 @@
 "at": "bone_orchard:long_room",
 "how": "It lies in The Long Room"
 },
-"bone_orchard:own_bone hunt": {
-"at": "bone_orchard:furrow",
-"how": "Root Boar, The Standing Rows"
-},
 "bone_orchard:still_walking plaster": {
 "at": "bone_orchard:heap_pit",
 "how": "In chests, The Heap Pit"
@@ -38,6 +34,10 @@
 "at": "borrowed_moon:unclaimed",
 "how": "It lies in The Unclaimed, District Three"
 },
+"borrowed_moon:level_cup buy": {
+"at": "borrowed_moon:nan",
+"how": "Nan Two sells it"
+},
 "borrowed_moon:level_cup heather": {
 "at": "borrowed_moon:unclaimed",
 "how": "From Heather"
@@ -46,16 +46,25 @@
 "at": "borrowed_moon:nan",
 "how": "Nan Two sells it"
 },
+"borrowed_moon:level_cup pick": {
+"at": "borrowed_moon:unclaimed",
+"how": "From Heather"
+},
 "borrowed_moon:next_slip read": {
 "at": "borrowed_moon:district_one",
 "how": "It lies in District One"
+},
+"borrowed_moon:other_half buy": {
+"at": "borrowed_moon:corr",
+"how": "Corr Four sells it"
 },
 "borrowed_moon:other_half lamps": {
 "at": "borrowed_moon:corr",
 "how": "Corr Four sells it"
 },
-"borrowed_moon:this_line paper": {
-"how": "From Cornerman, The Heath"
+"borrowed_moon:returns hello": {
+"at": "borrowed_moon:ines",
+"how": "Ines One has it"
 },
 "borrowed_moon:two_more corr": {
 "at": "borrowed_moon:corr",
@@ -79,6 +88,12 @@
 "buried_sun:cold_line valve": {
 "how": "You can craft it"
 },
+"buried_sun:cold_line valve_ore": {
+"how": "You can craft it"
+},
+"buried_sun:cold_line valve_smelt": {
+"how": "You can craft it"
+},
 "buried_sun:supper caps": {
 "at": "buried_sun:stoke",
 "how": "In chests, Stoke"
@@ -94,6 +109,10 @@
 "at": "buried_sun:forbidden_archives",
 "how": "It lies in The Forbidden Archives"
 },
+"empty_throne:green_paint tea": {
+"at": "empty_throne:bess",
+"how": "Bess Wick sells it"
+},
 "empty_throne:sign_daring keep": {
 "at": "empty_throne:bess",
 "how": "Bess Wick sells it"
@@ -104,7 +123,7 @@
 },
 "empty_throne:sign_memory keep": {
 "at": "empty_throne:gatehouse",
-"how": "From Visitor's chair"
+"how": "From Visitor's Chair"
 },
 "empty_throne:sign_renewal keep": {
 "at": "false_heaven:patience",
@@ -157,7 +176,8 @@
 "at": "false_heaven:quiet_quarter"
 },
 "false_heaven:what_the_order_left_out map": {
-"how": "You can craft it"
+"at": "false_heaven:house_of_audit",
+"how": "It lies in The House of Audit"
 },
 "false_heaven:what_the_order_left_out quarters": {
 "at": "false_heaven:house_of_audit",
@@ -173,8 +193,16 @@
 "at": "firstmark:ilses_camp",
 "how": "It lies in Ilse's Camp"
 },
+"firstmark:left_at_camp hammer": {
+"at": "firstmark:ilses_camp",
+"how": "It lies in Ilse's Camp"
+},
 "firstmark:left_at_camp roll": {
 "at": "firstmark:ilses_camp"
+},
+"firstmark:night_pot bake": {
+"at": "firstmark:bram",
+"how": "Bram Odel sells it"
 },
 "firstmark:night_pot loaf": {
 "at": "firstmark:bram",
@@ -201,6 +229,10 @@
 "firstmark:short_nights tea": {
 "at": "firstmark:hermit",
 "how": "Brother Alder sells it"
+},
+"firstmark:spoon find": {
+"at": "firstmark:city",
+"how": "It lies in Firstmark"
 },
 "firstmark:spoon spoon": {
 "at": "firstmark:city",
@@ -244,7 +276,15 @@
 "at": "links:goods__sleeping_kingdom",
 "how": "Goods sells it"
 },
+"links:evening_bed cloth_2": {
+"at": "links:goods__sleeping_kingdom",
+"how": "Goods sells it"
+},
 "links:evening_inn cloth": {
+"at": "links:goods__sleeping_kingdom",
+"how": "Goods sells it"
+},
+"links:evening_inn cloth_2": {
 "at": "links:goods__sleeping_kingdom",
 "how": "Goods sells it"
 },
@@ -256,8 +296,12 @@
 "how": "Captain Ilse Hask has it"
 },
 "links:third_door three": {
-"at": "firstmark:late_coach",
-"how": "From The Late Coach"
+"at": "links:carrier",
+"how": "Fenwick Byrd has it"
+},
+"links:third_door two": {
+"at": "links:carrier",
+"how": "Fenwick Byrd has it"
 },
 "links:torn_page stub": {
 "at": "seventh_expedition:the_gap",
@@ -267,11 +311,9 @@
 "at": "links:goods__buried_sun",
 "how": "Goods sells it"
 },
-"museum:against_yourself first": {
-"how": "You, Ten Seconds Ago, here and there"
-},
-"museum:against_yourself second": {
-"how": "You, Thirty Seconds Ago, here and there"
+"links:warm_cradle flame_2": {
+"at": "links:goods__buried_sun",
+"how": "Goods sells it"
 },
 "museum:nobody_made open": {
 "at": "museum:rotunda"
@@ -340,16 +382,15 @@
 "at": "seventh_expedition:the_gap",
 "how": "In chests, The Gap"
 },
-"seventh_expedition:seven_cups pack": {
-"at": "seventh_expedition:fort_reply",
-"how": "Tryhound, Ladder Heath"
-},
 "seventh_expedition:seven_wheels choice": {
 "at": "seventh_expedition:tib"
 },
 "seventh_expedition:seven_wheels log": {
 "at": "seventh_expedition:coupling",
 "how": "It lies in The Coupling"
+},
+"seventh_expedition:seven_wheels rivets": {
+"how": "You can craft it"
 },
 "seventh_expedition:seven_wheels seventh": {
 "how": "You can craft it"

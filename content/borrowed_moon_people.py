@@ -20,11 +20,12 @@ npc('ines', 'Ines One', 'Clerk of Returns', person('#e8c9a8', '#5a3524', '#3a4a6
     node(when=on('returns', 'hello'), text=['Up here! Do not look for the stairs. Somebody borrowed them in the year twelve.', 'This is the Office of Returns. You would be my first.'], ask=[
       opt('What do you return?', goto='nothing'), opt('How do I get up there?', goto='plumb')]),
     node('nothing', text=["So far, nothing. The form for giving things back is very clean.", 'Nobody has ever used one.'], ask=[opt('How do I get up there?', goto='plumb')]),
-    node('plumb', text=['Catch. It is a plumb. It takes a stone from one thing and gives it to another.', 'You weigh three. Sneak and put two into the iron post by the bench. Then hop.', 'Properly hop. You will see.'], ask=[opt('[Catch it]', do=['give:plumb', 'popup:CLONK'])]),
-    node(when=on('returns', 'plumb'), text=['Sneak, and use the plumb on the post. Twice.', 'The post does not mind. It is what posts are for.'], ask=[opt('I dropped it over the edge.', do=['give:plumb'])]),
+    node('plumb', text=['Catch. It is a plumb. It takes a stone from one thing and gives it to another.', 'You weigh three. Put two of them into the iron post by the bench. Then hop.', 'Properly hop. You will see.'], ask=[opt('[Catch it]', do=['give:plumb', 'popup:CLONK'])]),
+    node(when=on('returns', 'plumb'), text=['Plumb in your hand, sneak, and right-click the post. Twice.', 'The post does not mind. It is what posts are for.'], ask=[opt('I dropped it over the edge.', do=['give:plumb'])]),
     node(when=on('returns', 'hop'), text=['Now hop. Not politely.', 'There is a ladder round the back, but it is a filing ladder. It needs a form.'], ask=[opt('I dropped it over the edge.', do=['give:plumb'])]),
     node(when=on('returns', 'gate'), text=['There. The green one, with the tag. One garden gate, small.', 'It is too heavy to carry, so take the weight out of it first. Then it is you who is too heavy.', 'That is how everything works here, I am afraid.'], ask=[opt('I dropped it over the edge.', do=['give:plumb'])]),
-    node(when=on('returns', 'window'), text=['Now you cannot get out of the window. You see the difficulty.', 'Give the desk some of it. Everybody does. The desk is on the third floor joist by now.', 'The slip says District Two. Follow the lane and ask for Joss.'], ask=[opt('One gate. Going home.', do=['xp:40']), opt('What if nobody wants it back?', goto='wants')]),
+    node(when=on('returns', 'desk'), text=['Now you carry what the gate weighed. You see the difficulty.', 'Give the iron post by the desk some of it. Everybody does. It is on the third floor joist by now.'], ask=[opt('I dropped the plumb over the edge.', do=['give:plumb'])]),
+    node(when=on('returns', 'window'), text=['There. Three stones again, like everybody.', 'The slip says District Two. Follow the lane and ask for Joss.'], ask=[opt('One gate. Going home.', do=['xp:40']), opt('What if nobody wants it back?', goto='wants')]),
     node('wants', text=['Then I will have been wrong for eleven years, and I can go home early.', 'I have never gone home early.']),
     node(when=on('two_more', 'report'), text=['A farm with a family on it. A pipe with somebody at the other end. Half a sea.', 'Every slip has the same box ticked. I always thought it was a stamp that got stuck.'], ask=[opt('Who ticks it?', goto='ticks')]),
     node('ticks', text=['The machine does. "Lender not at home." It does not knock first.', 'And it has just started printing. Downstairs, in the Registry. You can hear it through the floor.']),
@@ -222,43 +223,44 @@ npc('nan', 'Nan Two', "Joss's aunt, keeps the hens", person('#d9a07a', '#cfc8ba'
 
 # --- the main quest ---------------------------------------------------------------------------------------------------
 quest('returns', 'The Office of Returns', why='A clerk in District One has never processed a return. You could be her first.', steps=[
-  step('hello', 'Right-click the loudspeaker by the bench at the Office of Returns. The clerk sits upstairs, at the window', 'talk:ines', pin='returns_bench'),
-  step('plumb', 'Sneak and use the plumb on the anchor post. Give it two stones', 'signal:lent*2', pin='returns_bench'),
-  step('hop', 'With one stone left, jump up through the window. Too heavy? Give the post another stone', 'visit:returns_office', pin='returns_office'),
-  step('gate', 'Use the plumb on the garden gate, without sneaking, until it can be carried', 'signal:gate_lifted', pin='returns_office', done=['give:gate_item', 'popup:HUP']),
-  step('window', 'Give the desk some of the weight, and tell Ines', 'talk:ines', pin='returns_office')], reward=['stone_chit*10', 'xp:120', 'dust_potato*3'], then='whose_gate')
+  step('hello', 'Right-click the loudspeaker by the bench at the Office of Returns. The clerk sits upstairs. Ask her how to get up there: she gives you a plumb', 'have:plumb', pin='returns_bench'),
+  step('plumb', 'Make yourself light: take the plumb in your hand, sneak (Shift) and right-click the iron post beside the bench, twice. Each click gives it one of your three stones', 'signal:lent*2', pin='returns_post'),
+  step('hop', 'With one stone you jump six blocks high. Jump in at the open window above the bench. Too heavy? Look at the bar on the right and give the iron post more stones', 'visit:returns_office', pin='returns_office'),
+  step('gate', 'The green garden gate is too heavy to carry. Right-click it with the plumb, without sneaking, three times: its stones go over to you', 'signal:gate_lifted', pin='returns_gate', done=['give:gate_item', 'popup:HUP']),
+  step('desk', 'Now you are the heavy one. Sneak (Shift) and right-click the iron post by the desk with the plumb until you carry three stones again', 'signal:desk_lent', pin='returns_desk'),
+  step('window', 'Talk to Ines at the window', 'talk:ines', pin='ines')], reward=['stone_chit*10', 'bag_silk*4', 'dust_potato*3', 'xp:120', 'say:Four Bag Silk, two sticks and two string make a Tide Kite. While you weigh one stone or less, it carries you.'], then='whose_gate')
 quest('whose_gate', 'Whose Gate', giver='ines', why='It would be the first return in 140 years.', steps=[
-  step('farm', 'Take the gate to District Two, the farm', 'visit:farm', pin='farm'),
-  step('joss', 'Give the gate to Joss', 'bring:gate_item>joss', pin='joss', done=['popup:CLACK']),
-  step('hang', 'See if it fits', 'talk:joss', pin='joss'),
+  step('farm', 'Take the garden gate to the farm, District Two. Follow the marker, the gate weighs nothing now', 'visit:farm', pin='farm'),
+  step('joss', 'Give the gate to Joss: right-click him in front of the farmhouse', 'bring:gate_item>joss', pin='joss', done=['popup:CLACK']),
+  step('hang', 'Talk to Joss: does the gate fit?', 'talk:joss', pin='joss'),
   step('lane', 'Walk down the lane until it stops', 'visit:lane_end', pin='lane_end', done=['say:The lane goes on for one more step. Then it is cut, straight as bread.']),
-  step('slip', 'Go back and ask Joss about the farm itself', 'have:slip_farm', pin='joss')], reward=['stilt_milk*3', 'staple_iron*4', 'xp:180'], then='two_more')
+  step('slip', 'Go back to Joss and take the loan slip of the farm', 'have:slip_farm', pin='joss')], reward=['stilt_milk*3', 'staple_iron*4', 'xp:180'], then='two_more')
 quest('two_more', 'Lender Not at Home', giver='ines', why='Each district keeps a slip, and each slip has a hole in its story.', steps=[
-  step('corr', 'The Lamps: ask Corr about his pipe', 'have:slip_lamps', pin='corr', any=True),
-  step('ster', 'The Upright Harbour: ask Ster about his sea', 'have:slip_harbour', pin='ster', any=True),
-  step('filter', 'Look in the filter under the boiler hall', 'have:cloth_scrap', pin='filter', any=True),
-  step('shore', 'Look at the far shore', 'visit:painted_shore', pin='painted_shore', any=True, done=['say:It is painted on a wall. Somebody has given one of the windows a cat.']),
-  step('report', 'Tell Ines', 'talk:ines', pin='returns_office')], reward=['lunar_fragment*2', 'true_weight*1', 'staple_iron*4', 'stone_chit*20', 'xp:260', 'say:Ines has packed two Lunar Fragments, a True Weight and four Staple Iron, to go with the four from the farm. That is one good weapon at the forge in the Workshop. Your Gate Key takes you there.'], then='next_slip')
+  step('corr', 'The Lamps, District Four: ask Corr about his pipe and take his loan slip', 'have:slip_lamps', pin='corr', any=True),
+  step('filter', 'The Lamps: take the stairs down inside the boiler hall and pick up the scrap of cloth at the filter. Keep to the wall, the loose boiler attacks whoever comes near', 'have:cloth_scrap', pin='filter', any=True),
+  step('ster', 'The Upright Harbour, District Five: ask Ster about his sea and take his loan slip', 'have:slip_harbour', pin='ster', any=True),
+  step('shore', 'The Upright Harbour: walk along the planks to the far shore', 'visit:painted_shore', pin='painted_shore', any=True, done=['say:It is painted on a wall. Somebody has given one of the windows a cat.']),
+  step('report', 'Tell Ines: right-click the loudspeaker by the bench at the Office of Returns', 'talk:ines', pin='returns_bench')], reward=['lunar_fragment*2', 'true_weight*1', 'staple_iron*4', 'stone_chit*20', 'xp:260', 'say:Ines has packed two Lunar Fragments, a True Weight and four Staple Iron, to go with the four from the farm. That is one good weapon at the forge in the Workshop. Your Gate Key takes you there.'], then='next_slip')
 quest('next_slip', 'The Next Slip', giver='ines', why='A machine in the Registry has begun to print.', steps=[
-  step('read', 'Read what the machine in the Registry has printed', 'have:next_slip', pin='printer', done=['say:One valley, with river. The sketch shows eleven roofs and a washing line.']),
-  step('yard', 'Run for the Cutting Yard', 'visit:cutting_yard', pin='cutting_yard'),
-  step('stop', 'Stop the Borrower', 'boss:borrower', pin='cutting_yard', done=['give:book_of_cuts', 'set:borrower=stopped']),
-  step('tear', 'South end of the yard: use the loose staple and stay on the piece. Lend three stones to its posts to bring it down', 'signal:pulled_back', pin='loose', done=['say:It is back where it was. One corner is higher. You decide not to mention it.']),
-  step('hale', 'Take the slip to the Registrar', 'talk:registrar', pin='registrar')], reward=['staple_iron*8', 'stone_chit*25', 'xp:400'], then='largest')
+  step('read', 'Go into the Registry, across the street from Ines, and pick up what the machine has printed', 'have:next_slip', pin='printer', done=['say:One valley, with river. The sketch shows eleven roofs and a washing line.']),
+  step('yard', 'The next piece they cut out is your own valley. Go to the Cutting Yard. First forge a Lunaris weapon in the Workshop: what Ines gave you is enough for one', 'visit:cutting_yard', pin='cutting_yard'),
+  step('stop', 'Beat the Borrower, the machine in the middle of the yard. Have the plumb with you', 'boss:borrower', pin='cutting_yard', done=['give:book_of_cuts', 'set:borrower=stopped']),
+  step('tear', 'South end of the yard: right-click the loose staple and stay on the piece, it flies up. Up there, sneak (Shift) and right-click the posts with the plumb: three stones bring it down', 'signal:pulled_back', pin='loose', done=['say:It is back where it was. One corner is higher. You decide not to mention it.']),
+  step('hale', 'Take the slip to Hale, the Registrar. She sits in the Registry, across the street from Ines', 'talk:registrar', pin='registrar')], reward=['staple_iron*8', 'stone_chit*25', 'xp:400'], then='largest')
 quest('largest', 'The Largest Piece', giver='registrar', why='District Three. Origin: none recorded. Claim: none possible.', steps=[
-  step('go', 'Go to the Unclaimed', 'visit:unclaimed', pin='unclaimed'),
-  step('rafe', 'Talk to the only person there', 'talk:rafe', pin='rafe'),
-  step('ponies', 'Follow the ponies up to the third terrace', 'visit:third_terrace', pin='third_terrace'),
-  step('kitchen', 'Look in at a kitchen', 'visit:empty_kitchen', pin='empty_kitchen', done=['say:The table is laid. The oven is cold. The coats are gone from the hooks.']),
-  step('stair', 'There is a small stair carved over the door. Its knocker is loose', 'have:stair_knocker', pin='empty_kitchen'),
-  step('tell', 'Tell Rafe', 'talk:rafe', pin='rafe')], reward=['rafe_cup', 'stone_chit*20', 'xp:320'], then='weighing')
+  step('go', 'Go to the Unclaimed, District Three', 'visit:unclaimed', pin='unclaimed'),
+  step('rafe', 'Talk to Rafe, the only person there', 'talk:rafe', pin='rafe'),
+  step('ponies', 'Climb to the third terrace, where the ponies go', 'visit:third_terrace', pin='third_terrace'),
+  step('kitchen', 'Look in at the kitchen of the open house up there', 'visit:empty_kitchen', pin='empty_kitchen', done=['say:The table is laid. The oven is cold. The coats are gone from the hooks.']),
+  step('stair', 'A small brass stair is the knocker of this house. It has come loose: pick it up beside the door', 'have:stair_knocker', pin='empty_kitchen', part='stair_knocker'),
+  step('tell', 'Go back down and tell Rafe', 'talk:rafe', pin='rafe')], reward=['rafe_cup', 'true_weight*1', 'staple_iron*6', 'stone_chit*20', 'xp:320'], then='weighing')
 quest('weighing', 'The Weighing Hall', giver='ines', why='Somebody has to decide what happens to the loans. She has locked herself in with the scales.', steps=[
-  step('ines', 'Ask Ines how to get into the locked hall', 'fact:hall=open', pin='ines'),
-  step('hale', 'Enter the Weighing Hall', 'boss:hale', pin='hall_floor', done=['set:hale=beaten']),
-  step('book', 'Read the Weigh Book, under the glass', 'visit:weigh_book', pin='weigh_book', done=['say:Between second and third bell, eight weights, each greater than a world, went through one door.', 'say:Nine lines. Eight are struck through. Beside the ninth, small: still moving.']),
-  step('ask_hale', 'Ask Hale for the sums', 'talk:registrar', pin='hale_chair'),
-  step('ask_ines', 'Ask Ines', 'talk:ines', pin='ines', any=True), step('ask_joss', 'Ask Joss', 'talk:joss', pin='joss', any=True), step('ask_corr', 'Ask Corr', 'talk:corr', pin='corr', any=True), step('ask_ster', 'Ask Ster', 'talk:ster', pin='ster', any=True),
-  step('vote', 'Decide with your own weight, on the plates in the Weighing Hall. Or tell Hale', 'vote:loans', pin='pans')],
+  step('ines', 'Ask Ines for the key to the Weighing Hall: right-click the loudspeaker by the bench', 'fact:hall=open', pin='returns_bench'),
+  step('hale', 'Go into the Weighing Hall and beat Hale, the Registrar', 'boss:hale', pin='hall_floor', done=['set:hale=beaten']),
+  step('book', 'Read the Weigh Book: walk up to the glass case at the far end of the hall', 'visit:weigh_book', pin='weigh_book', done=['say:Between second and third bell, eight weights, each greater than a world, went through one door.', 'say:Nine lines. Eight are struck through. Beside the ninth, small: still moving.']),
+  step('ask_hale', 'Talk to Hale beside the case. She tells you what each decision costs', 'talk:registrar', pin='hale_chair'),
+  step('vote', 'Decide what happens to the loans: talk to Hale and choose', 'vote:loans', pin='hale_chair', any=True),
+  *[step(f'ask_{who}', f'If you like, ask {name} first', f'talk:{who}', pin=pin, any=True, when={'resolution': 'unknown'}) for who, name, pin in (('ines', 'Ines', 'returns_bench'), ('joss', 'Joss', 'joss'), ('corr', 'Corr', 'corr'), ('ster', 'Ster', 'ster'))]],
   reward=['testimony', 'lunar_fragment*1', 'ines_stamp', 'flag:ability_shift', 'resident:ines', 'xp:900'])
 
 vote('loans', 'What happens to the loans?', fact='resolution',
@@ -269,32 +271,35 @@ vote('loans', 'What happens to the loans?', fact='resolution',
 
 # --- side quests ------------------------------------------------------------------------------------------------------
 quest('other_half', 'The Other Half of the Lane', 'world', 'joss', 'Joss would like a light at the end of the lane, in case somebody is walking down it.', steps=[
-  step('lamps', 'Bring Joss two office lamps. Corr at the Lamps sells them', 'bring:moon_lamp*2>joss', pin='joss'), step('edge', 'Take them to the end of the lane', 'visit:lane_end', pin='lane_end', done=['set:lane_light=lit', 'popup:CLICK']), step('home', 'Tell Joss', 'talk:joss', pin='joss')], reward=['stilt_cheese*4', 'stone_chit*15', 'xp:160'])
+  step('buy', 'Get two office lamps. Corr at the Lamps sells two for six chits, or craft them from staple iron, glass and glowstone dust', 'have:moon_lamp*2', pin='corr'),
+  step('lamps', 'Bring Joss the two lamps', 'bring:moon_lamp*2>joss', pin='joss'), step('edge', 'Walk to the end of the lane, where the two lamp posts stand', 'visit:lane_end', pin='lane_end', done=['set:lane_light=lit', 'popup:CLICK']), step('home', 'Tell Joss that they are lit', 'talk:joss', pin='joss')], reward=['staple_iron*4', 'stilt_cheese*4', 'stone_chit*15', 'xp:160'])
 quest('hens_first', 'Hens First', 'world', 'joss', 'Reverend is taller than the barn and has eaten its door.', steps=[
-  step('word', 'Have a word with Reverend in the hen-yard', 'boss:reverend', pin='hen_yard'), step('hen', 'Something small is hiding behind the hen-house. Pick it up', 'have:hen_crate', pin='hen_house'), step('home', 'Tell Joss', 'talk:joss', pin='joss')], reward=['feather*12', 'stone_chit*20', 'loan_slips*1', 'xp:220'])
+  step('word', 'Beat Reverend, the giant rooster in the hen-yard. Have the plumb with you', 'boss:reverend', pin='hen_yard'), step('hen', 'Something small is hiding behind the hen-house. Pick it up', 'have:hen_crate', pin='hen_house', part='hen_crate'), step('home', 'Tell Joss', 'talk:joss', pin='joss')], reward=['staple_iron*4', 'feather*12', 'stone_chit*20', 'loan_slips*1', 'xp:220'])
 quest('this_line', 'Whoever Is on This Line', 'world', 'corr', 'Somebody put a note into a pipe. It is only polite to answer.', steps=[
-  step('paper', 'Get a sheet of paper. Corr sells it', 'have:minecraft:paper*1', pin='corr'), step('send', 'Put your answer into the hatch on the heat main', 'signal:line_answered', pin='tap'), step('tell', 'Tell Corr', 'talk:corr', pin='corr')], reward=['copper_ingot*8', 'stone_chit*15', 'xp:160'])
+  step('paper', 'Get a sheet of paper. Corr sells it', 'have:minecraft:paper*1', pin='corr'), step('send', 'Right-click the brass hatch on the big pipe. Your answer goes down it', 'signal:line_answered', pin='tap'), step('tell', 'Tell Corr', 'talk:corr', pin='corr')], reward=['copper_ingot*8', 'staple_iron*2', 'stone_chit*15', 'xp:160'])
 quest('boiler_six', 'Boiler Six', 'world', 'corr', 'It tore off its bolts in the spring and floats about being angry.', steps=[
-  step('six', 'Calm Boiler Six down', 'boss:kettle', pin='boiler_hall'), step('home', 'Tell Corr', 'talk:corr', pin='corr')], reward=['staple_iron*6', 'stone_chit*20', 'xp:220'])
+  step('six', 'Beat Boiler Six, the boiler that floats in the boiler hall. Have the plumb with you', 'boss:kettle', pin='boiler_hall'), step('home', 'Tell Corr', 'talk:corr', pin='corr')], reward=['staple_iron*6', 'stone_chit*20', 'xp:220'])
 quest('number_please', 'Number, Please', 'world', 'pim', 'The form needs a birthplace, and Pim was born between two places.', steps=[
-  step('bell', 'Ask Bell at the weighbridge', 'talk:bell', pin='bell'), step('wick', 'Ask Wick at the Level Cup', 'talk:wick', pin='wick', done=['give:pim_form']), step('form', 'Hand the form in upstairs, at Returns', 'bring:pim_form>ines', pin='ines', done=['popup:STAMP']), step('pim', 'Tell Pim', 'talk:pim', pin='pim')], reward=['tide_kite', 'stone_chit*15', 'xp:200'])
+  step('bell', 'Ask Bell at the weighbridge where Pim was born', 'talk:bell', pin='bell'), step('wick', 'Ask Wick at the Level Cup, the tea house', 'talk:wick', pin='wick', done=['give:pim_form']), step('form', 'Give the form to Ines: right-click the loudspeaker by the bench at the Office of Returns', 'bring:pim_form>ines', pin='returns_bench', done=['popup:STAMP']), step('pim', 'Tell Pim, by the stall on the arrival deck', 'talk:pim', pin='pim')], reward=['tide_kite', 'bag_silk*3', 'stone_chit*15', 'xp:200'])
 quest('level_cup', 'Fourteen Ounces', 'world', 'wick', 'The Registrar has not finished a cup of tea in 48 years.', steps=[
-  step('heather', 'Bring Wick six heather. It grows all over the Heath', 'bring:heather*6>wick', pin='wick', any=True), step('milk', 'Bring Wick two bottles of stilt milk. Nan at the farm sells it, and stilt cows drop it', 'bring:stilt_milk*2>wick', pin='wick', any=True), step('home', 'Ask Wick how it went', 'talk:wick', pin='wick')], reward=['level_tea*6', 'stone_chit*12', 'xp:150'])
+  step('pick', 'Pick six heather, the purple flower that grows all around the Unclaimed', 'have:heather*6', pin='unclaimed', any=True), step('buy', 'Get two bottles of stilt milk. Nan at the farm sells it, and stilt cows drop it', 'have:stilt_milk*2', pin='nan', any=True),
+  step('heather', 'Bring Wick the six heather', 'bring:heather*6>wick', pin='wick', any=True), step('milk', 'Bring Wick the two bottles of stilt milk', 'bring:stilt_milk*2>wick', pin='wick', any=True), step('home', 'Ask Wick how it went', 'talk:wick', pin='wick')], reward=['level_tea*6', 'staple_iron*3', 'stone_chit*12', 'xp:150'])
 quest('they_turn_back', 'They Turn Back', 'discovery', 'rafe', 'Three ponies on three hills would be a line.', steps=[
-  step('one', 'Find the pony at the wall', 'visit:pony_one', pin='pony_one', any=True), step('two', 'Find the pony on the stone terrace', 'visit:pony_two', pin='pony_two', any=True), step('three', 'Find the pony at the edge', 'visit:pony_three', pin='pony_three', any=True),
-  step('stone', 'Something else is facing that way. It was not there before', 'boss:waymark', pin='pony_three'), step('rafe', 'Tell Rafe where the line goes', 'talk:rafe', pin='rafe', done=['set:bearing=known'])], reward=['true_weight*1', 'stone_chit*20', 'xp:260'])
+  step('one', 'Find the pony at the wall, on the lowest terrace', 'visit:pony_one', pin='pony_one', any=True), step('two', 'Find the pony on the stone platform, one terrace up', 'visit:pony_two', pin='pony_two', any=True), step('three', 'Find the pony at the edge of the third terrace', 'visit:pony_three', pin='pony_three', any=True),
+  step('stone', 'A milestone stands beside the last pony. It was not there before. Beat it', 'boss:waymark', pin='pony_three'), step('rafe', 'Tell Rafe where the line goes', 'talk:rafe', pin='rafe', done=['set:bearing=known'])], reward=['true_weight*1', 'stone_chit*20', 'xp:260'])
 quest('founder_sinking', 'The Founder Is Sinking', 'discovery', 'wick', 'The statue of Surveyor Pask goes down a finger a year. There is something written lower down.', steps=[
-  step('hatch', 'Find the hatch behind the plinth and climb down to his feet', 'visit:pask_foot', pin='pask_foot', done=['say:Cut into the stone, on the left boot: Lender not at home. E. P.']), step('home', 'Tell Wick', 'talk:wick', pin='wick')], reward=['true_weight*1', 'stone_chit*12', 'xp:180'])
+  step('hatch', 'Climb down the ladder in the hole behind the big statue and look at his feet', 'visit:pask_foot', pin='pask_foot', done=['say:Cut into the stone, on the left boot: Lender not at home. E. P.']), step('home', 'Tell Wick', 'talk:wick', pin='wick')], reward=['true_weight*1', 'stone_chit*12', 'xp:180'])
 quest('the_flag', 'A Flag in the Understaple', 'discovery', None, 'Something red is caught in the girders under the Seam.', steps=[
-  step('find', 'Climb down to the flag in the Understaple', 'visit:flag', pin='flag', done=['say:Fourth Expedition. The date is the same as on the very first loan slip.']), step('gap', 'The thing that mends staples has noticed a gap. It is you', 'boss:seamwright', pin='flag')], reward=['staple_iron*8', 'true_weight*1', 'xp:260'])
+  step('find', 'Climb down the ladders in the Understaple, a deep shaft, to the red flag at the bottom', 'visit:flag', pin='flag', done=['say:Fourth Expedition. The date is the same as on the very first loan slip.']), step('gap', 'The machine that mends staples thinks you are a gap. Beat it', 'boss:seamwright', pin='flag')], reward=['staple_iron*8', 'true_weight*1', 'xp:260'])
 quest('dead_weight', 'Dead Weight', 'class', 'bell', 'The Bailiff tests every new arrival, each in their own way.', steps=[
-  step('hang', 'Use the plumb on a creature until it hangs in the air, and finish it before it comes down. Three times', 'signal:hung*3'), step('bailiff', 'Settle with the Bailiff on the Seam', 'boss:bailiff', pin='bailiff_ring'), step('home', 'Tell Bell', 'talk:bell', pin='bell')], reward=['lunar_fragment*1', 'stone_chit*25', 'xp:320'])
+  step('hang', 'Right-click a creature three times with the plumb: it hangs in the air for three seconds. Kill it before it comes down. Do this with three creatures, hares count as well', 'signal:hung*3', pin='bailiff_ring'), step('bailiff', "Beat the Bailiff in his ring. Have the plumb with you", 'boss:bailiff', pin='bailiff_ring'), step('home', 'Tell Bell', 'talk:bell', pin='bell')], reward=['lunar_fragment*1', 'stone_chit*25', 'xp:320'])
 quest('zero', 'A Breeze', 'mastery', 'bell', 'From the weighbridge to the harbour, and never more than one stone.', steps=[
-  step('walk', 'Stand on the pale plate at the weighbridge, then on the pale plate at the harbour, and never weigh more than one stone between them', 'signal:zero_done', pin='harbour')], reward=['clerks_cuff', 'stone_chit*20', 'xp:350'])
+  step('start', '1. Give all three stones to a post with the plumb. Then stand on the pale plate at the weighbridge until it says LEVEL', 'signal:zero_done', pin='pale_start', any=True),
+  step('walk', '2. Go to the pale plate on the harbour quay. If you weigh more than one stone on the way, start again at the weighbridge', 'signal:zero_done', pin='pale_end', any=True)], reward=['clerks_cuff', 'staple_iron*4', 'stone_chit*20', 'xp:350'])
 quest('regatta', 'The Crate Regatta', 'mastery', 'ster', 'A crate, eight brass rings, ninety seconds.', steps=[
-  step('race', 'Take a crate from the regatta jetty and ride it through all eight rings in ninety seconds', 'signal:regatta', pin='regatta')], reward=['tether', 'carp_pie*4', 'xp:300'])
+  step('race', 'Right-click a crate at the end of the jetty. It flies where you look: through all eight brass rings in ninety seconds. The sparks in front of you point at the next one', 'signal:regatta', pin='regatta')], reward=['tether', 'bag_silk*3', 'carp_pie*4', 'xp:300'])
 quest('old_fathom', 'Four Anchors', 'world', 'ster', 'They hammered four anchors into her back so that the sea would stay.', steps=[
-  step('free', 'Find Old Fathom off the end of the quay. Use the plumb on her while she hangs in the air', 'boss:fathom', pin='sea_end', done=['set:fathom=swimming', 'popup:LOOK UP']), step('home', 'Stand with Ster for a moment', 'talk:ster', pin='ster')], reward=['lunar_fragment*1', 'fish_oil*4', 'xp:400'])
+  step('free', 'Go to the end of the quay, where Old Fathom swims. When she hangs still in the air, right-click her with the plumb: one anchor falls out. Do it four times', 'boss:fathom', pin='sea_end', done=['set:fathom=swimming', 'popup:LOOK UP']), step('home', 'Stand with Ster for a moment', 'talk:ster', pin='ster')], reward=['lunar_fragment*1', 'fish_oil*4', 'xp:400'])
 
 collect('loan_slips', 'Loan Slips', [
   'One bench, facing a river.', 'One weathercock. Points at whoever is lying.', 'One village bell. The village still stops at noon.', 'Half a bridge. The better half.', 'One hill, small.', 'One pond, with argument.',

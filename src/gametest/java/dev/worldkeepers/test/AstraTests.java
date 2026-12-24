@@ -85,7 +85,7 @@ public final class AstraTests implements FabricGameTest {
         p.getInventory().clearContent();
         var back = Rescue.lost(p);
         t.assertTrue(!back.contains(id) && stock.stream().noneMatch(back::contains), "used-up stock came back free: " + back);
-        t.assertTrue(back.contains("buried_sun:kings_crown"), "a thing there is one of did not come back: " + back);
+        t.assertTrue(back.contains("buried_sun:kings_crown") || StorySystem.count(p, "buried_sun:kings_crown") > 0, "a thing there is one of is neither on the Papers page nor given back: " + back);
         leave(t, p);
     }
 

@@ -1,6 +1,7 @@
 package dev.worldkeepers.test;
 
 import dev.worldkeepers.combat.CombatSystem;
+import dev.worldkeepers.core.Content;
 import dev.worldkeepers.core.Facts;
 import dev.worldkeepers.core.Hooks;
 import dev.worldkeepers.core.Keeper;
@@ -272,7 +273,7 @@ public final class BoneOrchardTests implements FabricGameTest {
                     all.put(limit.getKey(), bed);
                     clock.setLong(garden, 1799);
                     String told = Hooks.STEPS.get(NS + ":" + (limit.getKey().equals("marl") ? "anniversary evening" : "still_walking eyes")).apply(p);
-                    t.assertTrue(told.startsWith("(About ") && told.contains(" minutes. Faster: water, ") && told.length() < 150, "the tracker says nothing of use: " + told);
+                    t.assertTrue(told.startsWith("(About ") && told.contains(" minutes. Faster: watering can, ") && told.length() < 150, "the tracker says nothing of use: " + told);
                     while (stage.getInt(bed) < 3 && took[cared] < 2000) {
                         if (cared == 1) {
                             @SuppressWarnings("unchecked") Set<String> had = (Set<String>) care.get(bed);
@@ -293,6 +294,52 @@ public final class BoneOrchardTests implements FabricGameTest {
         }
         EmptyThroneTests.close(p.serverLevel());
         t.succeed();
+    }
+
+    /** Every step that names a place has one, a sleeping giant wakes for company, and whoever hunts boars for Vetch meets one. */
+    @GameTest(template = EMPTY_STRUCTURE, batch = "bone_guide", timeoutTicks = 3000)
+    public void guided(GameTestHelper t) {
+        ServerPlayer p = guest(t, "bed_winnow");
+        List<String> lost = new ArrayList<>();
+        for (var q : Content.objects(Content.file(NS), "quests")) for (var s : Content.objects(q, "steps")) {
+            String pin = Content.str(s, "pin", ""), goal = Content.str(s, "goal", "");
+            if (pin.isEmpty() && goal.startsWith("signal:")) {
+                if (!Content.str(q, "id", "").endsWith("own_bone")) lost.add(Content.str(q, "id", "") + " " + Content.str(s, "id", "") + " has no marker");
+            } else if (!pin.isEmpty() && WorldSystem.locate(p.server, pin) == null) lost.add(Content.str(q, "id", "") + " " + Content.str(s, "id", "") + " leads to nowhere: " + pin);
+        }
+        t.assertValueEqual(lost, List.of(), "steps without a way");
+        boolean[] on = {false};
+        var states = Facts.questState;
+        ready(t, p, () -> {
+            try {
+                var sit = Class.forName("dev.worldkeepers.worlds.BoneOrchard").getDeclaredMethod("sit", ServerPlayer.class);
+                sit.setAccessible(true);
+                p.setPose(net.minecraft.world.entity.Pose.CROUCHING);
+                for (int i = 0; i < 120; i++) sit.invoke(null, p);
+                p.setPose(net.minecraft.world.entity.Pose.STANDING);
+            } catch (ReflectiveOperationException e) {
+                throw new IllegalStateException(e);
+            }
+            t.assertTrue(heard(p, "tended_winnow"), "six seconds beside Winnow count for nothing");
+            // The quest opens late in the story, so only its state is put in place.
+            Facts.questState = (who, id) -> id.equals(NS + ":own_bone") ? "step:hunt" : states.apply(who, id);
+            WorldSystem.warp(p, NS + ":bellwether_at");
+            on[0] = true;
+        });
+        t.succeedWhen(() -> {
+            t.assertTrue(on[0], "not at the bed yet");
+            boolean boar;
+            try {
+                var field = Class.forName("dev.worldkeepers.worlds.BoneOrchardExtra").getDeclaredField("BOARS");
+                field.setAccessible(true);
+                boar = ((Map<?, ?>) field.get(null)).get(p.getUUID()) instanceof WkMob m && m.isAlive() && m.distanceTo(p) < 40;
+            } catch (ReflectiveOperationException e) {
+                throw new IllegalStateException(e);
+            }
+            t.assertTrue(boar, "no boar on the Furrow at " + p.position());
+            Facts.questState = states;
+            EmptyThroneTests.close(p.serverLevel());
+        });
     }
 
     /** Every cell people can walk to from here that ends over a deep fall. */

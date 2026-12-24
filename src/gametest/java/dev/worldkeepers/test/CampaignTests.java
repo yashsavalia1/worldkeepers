@@ -47,12 +47,17 @@ public final class CampaignTests implements FabricGameTest {
     static {
         for (String isle : List.of("wet", "cold", "road", "night", "bone", "tide", "proof")) CODE.put("workshop:isle_" + isle, "Workshop|Facts.set(p.server, \"workshop:isle_\" + k, \"done\")");
         for (String camp : List.of("toll", "bend", "heel", "turn")) CODE.put("last_migration:reached_" + camp, "LastMigration|Facts.set(s, REACHED.get(CAMPS.indexOf(to)), \"yes\")");
-        for (String n : List.of("first", "second", "third")) CODE.put("empty_throne:" + n + "_court", "EmptyThrone|for (String f : List.of(\"first_court\", \"second_court\", \"third_court\"))");
+        for (String n : List.of("first", "second", "third")) {
+            CODE.put("empty_throne:" + n + "_court", "EmptyThrone|for (String f : List.of(\"first_court\", \"second_court\", \"third_court\"))");
+            CODE.put("empty_throne:" + n + "_hour", "EmptyThrone|List.of(\"first_hour\", \"second_hour\", \"third_hour\").get((int) won)");
+        }
+        for (String b : List.of("isle_wet", "isle_cold", "isle_road", "isle_night", "isle_bone", "isle_tide", "isle_proof", "yard")) CODE.put("workshop:bridge_" + b, "Workshop|Facts.set(level.getServer(), built(id), \"done\")");
         CODE.put("firstmark:museum_seen", "Firstmark|Facts.set(p.server, \"firstmark:museum_seen\", \"yes\")");
         CODE.put("museum:act2", "Museum|Facts.set(s, NS + \"act2\", \"open\")");
         CODE.put("last_migration:loaded", "LastMigration|set(s, \"loaded\", String.valueOf(loaded + (on ? -1 : 1)))");
         CODE.put("last_migration:lid", "LastMigration|set(s, \"lid\", \"open\")");
         CODE.put("sleeping_kingdom:noon", "SleepingKingdom|Facts.set(server, NS + \":noon\", \"open\")");
+        for (int i = 0; i < 6; i++) CODE.put("bone_orchard:wick" + i, "BoneOrchardExtra|Facts.set(p.server, id(WICKS[i]), \"lit\")");
         CODE.put("bone_orchard:eyes", "BoneOrchardExtra|Facts.set(p.server, id(\"eyes\"), \"lit\")");
         CODE.put("seventh_expedition:heard_three", "SeventhExpedition|set(s, \"heard_three\", \"yes\")");
         CODE.put("seventh_expedition:wheels", "SeventhExpedition|set(p.server, \"wheels\", \"\" + have)");
@@ -280,7 +285,7 @@ public final class CampaignTests implements FabricGameTest {
         for (Object need : (List<?>) call(shares, "needs", new Class[]{String.class, JsonObject.class}, quest, step)) {
             String item = (String) value(need, "item");
             if (!(boolean) call(shares, "known", new Class[]{saves, need.getClass()}, save, need)) continue;
-            int have = p.getInventory().countItem(BuiltInRegistries.ITEM.get(ResourceLocation.parse(item)));
+            int have = StorySystem.count(p, item);
             if (have < (int) value(need, "n")) crashes.merge("nobody has " + item, quest + " step " + str(step, "id", "") + " in " + plan.name, (a, b) -> a);
         }
     }
@@ -324,6 +329,8 @@ public final class CampaignTests implements FabricGameTest {
             default -> {
                 // The order book writes the class down before it tells anybody.
                 if (g.id().equals("worldkeepers:class_chosen")) Keeper.of(p).tag().putString("class", "swordsman");
+                // Firstmark.learned writes these down before it tells anybody, too.
+                if (g.id().startsWith("firstmark:first_")) Keeper.of(p).sub("flags").putBoolean(g.id(), true);
                 Hooks.signal(p, g.kind().equals("signal") ? g.id() : g.kind() + ":" + g.id(), g.n());
             }
         }

@@ -253,14 +253,14 @@ quest('holes', 'A Book With Holes', why='The book counts four hundred and twelve
     step('fit', 'Go back up and right-click the Toll Book. The three names go back in', 'signal:names_fitted', pin='toll_book'),
     step('iddo', 'Tell Iddo, the teacher. He is in the camp', 'talk:iddo', pin='iddo')], reward=['treadwool*4', 'xp:150'], then='went_ahead')
 quest('went_ahead', 'Gone Ahead', why='Those who cannot keep up go ahead, to warm the beds. Nobody has ever seen a warm bed.', steps=[
-    step('drum', 'Right-click the Road Board: choose a road, load three crates, then beat the drum', 'signal:departed', pin='board', when={'reached_bend': 'unknown'}),
+    step('drum', 'Right-click the Road Board: choose a road, load three crates, then beat the drum', 'fact:line=walking', pin='board', when={'reached_bend': 'unknown'}),
     step('go', 'Walk beside the houses to the Long Bend. Right-click a house to ride it. Lost them? Right-click with the Caravan Whistle', 'fact:reached_bend=yes', pin='long_bend'),
     step('marl', 'Marl has sat down. Talk to her and say that you walk with her', 'fact:marl=laydown', pin='marl'),
     step('laydown', 'Walk to Laydown, the village near the camp with its lamps turned low', 'visit:laydown', pin='laydown'),
     step('wen', 'Talk to Wen in Laydown', 'talk:wen', pin='wen'),
     step('gerda', 'Go back to the camp and tell Gerda where you have been', 'talk:gerda', pin='gerda')], reward=['treadwool*4', 'kneeroot_tea*2', 'milestone*2', 'cutting', 'xp:180', 'say:Gerda has packed two Milestones and a Cutting. With eight Treadwool that is one good weapon at the forge in the Workshop. Your Gate Key takes you there.'], then='stop_her')
 quest('stop_her', 'Number Six', why='She thinks that stopping means losing somebody.', steps=[
-    step('drum', 'Right-click the Road Board: choose a road, load three crates, then beat the drum', 'signal:departed', pin='board', when={'reached_heel': 'unknown'}),
+    step('drum', 'Right-click the Road Board: choose a road, load three crates, then beat the drum', 'fact:line=walking', pin='board', when={'reached_heel': 'unknown'}),
     step('go', 'Walk beside the houses to Heel Camp. Right-click a house to ride it. Lost them? Right-click with the Caravan Whistle', 'fact:reached_heel=yes', pin='heel_camp'),
     step('lake', 'Walk to Heel Lake. Wen waits on the shore and knows how to stop Number Six', 'visit:heel_lake', pin='lake_wen'),
     step('six', 'Stop Number Six, the house that runs round the lake. Fight beside her. At the end, walk slowly in front of her', 'boss:number_six', pin='six_start', done=['set:six=home']),
@@ -268,7 +268,7 @@ quest('stop_her', 'Number Six', why='She thinks that stopping means losing someb
 quest('one_sentence', 'One Sentence', why='Ninety maps by ninety hands, and all of them have the same hole in the middle.', steps=[
     step('mother', 'Ask Rolf in the camp to take you to Yonder, the giant with a town on her back. Then talk to Halla up there', 'talk:halla', pin='halla'),
     step('drive', 'Ask Halla to beat the drum. Until morning, knock down whoever cuts the four posts, and stand beside a post to tie it again', 'signal:night_drive', pin='halla'),
-    step('drum', 'Go back to the line: right-click with the Caravan Whistle, or ask Halla. Then beat the drum at the Road Board', 'signal:departed', pin='board', when={'reached_turn': 'unknown'}),
+    step('drum', 'Go back to the camp with the Caravan Whistle, or ask Halla. Right-click the Road Board there: choose a road, load three crates, then beat the drum', 'fact:line=walking', pin='board', when={'reached_turn': 'unknown'}),
     step('go', 'Walk beside the houses to the Turn. Right-click a house to ride it. Lost them? Right-click with the Caravan Whistle', 'fact:reached_turn=yes', pin='the_turn'),
     step('spoon', 'Pick up the wooden spoon beside the old fire ring', 'have:lost_spoon', pin='old_fire'),
     step('dob', 'Give Dob his spoon', 'bring:lost_spoon>dob', pin='dob'),

@@ -859,6 +859,19 @@ public final class GoalsPage {
 
     /** goals_*: the pages of this class and the rewards, in a large, a small and the smallest window. */
     public static void scenes() {
+        // The tip has to come first, the long note after it.
+        scene("goals_tip", 1280, 2, mc -> {
+            StoryClient.note("how", "Day Ticket", "One.\nTwo.\nThree.\nFour.\nFive.\nSix.", List.of());
+            StoryClient.note("collect", "A find 1/9", "Something small.", List.of());
+            new Thread(() -> {
+                try {
+                    Thread.sleep(2500);
+                } catch (InterruptedException e) {
+                    return;
+                }
+                mc.execute(() -> StoryClient.note("tip", "The Attendant", "Walk round it. Hit the back.", List.of()));
+            }).start();
+        });
         // A first win, and then nothing but waiting: the page has to open by itself.
         scene("goals_calm", 1280, 2, mc -> {
             tour = false;

@@ -2,6 +2,18 @@
 
 Everything so far is an early version. 0.2.0 was first published as 2.0.0.
 
+## 0.3.1
+
+Repairs for the first worlds after the Workshop, found by playing them in the real game. Your world and your things stay as they are. A game with 0.3.0 can still join a 0.3.1 server, but the first repair only works for players who have 0.3.1 themselves.
+
+- **The first quest of the Sleeping Kingdom can be finished.** Right-clicking a guest with the Dream Lantern in your hand woke you up, and nobody followed you. Now they follow, and a click that just misses a guest no longer ends the dream.
+- **The Last Migration tells you at every camp how to set off again.** From the second road on, that step was ticked off before you could see it, and the town just stood there.
+- Right-clicking a house of the walking town no longer also uses what you hold in your hand, and the pace changes only once per click.
+- A "How to beat it" note comes at once when a fight starts, before all other notes, and goes away with the boss.
+- Lost the pump handle or the stove door in the Workshop? It is back in its place after half a minute, and "I am stuck" gives it back at once.
+- Decorated pots no longer take the pack's things out of your hand.
+- No more missing letters on the card that shows a new ability.
+
 ## 0.3.0
 
 The biggest change so far: the pack explains itself. You need 0.3.0 on both sides to join a server, there are new items and slots.

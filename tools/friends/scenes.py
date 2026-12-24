@@ -1978,7 +1978,7 @@ def inn(games):
 
 
 # The stories that QaStart plays by fixed steps (qa_start, qa_halls, qa_work, qa_gates) are older than the quests of 0.3.0: qa_story_WORLD reads the steps from the content instead.
-QA = dict(qa_start2=14, road_walk=12, qa_sk=16, qa_bo=16, qm_play=16, qm_play_ride=14, qm_play_yard=14, qm_fights=14, qa_heaven=14, qa_courts=12, qa_finale=20, qa_ropes=9)
+QA = dict(qa_start2=14, road_walk=12, qa_sk=16, qa_bo=16, qm_play=16, qm_play_ride=14, qm_play_yard=14, qm_fights=14, qa_heaven=14, qa_courts=12, qa_finale=20, qa_ropes=9, qa_stuck=8, qa_heat=8, qa_guests=8)
 QA |= {f"qa_story_{w}": 20 for w in "firstmark museum workshop buried_sun last_migration sleeping_kingdom bone_orchard borrowed_moon seventh_expedition false_heaven empty_throne".split()}
 
 

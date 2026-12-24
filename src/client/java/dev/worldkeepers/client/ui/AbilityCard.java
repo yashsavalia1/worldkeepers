@@ -117,7 +117,8 @@ public final class AbilityCard {
         lies = new float[]{x - 4, y - 2, x + W + 4, y + h + 4};
         drawn = Util.getMillis();
         g.pose().pushPose();
-        g.pose().translate(0, 0, 100);
+        // In front of the icon in Jade's box, or its shape is cut out of the words.
+        g.pose().translate(0, 0, 500);
         Paper.panel(g, x, y, W, h);
         g.drawString(mc.font, "New ability", x + 52, y + 7, Paper.BLUE, false);
         if (!now.key().isEmpty()) AbilitiesPage.cap(g, now.key(), x + W - 18 - mc.font.width(now.key()), y + 6);

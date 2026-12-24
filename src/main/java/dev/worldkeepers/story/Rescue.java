@@ -66,6 +66,10 @@ public final class Rescue {
     }
 
     static void init() {
+        // A decorated pot swallows what one holds, and those of the story cannot be broken. Nothing of ours goes in.
+        net.fabricmc.fabric.api.event.player.UseBlockCallback.EVENT.register((who, level, hand, hit) -> level.getBlockState(hit.getBlockPos()).is(net.minecraft.world.level.block.Blocks.DECORATED_POT)
+            && !who.getItemInHand(hand).isEmpty() && !net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(who.getItemInHand(hand).getItem()).getNamespace().equals("minecraft")
+            ? net.minecraft.world.InteractionResult.FAIL : net.minecraft.world.InteractionResult.PASS);
         Hooks.doer("lost", (p, arg) -> lost(p));
         ServerPlayerEvents.AFTER_RESPAWN.register((old, now, alive) -> {
             restore(now);
@@ -204,6 +208,9 @@ public final class Rescue {
             if (quest != null && !quest.equals(q)) return;
             for (JsonObject s : Quests.open(get("quests", q), state)) {
                 for (Shares.Need n : Shares.needs(q, s)) if ((Shares.known(save, n) || save.had.contains(n.item())) && missing(p, n) > 0) out.merge(n.item(), missing(p, n), Math::max);
+                // What the step is done with, once this player has held it.
+                String part = str(s, "part", "");
+                if (!part.isEmpty() && Keeper.of(p).sub("had").contains(part) && !owns(p, part)) out.merge(part, 1, Math::max);
             }
         });
         return out;

@@ -56,13 +56,20 @@ public final class QaStory {
     private static int number;
     private static boolean again, carried;
     /** The beginning is played as it is: own health, own weapon, a picture of everything. */
-    private static boolean fresh, died;
+    private static boolean fresh, died, many;
 
     private QaStory() {}
 
     public static void init() {
         for (String w : WORLDS) script("qa_story_" + w, () -> play(w));
+        net.fabricmc.fabric.api.event.player.UseItemCallback.EVENT.register((player, level, hand) -> {
+            if (player instanceof ServerPlayer) USED.add(BuiltInRegistries.ITEM.getKey(player.getItemInHand(hand).getItem()).toString());
+            return net.minecraft.world.InteractionResultHolder.pass(player.getItemInHand(hand));
+        });
         script("qa_ropes", QaStory::ropes);
+        script("qa_stuck", QaStory::lostPart);
+        script("qa_heat", QaStory::heat);
+        script("qa_guests", QaStory::guests);
     }
 
     private static void script(String name, Runnable run) {
@@ -175,6 +182,31 @@ public final class QaStory {
         });
     }
 
+    /** Presses the key for use once the cross hair really is on this creature, which may be walking. */
+    private static String keyOn(Entity who, double r) {
+        for (int i = 0; i < 12; i++) {
+            if (i % 4 == 0) {
+                ask(p -> {
+                    stand(p, who.position(), r);
+                    return 0;
+                });
+                sleep(250);
+            }
+            String on = client(() -> {
+                Entity e = mc().level.getEntity(who.getId());
+                if (e == null) return "";
+                mc().player.lookAt(net.minecraft.commands.arguments.EntityAnchorArgument.Anchor.EYES, e.position().add(0, e.getBbHeight() * .55, 0));
+                mc().gameRenderer.pick(1);
+                if (!(mc().hitResult instanceof net.minecraft.world.phys.EntityHitResult hit) || hit.getEntity() != e) return "";
+                net.minecraft.client.KeyMapping.click(mc().options.keyUse.getDefaultKey());
+                return "it";
+            });
+            if (!on.isEmpty()) return who instanceof WkMob m ? m.contentId() : who.getType().toShortString();
+            sleep(100);
+        }
+        return "nothing, twelve tries";
+    }
+
     /** Looks at something and presses the key for use. Returns what the cross hair was on. */
     private static String key(Vec3 at) {
         client(() -> {
@@ -250,15 +282,24 @@ public final class QaStory {
             if (round == 0) snap(String.format("%s_%02d_%s_%s", q.substring(0, q.indexOf(':')), number, q.substring(q.indexOf(':') + 1), o.id));
             Quests.Goal g = Quests.goal(json);
             int have = o.have;
+            many = g.n() > 1;
+            // The journal says it in so many words: asleep or awake is wrong for this.
+            UiClient.Target light = o.light;
+            if (says.matches("(?s).*You are (awake|asleep).*Dream Lantern.*")) {
+                tried.add(lantern());
+                Open now = open().stream().filter(x -> x.id.equals(o.id)).findFirst().orElse(o);
+                light = now.light;
+                if (light != null) go(light);
+            }
             for (int i = 0; i <= Math.min(g.n(), 6) && !moved(); i++) {
-                tried.add(hand(g, o.light, json));
+                tried.add(hand(g, light, json));
                 if (moved() || carried) break;
                 sleep(600);
                 int now = open().stream().filter(x -> x.id.equals(o.id)).mapToInt(Open::have).findFirst().orElse(0);
                 if (now <= have) break;
                 tried.add(have + " to " + now + " of " + g.n());
                 have = now;
-                if (o.light != null) go(o.light);
+                if (light != null) go(light);
             }
             if (moved() || carried) break;
           }
@@ -291,13 +332,23 @@ public final class QaStory {
         return ask(p -> !Quests.state(p, quest).equals(before));
     }
 
+    private static final Set<String> USED = java.util.concurrent.ConcurrentHashMap.newKeySet(), ALSO = new HashSet<>();
+
     // --- hands --------------------------------------------------------------------------------------------------------
     private static String hand(Quests.Goal g, UiClient.Target t, JsonObject json) {
         String pin = Content.str(json, "pin", ""), full = pin.isEmpty() || pin.contains(":") ? pin : quest.substring(0, quest.indexOf(':') + 1) + pin, tried = "";
         if (g.kind().equals("vote")) {
-            boolean asked = until(() -> screen().contains("Vote") || screen().contains("Ballot") || moved(), 4);
-            if (!asked) tried = use(true);
-            if (!moved()) ask(p -> {
+            boolean asked = until(() -> screen().contains("Vote") || moved(), 4);
+            // Who holds the vote opens it when one talks to them.
+            if (!asked && Content.get("npcs", full) != null) {
+                tried = talk(full);
+                asked = until(() -> screen().contains("Vote") || moved(), 3);
+            }
+            if (!asked) {
+                tried += use(true);
+                asked = screen().contains("Vote");
+            }
+            if (!moved() && !asked) ask(p -> {
                 Votes.open(p, g.id(), List.of(p));
                 return 0;
             });
@@ -310,7 +361,7 @@ public final class QaStory {
                 });
                 until(QaStory::moved, 4);
             }
-            return (asked ? "asked by the game" : "the script opened the vote, " + tried) + ", screen " + open;
+            return (asked ? "asked by the game, " + tried : "the script opened the vote, " + tried) + ", screen " + open;
         }
         if (g.kind().equals("boss") || g.kind().equals("kill")) return fight(g.id(), g.kind().equals("boss") ? 1 : g.n());
         if (g.kind().equals("bring") && ask(p -> StorySystem.count(p, g.id())) < g.n()) {
@@ -326,20 +377,40 @@ public final class QaStory {
             tried += talk(who);
             if (until(QaStory::moved, 2)) return tried;
         }
+        if (g.id().startsWith("last_migration:reached_")) return tried + march();
+        if (g.id().startsWith("bone_orchard:saw_") || g.id().equals("bone_orchard:stayed")) return tried + memory();
         if (g.kind().equals("visit")) return until(QaStory::moved, 6) ? "being there" : "stood at the light for 6 s";
-        if (t == null) return tried + "nothing to go to";
+        // No light: the thing for it is in the bag, or whoever it needs is around.
+        if (t == null) return tried + "no light, " + use(false);
         if (until(QaStory::moved, 3)) return tried + "being there";
+        if (open().stream().anyMatch(o -> o.id.equals(step) && o.light != null && !o.light.equals(t))) return tried + "the light moved on";
         if (g.id().equals("firstmark:first_upgrade")) return tried + upgrade();
+        if (g.id().equals("workshop:forged")) return tried + upgrade(new String[][]{{"Upgrade", "Make it .*"}, {"Weapons", "Forge it"}, {"Armour", "Forge it"}});
         if (g.id().equals("firstmark:first_win") && !died) tried += die();
         String fought = skirmish();
         tried += fought;
         if (moved()) return tried;
         String found = collect();
+        if (again && t != null && says.matches("(?is).*\\b(pick up|lie|lies|find|look for|search)\\b.*")) {
+            tried += wander();
+            if (moved()) return tried;
+            go(t);
+        }
         tried += found;
         if (until(QaStory::moved, found.isEmpty() ? 0 : 2)) return tried;
         // The marker may lead on now, from a part on the floor to the place where it belongs.
         if (!found.isEmpty() && open().stream().noneMatch(o -> o.id.equals(step) && t.equals(o.light))) return tried + "the light moved on";
         if (!fought.isEmpty() || !found.isEmpty()) go(t);
+        if (g.id().equals("sleeping_kingdom:three_follow")) {
+            // Each is asked once, a second click sends them away.
+            List<WkMob> guests = ask(p -> p.serverLevel().getEntitiesOfClass(WkMob.class, AABB.ofSize(p.position(), 80, 16, 80), m -> m.contentId().equals("sleeping_kingdom:guest")).stream().sorted(Comparator.comparingDouble(m -> m.distanceToSqr(p))).toList());
+            for (WkMob m : guests.subList(0, Math.min(3, guests.size()))) {
+                touch(m, 2);
+                sleep(900);
+            }
+            until(QaStory::moved, 12);
+            return tried + "asked 3 of " + guests.size() + " guests within 40 blocks";
+        }
         if (g.id().equals("museum:hall")) return tried + twice("museum:hall_bell_a", "museum:hall_bell_b", true);
         if (g.id().equals("museum:beam")) return tried + twice("museum:beam_a", "museum:beam_b", false);
         return tried + use(false);
@@ -347,8 +418,9 @@ public final class QaStory {
 
     /** Talks like somebody who asks everything once, by the keys of the screen. */
     private static String talk(String npc) {
-        boolean there = until(() -> ask(p -> MobSystem.find(p.serverLevel(), npc) != null), 6);
-        if (!there) return npc + " IS NOT THERE, ";
+        long since = System.currentTimeMillis();
+        if (!until(() -> ask(p -> MobSystem.find(p.serverLevel(), npc) != null), 25)) return npc + " IS NOT THERE for 25 s, home " + ask(p -> String.valueOf(MobSystem.home(p.server, npc))) + ", ";
+        long waited = (System.currentTimeMillis() - since) / 1000;
         Set<String> said = new LinkedHashSet<>();
         String shown = "";
         for (int visit = 0; visit < 4 && !moved(); visit++) {
@@ -387,6 +459,7 @@ public final class QaStory {
                 }
             }
             sleep(200);
+            if (screen().contains("Vote")) break;
             if (client(() -> mc().screen != null && mc().screen.getClass().getSimpleName().equals("ClassScreen"))) snap("firstmark_class_book");
             if (client(QaStory::becomes)) {
                 said.add("(a class from the book)");
@@ -396,7 +469,7 @@ public final class QaStory {
             close();
             until(QaStory::moved, 1);
         }
-        return "talked to " + npc + " (right-click showed " + shown + ", said " + said.stream().limit(9).toList() + "), ";
+        return (waited > 3 ? npc + " came only after " + waited + " s, " : "") + "talked to " + npc + " (right-click showed " + shown + ", said " + said.stream().limit(9).toList() + "), ";
     }
 
     /** What the person on the screen says, null if nobody talks. */
@@ -522,6 +595,307 @@ public final class QaStory {
         attendant();
     }
 
+    private static int followers() {
+        return ask(p -> {
+            try {
+                var m = Class.forName("dev.worldkeepers.worlds.SleepingKingdom").getDeclaredMethod("followers", ServerPlayer.class);
+                m.setAccessible(true);
+                return (Integer) m.invoke(null, p);
+            } catch (ReflectiveOperationException e) {
+                throw new IllegalStateException(e);
+            }
+        });
+    }
+
+    /** qa_guests: does a guest follow after one press of the use key, with the cross hair on them? */
+    private static void guests() {
+        ask(p -> {
+            Facts.set(p.server, "sleeping_kingdom:gate", "open");
+            p.setGameMode(GameType.SURVIVAL);
+            WorldSystem.warp(p, "sleeping_kingdom");
+            return 0;
+        });
+        until(() -> ask(p -> Worldkeepers.ns(p.level()).equals("sleeping_kingdom")) && client(() -> !(mc().screen instanceof ReceivingLevelScreen)), 60);
+        sleep(6000);
+        quest = "sleeping_kingdom:bed_forty_one";
+        ask(p -> {
+            Quests.start(p, quest);
+            for (String s : List.of("met_mabel", "asleep", "at_far_side", "back_in_bed")) Hooks.signal(p, "sleeping_kingdom:" + s);
+            return 0;
+        });
+        sleep(2000);
+        before = ask(p -> Quests.state(p, quest));
+        Open o = open().getFirst();
+        step = o.id;
+        log("guests: at " + before);
+        go(o.light);
+        log("guests: " + lantern());
+        o = open().getFirst();
+        if (o.light != null) go(o.light);
+        List<WkMob> all = ask(p -> p.serverLevel().getEntitiesOfClass(WkMob.class, AABB.ofSize(p.position(), 80, 16, 80), m -> m.contentId().equals("sleeping_kingdom:guest")).stream().sorted(Comparator.comparingDouble(m -> m.distanceToSqr(p))).toList());
+        log("guests: " + all.size() + " are here, " + followers() + " follow");
+        if (Boolean.getBoolean("qa.repaired") || System.getenv("WK_QA") == null || System.getenv("WK_QA").isEmpty()) {
+            repaired(all);
+            return;
+        }
+        // 1. An empty hand and the use key. 2. Half a click, as one message. 3. The lantern in the hand. 4. Straight to the bridge.
+        for (int way = 1; way <= 3 && way <= all.size(); way++) {
+            WkMob m = all.get(way - 1);
+            int hand = way == 3 ? lanternSlot() : ask(p -> p.getInventory().getItem(8).isEmpty() ? 8 : 7);
+            client(() -> {
+                mc().player.getInventory().selected = hand;
+                return 0;
+            });
+            sleep(400);
+            Vec3 face = ask(p -> {
+                stand(p, m.position(), 2);
+                return m.position().add(0, m.getBbHeight() * .7, 0);
+            });
+            sleep(400);
+            String on = "one message";
+            if (way == 2) client(() -> {
+                Entity e = mc().level.getEntity(m.getId());
+                if (e != null) mc().gameMode.interact(mc().player, e, InteractionHand.MAIN_HAND);
+                return 0;
+            });
+            else on = key(face);
+            sleep(1200);
+            log("guests: way " + way + ", in the hand " + ask(p -> BuiltInRegistries.ITEM.getKey(p.getMainHandItem().getItem()).toString()) + ", cross hair on " + on + ", now " + followers() + " follow, player at " + ask(p -> p.blockPosition().toShortString()));
+            snap("guests_way_" + way);
+        }
+        if (ask(p -> p.getX() < 4096)) log("guests: " + lantern());
+        client(() -> {
+            mc().player.getInventory().selected = 8;
+            return 0;
+        });
+        BlockPos bridge = WorldSystem.find(mc().getSingleplayerServer(), "sleeping_kingdom:footbridge");
+        ask(p -> {
+            stand(p, new Vec3(bridge.getX() % 8192 + 8192.5, bridge.getY(), bridge.getZ() + .5), 2);
+            return 0;
+        });
+        sleep(2500);
+        log("guests: at the bridge " + ask(p -> p.blockPosition().toShortString()) + ", step " + ask(p -> Quests.state(p, quest)));
+        for (int i = 0; i < 3 && !moved(); i++) {
+            Vec3 plank = ask(p -> {
+                for (BlockPos b : BlockPos.withinManhattan(p.blockPosition(), 8, 4, 8)) if (BuiltInRegistries.BLOCK.getKey(p.serverLevel().getBlockState(b).getBlock()).toString().equals("sleeping_kingdom:hearsay")) {
+                    stand(p, Vec3.atBottomCenterOf(b), 2);
+                    return Vec3.atCenterOf(b);
+                }
+                return null;
+            });
+            if (plank == null) {
+                log("guests: NO PLANKS to click on");
+                break;
+            }
+            sleep(500);
+            log("guests: pressed on " + key(plank));
+            until(QaStory::moved, 14);
+        }
+        snap("guests_bridge");
+        log("guests: " + (moved() ? "the bridge leads on, now " + ask(p -> Quests.state(p, quest)) : "FAIL the bridge does not lead on either"));
+    }
+
+    /** With the repair: the lantern in the hand, three guests, one press each. Then one of them again. Then the bridge. */
+    private static void repaired(List<WkMob> all) {
+        // First a click that misses: beside the guest, into the air, with the lantern.
+        WkMob near = all.getFirst();
+        int lamp = lanternSlot();
+        client(() -> {
+            mc().player.getInventory().selected = lamp;
+            return 0;
+        });
+        String missed = "";
+        for (int i = 0; i < 8 && missed.isEmpty(); i++) {
+            Vec3 beside = ask(p -> {
+                stand(p, near.position(), 3);
+                Vec3 to = near.position().subtract(p.position()).multiply(1, 0, 1).normalize();
+                return near.position().add(new Vec3(-to.z, 0, to.x).scale(1.1)).add(0, 1.6, 0);
+            });
+            sleep(250);
+            missed = client(() -> {
+                mc().player.lookAt(net.minecraft.commands.arguments.EntityAnchorArgument.Anchor.EYES, beside);
+                mc().gameRenderer.pick(1);
+                if (mc().hitResult != null && mc().hitResult.getType() != net.minecraft.world.phys.HitResult.Type.MISS) return "";
+                net.minecraft.client.KeyMapping.click(mc().options.keyUse.getDefaultKey());
+                return "into the air, " + Math.round(mc().player.distanceTo(near) * 10) / 10. + " blocks from the guest";
+            });
+        }
+        sleep(1600);
+        snap("repaired_0_missed");
+        log("repaired: missed on purpose (" + missed + "), " + (ask(p -> p.getX() > 4096) ? "still asleep" : "AWAKE") + ", " + followers() + " follow");
+        if (ask(p -> p.getX() < 4096)) log("repaired: " + lantern());
+        for (int i = 0; i < 4 && i <= all.size(); i++) {
+            WkMob m = all.get(i == 3 ? 0 : i);
+            int hand = lanternSlot();
+            client(() -> {
+                mc().player.getInventory().selected = hand;
+                return 0;
+            });
+            sleep(300);
+            String on = keyOn(m, 2);
+            sleep(1300);
+            log("repaired: " + (i == 3 ? "the first guest again" : "guest " + (i + 1)) + ", in the hand " + ask(p -> BuiltInRegistries.ITEM.getKey(p.getMainHandItem().getItem()).toString()) + ", cross hair on " + on + ", now " + followers() + " follow, " + (ask(p -> p.getX() > 4096) ? "asleep" : "AWAKE") + ", step " + ask(p -> Quests.state(p, quest)));
+            snap("repaired_" + (i + 1));
+        }
+        log("repaired: " + (until(QaStory::moved, 5) ? "the step goes on" : "FAIL the step stays"));
+        // The one who was sent to stay is asked again, then all go to the bridge, and the planks are clicked with the lantern still in the hand.
+        keyOn(all.getFirst(), 2);
+        sleep(1500);
+        BlockPos bridge = WorldSystem.find(mc().getSingleplayerServer(), "sleeping_kingdom:footbridge");
+        for (int i = 0; i < 3 && ask(p -> Quests.state(p, quest)).equals("step:nods"); i++) {
+            ask(p -> {
+                stand(p, new Vec3(bridge.getX() % 8192 + 8192.5, bridge.getY(), bridge.getZ() + .5), 2);
+                return 0;
+            });
+            sleep(7000);
+            Vec3 plank = ask(p -> {
+                for (BlockPos b : BlockPos.withinManhattan(p.blockPosition(), 8, 4, 8)) if (BuiltInRegistries.BLOCK.getKey(p.serverLevel().getBlockState(b).getBlock()).toString().equals("sleeping_kingdom:hearsay")) {
+                    stand(p, Vec3.atBottomCenterOf(b), 2);
+                    return Vec3.atCenterOf(b);
+                }
+                return null;
+            });
+            if (plank == null) {
+                log("repaired: NO PLANKS at the bridge");
+                break;
+            }
+            sleep(500);
+            int come = followers();
+            String on = key(plank);
+            sleep(1500);
+            log("repaired: at the bridge with " + come + " followers, " + ask(p -> BuiltInRegistries.ITEM.getKey(p.getMainHandItem().getItem()).toString()) + " in the hand, pressed on " + on + ", " + (ask(p -> p.getX() > 4096) ? "still asleep" : "AWAKE"));
+            until(() -> !ask(p -> Quests.state(p, quest)).equals("step:nods"), 14);
+            if (ask(p -> p.getX() < 4096)) log("repaired: " + lantern());
+        }
+        snap("repaired_bridge");
+        log("repaired: the quest is at " + ask(p -> Quests.state(p, quest)));
+    }
+
+    private static int lanternSlot() {
+        return ask(p -> {
+            for (int i = 0; i < 9; i++) if (BuiltInRegistries.ITEM.getKey(p.getInventory().getItem(i).getItem()).toString().equals("sleeping_kingdom:dream_lantern")) return i;
+            return 0;
+        });
+    }
+
+    /** qa_heat: First Heat by itself, with what One Short pays. */
+    private static void heat() {
+        ask(p -> {
+            for (String f : List.of("museum:gate=open", "workshop:gate=open", "workshop:forge=lit", "worldkeepers:act=1", "buried_sun:gate=open", "last_migration:gate=open", "sleeping_kingdom:gate=open")) Facts.set(p.server, f.split("=")[0], f.split("=")[1]);
+            p.setGameMode(GameType.SURVIVAL);
+            WorldSystem.warp(p, "workshop");
+            return 0;
+        });
+        until(() -> ask(p -> Worldkeepers.ns(p.level()).equals("workshop")) && client(() -> !(mc().screen instanceof ReceivingLevelScreen)), 60);
+        sleep(6000);
+        ask(p -> {
+            for (var r : Content.list(Content.get("quests", "workshop:one_short"), "reward")) if (r.getAsString().matches("[a-z_]+:[a-z_]+(\\*\\d+)?")) StorySystem.give(p, StorySystem.stack(r.getAsString()));
+            StorySystem.give(p, StorySystem.stack("worldkeepers:keeper_sword"));
+            Quests.start(p, "workshop:first_heat");
+            return 0;
+        });
+        sleep(1500);
+        log("bag " + ask(QaStory::kit));
+        for (int i = 0; i < 6 && ask(p -> Quests.state(p, "workshop:first_heat")).matches("step:(work|ask|ring)"); i++) if (!step("workshop:first_heat")) return;
+        log("First Heat is at " + ask(p -> Quests.state(p, "workshop:first_heat")));
+    }
+
+    private static int have(String item) {
+        return ask(p -> things(p).getOrDefault(item, 0));
+    }
+
+    private static void lose(String item) {
+        ask(p -> {
+            for (int i = 0; i < p.getInventory().getContainerSize(); i++) if (BuiltInRegistries.ITEM.getKey(p.getInventory().getItem(i).getItem()).toString().equals(item)) p.getInventory().setItem(i, ItemStack.EMPTY);
+            return 0;
+        });
+    }
+
+    /** qa_stuck: the stove door is picked up and lost. Does the floor give it back, and does "I am stuck" in the journal? */
+    private static void lostPart() {
+        ask(p -> {
+            Facts.set(p.server, "museum:gate", "open");
+            Facts.set(p.server, "workshop:gate", "open");
+            p.setGameMode(GameType.SURVIVAL);
+            WorldSystem.warp(p, "workshop");
+            return 0;
+        });
+        until(() -> ask(p -> Worldkeepers.ns(p.level()).equals("workshop")) && client(() -> !(mc().screen instanceof ReceivingLevelScreen)), 60);
+        sleep(6000);
+        quest = "workshop:one_short";
+        ask(p -> {
+            Quests.start(p, quest);
+            return 0;
+        });
+        for (String s : List.of("workshop:boards", "workshop:bridge_home", "workshop:met_spare")) {
+            ask(p -> {
+                Hooks.signal(p, s, 3);
+                return 0;
+            });
+            sleep(1200);
+        }
+        before = ask(p -> Quests.state(p, quest));
+        String item = "workshop:stove_door";
+        // First: does anything around the forge or on the way take the door or the cutting out of the hand?
+        for (Open o : open()) if (o.light != null) {
+            go(o.light);
+            for (String thing : List.of(item, "workshop:pump_handle", "workshop:cutting")) ask(p -> {
+                if (!things(p).containsKey(thing)) StorySystem.give(p, StorySystem.stack(thing));
+                return 0;
+            });
+            log("lost part: at the light of " + o.id + " with " + ask(QaStory::kit));
+            step = o.id;
+            says = "";
+            String did = use(false);
+            log("lost part: " + did + ", left " + ask(QaStory::kit));
+            if (moved()) {
+                log("lost part: the step went on by that");
+                break;
+            }
+        }
+        ask(p -> {
+            p.getInventory().clearContent();
+            return 0;
+        });
+        sleep(1500);
+        before = ask(p -> Quests.state(p, quest));
+        Open stove = open().stream().filter(o -> o.id.equals("stove")).findFirst().orElse(null);
+        log("lost part: state " + before + ", light of the stove " + (stove == null ? "NONE" : stove.light));
+        if (stove == null || stove.light == null) return;
+        // Where the door lies, not where it belongs: the light shows that once nobody has it.
+        lose(item);
+        sleep(2500);
+        UiClient.Target floorAt = open().stream().filter(o -> o.id.equals("stove")).map(Open::light).findFirst().orElse(stove.light);
+        go(floorAt);
+        log("lost part: at " + floorAt.x() + " " + floorAt.y() + " " + floorAt.z() + ", picked up from the floor " + have(item));
+        lose(item);
+        long from = System.currentTimeMillis();
+        boolean floor = until(() -> {
+            sleep(2500);
+            go(floorAt);
+            return have(item) > 0;
+        }, 60);
+        log("lost part: the floor gave it back: " + floor + ", after " + (System.currentTimeMillis() - from) / 1000 + " s, player at " + ask(p -> p.blockPosition().toShortString()));
+        // Lost once more, and asked at once, before the floor has it again.
+        if (floor) {
+            lose(item);
+            ask(p -> {
+                stand(p, p.position().add(14, 0, 0), 1);
+                return 0;
+            });
+        }
+        for (int i = 1; i <= 2 && have(item) == 0; i++) {
+            client(() -> {
+                StoryClient.stuck();
+                return 0;
+            });
+            sleep(3500);
+            snap("stuck_" + i);
+            log("lost part: asked \"I am stuck\" " + i + " times, has it " + have(item) + ", stands at " + ask(p -> p.blockPosition().toShortString()));
+        }
+        if (have(item) == 0) log("lost part: FAIL \"I am stuck\" does not give it back, " + (System.currentTimeMillis() - from) / 1000 + " s after the loss");
+    }
+
     private static int shutters() {
         return ask(p -> {
             BlockPos c = WorldSystem.find(p.server, "museum:hall_gate");
@@ -585,8 +959,57 @@ public final class QaStory {
         if (at != null) p.teleportTo(p.serverLevel(), at.getX() + .5, at.getY() + .1, at.getZ() + .5, 0, 0);
     }
 
+    /** The right-click a player's game sends. Creatures that listen to the event of it hear nothing of a call on the server. */
+    private static void touch(Entity who, double r) {
+        // With something in the hand that can be used: does it go off by the same click?
+        String held = ask(p -> {
+            stand(p, who.position(), r);
+            var bag = p.getInventory();
+            for (int i = 0; i < bag.items.size(); i++) if (Content.get("items", BuiltInRegistries.ITEM.getKey(bag.items.get(i).getItem()).toString()) instanceof JsonObject o && !Content.str(o, "use", "").isEmpty()) {
+                swap(bag, bag.selected, i);
+                p.inventoryMenu.broadcastChanges();
+                return Content.str(o, "id", "");
+            }
+            return "";
+        });
+        sleep(350);
+        USED.clear();
+        String on = keyOn(who, r), name = who instanceof WkMob m ? m.contentId() : who.getType().toShortString();
+        sleep(350);
+        if (!held.isEmpty() && USED.contains(held) && ALSO.add(name + held)) log("   CLICK on " + name + " (cross hair on " + on + ") also used " + held);
+        if (on.equals(name)) return;
+        boolean sent = client(() -> {
+            Entity e = mc().level.getEntity(who.getId());
+            if (e == null) return false;
+            if (!mc().gameMode.interactAt(mc().player, e, new net.minecraft.world.phys.EntityHitResult(e), InteractionHand.MAIN_HAND).consumesAction()) mc().gameMode.interact(mc().player, e, InteractionHand.MAIN_HAND);
+            return true;
+        });
+        if (!sent) ask(p -> {
+            p.interactOn(who, InteractionHand.MAIN_HAND);
+            return 0;
+        });
+    }
+
     private static void click(ServerPlayer p, BlockPos b, ItemStack with) {
-        p.gameMode.useItemOn(p, p.level(), with, InteractionHand.MAIN_HAND, new BlockHitResult(Vec3.atCenterOf(b), Direction.UP, b, false));
+        inHand(p, with, () -> p.gameMode.useItemOn(p, p.level(), p.getMainHandItem(), InteractionHand.MAIN_HAND, new BlockHitResult(Vec3.atCenterOf(b), Direction.UP, b, false)));
+    }
+
+    /** Takes it from the bag into the hand, and changes back afterwards. What is used without being held costs what is held instead. */
+    private static void inHand(ServerPlayer p, ItemStack with, Runnable use) {
+        var bag = p.getInventory();
+        int hand = bag.selected, slot = -1;
+        for (int i = 0; i < bag.items.size(); i++) if (bag.items.get(i) == with && i != hand) slot = i;
+        // An empty hand: what was in it waits in a free slot.
+        if (with.isEmpty()) slot = bag.getSelected().isEmpty() ? -1 : bag.getFreeSlot();
+        if (slot >= 0) swap(bag, hand, slot);
+        use.run();
+        if (slot >= 0) swap(bag, hand, slot);
+    }
+
+    private static void swap(net.minecraft.world.entity.player.Inventory bag, int a, int b) {
+        ItemStack x = bag.items.get(a);
+        bag.items.set(a, bag.items.get(b));
+        bag.items.set(b, x);
     }
 
     /** Takes all out of a chest that is open. */
@@ -594,6 +1017,30 @@ public final class QaStory {
         if (!(p.containerMenu instanceof net.minecraft.world.inventory.ChestMenu m)) return;
         for (int i = 0; i < m.getContainer().getContainerSize(); i++) if (m.getSlot(i).hasItem()) m.clicked(i, 0, net.minecraft.world.inventory.ClickType.QUICK_MOVE, p);
         p.closeContainer();
+    }
+
+    /** Walks all over the floor around the light, for things that only show when one comes near. */
+    private static String wander() {
+        List<BlockPos> floor = ask(p -> {
+            List<BlockPos> out = new ArrayList<>();
+            BlockPos c = p.blockPosition();
+            for (int x = -10; x <= 10; x++) for (int z = -10; z <= 10; z++) for (int y = 2; y >= -2; y--) if (open(p.serverLevel(), c.offset(x, y, z))) {
+                out.add(c.offset(x, y, z));
+                break;
+            }
+            return out;
+        });
+        var was = ask(QaStory::things);
+        for (int i = 0; i < floor.size() && !moved(); i += 2) {
+            BlockPos b = floor.get(i);
+            ask(p -> {
+                p.teleportTo(p.serverLevel(), b.getX() + .5, b.getY() + .1, b.getZ() + .5, 0, 0);
+                return 0;
+            });
+            sleep(90);
+        }
+        until(QaStory::moved, 2);
+        return "walked the floor, found " + ask(p -> things(p).keySet().stream().filter(k -> !was.containsKey(k)).toList()) + ", ";
     }
 
     /** Walks over what lies about near the light. */
@@ -613,7 +1060,7 @@ public final class QaStory {
     /** One of each thing in the bag that is no food, light or bed. */
     private static List<ItemStack> bag(ServerPlayer p) {
         var bag = new LinkedHashMap<net.minecraft.world.item.Item, ItemStack>();
-        for (ItemStack i : p.getInventory().items) if (!i.isEmpty() && bag.size() < 14 && !i.has(net.minecraft.core.component.DataComponents.FOOD) && !BuiltInRegistries.ITEM.getKey(i.getItem()).getPath().matches(".*(torch|_bed|lantern)")) bag.putIfAbsent(i.getItem(), i);
+        for (ItemStack i : p.getInventory().items) if (!i.isEmpty() && bag.size() < 14 && !i.has(net.minecraft.core.component.DataComponents.FOOD) && !BuiltInRegistries.ITEM.getKey(i.getItem()).toString().matches(says.contains("Dream Lantern") ? "minecraft:.*(torch|_bed|lantern)" : "minecraft:.*(torch|_bed|lantern)|sleeping_kingdom:dream_lantern")) bag.putIfAbsent(i.getItem(), i);
         return List.copyOf(bag.values());
     }
 
@@ -621,13 +1068,21 @@ public final class QaStory {
     private static String use(boolean blocksOnly) {
         List<String> did = new ArrayList<>();
         Vec3 home = ask(p -> p.position());
-        if (!blocksOnly) for (Entity e : ask(p -> List.copyOf(p.serverLevel().getEntities(p, AABB.ofSize(p.position(), 12, 8, 12), x -> true)))) {
-            if (did.size() > 5 || moved()) break;
-            ask(p -> {
-                stand(p, e.position(), 2);
-                p.interactOn(e, InteractionHand.MAIN_HAND);
-                return 0;
-            });
+        // Who stands at the light is spoken to, properly.
+        if (!blocksOnly) for (String who : ask(p -> p.serverLevel().getEntitiesOfClass(WkMob.class, AABB.ofSize(p.position(), 10, 6, 10), m -> Content.get("npcs", m.contentId()) != null && !m.contentId().equals("workshop:jot")).stream()
+                .sorted(Comparator.comparingDouble(m -> m.distanceToSqr(p))).map(WkMob::contentId).distinct().limit(3).toList())) {
+            if (moved()) break;
+            did.add(talk(who));
+        }
+        if (moved()) return String.join("", did);
+        int met = 0, wide = again || many ? 28 : 12;
+        if (!blocksOnly) for (Entity e : ask(p -> List.copyOf(p.serverLevel().getEntities(p, AABB.ofSize(p.position(), wide, 8, wide), x -> true)))) {
+            if (met++ > (many || again ? 11 : 5) || moved()) break;
+            var was = ask(QaStory::things);
+            touch(e, 2);
+            sleep(150);
+            String took = ask(p -> lost(p, was));
+            if (!took.isEmpty()) log("   " + (e instanceof WkMob m ? m.contentId() : e.getType().toShortString()) + took);
             did.add(e instanceof WkMob m ? m.contentId() : BuiltInRegistries.ENTITY_TYPE.getKey(e.getType()).getPath());
             sleep(400);
             ask(p -> {
@@ -651,7 +1106,16 @@ public final class QaStory {
             // A wall of one kind says nothing new after three.
             out.removeIf(b -> kinds.merge(BuiltInRegistries.BLOCK.getKey(p.serverLevel().getBlockState(b).getBlock()).toString(), 1, Integer::sum) > 3);
             List<BlockPos> some = new ArrayList<>(out.subList(0, Math.min(36, out.size())));
-            if (again) Collections.reverse(some);
+            if (again) {
+                Collections.reverse(some);
+                // Up the stairs or round the corner: whatever can be used at all, and nothing twice.
+                Set<String> seen = new HashSet<>();
+                BlockPos.betweenClosedStream(c.offset(-24, -8, -24), c.offset(24, 24, 24)).filter(b -> Content.get("blocks", BuiltInRegistries.BLOCK.getKey(p.serverLevel().getBlockState(b).getBlock()).toString()) instanceof JsonObject o && !Content.str(o, "use", "").isEmpty())
+                        .map(BlockPos::immutable).sorted(Comparator.comparingDouble(b -> b.distSqr(c))).filter(b -> !some.contains(b) && seen.add(BuiltInRegistries.BLOCK.getKey(p.serverLevel().getBlockState(b).getBlock()).toString())).limit(16).forEach(some::add);
+            }
+            // A gate is large and stands behind its light: the nearest pane at the bottom, after everything else.
+            if (says.matches("(?is).*\\b(through|door|doors|gate|gateway|gateways|inside|into|enter|leads?)\\b.*")) BlockPos.betweenClosedStream(c.offset(-16, -4, -16), c.offset(16, 6, 16)).filter(b -> p.serverLevel().getBlockState(b).getBlock() instanceof dev.worldkeepers.world.Gate).map(BlockPos::immutable)
+                    .min(Comparator.comparingDouble(b -> b.distSqr(c) + Math.max(0, b.getY() - c.getY()) * 50)).ifPresent(some::add);
             return some;
         });
         boolean sneak = says.toLowerCase(Locale.ROOT).matches("(?s).*\\b(sneak|crouch).*");
@@ -659,15 +1123,10 @@ public final class QaStory {
         ask(p -> {
             p.setShiftKeyDown(sneak);
             for (ItemStack i : bag(p)) if (!i.isEmpty() && !BuiltInRegistries.ITEM.getKey(i.getItem()).getNamespace().equals("minecraft")) {
-                ItemStack held = p.getMainHandItem();
-                int slot = p.getInventory().items.indexOf(i);
-                if (slot < 0) continue;
-                p.getInventory().items.set(slot, held);
-                p.setItemInHand(InteractionHand.MAIN_HAND, i);
-                p.gameMode.useItem(p, p.level(), i, InteractionHand.MAIN_HAND);
-                ItemStack rest = p.getMainHandItem();
-                p.setItemInHand(InteractionHand.MAIN_HAND, p.getInventory().items.get(slot));
-                p.getInventory().items.set(slot, rest);
+                var was = things(p);
+                inHand(p, i, () -> p.gameMode.useItem(p, p.level(), p.getMainHandItem(), InteractionHand.MAIN_HAND));
+                String took = lost(p, was);
+                if (!took.isEmpty()) log("   used in the air," + took);
             }
             return 0;
         });
@@ -689,13 +1148,14 @@ public final class QaStory {
                 stand(p, Vec3.atBottomCenterOf(b), 1.8);
                 stood[0] = p.position();
                 p.setShiftKeyDown(sneak);
-                ItemStack held = p.getMainHandItem();
-                p.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
                 click(p, b, ItemStack.EMPTY);
                 empty(p);
-                if (p.getMainHandItem().isEmpty()) p.setItemInHand(InteractionHand.MAIN_HAND, held);
-                else if (!held.isEmpty()) p.getInventory().add(held);
-                for (ItemStack i : bag(p)) if (!i.isEmpty()) click(p, b, i);
+                for (ItemStack i : bag(p)) if (!i.isEmpty()) {
+                    var was = things(p);
+                    click(p, b, i);
+                    String took = lost(p, was);
+                    if (!took.isEmpty() && !moved()) log("   " + id + " at " + b.toShortString() + took);
+                }
                 return id;
             }));
             if (gate[0]) until(QaStory::moved, 6);
@@ -716,8 +1176,23 @@ public final class QaStory {
             return 0;
         });
         // Some things take ten seconds to happen.
-        until(QaStory::moved, 11);
+        until(QaStory::moved, many ? 2 : 11);
         return "used " + new LinkedHashSet<>(did);
+    }
+
+    private static String lantern() {
+        String was = ask(p -> p.blockPosition().toShortString());
+        ask(p -> {
+            for (ItemStack i : List.copyOf(p.getInventory().items)) if (BuiltInRegistries.ITEM.getKey(i.getItem()).toString().equals("sleeping_kingdom:dream_lantern")) {
+                p.setShiftKeyDown(false);
+                inHand(p, i, () -> p.gameMode.useItem(p, p.level(), p.getMainHandItem(), InteractionHand.MAIN_HAND));
+                return 0;
+            }
+            log("   no Dream Lantern in the bag");
+            return 0;
+        });
+        sleep(6000);
+        return "lantern: from " + was + " to " + ask(p -> p.blockPosition().toShortString());
     }
 
     /** Takes the first sheet of the book of classes, if that is open. On the client's thread. */
@@ -773,6 +1248,10 @@ public final class QaStory {
 
     /** The first upgrade at the forge: the key on the block, then the buttons of its screen. */
     private static String upgrade() {
+        return upgrade(new String[][]{{"Upgrade", "Make it .*"}});
+    }
+
+    private static String upgrade(String[][] ways) {
         Vec3 block = ask(p -> {
             for (BlockPos b : BlockPos.withinManhattan(p.blockPosition(), 10, 5, 10)) {
                 JsonObject o = Content.get("blocks", BuiltInRegistries.BLOCK.getKey(p.serverLevel().getBlockState(b).getBlock()).toString());
@@ -788,15 +1267,19 @@ public final class QaStory {
         if (!until(() -> screen().endsWith("ForgeScreen"), 3)) return "the key met " + on + " and opened " + screen();
         sleep(600);
         snap("firstmark_forge_1_open");
-        String tab = press("Upgrade");
-        sleep(700);
-        snap("firstmark_forge_2_upgrade");
-        String make = press("Make it .*");
-        sleep(1200);
-        snap("firstmark_forge_3_made");
-        until(QaStory::moved, 3);
+        List<String> pressed = new ArrayList<>();
+        for (String[] w : ways) {
+            if (moved()) break;
+            pressed.add(press(w[0]));
+            sleep(700);
+            snap(quest.substring(0, quest.indexOf(':')) + "_forge_2_" + w[0]);
+            pressed.add(press(w[1]));
+            sleep(1200);
+            snap(quest.substring(0, quest.indexOf(':')) + "_forge_3_" + w[0] + "_made");
+            until(QaStory::moved, 2);
+        }
         close();
-        return "forge by the key, pressed " + tab + " and " + make;
+        return "forge by the key, pressed " + pressed;
     }
 
     /** Falls once to the first Scribble and comes back by the button. What is lost, and does the story go on? */
@@ -849,13 +1332,24 @@ public final class QaStory {
         return "fell once and came back, ";
     }
 
-    private static String kit(ServerPlayer p) {
+    private static Map<String, Integer> things(ServerPlayer p) {
         Map<String, Integer> all = new TreeMap<>();
         for (int i = 0; i < p.getInventory().getContainerSize(); i++) {
             ItemStack s = p.getInventory().getItem(i);
             if (!s.isEmpty()) all.merge(BuiltInRegistries.ITEM.getKey(s.getItem()).toString(), s.getCount(), Integer::sum);
         }
-        return all.toString();
+        return all;
+    }
+
+    /** What went away meanwhile: only the last one of a thing, a plank less is no loss. */
+    private static String lost(ServerPlayer p, Map<String, Integer> was) {
+        var now = things(p);
+        List<String> gone = was.keySet().stream().filter(k -> !now.containsKey(k)).toList();
+        return gone.isEmpty() ? "" : " TOOK " + gone;
+    }
+
+    private static String kit(ServerPlayer p) {
+        return things(p).toString();
     }
 
     /** Hits as a player does: the weapon in the hand, eyes on it, the left button. */
@@ -876,6 +1370,133 @@ public final class QaStory {
             return 0;
         });
         sleep(260);
+    }
+
+    /** Where the ring of light is in the memory this player stands in, null outside of one. */
+    private static Vec3 ring() {
+        return ask(p -> {
+            try {
+                var shows = Class.forName("dev.worldkeepers.worlds.BoneOrchard").getDeclaredField("SHOWS");
+                shows.setAccessible(true);
+                for (Object show : ((Map<?, ?>) shows.get(null)).values()) {
+                    var hold = show.getClass().getDeclaredField("hold");
+                    hold.setAccessible(true);
+                    if (!((Map<?, ?>) hold.get(show)).containsKey(p.getUUID())) continue;
+                    var light = show.getClass().getDeclaredMethod("light");
+                    light.setAccessible(true);
+                    return light.invoke(show) instanceof Vec3 v ? v : p.position();
+                }
+                return null;
+            } catch (ReflectiveOperationException e) {
+                throw new IllegalStateException(e);
+            }
+        });
+    }
+
+    /** Waits until the bed has grown enough, goes in by the key with an empty hand, and walks with the light to the end. */
+    private static String memory() {
+        int start = ask(p -> p.server.getTickCount());
+        long end = System.currentTimeMillis() + 170_000;
+        String on = "";
+        while (ring() == null && System.currentTimeMillis() < end && !moved()) {
+            Vec3 bed = ask(p -> {
+                p.server.tickRateManager().setTickRate(160);
+                for (BlockPos b : BlockPos.withinManhattan(p.blockPosition(), 7, 4, 7)) if (BuiltInRegistries.BLOCK.getKey(p.serverLevel().getBlockState(b).getBlock()).toString().equals("bone_orchard:bone_bed")) {
+                    stand(p, Vec3.atBottomCenterOf(b), 2);
+                    return Vec3.atCenterOf(b);
+                }
+                return null;
+            });
+            if (bed == null) return "NO BED here";
+            client(() -> {
+                mc().player.getInventory().selected = 8;
+                return 0;
+            });
+            sleep(400);
+            on = key(bed);
+            sleep(2600);
+        }
+        int waited = ask(p -> {
+            p.server.tickRateManager().setTickRate(60);
+            return p.server.getTickCount();
+        }) - start;
+        if (ring() == null) return "pressed on " + on + " for " + waited / 20 + " s of the game, no memory opened";
+        sleep(1500);
+        snap("bone_orchard_" + number + "_" + step + "_memory");
+        int in = ask(p -> p.server.getTickCount());
+        Set<String> met = new TreeSet<>();
+        end = System.currentTimeMillis() + 150_000;
+        for (Vec3 light = ring(); light != null && System.currentTimeMillis() < end; light = ring()) {
+            Vec3 to = light;
+            ask(p -> {
+                if (p.position().distanceTo(to) > 2) stand(p, to, 1);
+                p.setHealth(p.getMaxHealth());
+                return 0;
+            });
+            if (ask(p -> foes(p) > 0)) met.add(skirmish());
+            sleep(300);
+        }
+        int ticks = ask(p -> {
+            p.server.tickRateManager().setTickRate(20);
+            return p.server.getTickCount();
+        }) - in;
+        sleep(2500);
+        return "waited " + waited / 20 + " s of the game for the bed, walked with the light for " + ticks / 20 + " s, " + met;
+    }
+
+    /** Walks beside the houses to the next camp and beats what stands in their way. The game runs four times as fast meanwhile. */
+    private static String march() {
+        // The step says walk, the town may still stand in its camp.
+        if (!ask(p -> Facts.get(p.server, "last_migration:line")).equals("walking")) {
+            log("   THE TOWN STANDS STILL while the step says walk, line " + ask(p -> Facts.get(p.server, "last_migration:line")) + ", camp " + ask(p -> Facts.get(p.server, "last_migration:camp")));
+            var board = ask(p -> MobSystem.home(p.server, "last_migration:board"));
+            if (board != null) {
+                go(new UiClient.Target("board", "last_migration", board.pos().getX(), board.pos().getY(), board.pos().getZ(), true));
+                log("   at the Road Board: " + talk("last_migration:board") + ", line " + ask(p -> Facts.get(p.server, "last_migration:line")));
+                sleep(3000);
+            }
+        }
+        String from = ask(p -> p.blockPosition().toShortString());
+        int start = ask(p -> p.server.getTickCount());
+        List<Entity> houses = ask(p -> p.serverLevel().getEntities(p, AABB.ofSize(p.position(), 90, 40, 90), e -> e.getTags().contains("lm_line")).stream().sorted(Comparator.comparingDouble(e -> e.distanceToSqr(p))).limit(2).toList());
+        for (Entity house : houses) {
+            touch(house, house.getBbWidth() / 2 + 2);
+            sleep(700);
+            boolean rides = ask(p -> p.isPassenger());
+            log("   right-click on a house of the town: " + (rides ? "rides it" : "does not ride") + ", player at " + ask(p -> p.blockPosition().toShortString()));
+            snap("last_migration_house_" + number);
+            ask(p -> {
+                p.stopRiding();
+                return 0;
+            });
+            if (rides) break;
+        }
+        Set<String> met = new TreeSet<>();
+        double way = 0;
+        UiClient.Target last = null;
+        long end = System.currentTimeMillis() + 200_000;
+        for (int still = 0; System.currentTimeMillis() < end && !moved() && still < 14; ) {
+            ask(p -> {
+                p.server.tickRateManager().setTickRate(80);
+                return 0;
+            });
+            UiClient.Target now = open().stream().filter(o -> o.id.equals(step)).map(Open::light).filter(Objects::nonNull).findFirst().orElse(null);
+            if (now == null) break;
+            still = now.equals(last) ? still + 1 : 0;
+            if (last != null) way += Math.hypot(now.x() - last.x(), now.z() - last.z());
+            last = now;
+            ask(p -> {
+                stand(p, new Vec3(now.x() + .5, now.y(), now.z() + .5), 4);
+                return 0;
+            });
+            String fought = skirmish();
+            if (!fought.isEmpty()) met.add(fought);
+        }
+        int ticks = ask(p -> {
+            p.server.tickRateManager().setTickRate(20);
+            return p.server.getTickCount();
+        }) - start;
+        return "marched " + Math.round(way) + " blocks from " + from + " in " + ticks / 20 + " s of the game, " + met;
     }
 
     /** Beats whoever comes for the player here, at most 40 seconds. */
@@ -975,6 +1596,37 @@ public final class QaStory {
             });
             until(() -> ask(p -> Worldkeepers.ns(p.level()).equals(t.ns())), 40);
             sleep(3000);
+        }
+        // People come when their place is loaded and nobody stands on it, so from a few steps away first.
+        boolean person = ask(p -> Content.all("npcs").keySet().stream().anyMatch(who -> who.startsWith(t.ns() + ":") && MobSystem.home(p.server, who) instanceof net.minecraft.core.GlobalPos home && home.pos().closerThan(new BlockPos(t.x(), t.y(), t.z()), 5) && MobSystem.find(p.serverLevel(), who) == null));
+        if (person) {
+            ask(p -> {
+                p.stopRiding();
+                p.serverLevel().getChunk(new BlockPos(t.x(), t.y(), t.z()));
+                stand(p, new Vec3(t.x() + .5, t.y(), t.z() + .5), 10);
+                return 0;
+            });
+            sleep(4000);
+        }
+        // Once onto the light itself, what lies there is picked up by that. Then a step back, to see it.
+        boolean on = ask(p -> {
+            p.stopRiding();
+            // Nobody appears where a player stands, so not onto the home of a person.
+            BlockPos light = new BlockPos(t.x(), t.y(), t.z());
+            for (String who : Content.all("npcs").keySet()) if (who.startsWith(t.ns() + ":") && MobSystem.home(p.server, who) instanceof net.minecraft.core.GlobalPos home && home.pos().closerThan(light, 5)) return false;
+            BlockPos b = new BlockPos(t.x(), t.y(), t.z());
+            p.serverLevel().getChunk(b);
+            for (int i = 0; i < 3; i++) if (open(p.serverLevel(), b.above(i))) {
+                p.teleportTo(p.serverLevel(), b.getX() + .5, b.getY() + i, b.getZ() + .5, 0, 0);
+                return true;
+            }
+            return false;
+        });
+        if (on) sleep(900);
+        // The light may stand in a gate, and then this was the way through it.
+        if (!ask(p -> Worldkeepers.ns(p.level()).equals(t.ns()))) {
+            sleep(3000);
+            return;
         }
         for (int i = 0; i < 2; i++) {
             ask(p -> {

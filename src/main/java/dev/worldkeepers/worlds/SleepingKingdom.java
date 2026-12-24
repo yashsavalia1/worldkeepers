@@ -143,7 +143,14 @@ final class SleepingKingdom {
         });
         BLOWS.keySet().forEach(b -> CombatSystem.ANSWERS.add(NS + ":" + b));
         AttackBlockCallback.EVENT.register((player, level, hand, pos, side) -> player instanceof ServerPlayer p && here(level) && struck(p, p.serverLevel(), pos) ? InteractionResult.SUCCESS : InteractionResult.PASS);
-        UseEntityCallback.EVENT.register((player, level, hand, entity, hit) -> player instanceof ServerPlayer p && hand == InteractionHand.MAIN_HAND && here(level) && entity instanceof WkMob mob ? touch(p, mob) : InteractionResult.PASS);
+        // The player's own game has to answer too, or it goes on and uses the lantern in the hand. One click may arrive twice: with a hit, and without.
+        UseEntityCallback.EVENT.register((player, level, hand, entity, hit) -> {
+            if (hand != InteractionHand.MAIN_HAND || !Worldkeepers.ns(level).equals(NS) || !(entity instanceof WkMob mob)) return InteractionResult.PASS;
+            boolean ours = named(mob, "guest") || named(mob, "courtier") || named(mob, "folding_bed");
+            if (!(player instanceof ServerPlayer p)) return ours ? InteractionResult.SUCCESS : InteractionResult.PASS;
+            if (!here(level)) return InteractionResult.PASS;
+            return ours && hit == null ? InteractionResult.SUCCESS : touch(p, mob);
+        });
         ServerLivingEntityEvents.ALLOW_DEATH.register((entity, source, amount) -> {
             if (!(entity instanceof ServerPlayer p) || !here(p.level()) || !asleep(p)) return true;
             p.setHealth(p.getMaxHealth() / 2);
@@ -1006,6 +1013,12 @@ final class SleepingKingdom {
 
     private static void uses() {
         use("lantern", (p, level, pos, stack) -> {
+            // Guests walk: a click that just misses one must not end the dream.
+            if (asleep(p) && Facts.questState.apply(p, NS + ":bed_forty_one").contains("step:guests")) for (WkMob g : level.getEntitiesOfClass(WkMob.class, p.getBoundingBox().inflate(4.5), m -> named(m, "guest"))) {
+                if (p.getLookAngle().dot(g.getEyePosition().subtract(p.getEyePosition()).normalize()) < .7) continue;
+                tell(p, "Right-click the guest itself. To wake up, turn away from the guests first.");
+                return true;
+            }
             if (here(level)) blink(p);
             else tell(p, "Not here. This is somebody else's evening.");
             return true;

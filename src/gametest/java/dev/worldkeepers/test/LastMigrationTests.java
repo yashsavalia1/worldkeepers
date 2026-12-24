@@ -316,7 +316,7 @@ public final class LastMigrationTests implements FabricGameTest {
         for (int x = -4; x <= 4; x++) for (int z = -4; z <= 4; z++) l.setChunkForced((fire.getX() >> 4) + x, (fire.getZ() >> 4) + z, true);
         p.teleportTo(l, fire.getX() + .5, fire.getY() + 1, fire.getZ() + .5, 0, 0);
         var go = moves.get("last_migration:first_road arrive");
-        boolean still = go != null && go.apply(p) == null;
+        boolean still = go != null && java.util.Objects.equals(go.apply(p), MobSystem.home(s, "last_migration:board"));
         int found = mine;
         Hooks.signal(p, "last_migration:road_high");
         Hooks.signal(p, "last_migration:depart");
@@ -328,15 +328,92 @@ public final class LastMigrationTests implements FabricGameTest {
             if (first[0] == null) first[0] = now;
             boolean walked = now != null && first[0] != null && now.pos().distManhattan(first[0].pos()) > 8;
             if (!walked && t.getTick() < 1100) return;
+            String clicks = walked ? clicks(t, p, l) : "";
             for (int i = 0; i < facts.size(); i++) Facts.set(s, facts.get(i), was.get(i));
             for (int x = -4; x <= 4; x++) for (int z = -4; z <= 4; z++) l.setChunkForced((fire.getX() >> 4) + x, (fire.getZ() >> 4) + z, false);
             s.getPlayerList().remove(p);
             if (ours) EmptyThroneTests.close(l);
             t.assertTrue(lost.isEmpty() && found > 10, found + " moving markers, without a step: " + lost);
-            t.assertTrue(still, "a marker for the line while the town stands");
+            t.assertTrue(still, "while the town stands the marker is not at the Road Board");
             t.assertTrue(walked, "the marker stayed at " + first[0] + ", now " + now);
+            t.assertTrue(clicks.isEmpty(), clicks);
             t.succeed();
         });
+    }
+
+    /** One click on a house is one click, and the player's own game keeps what is in the hand out of it. "" when all is well. */
+    private static String clicks(GameTestHelper t, ServerPlayer p, ServerLevel l) {
+        var event = net.fabricmc.fabric.api.event.player.UseEntityCallback.EVENT.invoker();
+        var own = t.makeMockPlayer(net.minecraft.world.level.GameType.SURVIVAL);
+        List<String> bad = new ArrayList<>();
+        for (String house : List.of("drum", "kitchen", "wright", "stores", "school", "map", "sick", "lamp")) {
+            var m = MobSystem.spawn(l, "last_migration:line_" + house, p.blockPosition());
+            m.addTag("lm_line");
+            var hit = new net.minecraft.world.phys.EntityHitResult(m);
+            if (event.interact(own, l, InteractionHand.MAIN_HAND, m, hit) != net.minecraft.world.InteractionResult.SUCCESS) bad.add(house + ": the hand is used too");
+            event.interact(p, l, InteractionHand.MAIN_HAND, m, hit);
+            boolean rides = p.getVehicle() == m;
+            if (rides == house.equals("drum")) bad.add(house + (rides ? " is ridden" : " is not ridden"));
+            p.stopRiding();
+            event.interact(p, l, InteractionHand.MAIN_HAND, m, null);
+            if (p.getVehicle() == m) bad.add(house + ": one click counts twice");
+            p.stopRiding();
+            m.discard();
+        }
+        String pace = Facts.get(p.server, "last_migration:pace");
+        if (!pace.equals("slow")) bad.add("one click on the drum house made the pace " + pace);
+        var beast = MobSystem.spawn(l, "last_migration:hurrybeast", p.blockPosition());
+        for (boolean herd : new boolean[]{false, true}) {
+            beast.setNoAi(herd);
+            boolean taken = event.interact(own, l, InteractionHand.MAIN_HAND, beast, new net.minecraft.world.phys.EntityHitResult(beast)) == net.minecraft.world.InteractionResult.SUCCESS;
+            if (taken != herd) bad.add("a hurrybeast " + (herd ? "of the herd lets the hand through" : "in the wild swallows the click"));
+        }
+        beast.discard();
+        return String.join(", ", bad);
+    }
+
+    /** Before every road the quest shows the drum, however often the line has left before, after a new login and with a friend. */
+    @GameTest(template = EMPTY_STRUCTURE, batch = "last_migration_roads", timeoutTicks = 200)
+    public void everyRoadBeginsAtTheBoard(GameTestHelper t) throws ReflectiveOperationException {
+        ServerPlayer p = t.makeMockServerPlayerInLevel(), friend = t.makeMockServerPlayerInLevel();
+        MinecraftServer s = p.server;
+        Runnable before = EmptyThroneTests.story(s);
+        EmptyThroneTests.forget(s, p);
+        for (String f : List.copyOf(Facts.all(s).keySet())) if (f.startsWith("last_migration:")) Facts.set(s, f, null);
+        List<String> wrong = new ArrayList<>();
+        java.util.Set<String> bad = new java.util.TreeSet<>();
+        Map<String, String> fromTo = new java.util.LinkedHashMap<>();
+        fromTo.put("went_ahead", "toll bend");
+        fromTo.put("stop_her", "bend heel");
+        fromTo.put("one_sentence", "heel turn");
+        // What has to be true before the line may leave these camps.
+        for (String f : List.of("book=taken", "marl=laydown", "six=home")) Facts.set(s, "last_migration:" + f.split("=")[0], f.split("=")[1]);
+        for (var road : fromTo.entrySet()) {
+            String quest = "last_migration:" + road.getKey(), from = road.getValue().split(" ")[0], to = road.getValue().split(" ")[1];
+            Facts.set(s, "last_migration:camp", from);
+            Facts.set(s, "last_migration:line", "pitched");
+            for (ServerPlayer q : List.of(p, friend)) Hooks.signal(q, "last_migration:departed");
+            dev.worldkeepers.story.Quests.start(p, quest);
+            if (road.getKey().equals("one_sentence")) {
+                EmptyThroneTests.talk(p, "last_migration:halla", bad);
+                Hooks.signal(p, "last_migration:night_drive");
+            }
+            if (!state(p, quest).equals("step:drum")) wrong.add(from + ": " + state(p, quest));
+            s.getPlayerList().remove(friend);
+            friend = t.makeMockServerPlayerInLevel();
+            Hooks.signal(friend, "last_migration:departed");
+            if (!state(friend, quest).equals("step:drum")) wrong.add(from + ", a new login: " + state(friend, quest));
+            // What the drum writes, see theMarkerWalksWithTheLine. The drum itself also clears the camp, block by block, long after this test.
+            Facts.set(s, "last_migration:line", "walking");
+            if (!state(p, quest).equals("step:go")) wrong.add(from + ", after the drum: " + state(p, quest));
+            Facts.set(s, "last_migration:line", "pitched");
+            Facts.set(s, "last_migration:reached_" + to, "yes");
+            if (state(p, quest).contains("drum") || state(p, quest).contains("go")) wrong.add(to + ", arrived: " + state(p, quest));
+        }
+        before.run();
+        for (ServerPlayer q : List.of(p, friend)) s.getPlayerList().remove(q);
+        t.assertTrue(wrong.isEmpty() && bad.isEmpty(), wrong + " " + bad);
+        t.succeed();
     }
 
     /** After the vote to stay the line never leaves again, so five clean camps are taken as given. */

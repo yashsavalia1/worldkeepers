@@ -372,7 +372,7 @@ public final class SleepingKingdomTests implements FabricGameTest {
             lantern(p);
         }).thenWaitUntil(() -> at.accept("guests")).thenIdle(25).thenExecute(() -> lantern(p)).thenWaitUntil(() -> t.assertTrue(asleep(p), "not asleep again")).thenIdle(25).thenExecute(() -> {
             for (int i = 0; i < 3; i++) guests.add(MobSystem.spawn(level, NS + ":guest", p.blockPosition()));
-            guests.forEach(g -> net.fabricmc.fabric.api.event.player.UseEntityCallback.EVENT.invoker().interact(p, level, InteractionHand.MAIN_HAND, g, null));
+            guests.forEach(g -> net.fabricmc.fabric.api.event.player.UseEntityCallback.EVENT.invoker().interact(p, level, InteractionHand.MAIN_HAND, g, new net.minecraft.world.phys.EntityHitResult(g)));
         }).thenWaitUntil(() -> at.accept("nods")).thenExecute(() -> {
             BlockPos bridge = WorldSystem.find(p.server, NS + ":footbridge").offset(M, 0, 0), plank = null;
             for (BlockPos q : BlockPos.betweenClosed(bridge.offset(-9, -2, -9), bridge.offset(9, 1, 9))) if (level.getBlockState(q).is(block("hearsay"))) plank = q.immutable();

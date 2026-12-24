@@ -55,6 +55,7 @@ public final class CampaignTests implements FabricGameTest {
         CODE.put("firstmark:museum_seen", "Firstmark|Facts.set(p.server, \"firstmark:museum_seen\", \"yes\")");
         CODE.put("museum:act2", "Museum|Facts.set(s, NS + \"act2\", \"open\")");
         CODE.put("last_migration:loaded", "LastMigration|set(s, \"loaded\", String.valueOf(loaded + (on ? -1 : 1)))");
+        CODE.put("last_migration:line", "LastMigration|set(s, \"line\", \"walking\")");
         CODE.put("last_migration:lid", "LastMigration|set(s, \"lid\", \"open\")");
         CODE.put("sleeping_kingdom:noon", "SleepingKingdom|Facts.set(server, NS + \":noon\", \"open\")");
         for (int i = 0; i < 6; i++) CODE.put("bone_orchard:wick" + i, "BoneOrchardExtra|Facts.set(p.server, id(WICKS[i]), \"lit\")");

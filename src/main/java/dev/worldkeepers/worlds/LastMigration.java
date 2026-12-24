@@ -199,9 +199,11 @@ final class LastMigration {
             if (NS.equals(Worldkeepers.ns(level)) && chunk.getInhabitedTime() == 0) Sched.in(1, () -> paintRoads(level, chunk.getPos().toLong()));
         });
         UseEntityCallback.EVENT.register((player, world, hand, e, hit) -> {
-            if (!e.getTags().contains("lm_line") || hand != InteractionHand.MAIN_HAND || !(player instanceof ServerPlayer p) || march == null || !(e instanceof WkMob m)) return InteractionResult.PASS;
-            int i = HOUSES.indexOf(m.id().replace(P + "line_", ""));
-            if (i < 0) return InteractionResult.PASS;
+            if (hand != InteractionHand.MAIN_HAND || !NS.equals(Worldkeepers.ns(world)) || !(e instanceof WkMob m) || !m.id().startsWith(P + "line_")) return InteractionResult.PASS;
+            // The player's own game says yes too, or it would also use what is in the hand. A click without a spot is the second message of the same click.
+            if (!(player instanceof ServerPlayer p) || hit == null) return InteractionResult.SUCCESS;
+            int i = HOUSES.indexOf(m.id().substring((P + "line_").length()));
+            if (i < 0 || march == null || !e.getTags().contains("lm_line")) return InteractionResult.PASS;
             if (march.strap == i) {
                 march.strap = -1;
                 Fx.popup(p.serverLevel(), e.position().add(0, 6, 0), "IT HOLDS", 0x9FC46A, 1.6f);
@@ -348,7 +350,10 @@ final class LastMigration {
     // --- where the marker of a step points while things move ---
 
     private static void markers() {
-        for (String step : List.of("first_road arrive", "went_ahead go", "stop_her go", "one_sentence go", "one_lap lap")) Quests.MOVES.put(P + step, LastMigration::front);
+        for (String step : List.of("first_road arrive", "went_ahead go", "stop_her go", "one_sentence go", "one_lap lap")) {
+            Quests.MOVES.put(P + step, LastMigration::way);
+            if (!step.endsWith("lap")) Hooks.STEPS.put(P + step, p -> stands(p.server) ? "(The town still stands: right-click the Road Board, choose a road and beat the drum)" : "");
+        }
         for (String step : List.of("holes iddo", "went_ahead gerda", "one_sentence dob", "one_sentence iddo", "news iddo", "straps ottoline", "stride ottoline", "two_lamps wick", "tied rolf", "letters pim")) {
             String[] q = step.split(" ");
             String id = switch (q[0]) {
@@ -390,6 +395,15 @@ final class LastMigration {
         Vec3 at = m.path.get(m.strap >= 0 ? m.s - m.strap * GAP : m.s);
         double x = Math.round(at.x / 4) * 4, z = Math.round(at.z / 4) * 4;
         return mark(p, new Vec3(x, level.isLoaded(BlockPos.containing(x, 0, z)) ? ground(level, x, z) + 2 : at.y, z));
+    }
+
+    private static boolean stands(MinecraftServer s) {
+        return !fact(s, "line").equals("walking");
+    }
+
+    /** The front of the line, or the Road Board while the town stands. */
+    private static GlobalPos way(ServerPlayer p) {
+        return stands(p.server) ? MobSystem.home(p.server, P + "board") : front(p);
     }
 
     /** The next corner on the way down through Bide, or null at the last one. */
@@ -599,7 +613,7 @@ final class LastMigration {
             if (march != null) step(s, level);
             // A crash can save walking before the drum or inward signal.
             if (line.equals("walking")) for (ServerPlayer p : level.players()) {
-                if (step(p, "first_road", "go") || step(p, "went_ahead", "drum") || step(p, "stop_her", "drum") || step(p, "one_sentence", "drum")) Hooks.signal(p, P + "departed");
+                if (step(p, "first_road", "go")) Hooks.signal(p, P + "departed");
                 if (step(p, "no_road", "go") && fact(s, "road").equals("inward")) Hooks.signal(p, P + "inward");
             }
         } else {

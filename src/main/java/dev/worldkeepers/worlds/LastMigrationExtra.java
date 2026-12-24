@@ -115,7 +115,11 @@ public final class LastMigrationExtra {
             }
         });
         UseEntityCallback.EVENT.register((player, world, hand, e, hit) -> {
-            if (hand != InteractionHand.MAIN_HAND || !(player instanceof ServerPlayer p) || !(e instanceof WkMob m) || !m.id().equals(P + "hurrybeast") || !HERD.contains(m) || p.isPassenger() || m.isVehicle()) return InteractionResult.PASS;
+            if (hand != InteractionHand.MAIN_HAND || !NS.equals(Worldkeepers.ns(world)) || !(e instanceof WkMob m) || !m.id().equals(P + "hurrybeast")) return InteractionResult.PASS;
+            // The player's own game does not know the herd. Only its beasts have no mind of their own, and that is sent along.
+            if (!(player instanceof ServerPlayer p)) return m.isNoAi() ? InteractionResult.SUCCESS : InteractionResult.PASS;
+            if (!HERD.contains(m)) return InteractionResult.PASS;
+            if (hit == null || p.isPassenger() || m.isVehicle()) return InteractionResult.SUCCESS;
             m.seat(HURRY);
             p.startRiding(m, true);
             Fx.popup(p.serverLevel(), m.position().add(0, 3.4, 0), "HOLD ON!", LAMP, 1.6f);

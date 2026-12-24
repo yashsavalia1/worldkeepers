@@ -40,6 +40,9 @@ public final class Spots {
         all("quests").forEach((id, q) -> objects(q, "steps").forEach(s -> {
             Quests.Goal g = Quests.goal(s);
             if (g.kind().equals("have") || g.kind().equals("bring")) NEEDED.computeIfAbsent(g.id(), k -> new HashMap<>()).merge(id, g.n(), Math::max);
+            // The thing a step is done with, like the stove door.
+            String part = str(s, "part", "");
+            if (!part.isEmpty()) NEEDED.computeIfAbsent(StorySystem.id(part), k -> new HashMap<>()).merge(id, 1, Math::max);
         }));
     }
 

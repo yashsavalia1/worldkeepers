@@ -3,6 +3,7 @@ package dev.worldkeepers.client.story;
 import com.google.gson.JsonObject;
 import dev.worldkeepers.client.Paper;
 import dev.worldkeepers.client.ui.GoalsPage;
+import dev.worldkeepers.client.mixin.ui.BossBars;
 import dev.worldkeepers.client.ui.UiClient;
 import dev.worldkeepers.core.Content;
 import net.minecraft.client.Minecraft;
@@ -17,6 +18,7 @@ import net.minecraft.world.item.ItemStack;
 import org.joml.Vector3f;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.function.Supplier;
 
 public final class PaperToast implements Toast {
     private long held, seen;
@@ -36,30 +38,49 @@ public final class PaperToast implements Toast {
     private final List<ItemStack> items = new ArrayList<>();
     private final List<String> parts = new ArrayList<>();
     private String xp = "";
+    /** The newest tip. It goes before everything else. */
+    private static PaperToast tip;
+    /** A tip about somebody whose bar was there when it came. */
+    private final boolean fight;
+    /** The same note from the start. This one has given way and only leaves. */
+    private final Supplier<PaperToast> again;
+    private boolean gone;
 
     PaperToast(String kind, String title, String text, List<String> rewards) {
         this.kind = kind;
         this.title = title;
+        fight = kind.equals("tip") && bar();
+        again = () -> new PaperToast(kind, title, text, rewards);
+        if (kind.equals("tip")) tip = this;
         Font font = Minecraft.getInstance().font;
-        if (kind.equals("start") && rewards.isEmpty()) rewards = GoalsPage.reward(title, text);
-        if (kind.equals("done") && !rewards.isEmpty()) {
-            String good = GoalsPage.good(rewards);
-            text += text.isEmpty() || good.isEmpty() ? good : "\n" + good;
-        }
-        if (!text.isEmpty()) for (String part : text.split("\n")) {
+        List<String> pay = kind.equals("start") && rewards.isEmpty() ? GoalsPage.reward(title, text) : rewards;
+        String good = kind.equals("done") ? GoalsPage.good(pay) : "", words = text + (text.isEmpty() || good.isEmpty() ? good : "\n" + good);
+        if (!words.isEmpty()) for (String part : words.split("\n")) {
             parts.add(part);
             // Two steps are two things to do.
-            if (!lines.isEmpty() && text.length() < 200) lines.add(FormattedCharSequence.EMPTY);
+            if (!lines.isEmpty() && words.length() < 200) lines.add(FormattedCharSequence.EMPTY);
             lines.addAll(font.split(Component.literal(part), WIDTH - 20));
         }
-        for (String r : rewards) {
+        for (String r : pay) {
             if (r.startsWith("xp:")) xp = r.substring(3) + " XP";
             else if (r.matches("[a-z0-9_]+:[a-z0-9_/]+(\\*\\d+)?") && net.minecraft.core.registries.BuiltInRegistries.ITEM.containsKey(net.minecraft.resources.ResourceLocation.parse(r.split("\\*")[0]))) items.add(StoryClient.stack(r));
         }
     }
 
-    /** What this note asks for has been done meanwhile. */
+    private boolean bar() {
+        return ((BossBars) Minecraft.getInstance().gui.getBossOverlay()).worldkeepers$events().values().stream().anyMatch(b -> b.getName().getString().equals(title));
+    }
+
+    /** A tip waits behind this note. A step is dropped, the tracker shows it anyway, and so is a quest that already has its first step waiting. Everything else comes again after the tip. */
+    private boolean yields(ToastComponent toasts) {
+        if (tip == null || kind.equals("tip") || toasts.getToast(PaperToast.class, tip.getToken()) == null) return false;
+        if (!kind.equals("step") && !(kind.equals("start") && toasts.getToast(PaperToast.class, "step|" + title) != null)) toasts.addToast(again.get());
+        return true;
+    }
+
+    /** What this note asks for has been done meanwhile, or the fight it is about is over. */
     private boolean over() {
+        if (fight) return !bar();
         if (!kind.equals("step")) return false;
         for (JsonObject q : Content.objects(StoryClient.state, "quests")) if (Content.str(q, "name", "").equals(title))
             return Content.objects(q, "steps").stream().noneMatch(s -> Content.flag(s, "open", false) && !Content.flag(s, "done", false) && parts.stream().anyMatch(p -> Content.str(s, "text", "").startsWith(p)));
@@ -113,6 +134,11 @@ public final class PaperToast implements Toast {
 
     @Override
     public Visibility render(GuiGraphics g, ToastComponent toasts, long time) {
+        if (gone || fight && over()) return Visibility.HIDE;
+        if (yields(toasts)) {
+            gone = true;
+            return Visibility.HIDE;
+        }
         Vector3f from = g.pose().last().pose().transformPosition(new Vector3f(0, DOWN, 0)), to = g.pose().last().pose().transformPosition(new Vector3f(WIDTH, DOWN + height(), 0));
         float[] rect = {from.x, from.y, to.x, to.y};
         // It waits while a page is open, where it would cover the buttons in the corner, and it never lies on what is told in the middle.

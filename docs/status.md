@@ -1,6 +1,6 @@
 # Status, 2026-12-23
 
-Version 0.3.0. This page says what the game contains. Counts come from the finished game data in `src/main/generated/wk`.
+Version 0.3.1. This page says what the game contains. Counts come from the finished game data in `src/main/generated/wk`.
 
 ## Tests
 

@@ -43,7 +43,7 @@ import java.util.*;
 
 /** Any creature from content. */
 public class WkMob extends PathfinderMob {
-    public enum State {NORMAL, SLEEP, STUN, KNEEL, DOWN, HIDE, FREEZE, GUARD, OPEN, SIT}
+    public enum State {NORMAL, SLEEP, STUN, DOWN, HIDE, FREEZE, GUARD, OPEN, SIT}
 
     public static final List<String> POSES = List.of("", "raise", "lean", "spin", "crouch", "point", "roar");
 
@@ -69,8 +69,6 @@ public class WkMob extends PathfinderMob {
 
     /** Further factors on what it takes and what it deals, for creatures that turn up outside of their act. Saved, and passed on to helpers and partners. */
     public double tough = 1, fierce = 1;
-    /** Share of its damage in the fight that is on, see {@link #measure}. */
-    double soft = 1;
     /** Fights and dies without a trace: no place, no fact, no reward, no loot, no win. */
     public boolean guest;
 
@@ -125,7 +123,7 @@ public class WkMob extends PathfinderMob {
         double heavy = d.boss() ? 1 : d.move.equals("still") ? 1 : Mth.clamp((d.width * d.height - 1) * .12, 0, .8);
         return createMobAttributes().add(Attributes.MAX_HEALTH, d.bar()).add(Attributes.MOVEMENT_SPEED, .24 * d.speed)
                 .add(Attributes.FOLLOW_RANGE, d.boss() ? 40 : 28).add(Attributes.KNOCKBACK_RESISTANCE, heavy)
-                .add(Attributes.STEP_HEIGHT, Math.max(1.1, d.height * .35)).add(Attributes.ATTACK_DAMAGE, Balance.enemyDamage(d.act, d.hurts));
+                .add(Attributes.STEP_HEIGHT, Math.max(1.1, d.height * .35)).add(Attributes.ATTACK_DAMAGE, d.damage);
     }
 
     // --- how hard it is ------------------------------------------------------------------------------------------------
@@ -138,14 +136,9 @@ public class WkMob extends PathfinderMob {
         return fight != null && fight.encore;
     }
 
-    /** The factors by act are measured where a boss lives. The night shift, hunts, raids and the First Draft bring numbers of their own. */
-    private boolean atHome() {
-        return tough == 1 && fierce == 1 && !def().ns.equals("night_shift") && !def().id.equals("empty_throne:first_draft");
-    }
-
     /** Factor on all damage of this one and of what it calls. */
     double tuned() {
-        return soft * Tuning.damage(def().id, hard()) * (atHome() ? Balance.bossDamage(def().act, def().kind) * (fight == null ? 1 : hard().boss(def().kind)) : 1);
+        return Tuning.damage(def().id, hard()) * (fight == null ? 1 : hard().boss(def().kind));
     }
 
     /** Everything that makes a hit of this one harder than its content says. */
@@ -155,7 +148,7 @@ public class WkMob extends PathfinderMob {
 
     /** Everything that makes it last longer. */
     private double stamina() {
-        return def().pool() * (def().kind.equals("boss") || def().kind.equals("miniboss") ? .5 : 1) * (atHome() ? Balance.bossHealth(def().act, def().kind) : 1) * group * hard().health * tough * (wild() ? 1.3 : 1) * (elite == null ? 1 : elite.stamina());
+        return def().pool() * group * hard().health * tough * (wild() ? 1.3 : 1) * (elite == null ? 1 : elite.stamina());
     }
 
     /** A boss whose fight has not begun. */
@@ -184,19 +177,13 @@ public class WkMob extends PathfinderMob {
         fierce = other.fierce;
         guest = other.guest;
         trial = other.trial;
-        // What a boss calls gets its whole tuned() on top, soft included.
-        soft = minion ? 1 : other.soft;
     }
 
-    /**
-     * Nobody can forge the armour of an act before its second boss. Until then a big one hits as for the armour of the act before, so that as many mistakes
-     * are allowed as with the right one. The best record of those present counts.
-     */
-    void measure(List<ServerPlayer> here) {
-        int act = def().act;
-        boolean own = act >= 1 && act <= 4 && tough == 1 && fierce == 1 && !def().ns.equals("night_shift");
-        long won = own ? here.stream().mapToLong(p -> Keeper.of(p).sub("bosses").getAllKeys().stream().map(MobDef.ALL::get).filter(d -> d != null && d.kind.equals("boss") && d.act >= act).count()).max().orElse(2) : 2;
-        soft = won > 1 ? 1 : Balance.threat(act - 1) / Balance.threat(act);
+    /** As strong as at a place where a plain blow does so much, and where creatures hit so many times harder than in the first world. For those that turn up outside of their own. */
+    public void fit(double blow, double threat) {
+        int level = dev.worldkeepers.boss.Bosses.level(def().id);
+        tough = blow / Balance.grown(Balance.weapon(def().act), level, def().boss());
+        fierce = threat / Balance.grown(Balance.threat(def().act), level, def().boss());
     }
 
     /** Makes an ordinary creature an elite with a name and one or two affixes. Does nothing to bosses and people. */
@@ -214,7 +201,6 @@ public class WkMob extends PathfinderMob {
 
     /** Wakes this very boss where it stands. encore: harder, with its extra attacks. */
     public void begin(ServerPlayer p, boolean encore) {
-        // A running fight keeps its mode, whoever rings the stone.
         if (fight == null || fight.awake()) return;
         if (home == null) home = blockPosition();
         fight.encore = encore;
@@ -394,7 +380,7 @@ public class WkMob extends PathfinderMob {
 
     /** Breaks off the current attack and does nothing for that long. Bosses shake it off sooner and only every five seconds. */
     public void stagger(int ticks) {
-        if (level().isClientSide || state() == State.KNEEL || state() == State.SIT || state() == State.SLEEP || !isAlive()) return;
+        if (level().isClientSide || state() == State.SIT || state() == State.SLEEP || !isAlive()) return;
         if (fight != null) {
             if (tickCount < calmUntil || fight.calm > 0) return;
             calmUntil = tickCount + 100;
@@ -480,11 +466,13 @@ public class WkMob extends PathfinderMob {
         state(ticks <= 0 ? State.NORMAL : State.SIT, Math.max(1, ticks));
     }
 
-    /** Ends a boss fight as won without a death: it kneels. */
+    /** Beaten at once, for a boss that falls to something else than a blow. */
     public void finish(@Nullable ServerPlayer player) {
-        if (fight == null || !isAlive() || state() == State.KNEEL) return;
+        if (fight == null || !isAlive()) return;
         if (player != null) took.add(player.getUUID());
-        fight.kneel();
+        reformed = 2;
+        setHealth(0);
+        die(player == null ? damageSources().generic() : damageSources().playerAttack(player));
     }
 
     /** A line above its head, with its voice. */
@@ -532,9 +520,17 @@ public class WkMob extends PathfinderMob {
         return hit(target, power, new MobDef.Atk(attack), position(), null);
     }
 
+    /** Every push of a creature: only what knockback resistance leaves of it. more: on top of how somebody moves already. */
+    static void shove(Entity e, Vec3 v, boolean more) {
+        double keep = e instanceof LivingEntity l ? 1 - l.getAttributeValue(Attributes.KNOCKBACK_RESISTANCE) : 1;
+        if (keep <= 0) return;
+        if (more) Fx.push(e, v.scale(keep));
+        else Fx.launch(e, v.scale(keep));
+    }
+
     boolean hit(LivingEntity t, double power, @Nullable MobDef.Atk atk, Vec3 origin, @Nullable Entity direct) {
         if (!(level() instanceof ServerLevel level) || !mayHit(t) && direct == null) return false;
-        double damage = Balance.enemyDamage(def().act, def().hurts) * power * growth * might() * (has("pack") && mind.friends() >= 2 ? 1.2 : 1);
+        double damage = def().damage * power * growth * might() * (has("pack") && mind.friends() >= 2 ? 1.2 : 1);
         if (t instanceof Player && t.getHealth() >= t.getMaxHealth() * .95f) damage = Math.min(damage, t.getMaxHealth() * .9);
         boolean blocking = t.isBlocking();
         DamageSource source = direct == null ? damageSources().mobAttack(this) : damageSources().mobProjectile(direct, this);
@@ -554,7 +550,7 @@ public class WkMob extends PathfinderMob {
         Vec3 away = t.position().subtract(origin).multiply(1, 0, 1);
         away = away.lengthSqr() < 1e-4 ? getLookAngle().multiply(1, 0, 1).normalize() : away.normalize();
         double shove = has("shoves") ? 1.3 : power >= 1.4 ? .7 : 0;
-        if (shove > 0) Fx.push(t, away.scale(shove).add(0, .25 + shove * .12, 0));
+        if (shove > 0) shove(t, away.scale(shove).add(0, .25 + shove * .12, 0), true);
         level.sendParticles(ParticleTypes.CRIT, t.getX(), t.getY(.6), t.getZ(), 8, .2, .3, .2, .25);
         Fx.sound(level, t.position(), Sounds.get(power >= 1.4 ? "sfx.hit_heavy" : "sfx.hit"), 1, .9f + random.nextFloat() * .2f);
         if (atk != null) {
@@ -647,7 +643,7 @@ public class WkMob extends PathfinderMob {
         // Otherwise a boss wedged into a wall would look like one that is being fought, and nobody would fetch it out.
         if (fight != null && source.is(DamageTypes.IN_WALL)) return false;
         State s = state();
-        if (s == State.KNEEL || s == State.SIT || isInvulnerable()) {
+        if (s == State.SIT || isInvulnerable()) {
             if (isInvulnerable() && source.getEntity() instanceof ServerPlayer p) IN_VAIN.forEach(v -> v.accept(this, p));
             return false;
         }
@@ -659,8 +655,11 @@ public class WkMob extends PathfinderMob {
         if (fight != null) amount = fight.gate(amount);
         if (s == State.HIDE) state(State.NORMAL, -1);
         float before = getHealth();
-        if (!super.hurt(source, amount)) return false;
-        if (source.getEntity() instanceof ServerPlayer p) took.add(p.getUUID());
+        boolean first = source.getEntity() instanceof ServerPlayer p && took.add(p.getUUID());  // before the hit: it may die of this one
+        if (!super.hurt(source, amount)) {
+            if (first) took.remove(source.getEntity().getUUID());
+            return false;
+        }
         if (source.getEntity() instanceof Player) dropLoot();
         mind.provoked(source.getEntity());
         striker.hurt((before - getHealth()) / getMaxHealth(), source.getEntity());
@@ -673,6 +672,8 @@ public class WkMob extends PathfinderMob {
     protected void actuallyHurt(DamageSource source, float amount) {
         super.actuallyHurt(source, fight == null || source.is(DamageTypeTags.BYPASSES_INVULNERABILITY) ? amount : fight.gate(amount));
     }
+
+    private static final net.minecraft.resources.ResourceKey<net.minecraft.world.damagesource.DamageType> POTATO = net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.DAMAGE_TYPE, net.minecraft.resources.ResourceLocation.parse("create:potato_cannon"));
 
     /** What armour, weak spots and states leave of a hit. */
     private float through(ServerLevel level, DamageSource source, float amount) {
@@ -698,6 +699,8 @@ public class WkMob extends PathfinderMob {
         }
         if (helpless) amount *= 1.5f;
         if (fire && traits.contains("weak:fire")) amount *= 2;
+        // Create's damage is made for enemies with 20 health: the cannon broke before five of ours were down.
+        if (source.is(POTATO)) amount *= (float) Balance.weapon(Balance.step("seventh_expedition")) / 10;
         return amount;
     }
 
@@ -716,11 +719,6 @@ public class WkMob extends PathfinderMob {
             return;
         }
         boolean forced = source.is(DamageTypeTags.BYPASSES_INVULNERABILITY);
-        if (!forced && fight != null && fight.mercy()) {
-            setHealth(1);
-            fight.kneel();
-            return;
-        }
         boolean reluctant = elite != null && elite.has(Elite.Affix.RELUCTANT) && reformed < 1;
         if (!forced && (reluctant || has("reforms") && reformed < 2) && state() != State.DOWN) {
             reformed++;
@@ -776,8 +774,10 @@ public class WkMob extends PathfinderMob {
         if (elite != null) xpReward *= 6;
         if (fight != null) return;
         if (guest) return;
+        int more = source.getEntity() instanceof ServerPlayer p ? dev.worldkeepers.enchanting.Enchanting.level(p.getMainHandItem(), "Looting") : 0;
         if (!minion) for (var e : Content.list(json(), "drops")) {
             ItemStack s = MobDef.stack(e, random, hard().loot);
+            if (s.isStackable() && more > 0) s.grow(random.nextInt(more + 1));
             if (!s.isEmpty()) spawnAtLocation(s);
         }
         dropExperience(source.getEntity());
@@ -845,7 +845,7 @@ public class WkMob extends PathfinderMob {
         striker.linger();
         if (elite != null) elite.tick(level);
         // Before the states that end the tick here: one of them without an end would be the worst way to hang.
-        if (fight != null && fight.awake() && s != State.KNEEL && tickCount % 10 == 0) fight.unstick();
+        if (fight != null && fight.awake() && tickCount % 10 == 0) fight.unstick();
         if (s == State.SIT || s == State.DOWN || s == State.OPEN || s == State.STUN) {
             if (s == State.STUN && tickCount % 6 == 0) {
                 double a = tickCount * .4;
@@ -896,7 +896,7 @@ public class WkMob extends PathfinderMob {
     }
 
     boolean airborne() {
-        if (state() == State.STUN || state() == State.SLEEP || state() == State.KNEEL || isDeadOrDying()) return false;
+        if (state() == State.STUN || state() == State.SLEEP || isDeadOrDying()) return false;
         return switch (def().move) {
             case "fly", "float" -> true;
             case "swim" -> isInWater();
@@ -1015,10 +1015,6 @@ public class WkMob extends PathfinderMob {
     @Override
     protected InteractionResult mobInteract(Player player, InteractionHand hand) {
         if (hand != InteractionHand.MAIN_HAND) return InteractionResult.PASS;
-        if (state() == State.KNEEL) {
-            say(Content.str(json(), "end", ""));
-            return InteractionResult.sidedSuccess(level().isClientSide);
-        }
         if (!has("knock") || state() == State.OPEN || state() == State.STUN) return super.mobInteract(player, hand);
         if (level() instanceof ServerLevel level) {
             striker.cancel();
@@ -1122,7 +1118,7 @@ public class WkMob extends PathfinderMob {
         tag.putDouble("Fierce", fierce);
         tag.putBoolean("Guest", guest);
         if (elite != null) tag.putString("Elite", elite.save());
-        if (state() == State.KNEEL || state() == State.SIT) {
+        if (state() == State.SIT) {
             tag.putByte("State", entityData.get(STATE));
             tag.putInt("StateTime", stateTime);
         }
@@ -1154,7 +1150,8 @@ public class WkMob extends PathfinderMob {
         loot = ItemStack.parseOptional(registryAccess(), tag.getCompound("Loot"));
         lootOwner = tag.hasUUID("LootOwner") ? tag.getUUID("LootOwner") : null;
         if (!loot.isEmpty()) lootTime = 400;
-        if (fight != null && state() != State.KNEEL) setHealth(getMaxHealth());
+        // One saved while dying stays dead: its loot is out already.
+        if (fight != null && getHealth() > 0) setHealth(getMaxHealth());
         if (minion) natural = true;
     }
 }

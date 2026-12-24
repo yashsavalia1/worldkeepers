@@ -1,0 +1,1 @@
+{"fabric:load_conditions":[{"condition":"fabric:all_mods_loaded","values":["create"]}],"type":"minecraft:crafting_shaped","category":"misc","key":{"W":{"item":"last_migration:treadwool"},"E":{"item":"create:electron_tube"},"C":{"item":"create:brass_casing"},"H":{"item":"create:brass_hand"}},"pattern":["WEW"," C "," H "],"result":{"id":"create:deployer","count":1}}

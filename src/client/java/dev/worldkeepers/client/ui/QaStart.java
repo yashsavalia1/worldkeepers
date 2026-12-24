@@ -129,7 +129,6 @@ public final class QaStart {
                 log("class screen: " + screen() + ", quest " + quest(p, "firstmark:second_map"));
                 snap("a04_class");
             }
-            if (t == 46) Minecraft.getInstance().execute(() -> log("took a class: " + QaStory.becomes()));
             if (t == 60) close();
             return t > 64;
         });
@@ -325,7 +324,6 @@ public final class QaStart {
             if (t == 0) p.teleportTo(p.serverLevel(), at.x, at.y, at.z, 0, 0);
             if (t == 60) {
                 log("behind LATER: " + screen() + ", " + quest(p, "workshop:one_short"));
-                dev.worldkeepers.story.Votes.pick(p, "share");
             }
             if (t == 90) {
                 log("   voted: resolution " + Facts.get(p.server, "workshop:resolution") + ", " + quest(p, "workshop:one_short"));
@@ -340,7 +338,6 @@ public final class QaStart {
             panes(p, "workshop:home");
         }));
         add(view("a3_forge", p -> beside(p, "workshop:forge_mouth"), false));
-        smith();
         for (String w : List.of("buried_sun", "last_migration", "sleeping_kingdom")) through(w);
     }
 
@@ -414,7 +411,6 @@ public final class QaStart {
             if (t == 0) p.teleportTo(p.serverLevel(), at.x, at.y, at.z, 0, 0);
             if (t == 60) {
                 log("story: behind LATER " + quest(p, "workshop:one_short") + ", screen " + screen());
-                dev.worldkeepers.story.Votes.pick(p, "share");
             }
             if (t == 120) {
                 log("story: after the vote " + quest(p, "workshop:one_short") + ", resolution " + Facts.get(p.server, "workshop:resolution"));
@@ -643,74 +639,13 @@ public final class QaStart {
         });
     }
 
-    /** One option of every tab of the forge, with exactly the material it asks for. */
-    private static void smith() {
-        Set<String> done = new HashSet<>();
-        add((p, t) -> {
-            if (t == 0) {
-                arm(p);
-                p.getInventory().clearContent();
-                arm(p);
-                stand(p, at(p, "workshop:forge_mouth"), 4);
-            }
-            if (t % 20 != 19) return false;
-            var all = dev.worldkeepers.combat.Forge.options(p, dev.worldkeepers.core.Keeper.of(p).tag(), k -> Facts.get(p.server, k));
-            if (done.isEmpty()) {
-                Map<String, String> sum = new TreeMap<>();
-                all.forEach(o -> sum.merge(o.tab() + "/" + o.group() + (shut(o.lock()) ? " locked: " + o.lock() : " open"), "1", (a, b) -> String.valueOf(Integer.parseInt(a) + 1)));
-                log("forge offers " + sum);
-                Set<String> hooks = new TreeSet<>();
-                blocks(p, at(p, "workshop:forge_mouth"), 14, "").forEach(b -> {
-                    JsonObject o = Content.get("blocks", id(p.serverLevel(), b));
-                    if (o != null && !Content.str(o, "use", "").isEmpty()) hooks.add(id(p.serverLevel(), b) + ">" + Content.str(o, "use", ""));
-                });
-                log("things to use near the forge: " + hooks);
-                done.add("");
-            }
-            var pick = all.stream().filter(o -> !shut(o.lock()) && !done.contains(String.valueOf(o.tab()))).min(Comparator.comparingInt(o -> BuiltInRegistries.ITEM.getKey(o.result().getItem()).getPath().equals("genesis_sword") ? 0 : 1)).orElse(null);
-            if (pick != null) {
-                done.add(String.valueOf(pick.tab()));
-                pick.cost().forEach(c -> dev.worldkeepers.story.StorySystem.give(p, dev.worldkeepers.story.StorySystem.stack(c.item() + "*" + c.need())));
-                String had = pick.cost().stream().map(c -> c.item() + " " + dev.worldkeepers.combat.Forge.count(p, c.item())).toList().toString();
-                String bag = numbers(p);
-                boolean ok = false;
-                try {
-                    var make = dev.worldkeepers.combat.Forge.class.getDeclaredMethod("make", ServerPlayer.class, String.class);
-                    make.setAccessible(true);
-                    ok = (boolean) make.invoke(null, p, pick.key());
-                    if (!ok) for (BlockPos b : blocks(p, at(p, "workshop:forge_mouth"), 14, "")) {
-                        if (ok || !id(p.serverLevel(), b).matches(".*(anvil|smithing|forge).*")) continue;
-                        stand(p, Vec3.atCenterOf(b), 3);
-                        ok = (boolean) make.invoke(null, p, pick.key());
-                        if (ok) log("   only works beside " + id(p.serverLevel(), b) + " " + b.toShortString());
-                    }
-                } catch (ReflectiveOperationException e) {
-                    log("ERROR " + e + " " + e.getCause());
-                }
-                log("forge " + pick.tab() + " " + pick.key() + " " + pick.way() + ": " + (ok ? "MADE " : "REFUSED ") + pick.result().getHoverName().getString() + ", cost " + had + " -> " + pick.cost().stream().map(c -> c.item() + " " + dev.worldkeepers.combat.Forge.count(p, c.item())).toList());
-                log("   weapons before " + bag + ", after " + numbers(p));
-                return false;
-            }
-            dev.worldkeepers.story.StorySystem.give(p, dev.worldkeepers.story.StorySystem.stack("workshop:spirit_level*1"));
-            int slot = -1;
-            for (int i = 0; i < p.getInventory().items.size(); i++) if (id(p.getInventory().items.get(i)).equals("workshop:spirit_level")) slot = i;
-            boolean worn = slot >= 0 && dev.worldkeepers.combat.CombatSystem.equip(p, slot, 0);
-            log("accessory: worn " + worn + ", in the slot " + id(dev.worldkeepers.combat.CombatSystem.accessories(p).getItem(0)) + ", works " + dev.worldkeepers.combat.CombatSystem.has(p, "workshop:spirit_level") + ", still in the bag " + bag(p).contains("spirit_level"));
-            return true;
-        });
-    }
-
-    private static boolean shut(String lock) {
-        return lock != null && !lock.isEmpty();
-    }
-
     private static String id(ItemStack s) {
         return BuiltInRegistries.ITEM.getKey(s.getItem()).toString();
     }
 
     private static String numbers(ServerPlayer p) {
         StringBuilder out = new StringBuilder();
-        for (ItemStack s : p.getInventory().items) if (!s.isEmpty() && dev.worldkeepers.combat.CombatSystem.damage(s) > 0) out.append(id(s)).append(" tier ").append(dev.worldkeepers.combat.CombatSystem.tier(s)).append(" damage ").append(dev.worldkeepers.combat.CombatSystem.damage(s)).append("; ");
+        for (ItemStack s : p.getInventory().items) if (!s.isEmpty() && dev.worldkeepers.combat.CombatSystem.damage(s) > 0) out.append(id(s)).append(" damage ").append(dev.worldkeepers.combat.CombatSystem.damage(s)).append("; ");
         return out.toString();
     }
 
@@ -944,7 +879,7 @@ public final class QaStart {
                 log("   had to be woken");
                 MobSystem.wake(p, boss);
             }
-            boolean over = n[0] > 0 && (m == null || m.state() == WkMob.State.KNEEL || !m.isAlive());
+            boolean over = n[0] > 0 && (m == null || !m.isAlive());
             if (over || t > 8000) {
                 if (n[3]++ < 100) return false;
                 rate(p, 20);

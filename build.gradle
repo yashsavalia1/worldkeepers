@@ -40,11 +40,49 @@ loom {
 }
 
 repositories {
+    exclusiveContent {
+        forRepository { maven { url 'https://api.modrinth.com/maven' } }
+        filter { includeGroup 'maven.modrinth' }
+    }
+    exclusiveContent {
+        forRepository { maven { url 'https://raw.githubusercontent.com/Aton-Kish/mcmod/maven' } }
+        filter { includeGroup 'atonkish.reinfcore' }
+    }
+    // TONI's mods are only on GitHub
+    exclusiveContent {
+        forRepository { ivy { url 'https://github.com/HERTRUCKKSKSKSK/TONIs-Mods/releases/download'; patternLayout { artifact '[organisation]/[module]-[revision].[ext]' }; metadataSources { artifact() } } }
+        filter { includeGroup 'farmingexpansion'; includeGroup 'corelib' }
+    }
     maven { url 'https://maven.terraformersmc.com/'; content { includeGroup 'dev.emi' } }
     maven { url 'https://maven.ladysnake.org/releases'; content { includeGroup 'org.ladysnake.cardinal-components-api' } }
 }
 
+// Loom cannot read a jar without a manifest, TONI's have none. Only our compiler sees these copies.
+def withManifest = { String dep ->
+    def from = configurations.detachedConfiguration(project.dependencies.create(dep)).singleFile, to = file("build/readable/${from.name}")
+    if (!to.exists()) {
+        to.parentFile.mkdirs()
+        new java.util.zip.ZipOutputStream(to.newOutputStream()).withCloseable { out ->
+            out.putNextEntry(new java.util.zip.ZipEntry('META-INF/MANIFEST.MF')); out << 'Manifest-Version: 1.0\r\nFabric-Loom-Mixin-Remap-Type: static\r\n\r\n'
+            new java.util.zip.ZipFile(from).withCloseable { zip -> zip.entries().findAll { !it.directory }.each { out.putNextEntry(new java.util.zip.ZipEntry(it.name)); out << zip.getInputStream(it) } }
+        }
+    }
+    files(to)
+}
+
 dependencies {
+    // Other mods our code speaks to. They are not inside our jar, and every use asks isModLoaded first. By file id: the numbers mean another loader's file too.
+    modCompileOnly('maven.modrinth:toms-storage:nhRuPk5W') { transitive = false }  // 1.21-2.4.2-fabric
+    modCompileOnly('maven.modrinth:reinforced-chests:AwY9P3qV') { transitive = false }  // 3.1.1+1.21.1
+    modCompileOnly('atonkish.reinfcore:reinforced-core:4.0.2+1.21.1') { transitive = false }
+    modCompileOnly('maven.modrinth:travelersbackpack:BqIKn7m0') { transitive = false }  // 1.21.1-10.1.41
+    modCompileOnly('maven.modrinth:lootr:YEKG3CzF') { transitive = false }  // 1.21.1-1.11.38.128
+    modCompileOnly('maven.modrinth:tide:ztNu3GtG') { transitive = false }  // 2.1.1
+    modCompileOnly('maven.modrinth:yigd:T3grMjgj') { transitive = false }  // 2.4.18
+    modCompileOnly('maven.modrinth:emi:on5GT1qh') { transitive = false }  // 1.1.24+1.21.1+fabric
+    modCompileOnly('me.lucko:fabric-permissions-api:0.3.1') { transitive = false }
+    modCompileOnly withManifest('farmingexpansion:tonifarming:1.2.2+fabric-1.21.1@jar')
+    modCompileOnly withManifest('corelib:tonicore-fabric:1.21.1-1.1.4@jar')
     modImplementation('dev.emi:trinkets:3.10.0') { transitive = false }
     modImplementation('org.ladysnake.cardinal-components-api:cardinal-components-base:6.1.3') { transitive = false }
     modImplementation('org.ladysnake.cardinal-components-api:cardinal-components-entity:6.1.3') { transitive = false }

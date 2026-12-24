@@ -63,21 +63,21 @@ final class FalseHeavenRelics {
         @Override
         public boolean skill(ServerPlayer p, ItemStack s) {
             Hood h = hood(p);
-            h.until = time(p) + 56;
+            h.until = time(p) + 60;
             h.stored = 0;
             Shot bell = Blows.shot(p, s, Shot.ITEM, GOLD, 5.5f, 0, 0, 0);
             bell.item(s);
             bell.ghost = true;
-            bell.life = 56;
+            bell.life = 60;
             bell.fly(Vec3.ZERO);
             bell.onTick = now -> {
-                if (now.owner() != null) now.setPos(now.owner().position().add(0, 1.1 + Math.max(0, now.life - 44) * .3, 0));
+                if (now.owner() != null) now.setPos(now.owner().position().add(0, 1.1 + Math.max(0, now.life - 48) * .3, 0));
             };
             Blows.fly(p, s, bell);
-            Blows.effect(p, MobEffects.MOVEMENT_SLOWDOWN, 56, 1);
+            Blows.effect(p, MobEffects.MOVEMENT_SLOWDOWN, 60, 1);
             Blows.say(p, p.getEyePosition().add(0, 1, 0), "CLOP.", BRONZE, 1.6f);
             Fx.sound(p.level(), p.position(), Sounds.get("sfx.clank"), 1.3f, .6f);
-            Blows.later(p, 56, o -> {
+            Blows.later(p, 60, o -> {
                 float hit = Blows.power(s) * 4 + Math.min(h.stored * 2, Blows.power(s) * 5);
                 for (LivingEntity e : Blows.around(o, o.position(), 8.5)) {
                     Blows.hurt(o, e, hit);

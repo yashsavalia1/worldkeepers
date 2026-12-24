@@ -1,0 +1,1 @@
+{"fabric:load_conditions":[{"condition":"fabric:all_mods_loaded","values":["create"]}],"type":"create:deploying","ingredients":[{"item":"false_heaven:great_clapper"},{"item":"false_heaven:bell_polish"}],"results":[{"id":"false_heaven:shiny_clapper"}]}

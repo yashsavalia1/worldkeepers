@@ -1,0 +1,1 @@
+{"fabric:load_conditions":[{"condition":"fabric:all_mods_loaded","values":["tonifarming"]}],"type":"minecraft:crafting_shaped","category":"misc","key":{"I":{"item":"minecraft:iron_ingot"},"G":{"item":"minecraft:glass"},"L":{"item":"firstmark:signal_crystal"}},"pattern":["III","GLG"],"result":{"id":"tonifarming:grow_lamp","count":1}}

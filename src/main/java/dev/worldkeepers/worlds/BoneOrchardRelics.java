@@ -259,7 +259,7 @@ final class BoneOrchardRelics {
                 }
                 if (i > 1 && e.horizontalCollision && !wall[0]) {
                     wall[0] = true;
-                    Blows.hurt(o, e, Blows.power(s) * 3);
+                    Blows.hurt(o, e, Blows.power(s) * 4.5f);
                     Blows.stun(e, 40);
                     Blows.say(o, Blows.top(e), "SPLAT", RUST, 2);
                     sound(o, e.position(), "sfx.splat", 1.6f, .7f);

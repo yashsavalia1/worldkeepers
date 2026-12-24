@@ -57,16 +57,7 @@ mob('helper_totem', 'Totem', body=[
     P('gem', at=(0, 24, 0), role='spin', boxes=[B((-2, -2, -2), (4, 4, 4), '#ffffff', glow=True)]),
 ], move='still', size=1.0, box=(.8, 1.6), voice='stone', gesture='shell', **_calm)
 
-# The forge gives it to whoever has kept it busy, see combat/MakersMark.java. Also the example for everybody who writes a relic.
-IRON, HOT, ASH = '#4a4a55', '#ffb347', '#8a6a42'
-relic('makers_mark', "The Maker's Mark", 'hammer', [IRON, HOT, ASH], skill='Guaranteed', cooldown=260,
-      text='Every slam that hits makes the next one harder, ten in a row at most. A miss starts it over. Guaranteed: the stamp comes down where you look, and whoever wears it takes more from you for ten seconds and pays you back in health.',
-      lore='M in a ring. Marta Hask stamps all she makes. This she made to stamp the rest.', model=[
-    B((-1, -9, -1), (2, 25, 2), ASH, 'wood'), B((-1.5, -10, -1.5), (3, 2, 3), IRON, 'metal'), B((-1.4, -5, -1.4), (3, 6, 3), '#7a3a2c', 'cloth'), B((-1.5, 14, -1.5), (3, 3, 3), IRON, 'metal'),
-    B((-4, 16, -3), (8, 2.4, 6), IRON, 'metal'), B((-4, 31.6, -3), (8, 2.4, 6), IRON, 'metal'), B((-9, 21, -3), (2.4, 8, 6), IRON, 'metal'), B((6.6, 21, -3), (2.4, 8, 6), IRON, 'metal'),
-    *[B((x - 3.2, y - 1.2, -2.9), (6.4, 2.4, 5.8), IRON, 'metal', turn=('z', t)) for x, y, t in ((-5.9, 19.1, -45), (5.9, 19.1, 45), (-5.9, 30.9, 45), (5.9, 30.9, -45))],
-    B((-7, 18, -1), (14, 14, 2), '#33333c', 'metal'),
-    B((-4.6, 20, -3.4), (2, 10, 6.8), HOT, 'glow', True), B((2.6, 20, -3.4), (2, 10, 6.8), HOT, 'glow', True), B((-3.4, 25.4, -3.2), (4.4, 2, 6.4), HOT, 'glow', True, turn=('z', -45)), B((-1, 25.4, -3.1), (4.4, 2, 6.2), HOT, 'glow', True, turn=('z', 45))])
+import worldkeepers_extra  # noqa
 
 more_weapons('keeper', scythe='Hay Scythe', gauntlets='Oven Gloves', flail='Well Chain', cannon='Bird Scarer')
 recipe('keeper_scythe', 1, 'iron_ingot*3', 'stick*3')

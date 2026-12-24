@@ -1,6 +1,7 @@
 package dev.worldkeepers.combat;
 
 import dev.worldkeepers.core.*;
+import dev.worldkeepers.enchanting.Hits;
 import dev.worldkeepers.mob.WkMob;
 import net.minecraft.core.particles.DustParticleOptions;
 import net.minecraft.core.particles.ParticleOptions;
@@ -56,7 +57,8 @@ final class Strike {
         return e instanceof WkMob w ? Content.str(w.json(), "mood", "hostile").equals("hostile") : e instanceof Enemy;
     }
 
-    static List<LivingEntity> around(ServerPlayer p, Vec3 at, double r) {
+    static List<LivingEntity> around(ServerPlayer p, Vec3 at, double near) {
+        double r = near + Hits.wider(p);
         List<LivingEntity> out = p.serverLevel().getEntitiesOfClass(LivingEntity.class, AABB.ofSize(at, r * 2, r * 2, r * 2), e -> foe(p, e) && gap(e, at) <= r);
         out.sort(Comparator.comparingDouble(e -> gap(e, at)));
         return out;
@@ -158,6 +160,9 @@ final class Strike {
         f.fight();
         f.target = t;
         damage *= (float) (1 + (p.getAttributeValue(Attributes.ATTACK_DAMAGE) - 1) * .1);
+        // What a helper does by itself counts by the weapon that called it, see Hits.
+        ItemStack with = direct instanceof Shot b ? b.weapon : direct instanceof Helper ? ItemStack.EMPTY : p.getMainHandItem();
+        damage = Hits.before(p, t, with, damage);
         if (!f.inEffect) {
             f.inEffect = true;
             for (Hooks.Effect e : f.worn()) damage = e.hit(p, t, damage);
@@ -169,6 +174,7 @@ final class Strike {
         t.invulnerableTime = 0;
         // Fast weapons and spells nudge. The weapon itself decides who flies.
         if (done && !(t instanceof EnderDragon)) t.setDeltaMovement(before.add(t.getDeltaMovement().subtract(before).scale(.45)));
+        if (done) Hits.after(p, t, with, direct instanceof Shot);
         return done;
     }
 
@@ -191,12 +197,11 @@ final class Strike {
             damage *= 1.6f;
             Fx.popup(p.serverLevel(), top(t), "RIPOSTE!", 0xFFFFFF, .9f);
         }
-        damage = Quirks.hit(p, s, t, w.family.hit(p, s, w.type, t, damage, heavy));
+        damage = w.family.hit(p, s, w.type, t, damage, heavy);
         if (!hurt(p, t, damage, direct, type)) return false;
         f.hitAt = f.now;
         f.struck = true;
         w.family.landed(p, s, w.type, t, damage, heavy);
-        Quirks.landed(p, s, t, damage, heavy);
         float dealt = damage;
         CombatSystem.LISTENERS.forEach(l -> l.landed(p, t, s, dealt, heavy));
         return true;

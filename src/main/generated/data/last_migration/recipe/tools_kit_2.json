@@ -1,0 +1,1 @@
+{"type":"minecraft:crafting_shaped","category":"misc","key":{"I":{"item":"last_migration:wheel_iron"},"S":{"item":"last_migration:shepherd_shears"},"H":{"item":"last_migration:hook_strap"}},"pattern":["ISI"," H "],"result":{"id":"last_migration:tools_kit_2","count":1}}

@@ -1,0 +1,1 @@
+{"fabric:load_conditions":[{"condition":"fabric:all_mods_loaded","values":["tonifarming"]}],"type":"minecraft:crafting_shaped","category":"misc","key":{"K":{"item":"workshop:black_steel"},"C":{"item":"museum:brass_tiller"}},"pattern":["KKK"," C "],"result":{"id":"workshop:tack_tiller","count":1}}

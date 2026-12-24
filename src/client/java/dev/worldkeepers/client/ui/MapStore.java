@@ -1,15 +1,19 @@
 package dev.worldkeepers.client.ui;
 
-import com.google.gson.Gson;
 import com.mojang.blaze3d.platform.NativeImage;
 import dev.worldkeepers.Worldkeepers;
+import dev.worldkeepers.client.travel.TravelClient;
 import dev.worldkeepers.core.Content;
+import dev.worldkeepers.core.Keeper;
+import dev.worldkeepers.travel.Pins;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientChunkEvents;
 import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.renderer.texture.DynamicTexture;
 import net.minecraft.core.BlockPos;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.Tag;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
 import net.minecraft.world.level.Level;
@@ -30,13 +34,17 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
-/** The drawn terrain, one picture pixel for two blocks, and the player's own pins. Kept in worldkeepers/map/&lt;save&gt;. */
+/** The drawn terrain, one picture pixel for two blocks, kept in worldkeepers/map/&lt;save&gt;, and the pins as the server keeps them, see travel/Pins. */
 public final class MapStore {
-    public record Pin(String name, String ns, int x, int z) {}
+    /** auto: the lamp, portal or place on the map this pin was made from, or "". from: the friend who shared it, or "". */
+    public record Pin(int id, String name, String ns, int x, int y, int z, int color, boolean on, String from, String auto) {
+        Pin(String name, String ns, int x, int z) {
+            this(0, name, ns, x, 64, z, 0, true, "", "");
+        }
 
-    private static final class Notes {
-        List<Pin> pins = new ArrayList<>();
-        UiClient.Target follow;
+        public int rgb() {
+            return Pins.COLORS[Math.floorMod(color, Pins.COLORS.length)];
+        }
     }
 
     private static final class Tile {
@@ -79,7 +87,7 @@ public final class MapStore {
     private static Path folder;
     private static Level level;
     public static List<Pin> pins = new ArrayList<>();
-    public static UiClient.Target follow;
+    private static CompoundTag known;
 
     private MapStore() {}
 
@@ -98,14 +106,6 @@ public final class MapStore {
         if (want.equals(folder)) return;
         leave();
         folder = want;
-        Path file = folder.resolve("pins.json");
-        try {
-            Notes n = Files.exists(file) ? new Gson().fromJson(Files.readString(file), Notes.class) : null;
-            if (n != null && n.pins != null) pins = new ArrayList<>(n.pins);
-            follow = n == null ? null : n.follow;
-        } catch (Exception e) {
-            Worldkeepers.LOG.warn("Pins not read: {}", e.toString());
-        }
     }
 
     static void leave() {
@@ -113,20 +113,23 @@ public final class MapStore {
         TILES.clear();
         MISSING.clear();
         folder = null;
-        follow = null;
+        known = null;
         pins = new ArrayList<>();
     }
 
-    static void savePins() {
-        if (folder == null) return;
-        Notes n = new Notes();
-        n.pins = pins;
-        n.follow = follow;
-        try {
-            Files.createDirectories(folder);
-            Files.writeString(folder.resolve("pins.json"), new Gson().toJson(n));
-        } catch (IOException e) {
-            Worldkeepers.LOG.warn("Pins not saved: {}", e.toString());
+    /** The lamps have changed, and a pin on a lamp is where the lamp is. */
+    public static void renew() {
+        known = null;
+    }
+
+    private static void readPins() {
+        if (known == Keeper.local) return;
+        known = Keeper.local;
+        pins = new ArrayList<>();
+        for (Tag o : known.getCompound("travel").getList("pins", Tag.TAG_COMPOUND)) {
+            CompoundTag t = (CompoundTag) o, at = t;
+            for (CompoundTag l : TravelClient.lamps) if (t.getString("auto").equals("lamp:" + l.getString("key"))) at = l;
+            pins.add(new Pin(t.getInt("i"), t.getString("n"), t.getString("ns"), at.getInt("x"), at.getInt("y"), at.getInt("z"), t.getInt("c"), t.getBoolean("on"), t.getString("from"), t.getString("auto")));
         }
     }
 
@@ -135,6 +138,7 @@ public final class MapStore {
     }
 
     static void tick(Minecraft mc) {
+        readPins();
         if (folder == null || mc.level == null) return;
         if (mc.level != level) {
             level = mc.level;

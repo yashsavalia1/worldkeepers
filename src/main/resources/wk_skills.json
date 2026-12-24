@@ -14,7 +14,7 @@
    "color": "#B5402F",
    "icon": "iron_sword",
    "text": "Combos, parries and close combat",
-   "line": "Stay close, read the other.",
+   "line": "Strong up close. Gets hit often.",
    "branches": [
     {
      "id": "duelist",
@@ -47,7 +47,7 @@
       {"id": "bloodlust", "name": "Bloodlust", "icon": "redstone", "cost": 3, "text": "Each hit in a row is faster. At full speed every third one goes all the way round."},
       {"id": "frenzy", "name": "Frenzy", "icon": "blaze_powder", "cost": 7, "text": "At full speed nothing pushes you, and once a second a hit heals you. In a fight with the very big ones, almost nothing."},
       {"id": "executioner", "name": "Executioner", "icon": "iron_axe", "cost": 12, "text": "Weak enemies fall at once and refill the chain. A boss that low takes half as much again."},
-      {"id": "undying_rage", "name": "Undying Rage", "icon": "totem_of_undying", "cost": 18, "text": "For five seconds you cannot fall. Then the bill comes. Every kill makes it smaller.", "cd": 60.0}
+      {"id": "undying_rage", "name": "Undying Rage", "icon": "totem_of_undying", "cost": 18, "text": "For five seconds you can't fall. Then the bill comes. Every kill makes it smaller.", "cd": 60.0}
      ],
      "nodes": [
       {"name": "Warm Hands", "fx": "+bloodlust.time=20", "text": "The chain waits a second longer before it breaks."},
@@ -100,7 +100,7 @@
    "color": "#5C7F3A",
    "icon": "bow",
    "text": "Precision, mobility and weak points",
-   "line": "Choose where the fight happens.",
+   "line": "Strong from far away. Weak against groups.",
    "branches": [
     {
      "id": "deadeye",
@@ -153,16 +153,16 @@
      "name": "Trapper",
      "habit": "Plan",
      "techs": [
-      {"id": "snare", "name": "Snare", "icon": "string", "cost": 3, "text": "Your next arrow is a trap. It holds the first who steps there and pulls the others in.", "cd": 5.0},
+      {"id": "snare", "name": "Snare", "icon": "string", "cost": 3, "text": "Your next arrow is a trap. It holds the first one who steps there and pulls the others in.", "cd": 5.0},
       {"id": "lure", "name": "Lure", "icon": "sweet_berries", "cost": 7, "text": "Your next arrow is bait. Ordinary enemies walk to it. Then it goes off, and whoever is near staggers.", "cd": 12.0},
-      {"id": "tripline", "name": "Tripline", "icon": "tripwire_hook", "cost": 12, "text": "Your next two arrows have a line between them. Who crosses it falls.", "cd": 10.0},
+      {"id": "tripline", "name": "Tripline", "icon": "tripwire_hook", "cost": 12, "text": "Your next two arrows have a line between them. Anyone who crosses it falls.", "cd": 10.0},
       {"id": "my_ground", "name": "My Ground", "icon": "tnt", "cost": 18, "text": "All your traps go off, one after another, in the order you laid them.", "cd": 35.0}
      ],
      "nodes": [
       {"name": "Good Knot", "fx": "+snare.hold=30", "text": "A Snare holds half as long again."},
       {"name": "Two More", "fx": "+snare.max=2", "text": "You can have five traps instead of three."},
       {"name": "Strong Smell", "fx": "+lure.radius=6", "text": "Enemies notice the Lure from much further away."},
-      {"name": "Easy Prey", "fx": "trapped>more:0.5", "text": "Enemies who cannot move take much harder hits."},
+      {"name": "Easy Prey", "fx": "trapped>more:0.5", "text": "Enemies who can't move take much harder hits."},
       {"name": "Bad Bait", "fx": "lure>burst:3.5:1.2", "text": "A Lure bursts when it ends."},
       {"name": "Thin Wire", "fx": "+tripline.power=1.5", "text": "The Tripline hurts much more."},
       {"name": "Not Me", "fx": "trap>speed:3:2|trap>resist:3:1", "text": "When a trap closes, you are very quick and hard to hurt for three seconds."},
@@ -186,7 +186,7 @@
    "color": "#4A6FA5",
    "icon": "blaze_rod",
    "text": "Elemental combinations and area control",
-   "line": "Make the room dangerous.",
+   "line": "Hits many enemies at once. Needs time.",
    "branches": [
     {
      "id": "kindler",
@@ -272,7 +272,7 @@
    "color": "#5A4B7C",
    "icon": "flint",
    "text": "Stealth, critical hits and repositioning",
-   "line": "Never be where they look.",
+   "line": "Best against one. Weak against groups.",
    "branches": [
     {
      "id": "shade",
@@ -280,7 +280,7 @@
      "habit": "Wait unseen",
      "techs": [
       {"id": "fade", "name": "Fade", "icon": "ink_sac", "cost": 3, "text": "Stand still and drop out of sight."},
-      {"id": "from_behind", "name": "From Behind", "icon": "bone", "cost": 7, "text": "The first hit from hiding counts triple."},
+      {"id": "from_behind", "name": "From Behind", "icon": "bone", "cost": 7, "text": "The first hit from hiding counts triple. Every hit from behind does a third more."},
       {"id": "loose_end", "name": "Loose End", "icon": "string", "cost": 12, "text": "A kill from hiding hides you again."},
       {"id": "nobody_there", "name": "Nobody There", "icon": "black_candle", "cost": 18, "text": "The whole group fades for six seconds.", "cd": 45.0}
      ],
@@ -346,7 +346,7 @@
    ],
    "mixes": [
     {"id": "out_of_the_corner", "a": "shade", "b": "stepper", "text": "Stepping hides you for a second."},
-    {"id": "quiet_knives", "a": "shade", "b": "thrower", "text": "Knives from hiding make no sound and do not give you away."},
+    {"id": "quiet_knives", "a": "shade", "b": "thrower", "text": "Knives from hiding make no sound and don't give you away."},
     {"id": "follow_the_knife", "a": "stepper", "b": "thrower", "text": "Swap also steps to any knife you threw."}
    ]
   },
@@ -358,14 +358,14 @@
    "color": "#7A6A4F",
    "icon": "shield",
    "text": "Blocking, protection and crowd control",
-   "line": "The reason the others live.",
+   "line": "Lasts the longest. Does the least damage.",
    "branches": [
     {
      "id": "bulwark",
      "name": "Bulwark",
      "habit": "Stand",
      "techs": [
-      {"id": "brace", "name": "Brace", "icon": "shield", "cost": 3, "text": "Hold the key. You block everything from the front. Let go, and all of it goes back.", "cd": 3.0, "hold": true},
+      {"id": "brace", "name": "Brace", "icon": "shield", "cost": 3, "text": "Hold the key. You block everything from the front. Let go, and all of it goes back. You also take less damage all the time.", "cd": 3.0, "hold": true},
       {"id": "dome", "name": "Dome", "icon": "turtle_helmet", "cost": 7, "text": "Blocked damage becomes a shield over your friends.", "cd": 14.0},
       {"id": "behind_me", "name": "Behind Me", "icon": "lead", "cost": 12, "text": "Pull a friend out of danger to your back. Alone, you shout, and they come to you.", "cd": 10.0},
       {"id": "nobody_falls", "name": "Nobody Falls", "icon": "golden_chestplate", "cost": 18, "text": "For six seconds, hits on friends land on you, at half strength.", "cd": 50.0}
@@ -420,7 +420,7 @@
       {"name": "Longer Still", "fx": "+reach.length=0.75", "text": "You reach almost another block."},
       {"name": "Keep Off", "fx": "hit*3>shove:0.8", "text": "Every third hit pushes the enemy away."},
       {"name": "Deep Nail", "fx": "+pin_down.hold=30", "text": "Pin Down holds half as long again."},
-      {"name": "Skewer", "fx": "trapped>more:0.5", "text": "Enemies who cannot move take much harder hits."},
+      {"name": "Skewer", "fx": "trapped>more:0.5", "text": "Enemies who can't move take much harder hits."},
       {"name": "Light Feet", "fx": "cast.pin_down>speed:2:2", "text": "After Pin Down you are quick for two seconds."},
       {"name": "Run-up", "fx": "+charge.length=5", "text": "Charge carries you five blocks further."},
       {"name": "Crash", "fx": "charged>dazeall:4:25", "text": "The end of a Charge makes everybody there stagger."},
@@ -444,7 +444,7 @@
    "color": "#3F7F74",
    "icon": "heart_of_the_sea",
    "text": "Creatures, constructs and battlefield control",
-   "line": "Never alone.",
+   "line": "Helpers fight for you. Slow against groups.",
    "branches": [
     {
      "id": "shepherd",
@@ -524,16 +524,14 @@
   }
  ],
  "abilities": [
-  {"id": "ask_the_way", "name": "Ask the Way", "world": "firstmark", "icon": "filled_map", "cd": 24000, "text": "Once a day, ask a friendly person for the nearest thing you have not found."},
-  {"id": "again", "name": "Again", "world": "museum", "icon": "clock", "cd": 1200, "text": "A copy of you does your last ten seconds again. It steps on plates and pulls levers."},
-  {"id": "finish", "name": "Finish", "world": "workshop", "icon": "scaffolding", "cd": 24000, "text": "Once a day, finish one half-done thing: a bridge, a field, whatever is in the oven."},
-  {"id": "vent", "name": "Vent", "world": "buried_sun", "icon": "blaze_powder", "cd": 80, "text": "Fires, lava and noon sun fill you with heat. Let it out: it lights furnaces, melts ice, hurries crops and pushes enemies."},
-  {"id": "roadmaking", "name": "Roadmaking", "world": "last_migration", "icon": "dirt_path", "cd": 10, "text": "After ten seconds of walking a road forms under your feet. You and everybody behind you walk faster and step up full blocks."},
-  {"id": "nap", "name": "Nap", "world": "sleeping_kingdom", "icon": "white_bed", "cd": 2400, "text": "Lie down. For 30 seconds your dreaming self can look around within 60 blocks and pass through wooden doors."},
-  {"id": "ear_to_the_ground", "name": "Ear to the Ground", "world": "bone_orchard", "icon": "bone", "cd": 400, "text": "Put a hand on the ground. You see buried things within 24 blocks, and the last steps of whatever died here."},
-  {"id": "shift", "name": "Shift", "world": "borrowed_moon", "icon": "stone", "cd": 40, "text": "Take the weight from one creature. Give it to another. Sneak to choose yourself."},
-  {"id": "size_up", "name": "Size Up", "world": "seventh_expedition", "icon": "spyglass", "cd": 60, "text": "Look at an enemy for two seconds. A chalk mark shows what it will do next and what it is open to."},
-  {"id": "ring_out", "name": "Ring Out", "world": "false_heaven", "icon": "bell", "cd": 1200, "text": "One ring ends every lasting effect within eight blocks, good and bad."},
-  {"id": "go_halves", "name": "Go Halves", "world": "empty_throne", "icon": "shears", "cd": 1200, "text": "For ten seconds, everything that hits you or one friend is split between the two of you."}
+  {"id": "ask_the_way", "name": "Ask the Way", "world": "firstmark", "icon": "filled_map", "cd": 24000, "text": "Once a day, when you don't know where to go, ask somebody near you for the closest place you haven't seen yet."},
+  {"id": "finish", "name": "Finish", "world": "workshop", "icon": "scaffolding", "cd": 24000, "text": "Once a day, look at a field and it is ripe, at an oven and it is done, or at a gap from its edge and it gets a bridge."},
+  {"id": "roadmaking", "name": "Roadmaking", "world": "last_migration", "icon": "dirt_path", "cd": 10, "text": "On long ways, walk for ten seconds and a road forms behind you: everybody on it is faster and walks up full blocks."},
+  {"id": "nap", "name": "Nap", "world": "sleeping_kingdom", "icon": "white_bed", "cd": 2400, "text": "Before you go in somewhere, lie down in a safe spot and look around for 30 seconds, up to 60 blocks away, and no enemy sees you."},
+  {"id": "ear_to_the_ground", "name": "Ear to the Ground", "world": "bone_orchard", "icon": "bone", "cd": 400, "text": "When you look for treasure, touch the ground: buried chests and bones within 24 blocks light up."},
+  {"id": "shift", "name": "Shift", "world": "borrowed_moon", "icon": "stone", "cd": 40, "text": "Look at an enemy to make it so light that it flies away, then at another one to make it heavy and slow, or sneak to use it on yourself."},
+  {"id": "size_up", "name": "Size Up", "world": "seventh_expedition", "icon": "spyglass", "cd": 60, "text": "Look at an enemy for two seconds before you fight, and you read what it does next and how to hit it."},
+  {"id": "ring_out", "name": "Ring Out", "world": "false_heaven", "icon": "bell", "cd": 1200, "text": "When you burn, are poisoned or slow, ring once: every effect within eight blocks ends, good and bad."},
+  {"id": "go_halves", "name": "Go Halves", "world": "empty_throne", "icon": "shears", "cd": 1200, "text": "Before a hard hit, share all damage with the friend you look at for ten seconds. Alone you only take half."}
  ]
 }

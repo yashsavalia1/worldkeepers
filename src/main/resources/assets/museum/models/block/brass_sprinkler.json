@@ -1,0 +1,7 @@
+{
+ "parent": "tonifarming:block/sprinkler",
+ "textures": {
+  "metal": "museum:block/brass_sprinkler",
+  "base": "minecraft:block/polished_deepslate"
+ }
+}

@@ -1,0 +1,25 @@
+{
+ "fish": "trades:plot_nine",
+ "conditions": [
+  {
+   "type": "worldkeepers:bites",
+   "world": "bone_orchard"
+  }
+ ],
+ "selection_weight": 2.0,
+ "selection_quality": 1.0,
+ "strength": 0.8,
+ "speed": 1.5,
+ "behavior": "jitter",
+ "journal_profile": {
+  "description": "There is a row of beans on its back, and somebody still waters them.",
+  "location": "The Giant's Bones: In the black loam of the beds",
+  "rarity": "legendary",
+  "group": "freshwater"
+ },
+ "size": {
+  "typical_low_cm": 1380,
+  "typical_high_cm": 1932,
+  "record_high_cm": 2116
+ }
+}

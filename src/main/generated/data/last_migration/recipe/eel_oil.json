@@ -1,0 +1,1 @@
+{"fabric:load_conditions":[{"condition":"fabric:all_mods_loaded","values":["create"]}],"type":"create:compacting","ingredients":[{"item":"last_migration:road_eel"}],"results":[{"id":"last_migration:eel_oil","amount":500}]}

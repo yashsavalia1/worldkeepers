@@ -1,0 +1,1 @@
+{"type":"minecraft:crafting_shaped","category":"misc","key":{"G":{"item":"worldkeepers:silk_glider"},"C":{"item":"borrowed_moon:bag_silk"},"M":{"item":"borrowed_moon:staple_iron"},"X":{"item":"borrowed_moon:kite_fin"}},"pattern":["CCC","MGM"," X "],"result":{"id":"worldkeepers:storm_glider","count":1}}

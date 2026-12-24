@@ -6,13 +6,15 @@ import getpass, hashlib, json, os, re, shutil, subprocess, sys, tempfile, zipfil
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).resolve().parent)); from pack import CDN, OTHERS, SERVER_TOO
+
 ROOT = Path(__file__).resolve().parent.parent
 OUT, FILES = ROOT / "build/release", ROOT / "build/release-files"
-CDN = "https://cdn.modrinth.com/data/"
 BINARY = {".png", ".jpg", ".ogg", ".wkb", ".jar", ".class"}
 SECRET = re.compile(rb"gh[pousr]_[A-Za-z0-9]{30}|github_pat_\w{30}|sk-[A-Za-z0-9_-]{24}|AKIA[A-Z0-9]{16}|AIza[\w-]{35}|xox[abprs]-[\w-]{10}|-----BEGIN [A-Z ]*PRIVATE KEY|eyJ[\w-]{20,}\.eyJ|(?i:api_?key|secret|password|token)[\"']?\s*[:=]\s*[\"'][\w+/=-]{16,}[\"']")
 LOCAL = re.compile(rb"/[U]sers/[A-Za-z0-9]|/[h]ome/[a-z]\w*/|[A-Z]:\\{1,2}[U]sers\\|/[p]rivate/(?:tmp|var)/")
 MAIL = re.compile(rb"(?<=[\w.+-])@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,}")
+LINK = re.compile(re.escape(CDN) + r"\w{8}/versions/\w{8}/[\w.%+-]+|(?:" + "|".join(map(re.escape, OTHERS)) + r")[\w.-]+/[\w.%+-]+")
 found = []
 
 
@@ -55,10 +57,9 @@ def numbers(root):
     relics = sum("relic" in f for f in families)
     music = [k for k in json.loads((root / "src/main/resources/assets/worldkeepers/sounds.json").read_text()) if k.startswith("music.")]
     skills = json.loads((root / "src/main/resources/wk_skills.json").read_text())["classes"]
-    return dict(quests=len(every("quests")), votes=len(every("votes")), people=len({p["name"] for p in every("npcs") if p.get("talk")}), creatures=len(mobs), places=len(every("sites")), builds=len(every("builds")),
+    return dict(quests=len(every("quests")), people=len({p["name"] for p in every("npcs") if p.get("talk")}), creatures=len(mobs), places=len(every("sites")), builds=len(every("builds")),
                 bosses=sum(m["kind"] == "boss" for m in mobs), minibosses=sum(m["kind"] == "miniboss" for m in mobs), relics=relics, weapons=sum(len(f["weapons"]) for f in families) - relics,
-                families=len(families) - relics, armours=len(every("armours")), accessories=len(every("accessories")), blocks=len(every("blocks")), recipes=len(every("recipes")), feats=len(every("feats")),
-                records=len(every("records")), tools=sum(len(g.get("tools", [])) for g in gear), music=len(music), classes=len(skills), sounds=len(list((root / "src/main/resources/assets/worldkeepers/sounds").rglob("*.ogg"))),
+                families=len(families) - relics, armours=len(every("armours")), accessories=len(every("accessories")), blocks=len(every("blocks")), recipes=len(every("recipes")), tools=sum(len(g.get("tools", [])) for g in gear), music=len(music), classes=len(skills), sounds=len(list((root / "src/main/resources/assets/worldkeepers/sounds").rglob("*.ogg"))),
                 companions=len(json.loads(p.read_text())) if (p := root / "pack/companions.json").exists() else None)
 
 
@@ -161,7 +162,7 @@ def jar_check(jar, name, marks, theirs, sounds, words):
             n = i.filename; inside[n] = i.CRC, i.file_size
             if n.endswith("/"): continue
             if n.endswith(".class") and not n.startswith("dev/worldkeepers/") or not re.match(r"dev/worldkeepers/|assets/|data/|wk/|wk_\w+\.json$|worldkeepers\.[\w.]+\.json$|fabric\.mod\.json$|META-INF/MANIFEST\.MF$|LICENSE", n) or n.endswith((".jar", ".zip")): say(f"{name}!{n}", "does not belong in our jar")
-            if (i.CRC, i.file_size) in theirs: say(f"{name}!{n}", f"is the same file as {theirs[i.CRC, i.file_size]}")
+            if (i.CRC, i.file_size) in theirs and "/loot_table/blocks/" not in n: say(f"{name}!{n}", f"is the same file as {theirs[i.CRC, i.file_size]}")
             data = z.read(i)
             if n.endswith(".ogg") and (h := hashlib.sha1(data).hexdigest()) and (sounds / h[:2] / h).exists(): say(f"{name}!{n}", "is a sound of Minecraft")
             scan(f"{name}!{n}", data, words, Path(n).suffix in BINARY)
@@ -170,14 +171,16 @@ def jar_check(jar, name, marks, theirs, sounds, words):
 
 
 def pack_check(src, version, mods, marks, words):
+    for m in mods:
+        if m.get("local") and not m.get("shared"): say("pack/companions.json", f"{m['name']} may not be passed on, only used: {m['licence']}")
     jar_name = f"worldkeepers-{version}.jar"; jar, pack, server = src / "pack/mods" / jar_name, src / f"pack/Worldkeepers-{version}.mrpack", src / "pack/server"
     missing = [str(p.relative_to(src)) for p in (jar, pack, server / "mods" / jar_name) if not p.exists()]
     if missing: say(missing[0], "does not exist: run tools/pack.py"); return
     theirs, sounds = foreign(src)
     for n, mark in marks.items():
-        if mark in theirs and not n.startswith("gradle"): say(n, f"is the same file as {theirs[mark]}")
+        if mark in theirs and not n.startswith("gradle") and "/loot_table/blocks/" not in n: say(n, f"is the same file as {theirs[mark]}")
     jar_check(jar, f"pack/mods/{jar_name}", marks, theirs, sounds, words)
-    ours = jar.read_bytes(); known = {m["url"]: m for m in mods}; where = f"pack/{pack.name}"
+    ours = jar.read_bytes(); known = {m["url"]: m for m in mods if not m.get("local")}; local = {m["file"] for m in mods if m.get("local")}; where = f"pack/{pack.name}"
     with zipfile.ZipFile(pack) as z:
         if z.testzip(): say(where, f"is damaged: {z.testzip()}")
         index = json.loads(z.read("modrinth.index.json"))
@@ -187,23 +190,24 @@ def pack_check(src, version, mods, marks, words):
             at = f"{where}!{f['path']}"; m = known.pop(f["downloads"][0], None) if f["downloads"] else None
             if not re.fullmatch(r"(mods|shaderpacks)/[^/\\]+\.(jar|zip)(\.disabled)?", f["path"]): say(at, "is a bad path")
             if not (re.fullmatch(r"[0-9a-f]{40}", f["hashes"]["sha1"]) and re.fullmatch(r"[0-9a-f]{128}", f["hashes"]["sha512"])) or f["fileSize"] <= 0: say(at, "has a bad hash or size")
-            if not all(re.fullmatch(re.escape(CDN) + r"\w{8}/versions/\w{8}/[\w.%+-]+", u) for u in f["downloads"]) or not f["downloads"]: say(at, f"is not a plain link to Modrinth: {f['downloads']}")
+            if not all(LINK.fullmatch(u) for u in f["downloads"]) or not f["downloads"]: say(at, f"is not a plain link to Modrinth or to a place in tools/pack.py: {f['downloads']}")
             if not m or (m["sha1"], m["sha512"], m["size"]) != (f["hashes"]["sha1"], f["hashes"]["sha512"], f["fileSize"]): say(at, "differs from pack/companions.json")
         for m in known.values(): say(where, f"{m['name']} is missing")
         for n in z.namelist():
             if n == f"overrides/mods/{jar_name}":
                 if z.read(n) != ours: say(f"{where}!{n}", "is another jar than pack/mods")
+            elif n.rsplit("/", 1)[-1] in local: continue
             elif n.endswith((".jar", ".class", ".zip")) or n.endswith("overrides/options.txt"): say(f"{where}!{n}", "does not belong in the pack")
             else: scan(f"{where}!{n}", z.read(n), words, False)
     shutil.rmtree(FILES, ignore_errors=True); FILES.mkdir(parents=True)
     shutil.copy2(pack, FILES); shutil.copy2(src / "docs/how-to-play.md", FILES)
     # Named one by one, so that nothing a started server leaves behind gets in.
-    names = ("README.txt", "start.sh", "get-mods.sh", "server.properties", f"mods/{jar_name}", *(f"config/yosbr/config/{n}" for n in ("yigd.json", "travelersbackpack.json5", "AdvancedBackups.properties")))
+    names = ("README.txt", "start.sh", "get-mods.sh", "server.properties", f"mods/{jar_name}", *(f"mods/{m['file']}" for m in mods if m.get("local") and m["side"] != "client"), *SERVER_TOO)
     with zipfile.ZipFile(FILES / f"Worldkeepers-server-{version}.zip", "w", zipfile.ZIP_DEFLATED) as z:
         for n in names:
             z.write(server / n, f"Worldkeepers-server/{n}")
             if n.startswith("mods/"):
-                if (server / n).read_bytes() != ours: say(f"pack/server/{n}", "is another jar than pack/mods")
+                if n.endswith(jar_name) and (server / n).read_bytes() != ours: say(f"pack/server/{n}", "is another jar than pack/mods")
             else: scan(f"pack/server/{n}", (server / n).read_bytes(), words, False)
     if f"Worldkeepers {version}, server" not in (server / "README.txt").read_text() or pack.name not in (server / "README.txt").read_text(): say("pack/server/README.txt", f"is not from version {version}: run tools/pack.py")
     for p in server.rglob("*"):

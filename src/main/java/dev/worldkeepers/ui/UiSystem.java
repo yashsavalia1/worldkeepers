@@ -2,7 +2,9 @@ package dev.worldkeepers.ui;
 
 import com.google.gson.JsonObject;
 import dev.worldkeepers.Worldkeepers;
+import dev.worldkeepers.boss.Bosses;
 import dev.worldkeepers.core.Content;
+import dev.worldkeepers.core.Design;
 import dev.worldkeepers.core.Facts;
 import dev.worldkeepers.core.Fx;
 import dev.worldkeepers.core.Hooks;
@@ -29,11 +31,10 @@ import java.nio.file.Path;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
-import java.util.TreeMap;
 
 /** Server half of map, journal, HUD, title screen and credits. */
 public final class UiSystem {
-    /** One line of news for the client. kind: map, others, area, ending, difficulty, titles, boards, feat, near, record. */
+    /** One line of news for the client. kind: map, world, others, area, ending, difficulty. */
     public record News(String kind, String json) implements CustomPacketPayload {
         public static final Type<News> TYPE = new Type<>(Worldkeepers.id("ui"));
         public static final StreamCodec<RegistryFriendlyByteBuf, News> CODEC = StreamCodec.of((buf, p) -> {
@@ -50,7 +51,7 @@ public final class UiSystem {
     /** "off": no raids, fairs, hunts or rare weather in this save. */
     public static final String EVENTS = "worldkeepers:events";
 
-    /** One wish from a client. kind: difficulty, title, events. */
+    /** One wish from a client. kind: difficulty, events. */
     public record Ask(String kind, String arg) implements CustomPacketPayload {
         public static final Type<Ask> TYPE = new Type<>(Worldkeepers.id("ui_ask"));
         public static final StreamCodec<RegistryFriendlyByteBuf, Ask> CODEC = StreamCodec.of((buf, p) -> {
@@ -83,8 +84,6 @@ public final class UiSystem {
             });
         });
         Places.init();
-        Feats.init();
-        Logbook.init();
         ServerLifecycleEvents.AFTER_SAVE.register((server, flush, force) -> writeSummary(server));
         Hooks.doer("ending", UiSystem::ending);
     }
@@ -93,20 +92,14 @@ public final class UiSystem {
         Fx.send(player, new News(kind, json.toString()));
     }
 
-    public static String head(String ns) {
-        return Places.head(ns);
-    }
-
-    /** Writes down now what the logbook would notice within a second. */
-    public static void look(ServerPlayer p) {
-        Logbook.gear(p);
-        Logbook.standing(p);
+    /** What journal and map know about the world this player is in. */
+    public static JsonObject world(ServerPlayer p) {
+        return Places.world(p);
     }
 
     public static void ask(ServerPlayer p, String kind, String arg) {
         switch (kind) {
             case "difficulty" -> decide(p, arg);
-            case "title" -> Feats.wear(p, arg);
             case "events" -> {
                 if (decides(p) && (arg.equals("on") || arg.equals("off"))) Facts.set(p.server, EVENTS, arg);
             }
@@ -134,7 +127,7 @@ public final class UiSystem {
         Difficulty.set(p.server, d);
         String line = switch (d) {
             case GENTLE -> "The worlds lean on you lightly now. Somebody has put corks on the sharp things.";
-            case FAIR -> "The worlds lean on you as on everybody now. They warn you first.";
+            case FAIR -> "The worlds lean on you like on everybody now. They warn you first.";
             case CRUEL -> "The worlds lean hard now. The soup is on the left.";
             case MERCILESS -> "The worlds lean with their whole weight now. It was nice knowing you.";
         };
@@ -159,30 +152,25 @@ public final class UiSystem {
         send(player, "ending", o);
     }
 
-    /** keep, free or share per settled world. */
-    static Map<String, String> resolved(Map<String, String> facts) {
-        Map<String, String> out = new TreeMap<>();
-        facts.forEach((k, v) -> {
-            if (k.endsWith(":resolution")) out.put(k.substring(0, k.indexOf(':')), v);
-        });
-        return out;
+    /** How far this save has come: 0 in the first three worlds, 1 in worlds 4 to 6, 2 in worlds 7 to 9, 3 in the Sky City, 4 in the palace. */
+    public static int act(Map<String, String> facts) {
+        int layer = 0;
+        for (String ns : Design.section("worlds").keySet()) if (facts.getOrDefault(ns + ":reached", "").equals("yes")) layer = Math.max(layer, Design.layer(ns));
+        return facts.containsKey(ENDING) ? 4 : Math.max(0, layer - 3);
     }
 
-    /** Prologue 0, then I to IV. Two settled worlds of an act open the next one. */
-    public static int act(Map<String, String> facts) {
-        var done = resolved(facts).keySet();
-        if (done.contains("false_heaven") || facts.containsKey(ENDING)) return 4;
-        if (done.stream().filter(List.of("bone_orchard", "borrowed_moon", "seventh_expedition")::contains).count() >= 2) return 3;
-        if (done.stream().filter(List.of("buried_sun", "last_migration", "sleeping_kingdom")::contains).count() >= 2) return 2;
-        return done.contains("workshop") || done.stream().anyMatch(ns -> !ns.equals("firstmark") && !ns.equals("museum") && !ns.equals("links")) ? 1 : 0;
+    /** The worlds whose final boss somebody has beaten, for the picture on the title screen. */
+    private static JsonObject beaten(MinecraftServer server) {
+        JsonObject out = new JsonObject();
+        for (Bosses.Boss b : Bosses.all()) if (b.last() && Bosses.beaten(server, b.place())) out.addProperty(b.ns(), "beaten");
+        return out;
     }
 
     static JsonObject summary(MinecraftServer server) {
         Map<String, String> facts = Facts.all(server);
-        JsonObject o = new JsonObject(), worlds = new JsonObject();
-        resolved(facts).forEach(worlds::addProperty);
+        JsonObject o = new JsonObject();
         o.addProperty("act", act(facts));
-        o.add("resolved", worlds);
+        o.add("resolved", beaten(server));
         o.addProperty("ending", facts.getOrDefault(ENDING, ""));
         o.addProperty("ticks", server.overworld().getGameTime());
         String quest = "";

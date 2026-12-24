@@ -1,0 +1,1 @@
+{"type":"minecraft:crafting_shaped","category":"misc","key":{"S":{"item":"firstmark:firstmark_steel"},"T":{"item":"firstmark:twine"},"X":{"item":"minecraft:copper_ingot"}},"pattern":[" ST","X T"," ST"],"result":{"id":"firstmark:set_bow","count":1}}

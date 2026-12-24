@@ -40,6 +40,8 @@ public final class Accessories {
     /** Group and slot of Trinkets for each place. A group each, because only the first place of a group is always on show. */
     private static final String[][] AT = {{"amulet", "amulet"}, {"ring", "ring"}, {"ring2", "ring"}, {"belt", "belt"}, {"charm", "charm"}, {"charm2", "charm"}, {"charm3", "charm"}};
     public static final Map<String, Worn> ALL = new LinkedHashMap<>();
+    /** Plain items of the plan that have a place too. */
+    private static final Map<String, String> MORE = Map.of("firstmark:purse", "purse", "firstmark:money_amulet", "amulet");
 
     private Accessories() {}
 
@@ -47,9 +49,32 @@ public final class Accessories {
         TrinketsApi.registerTrinketPredicate(Worldkeepers.id("place"), (stack, ref, who) -> {
             Ride.Gear tool = Ride.gear(stack);
             if (tool != null) return TriState.of(tool.key().equals(ref.inventory().getSlotType().getGroup()));
+            String more = MORE.get(BuiltInRegistries.ITEM.getKey(stack.getItem()).toString());
+            if (more != null) return TriState.of(more.equals(ref.inventory().getSlotType().getGroup()));
             return !(stack.getItem() instanceof Worn w) ? TriState.DEFAULT : TriState.of(fits(w, ref) && !twice(w, ref, who));
         });
         ServerPlayConnectionEvents.JOIN.register((handler, sender, server) -> move(handler.player));
+    }
+
+    /** After all items are there. They stay with their owner through death, like everything worn. */
+    public static void init() {
+        MORE.keySet().forEach(id -> BuiltInRegistries.ITEM.getOptional(ResourceLocation.parse(id)).ifPresent(item -> TrinketsApi.registerTrinket(item, new Trinket() {
+            @Override
+            public TrinketEnums.DropRule getDropRule(ItemStack stack, SlotReference ref, LivingEntity who) {
+                return TrinketEnums.DropRule.KEEP;
+            }
+        })));
+    }
+
+    /** Puts on what lies in this place of the bag. What was worn there comes back into the bag. */
+    public static boolean wear(ServerPlayer p, String key, int from) {
+        ItemStack held = p.getInventory().getItem(from), old = tool(p, key);
+        if (old == null || held.isEmpty() || old.is(held.getItem())) return false;
+        old = old.copy();
+        tool(p, key, held.split(1));
+        if (!old.isEmpty()) p.getInventory().placeItemBackInInventory(old);
+        Fx.sound(p.level(), p.position(), SoundEvents.ARMOR_EQUIP_LEATHER.value(), 1, 1.2f);
+        return true;
     }
 
     public static final class Worn extends Item implements Trinket {
@@ -101,11 +126,6 @@ public final class Accessories {
         @Override
         public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> out, TooltipFlag flag) {
             Artifacts.tooltip(this, stack, out);
-        }
-
-        @Override
-        public boolean isFoil(ItemStack stack) {
-            return super.isFoil(stack) || Artifacts.level(stack) >= 5;
         }
     }
 

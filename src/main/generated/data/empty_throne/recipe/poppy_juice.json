@@ -1,0 +1,1 @@
+{"fabric:load_conditions":[{"condition":"fabric:all_mods_loaded","values":["create"]}],"type":"create:emptying","ingredients":[{"item":"empty_throne:evening_poppy"}],"results":[{"id":"empty_throne:poppy_juice","amount":250}]}

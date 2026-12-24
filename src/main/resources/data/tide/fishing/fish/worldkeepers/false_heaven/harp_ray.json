@@ -1,0 +1,22 @@
+{
+ "fish": "false_heaven:harp_ray",
+ "conditions": [
+  {
+   "type": "worldkeepers:bites",
+   "world": "false_heaven",
+   "fish": "false_heaven:harp_ray",
+   "in": "water"
+  }
+ ],
+ "selection_weight": 60.0,
+ "selection_quality": 0.0,
+ "strength": 0.55,
+ "speed": 0.9,
+ "behavior": "linear",
+ "journal_profile": {
+  "description": "Please do not play it. It plays.",
+  "location": "The Sky City: The Wishing Fountain. Only with the Midas Fishing Rod",
+  "rarity": "rare",
+  "group": "freshwater"
+ }
+}

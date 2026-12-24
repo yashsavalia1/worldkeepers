@@ -1,0 +1,20 @@
+{
+ "fish": "trades:walking_trout",
+ "conditions": [
+  {
+   "type": "worldkeepers:bites",
+   "world": "last_migration"
+  }
+ ],
+ "selection_weight": 11.0,
+ "selection_quality": 0.0,
+ "strength": 0.35,
+ "speed": 0.9,
+ "behavior": "sine",
+ "journal_profile": {
+  "description": "It left with the caravan and has not once asked how far it is.",
+  "location": "The Walking Town: In the fords",
+  "rarity": "common",
+  "group": "freshwater"
+ }
+}

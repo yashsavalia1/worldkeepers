@@ -1,0 +1,1 @@
+{"type":"minecraft:crafting_shaped","category":"misc","key":{"K":{"item":"firstmark:chiefs_keys"},"S":{"item":"firstmark:signal_crystal"},"G":{"item":"firstmark:old_gears"}},"pattern":["KS"," G"],"result":{"id":"firstmark:cellar_key","count":1}}

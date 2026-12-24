@@ -6,10 +6,14 @@ import com.google.gson.JsonObject;
 import dev.worldkeepers.Worldkeepers;
 import dev.worldkeepers.client.story.StoryClient;
 import dev.worldkeepers.combat.Armour;
+import dev.worldkeepers.combat.Extras;
 import dev.worldkeepers.combat.Forge;
+import dev.worldkeepers.combat.Sets;
 import dev.worldkeepers.combat.Weapon;
-import dev.worldkeepers.gear.ToolItem;
-import dev.worldkeepers.story.Papers;
+import dev.worldkeepers.core.Content;
+import dev.worldkeepers.core.Design;
+import dev.worldkeepers.economy.Marks;
+import dev.worldkeepers.economy.Shops;
 import dev.worldkeepers.story.Quests;
 import net.fabricmc.fabric.api.client.item.v1.ItemTooltipCallback;
 import net.fabricmc.loader.api.FabricLoader;
@@ -39,8 +43,6 @@ public final class ItemNotes {
     public record Note(String text, int color) {}
 
     private static final int QUEST = 0xFFD24A, CRAFT = 0x7FC8F8, GEAR = 0x8FE07A, SELL = 0xB8B0A4, PLAIN = 0xE0A050;
-    /** From so many trades on something is money. */
-    private static final int MONEY = 15;
     private static final Pattern ID = Pattern.compile("(?<![a-z_0-9])(?=([a-z_0-9]+:[a-z_0-9]+))");
     /** Places in the content that hand something out or only name it. */
     private static final Set<String> GIVES = Set.of("stamp", "loot", "drops", "first", "reward", "id", "out", "marks", "text", "texts", "lore", "name");
@@ -48,7 +50,7 @@ public final class ItemNotes {
     private static final Map<String, Set<String>> MAKES = new HashMap<>();
     private static final Map<String, Set<String>> ASKED = new HashMap<>();
     private static final Map<String, List<String>> BUYERS = new HashMap<>();
-    private static final Set<String> USED = new HashSet<>(), WORN = new HashSet<>(), FISH = new HashSet<>();
+    private static final Set<String> USED = new HashSet<>(), WORN = new HashSet<>(), FISH = new HashSet<>(), BIG = new HashSet<>();
     private static final Map<String, Note> NOTES = new HashMap<>();
     /** All names in our own classes. Null until they are read. */
     private static volatile String code;
@@ -77,21 +79,25 @@ public final class ItemNotes {
     }
 
     private static void index() {
-        makes(Forge.FIRST.item(), "your first weapon better");
-        // Weapons and armour first: that is what somebody wants to hear about a metal.
-        each("families", (ns, f) -> {
-            for (String k : List.of("metal", "boss", "puzzle")) if (!str(f, k, "").isEmpty()) makes(str(f, k, ""), str(f, "name", "") + " weapons");
-        });
-        each("armours", (ns, a) -> each("families", (home, f) -> {
-            if (home.equals(ns)) for (String k : List.of("metal", "boss")) if (!str(f, k, "").isEmpty()) makes(str(f, k, ""), str(a, "name", "") + " armour");
-        }));
+        // Sets first: that is what somebody wants to hear about a thing.
+        for (String ns : Design.section("worlds").keySet()) {
+            for (JsonObject u : Content.objects(Design.world(ns), "upgrades")) makes(str(u, "id", ""), Sets.name(ns) + " " + str(u, "track", "") + (str(u, "track", "").equals("tools") ? "" : " level " + str(u, "step", "")));
+            for (JsonObject r : Content.objects(Design.world(ns), "recipes")) if (str(r, "out", "").contains(":set_") || str(r, "out", "").contains("_up_")) for (Forge.Cost c : Forge.parts(str(r, "out", ""))) makes(c.item(), "the " + Sets.name(ns) + " Set");
+        }
+        for (String section : new String[]{"worlds", "gates"}) for (JsonElement w : Design.section(section).asMap().values()) for (JsonObject r : objects(w.getAsJsonObject(), "recipes")) {
+            String out = str(r, "out", "");
+            if (!out.contains(":set_") && !out.contains("_up_")) for (JsonElement in : list(r, "ins")) makes(in.getAsJsonArray().get(0).getAsString(), out);
+        }
+        for (Extras.Extra x : Extras.ALL.values()) x.wants().forEach(c -> makes(c.item(), x.id()));
         each("gear", (ns, g) -> {
             if (str(g, "kind", "").equals("tools")) makes(str(g, "metal", ""), str(g, "name", "") + " tools");
             if (str(g, "kind", "").equals("fish")) FISH.add(str(g, "id", ""));
+            if (str(g, "kind", "").equals("fish") && flag(g, "big", false)) BIG.add(str(g, "id", ""));
             if (str(g, "kind", "").equals("artifact")) WORN.add(str(g, "id", ""));
         });
         WORN.addAll(all("accessories").keySet());
         // Tools in the content, but worn: see GEAR in ride/Ride.java.
+        WORN.addAll(List.of("firstmark:glider", "false_heaven:sky_wings", "workshop:grappling_hook"));
         for (String id : List.of("paper_glider", "silk_glider", "storm_glider", "hook_line")) WORN.add("worldkeepers:" + id);
         each("recipes", (ns, r) -> strings(r, "in").forEach(in -> makes(id(in), str(r, "out", ""))));
         each("quests", (ns, q) -> objects(q, "steps").forEach(s -> {
@@ -99,9 +105,11 @@ public final class ItemNotes {
             if (Set.of("have", "bring", "use", "craft").contains(g.kind())) asked(g.id(), str(q, "id", ""));
             asked(str(s, "part", ""), str(q, "id", ""));
         }));
-        each("npcs", (ns, n) -> {
-            for (JsonElement t : list(n, "shop")) BUYERS.computeIfAbsent(id(t.getAsJsonArray().get(0).getAsString()), k -> new ArrayList<>()).add(str(n, "name", ""));
-        });
+        for (String person : Shops.people()) {
+            int cut = person.indexOf('/');
+            String who = objects(Design.world(person.substring(0, cut)), "people").stream().filter(p -> str(p, "id", "").equals(person.substring(cut + 1))).map(p -> str(p, "name", "")).findFirst().orElse("");
+            for (Shops.Offer o : Shops.offers(person)) if (!who.isEmpty()) BUYERS.computeIfAbsent(o.item(), k -> new ArrayList<>()).add(who);
+        }
         for (String ns : namespaces()) file(ns).entrySet().forEach(e -> walk(e.getKey(), e.getValue()));
         USED.addAll(FISH);
     }
@@ -194,7 +202,7 @@ public final class ItemNotes {
         JsonObject def = get("items", id);
         if (def == null || code == null) return null;
         if (USED.contains(id) || elsewhere(s.getItem()) || code.contains(key.getPath()) || !str(def, "kind", "").equals("material")) return new Note("Keep it: somewhere there is a place for it", PLAIN);
-        return new Note(dev.worldkeepers.core.Keeper.local.getCompound("workshop_finds").contains(id) || s.getMaxStackSize() == 1 ? "Throw it away: nothing needs it" : "Throw it away, or give one to the research desk in the Workshop", SELL);
+        return new Note("Throw it away: nothing needs it", SELL);
     }
 
     /** What never changes. */
@@ -205,17 +213,15 @@ public final class ItemNotes {
         Set<String> makes = MAKES.getOrDefault(id, Set.of());
         if (ours) {
             if (s.getItem() instanceof Weapon) return new Note("Gear: fight with it", GEAR);
-            if (s.getItem() instanceof ToolItem) return new Note("Gear: work with it", GEAR);
             if (s.getItem() instanceof Armour.Piece || WORN.contains(id)) return new Note("Gear: wear it", GEAR);
-            if (BUYERS.getOrDefault(id, List.of()).size() >= MONEY) return new Note("Money: people take it for their goods", PLAIN);
-            if (s.has(DataComponents.FOOD)) return new Note(makes.isEmpty() ? "Food: eat it" : "Food: eat it, or make " + two(makes), PLAIN);
+            if (Marks.KINDS.contains(id)) return new Note("Money: every shop takes it", PLAIN);
+            if (s.has(DataComponents.FOOD)) return new Note(makes.isEmpty() ? "Food: eat it" : "Food: eat it. Also good for: " + two(makes), PLAIN);
             if (def != null && !str(def, "use", "").isEmpty() || kind.equals("tool")) return new Note("Gear: hold it and right click", GEAR);
         }
-        if (!makes.isEmpty()) return new Note("Crafting: makes " + two(makes), CRAFT);
+        if (!makes.isEmpty()) return new Note("Good for: " + two(makes), CRAFT);
         if (!ours) return null;
-        if (Papers.is(id)) return new Note("Journal: it is kept on the page Papers", PLAIN);
         if (s.getItem() instanceof BlockItem && !BUYERS.containsKey(id)) return new Note("Building: place it", PLAIN);
-        if (FISH.contains(id)) return new Note("Fish: it is in your fishing book now", PLAIN);
+        if (FISH.contains(id)) return new Note(BIG.contains(id) ? "Fish: cook it, or hang it on a wall" : "Fish: for cooking", PLAIN);
         return null;
     }
 }

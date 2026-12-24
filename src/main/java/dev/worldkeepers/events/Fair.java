@@ -4,10 +4,10 @@ import com.google.gson.JsonObject;
 import dev.worldkeepers.Worldkeepers;
 import dev.worldkeepers.combat.*;
 import dev.worldkeepers.core.*;
+import dev.worldkeepers.economy.Marks;
 import dev.worldkeepers.mob.MobSystem;
 import dev.worldkeepers.mob.WkMob;
 import dev.worldkeepers.story.StorySystem;
-import dev.worldkeepers.ui.Feats;
 import dev.worldkeepers.world.WorldSystem;
 import net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
@@ -39,18 +39,17 @@ import net.minecraft.world.phys.Vec3;
 import java.util.*;
 import java.util.function.Function;
 
-/** The Nearly Fair: camps outside a town for half an hour, with four games, a stall and six people. It is scenery and people, never a block. */
+/** The fair: camps outside a town for half an hour, with four games, a stall and six people. It is scenery and people, never a block. */
 public final class Fair extends Happening {
     public static final int PRICE = 2, TICKETS = 3, STAYS = 30 * EventsSystem.MINUTE;
-    private static final String COIN = "worldkeepers:coin";
     private static final List<String> GAMES = List.of("gallery", "bell", "pots", "hats"), KEEPSAKES = List.of("tin_duck", "dorrit_ribbon", "third_cup", "straw_band");
 
     /** Two lines for a win and two for the other thing, per game. */
     private static final List<String[]> SAYS = List.of(
-            new String[]{"Look at them all lying down.", "My ducks! Well shot.", "They saw you coming.", "The duck thanks you."},
-            new String[]{"Oh, that is a lovely noise.", "She rang! Cover your ears, goose.", "Too keen. Wait for it.", "The bell is asleep. Try again."},
-            new String[]{"You looked. Nobody looks.", "The bean says well done.", "So close. Well, one of three.", "It was under the other one. It usually is."},
-            new String[]{"All my hats! Give them back!", "Did the wind help you? I did not pay it for that.", "The hats are fine, thank you.", "Read the flag!"});
+            new String[]{"Well shot!", "My poor ducks! You win.", "Too late. Aim ahead of the duck.", "Missed. Try again."},
+            new String[]{"What a sound! You win.", "Strong! You win.", "Too early. Wait for the gold.", "Almost. Try again."},
+            new String[]{"Good eyes! You win.", "You found it. You win.", "Not that one. Try again.", "It was under another pot."},
+            new String[]{"All my hats! You win.", "Good throw! You win.", "My hats are still there. Try again.", "Look at the flag, it shows the wind."});
 
     /** Where somebody stands, counted from the middle: u to the right of one who comes in, w further in. */
     record Stand(String who, int u, int w) {}
@@ -62,7 +61,9 @@ public final class Fair extends Happening {
             new Stand("events:visit_barnaby", -4, 6), new Stand("events:visit_alder", 3, -2), new Stand("events:visit_hesper", 6, 0), new Stand("events:visit_odd", -6, 1));
 
     /** face: from the middle to the way in. */
-    record Spot(BlockPos mid, Direction face, String town) {}
+    record Spot(BlockPos mid, Direction face) {}
+
+    private static final String TOWN = "Firstmark Town";
 
     /** The tests have no Firstmark, so they lay out their own. */
     static Function<MinecraftServer, Spot> where = Fair::find;
@@ -131,18 +132,17 @@ public final class Fair extends Happening {
         if (spot == null) return false;
         t.putLong("at", spot.mid.asLong());
         t.putInt("face", spot.face.get2DDataValue());
-        t.putString("town", spot.town);
         t.putLong("until", EventsSystem.clock(s) + STAYS);
         CompoundTag d = EventsSystem.data(s);
         d.putInt("fairs", d.getInt("fairs") + 1);
         t.putInt("visit", d.getInt("fairs"));
         for (List<Stand> all : List.of(STANDS, GUESTS)) for (Stand st : all) MobSystem.place(s.overworld(), st.who, stand(s.overworld(), spot, st.u, st.w));
-        EventsSystem.cry(s, "THE NEARLY FAIR IS HERE! LOOK FOR THE FLAGS OUTSIDE " + spot.town.toUpperCase(Locale.ROOT) + ". GAMES, A STALL, A SMELL OF TOFFEE. IT STAYS HALF AN HOUR. THE WAY IS IN YOUR JOURNAL (J). NOT TODAY? TELL ME OR MAM TARBUCK.", true);
+        EventsSystem.say(s, "The fair", "It is here for half an hour, outside " + TOWN + ", at " + spot.mid.getX() + " / " + spot.mid.getZ() + ". Play four small games and win prizes. The way is in your journal (J).", true);
         return true;
     }
 
     static Spot spot(CompoundTag t) {
-        return new Spot(BlockPos.of(t.getLong("at")), Direction.from2DDataValue(t.getInt("face")), t.getString("town"));
+        return new Spot(BlockPos.of(t.getLong("at")), Direction.from2DDataValue(t.getInt("face")));
     }
 
     /** The column of a place in the camp, on whatever ground is there. */
@@ -161,11 +161,11 @@ public final class Fair extends Happening {
         long left = t.getLong("until") - EventsSystem.clock(s);
         // Nobody has the tent pulled from over a game, unless it takes all evening.
         if (left <= 0 && (left < -2 * EventsSystem.MINUTE || playing.stream().allMatch(id -> s.getPlayerList().getPlayer(id) == null))) {
-            EventsSystem.cry(s, "THE FAIR HAS PACKED UP AND GONE. IT LEFT ONE TENT PEG AND CAME BACK FOR IT. KEEP YOUR TICKETS.", false);
+            EventsSystem.say(s, "The fair", "It has moved on. Keep your tickets, they count the next time too.", false);
             EventsSystem.done(s);
             return;
         }
-        if (left == 5 * EventsSystem.MINUTE) EventsSystem.cry(s, "THE FAIR IS STARTING TO FOLD THINGS. FIVE MINUTES, OR WHAT PASSES FOR FIVE MINUTES WITH THEM.", false);
+        if (left == 5 * EventsSystem.MINUTE) EventsSystem.say(s, "The fair", "It leaves in five minutes.", false);
         camp.tick(s.overworld(), spot(t));
     }
 
@@ -190,9 +190,9 @@ public final class Fair extends Happening {
         int won = 0;
         for (String g : GAMES) if (mine.getInt("won_" + g) == t.getInt("visit")) won++;
         long minutes = Math.max(1, (t.getLong("until") - EventsSystem.clock(p.server)) / EventsSystem.MINUTE);
-        return EventsSystem.page("fair", "The Nearly Fair", "firstmark", "Outside " + spot.town + " for " + minutes + " more " + (minutes == 1 ? "minute" : "minutes") + ". Four games. The first win in each gives you something nobody sells.",
+        return EventsSystem.page("fair", "The Fair", "firstmark", "Outside " + TOWN + " for " + minutes + " more " + (minutes == 1 ? "minute" : "minutes") + ". Four small games. The first win in each gives you a special prize.",
                 "Mam Tarbuck",
-                EventsSystem.step("games", "Win all four games in one visit, if you like", "Right click the person at a stall to play. A go costs two Copper Marks, a win gives three tickets. Mam Tarbuck swaps tickets for steel and other prizes.", won, GAMES.size(), spot.mid, "firstmark"));
+                EventsSystem.step("games", "Win the four games, if you like", "Right click the person at a stall to play. A go costs two Copper Marks, a win gives three tickets. Mam Tarbuck at the fair swaps tickets for steel and other prizes.", won, GAMES.size(), spot.mid, "firstmark"));
     }
 
     void hear(ServerPlayer p, String what) {
@@ -201,13 +201,13 @@ public final class Fair extends Happening {
         CompoundTag t = EventsSystem.tag(s, this);
         if (what.equals("where")) {
             BlockPos at = spot(t).mid;
-            EventsSystem.whisper(p, "THE FAIR: OUTSIDE " + spot(t).town.toUpperCase(Locale.ROOT) + ", AROUND " + at.getX() + " / " + at.getZ() + ". THE WAY IS IN YOUR JOURNAL (J).");
+            EventsSystem.tell(p, "The fair", "It is here, outside " + TOWN + ", at " + at.getX() + " / " + at.getZ() + ". The way is in your journal (J).");
         } else if (what.equals("fair_no")) {
             if (playing.stream().anyMatch(id -> !id.equals(p.getUUID()) && s.getPlayerList().getPlayer(id) != null)) {
-                EventsSystem.whisper(p, "NOT YET. SOMEBODY IS IN THE MIDDLE OF A GAME. ASK AGAIN IN A MINUTE.");
+                EventsSystem.tell(p, "The fair", "Somebody is still playing. Ask again in a minute.");
                 return;
             }
-            EventsSystem.cry(s, "THE FAIR HAS BEEN ASKED TO MOVE ON. MAM TARBUCK SAYS THEY WERE NEARLY LEAVING ANYWAY.", false);
+            EventsSystem.say(s, "The fair", "Somebody asked it to move on. It comes back another day.", false);
             EventsSystem.done(s);
         } else if (what.startsWith("fair_")) {
             int game = GAMES.indexOf(what.substring(5));
@@ -223,12 +223,12 @@ public final class Fair extends Happening {
         refund(p);
         CompoundTag mine = Keeper.of(p).sub("fair");
         int price = p.getAbilities().instabuild ? 0 : PRICE;
-        if (p.getInventory().countItem(Stage.item(COIN).getItem()) < price) {
-            p.displayClientMessage(Component.literal("A go costs two Copper Marks. You have " + p.getInventory().countItem(Stage.item(COIN).getItem()) + ".").withStyle(ChatFormatting.GOLD), true);
+        if (Marks.has(p) < price) {
+            p.displayClientMessage(Component.literal("A go costs two Copper Marks. You have " + Marks.has(p) + ".").withStyle(ChatFormatting.GOLD), true);
             Fx.sound(p.level(), p.position(), Sounds.get("sfx.deny"), .8f, 1);
             return false;
         }
-        take(p, COIN, price);
+        Marks.pay(p, price);
         long seed = p.getRandom().nextLong();
         mine.putInt("game", game + 1);
         mine.putLong("seed", seed);
@@ -246,13 +246,7 @@ public final class Fair extends Happening {
         EventsSystem.FAIR.playing.remove(p.getUUID());
         if (mine.getInt("game") == 0) return;
         mine.remove("game");
-        if (mine.getInt("paid") > 0) StorySystem.give(p, StorySystem.stack(COIN + "*" + mine.getInt("paid")));
-    }
-
-    private static void take(ServerPlayer p, String id, int n) {
-        var type = Stage.item(id).getItem();
-        if (n > 0) p.getInventory().clearOrCountMatchingItems(x -> x.is(type), n, p.inventoryMenu.getCraftSlots());
-        p.containerMenu.broadcastChanges();
+        if (mine.getInt("paid") > 0) Marks.give(p, mine.getInt("paid"));
     }
 
     /** Judges one game, once. True if it was won and paid. */
@@ -262,7 +256,7 @@ public final class Fair extends Happening {
         if (game < 0 || game >= GAMES.size() || mine.getInt("game") != game + 1 || mine.getLong("seed") != seed) return false;
         if (in.length == 0) {
             refund(p);
-            p.displayClientMessage(Component.literal("You did not play. Your marks are back.").withStyle(ChatFormatting.GOLD), true);
+            p.displayClientMessage(Component.literal("You didn't play. Your marks are back.").withStyle(ChatFormatting.GOLD), true);
             return false;
         }
         mine.remove("game");
@@ -290,16 +284,12 @@ public final class Fair extends Happening {
             boolean any = GAMES.stream().anyMatch(g -> mine.getBoolean("first_" + g));
             mine.putBoolean("first_" + GAMES.get(game), true);
             ItemStack keepsake = Stage.item(KEEPSAKES.get(game));
-            p.sendSystemMessage(Component.literal("For your first win here: " + keepsake.getHoverName().getString() + "." + (any ? "" : " And three tickets. Mam Tarbuck swaps them for prizes.")).withStyle(ChatFormatting.GOLD));
+            p.sendSystemMessage(Component.literal("For your first win: " + keepsake.getHoverName().getString() + "." + (any ? "" : " And three tickets. Mam Tarbuck swaps them for prizes.")).withStyle(ChatFormatting.GOLD));
             StorySystem.give(p, keepsake);
-            Feats.count(p, "events:fairground", 1);
         }
         if (GAMES.stream().allMatch(g -> mine.getInt("won_" + g) == visit) && !k.flag("events:fair_champion")) {
             k.flag("events:fair_champion", true);
-            StorySystem.give(p, Stage.item("the_last_peg"));
-            Feats.earn(p, "events:all_four");
-            Fx.title(p, Component.literal("All four"), Component.literal("Mam Tarbuck is looking for something to give you"), 10, 60, 20);
-            EventsSystem.whisper(p, "ALL FOUR! MAM TARBUCK GAVE YOU THE ONLY THING THE FAIR EVER FINISHED. SHE IS A BIT UPSET ABOUT IT.");
+            Fx.title(p, Component.literal("All four"), Component.literal("You won every game of the fair"), 10, 60, 20);
         }
         k.sync();
         return true;
@@ -309,7 +299,7 @@ public final class Fair extends Happening {
 
     /** Camps around this place, or outside the towns again. */
     public static void lay(BlockPos mid) {
-        where = mid == null ? Fair::find : s -> new Spot(mid, Direction.SOUTH, "Firstmark");
+        where = mid == null ? Fair::find : s -> new Spot(mid, Direction.SOUTH);
     }
 
     public static boolean go(ServerPlayer p, int game) {
@@ -368,14 +358,6 @@ public final class Fair extends Happening {
             Sched.repeat(FairCamp.TUNE.length, 5, i -> FairCamp.note(level, at, i, .4f));
             return true;
         });
-        Hooks.use("events:fortune", (p, level, pos, s) -> {
-            s.shrink(1);
-            List<String> said = List.of("You will find something you were sitting on.", "A goose has plans. They are not about you.", "Somebody is keeping your plate warm.",
-                    "Do not lend the second bucket.", "The next door you try was never locked.", "This slip is only half finished. So is your luck, so there is plenty left.");
-            p.sendSystemMessage(Component.literal(said.get(p.getRandom().nextInt(said.size()))).withStyle(ChatFormatting.ITALIC, ChatFormatting.GOLD));
-            Fx.sound(level, p.position(), Sounds.get("sfx.paper_tear"), 1, 1);
-            return true;
-        });
         Relic.add("events:the_last_peg", new Power() {
             @Override
             public boolean skill(ServerPlayer p, ItemStack s) {
@@ -386,7 +368,8 @@ public final class Fair extends Happening {
                 for (LivingEntity e : Blows.around(p, at, 4)) {
                     Blows.hurt(p, e, Blows.power(s) * 2);
                     Blows.push(e, new Vec3(0, .9, 0));
-                    Blows.stun(e, 20);
+                    // Longer than the flight, so that they are still dizzy on the ground.
+                    Blows.stun(e, 50);
                 }
                 return true;
             }
@@ -397,37 +380,21 @@ public final class Fair extends Happening {
 
     private static Spot find(MinecraftServer s) {
         ServerLevel level = s.overworld();
-        List<Spot> may = new ArrayList<>();
-        BlockPos mid = WorldSystem.find(s, "firstmark:first_stone");
-        if (mid != null) for (String g : List.of("outside_marker", "outside_west", "outside_reed")) {
-            BlockPos gate = WorldSystem.find(s, "firstmark:" + g);
-            if (gate == null) continue;
-            Vec3 out = new Vec3(gate.getX() - mid.getX(), 0, gate.getZ() - mid.getZ()).normalize();
-            for (int d = 26; d <= 86; d += 10) for (int side = -40; side <= 40; side += 20)
-                may.add(new Spot(BlockPos.containing(gate.getX() + out.x * d - out.z * side, 0, gate.getZ() + out.z * d + out.x * side), Direction.getNearest(-out.x, 0, -out.z), "Firstmark"));
+        WorldSystem.Site town = WorldSystem.site(s, "firstmark:town");
+        if (town == null) return null;
+        BlockPos mid = town.center();
+        int edge = Math.max(town.box().getXSpan(), town.box().getZSpan()) / 2;
+        Spot best = null;
+        int bad = 41;
+        for (int d = 30; d <= 90; d += 15) for (int i = 0; i < 16; i++) {
+            double a = i * Math.PI / 8;
+            Spot x = new Spot(mid.offset((int) (Math.cos(a) * (edge + d)), 0, (int) (Math.sin(a) * (edge + d))), Direction.getNearest(-Math.cos(a), 0, -Math.sin(a)));
+            int score = ready(level, x) ? rough(level, x) : bad;
+            if (score >= bad) continue;
+            best = x;
+            bad = score;
         }
-        List<Spot> village = new ArrayList<>();
-        BlockPos nether = WorldSystem.find(s, "firstmark:nethercote");
-        if (nether != null) for (int i = 0; i < 48; i++) {
-            double a = i * Math.PI / 8, far = 44 + i / 16 * 14;
-            village.add(new Spot(nether.offset((int) (Math.cos(a) * far), 0, (int) (Math.sin(a) * far)), Direction.getNearest(-Math.cos(a), 0, -Math.sin(a)), "Nethercote"));
-        }
-        // Every third time they go to the village first. Where nobody is, nothing is loaded, and then the other place will do.
-        boolean third = EventsSystem.data(s).getInt("fairs") % 3 == 2;
-        for (List<Spot> all : third ? List.of(village, may) : List.of(may, village)) {
-            Spot best = null;
-            int bad = 41;
-            for (Spot x : all) {
-                if (!ready(level, x)) continue;
-                int score = rough(level, x);
-                if (score >= bad) continue;
-                best = x;
-                bad = score;
-                if (bad <= 1) break;
-            }
-            if (best != null) return new Spot(ground(level, best.mid.getX(), best.mid.getZ()), best.face, best.town);
-        }
-        return null;
+        return best == null ? null : new Spot(ground(level, best.mid.getX(), best.mid.getZ()), best.face);
     }
 
     /** Only ground that is loaded anyway: walking over the rest would stop the whole server. Without any, the fair tries again a minute later. */

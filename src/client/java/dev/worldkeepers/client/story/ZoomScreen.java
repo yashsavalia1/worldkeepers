@@ -7,15 +7,15 @@ import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
 
 /** Large windows with a small GUI scale get twice the size, so that text stays readable. width and height are the small ones. */
-abstract class ZoomScreen extends Screen {
+public abstract class ZoomScreen extends Screen {
     protected float zoom = 1;
 
-    ZoomScreen(Component title) {
+    protected ZoomScreen(Component title) {
         super(title);
     }
 
     /** The next smaller scale in whole screen pixels, so that letters stay crisp. */
-    static float whole(float scale) {
+    public static float whole(float scale) {
         float gui = (float) Minecraft.getInstance().getWindow().getGuiScale();
         return Math.max(1, (float) Math.floor(gui * scale + .01f)) / gui;
     }

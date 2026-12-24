@@ -1,1 +1,0 @@
-{"type":"minecraft:block","pools":[{"rolls":1,"entries":[{"type":"minecraft:item","name":"firstmark:small_sign_sleeping_kingdom"}],"conditions":[{"condition":"minecraft:survives_explosion"}]}]}

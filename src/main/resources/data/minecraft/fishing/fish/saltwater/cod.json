@@ -1,0 +1,25 @@
+{
+ "fish": "minecraft:cod",
+ "conditions": [
+  {
+   "type": "worldkeepers:bites",
+   "world": "firstmark",
+   "in": "water"
+  }
+ ],
+ "selection_weight": 30.0,
+ "selection_quality": 0.0,
+ "strength": 0.35,
+ "speed": 0.9,
+ "behavior": "sine",
+ "journal_profile": {
+  "description": "It looks worried. Dot will want to know.",
+  "location": "The Overworld: In any water",
+  "rarity": "common",
+  "group": "freshwater"
+ },
+ "display_data": {
+  "entity": "minecraft:cod",
+  "x": 0.1
+ }
+}

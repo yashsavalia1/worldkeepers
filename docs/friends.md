@@ -1,6 +1,6 @@
 # Playing with friends
 
-One world, up to eight people, one story. How to start, how the story is shared, and what was really tested.
+One world, up to eight people. How to start, what belongs to all of you, and what was really tested.
 
 ## Start
 
@@ -15,15 +15,15 @@ Keep `allow-flight=true` in `server.properties`. Mounts, hooks and springs keep 
 
 | Shared by everybody | Your own |
 | --- | --- |
-| The story: which world is open, what was decided, who was saved | Class, level, skills, title, feats |
-| Quests: one starts or finishes a step, all have it | The reward of every quest, also if you were dead or not there |
-| Votes: everybody online is asked | What you wear, your mount, your talks with people |
+| Quests: one starts or finishes a step, all have it | The reward of every quest |
+| Lit Waystations, portals, bookshelves | Class, level, skills, sets, tools, marks |
+| Dungeons and their minibosses | What you find in the chests: everybody has their own |
 | Bosses: stronger with every fighter near them | What a boss gives you, if you were in the fight |
 
-- **Votes** last a minute at most. A tie goes to whoever rang for it. Nobody waits for somebody who has left.
 - **Bosses:** if one of you dies, the fight goes on for the others. Run back and join in. Only when nobody is left does it start over.
-- **Travel:** everybody goes through doors alone. You can be in different worlds at the same time.
-- **Somebody new** joins the story where it is now and has all open quests.
+- **Travel:** everybody goes through portals alone. You can be in different worlds at the same time. Friends in the light of a Waystation travel along.
+- **Finding each other:** the minimap shows your friends, and the player list says in which world somebody is.
+- **Somebody new** has all open quests.
 
 ## Leaving, crashes, bad moments
 
@@ -31,7 +31,7 @@ You can leave at any time, also in a fight, on a mount, in a dream or in the las
 
 The world saves itself every minute, and soon after anything that moves the story. If the computer dies, you lose a minute at most.
 
-## Tested so far (23 December)
+## Tested so far (23 December, the game before 0.4.0)
 
 `python3 tools/friends.py` plays with two scripted players on a dedicated server, in a new save each time. "Killed" means that the process is ended hard, without a word, and started again.
 

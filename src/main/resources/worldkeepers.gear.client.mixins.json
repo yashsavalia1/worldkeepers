@@ -3,7 +3,7 @@
   "package": "dev.worldkeepers.client.mixin.gear",
   "compatibilityLevel": "JAVA_21",
   "mixins": [],
-  "client": ["FlatToolMixin"],
+  "client": ["ToolLookMixin"],
   "injectors": {
     "defaultRequire": 1
   }

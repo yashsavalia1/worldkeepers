@@ -2,6 +2,7 @@ package dev.worldkeepers.combat;
 
 import dev.worldkeepers.block.BlockSystem;
 import dev.worldkeepers.core.Fx;
+import dev.worldkeepers.enchanting.Hits;
 import net.fabricmc.fabric.api.event.player.AttackBlockCallback;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.BlockParticleOption;
@@ -64,7 +65,7 @@ final class Moves {
         BlockSystem.struck(p, at);
         f.dug = at.equals(last) ? f.dug + 1 : 1;
         f.digs = at;
-        if (f.dug % 4 == 0 && p.level().getBlockState(at).getDestroySpeed(p.level(), at) >= 0) p.displayClientMessage(Component.literal("Weapons do not dig. Take a tool, or an empty hand."), true);
+        if (f.dug % 4 == 0 && p.level().getBlockState(at).getDestroySpeed(p.level(), at) >= 0) p.displayClientMessage(Component.literal("Weapons don't dig. Take a tool, or an empty hand."), true);
     }
 
     /** shot: the bolt of a swing that has already knocked here, or three pages at once, count as one knock. */
@@ -100,7 +101,7 @@ final class Moves {
                     b.shoot(p.getLookAngle().add(0, .22, 0), 1.05f);
                     b.onEnd = (shot, at) -> {
                         ServerPlayer now = shot.owner();
-                        if (now != null) burst(now, w.family, at, 1.8f, dmg * .6f, shot.seen);
+                        if (now != null) burst(now, w.family, at, 2.8f, dmg, shot.seen);
                     };
                 }
                 w.family.bolt(p, s, b);
@@ -143,7 +144,7 @@ final class Moves {
         int n = 0;
         for (LivingEntity e : hit) {
             float cut = t == Type.SCYTHE ? Heavy.reap(e) : 1;
-            if (!Strike.hit(p, e, s, cut * (n == 0 ? dmg : dmg * (t == Type.GREATSWORD || t == Type.SCYTHE ? .9f : .7f)), heavy, p, DamageTypes.PLAYER_ATTACK)) continue;
+            if (!Strike.hit(p, e, s, cut * (n == 0 ? dmg : dmg * (t == Type.GREATSWORD ? .75f : t == Type.SCYTHE ? .9f : t == Type.SWORD ? .5f : t == Type.DAGGERS ? .4f : .7f)), heavy, p, DamageTypes.PLAYER_ATTACK)) continue;
             n++;
             Vec3 away = Strike.flat(e.position().subtract(p.position()));
             double push = (t == Type.SHIELD ? .55 : .1 * t.weight) + (heavy ? .3 : 0);
@@ -177,10 +178,10 @@ final class Moves {
     static void slam(ServerPlayer p, ItemStack s, Weapon w, float dmg) {
         ServerLevel level = p.serverLevel();
         int charge = w.family.charge(s);
-        float k = charge >= 33 ? w.family.spend(p, s) : 1;
-        if (charge < 33) charge = 0;
+        if (charge >= 33) w.family.spend(s);
+        else charge = 0;
         Vec3 at = Strike.ground(level, p.position().add(Strike.flat(p.getLookAngle()).scale(2.1 + longer(p) * .5)).add(0, .5, 0));
-        float r = (2.5f + charge * .017f + longer(p) * .5f) * k, power = dmg * (1 + charge * .009f) * k;
+        float r = 2.5f + charge * .017f + longer(p) * .5f, power = dmg * (1 + charge * .009f);
         boolean big = charge > 0;
         List<LivingEntity> hit = Strike.around(p, at, r);
         for (LivingEntity e : hit) {
@@ -221,13 +222,36 @@ final class Moves {
         b.shoot(Vec3.directionFromRotation(p.getXRot(), p.getYRot() + spread), 1.7f);
         Strike.sound(p, p.position(), SoundEvents.TRIDENT_THROW.value(), .5f, 1.6f);
         w.family.shot(p, s, w.type, b, false);
-        if (jumps) Quirks.jump(b, 2);
+        if (jumps) jump(b, 2);
         fly(p, s, b, false);
+    }
+
+    /** Goes on to so many others nearby. */
+    private static void jump(Shot shot, int left) {
+        var hit = shot.onHit;
+        shot.onHit = (b, e) -> {
+            hit.accept(b, e);
+            ServerPlayer p = b.owner();
+            LivingEntity next = p == null || left == 0 ? null : Strike.around(p, e.getBoundingBox().getCenter(), 9).stream().filter(x -> x != e && !b.seen.contains(x)).findFirst().orElse(null);
+            if (next == null) return;
+            Shot c = new Shot(p, b.look(), b.color(), b.size());
+            c.item(b.item());
+            c.weapon = b.weapon;
+            c.kind = b.kind;
+            c.damage = b.damage * .7f;
+            c.real = false;
+            c.life = 30;
+            c.seen.addAll(b.seen);
+            c.homing = next;
+            c.setPos(e.getBoundingBox().getCenter());
+            c.shoot(next.getBoundingBox().getCenter().subtract(c.position()), 1.4f);
+            jump(c, left - 1);
+            p.level().addFreshEntity(c);
+        };
     }
 
     static void fly(ServerPlayer p, ItemStack s, Shot shot, boolean full) {
         shot.weapon = s.copy();
-        Quirks.shot(p, s, shot);
         CombatSystem.LISTENERS.forEach(l -> l.shot(p, s, shot, full));
         p.level().addFreshEntity(shot);
     }
@@ -239,7 +263,7 @@ final class Moves {
         switch (w.type) {
             case DAGGERS -> {
                 p.getCooldowns().addCooldown(w, 34);
-                if (!w.family.dash(p, s)) dash(p, s, w, 1.35, 6, 0);
+                dash(p, s, w, 1.35, 6, 0);
             }
             case SPEAR -> {
                 p.getCooldowns().addCooldown(w, 44);
@@ -258,7 +282,7 @@ final class Moves {
             case CATALYST -> {
                 p.getCooldowns().addCooldown(w, 20);
                 Helper h = companion(p);
-                if (h == null) summon(p, s, w);
+                if (h == null || !p.isShiftKeyDown() && companions(p) < 1 + Hits.helpers(s)) summon(p, s, w);
                 else if (p.isShiftKeyDown()) w.family.dismiss(p, s, h);
                 else order(p, s, w, h);
             }
@@ -273,8 +297,6 @@ final class Moves {
     /** Through enemies, and nothing touches you on the way. A cut above 0 hurts whoever is passed. */
     static void dash(ServerPlayer p, ItemStack s, Weapon w, double speed, int ticks, float cut) {
         Fighter f = Fighter.of(p);
-        if (Armour.weight(p).equals("heavy")) speed *= .75;
-        if (f.now < (long) f.bag("longDash", () -> 0L)) speed *= 1.4;
         Vec3 from = p.position(), dir = Strike.flat(p.getLookAngle());
         f.dashUntil = f.now + ticks + 3;
         Fx.launch(p, dir.scale(speed).add(0, .16, 0));
@@ -290,14 +312,16 @@ final class Moves {
                 Strike.feel(now, e.position(), 1, true);
             }
             if (i < ticks - 1) return;
-            ItemStack held = now.getMainHandItem();
-            if (held.getItem() == w) w.family.dashed(now, held, w.type, from, now.position(), new ArrayList<>(through));
             CombatSystem.LISTENERS.forEach(l -> l.dashed(now, from, now.position()));
         });
     }
 
     static Helper companion(ServerPlayer p) {
         return Fighter.of(p).helpers.stream().filter(h -> h.companion && h.isAlive() && h.level() == p.level()).findFirst().orElse(null);
+    }
+
+    private static long companions(ServerPlayer p) {
+        return Fighter.of(p).helpers.stream().filter(h -> h.companion && !h.still && h.isAlive() && h.level() == p.level()).count();
     }
 
     static void summon(ServerPlayer p, ItemStack s, Weapon w) {
@@ -330,14 +354,13 @@ final class Moves {
         Fighter.of(p).target = t;
         h.setTarget(t);
         Strike.say(p, Strike.top(t), "THAT ONE", w.family.bright, .7f);
-        w.family.order(p, s, h, t);
     }
 
     private static void totem(ServerPlayer p, ItemStack s, Weapon w) {
         Vec3 at = Strike.spot(p, 10);
         Fighter f = Fighter.of(p);
         List<Helper> old = f.helpers.stream().filter(h -> h.still && h.companion && h.isAlive()).toList();
-        if (old.size() >= 2) old.getFirst().home();
+        if (old.size() >= 2 + Hits.helpers(s)) old.getFirst().home();
         Helper h = new Helper(p, at);
         h.companion = h.still = true;
         h.life = 700;
@@ -357,23 +380,22 @@ final class Moves {
 
     static void holding(ServerPlayer p, ItemStack s, Weapon w, int ticks) {
         Type t = w.type;
-        if (t.bow() && ticks == w.fullDraw()) {
+        if (t.bow() && ticks == w.fullDraw(p)) {
             Strike.sound(p, p.position(), SoundEvents.EXPERIENCE_ORB_PICKUP, .35f, 1.7f);
             Strike.puff(p, p.getEyePosition().add(p.getLookAngle()), w.family.dust(), 6, .1, 0);
         }
         if ((t == Type.STAFF || t == Type.SPELLBOOK) && ticks % 3 == 0) {
-            float full = Math.min(1, ticks / 25f);
+            float full = Math.min(1, ticks / (25f * Hits.ready(s)));
             Vec3 tip = p.getEyePosition().add(p.getLookAngle().scale(1.6)).add(0, -.1, 0);
             Vis.orb(p.serverLevel(), tip, .08f + .3f * full, w.family.bright, 4);
             if (ticks % 6 == 0) Strike.sound(p, tip, SoundEvents.AMETHYST_BLOCK_RESONATE, .3f, .6f + full);
-            if (ticks == 27) Strike.sound(p, tip, SoundEvents.EXPERIENCE_ORB_PICKUP, .35f, 1.5f);
+            if (ticks == Math.round(27 * Hits.ready(s))) Strike.sound(p, tip, SoundEvents.EXPERIENCE_ORB_PICKUP, .35f, 1.5f);
         }
         if (t == Type.GREATSWORD && ticks == 18) {
             Strike.sound(p, p.position(), SoundEvents.TRIDENT_RETURN, .7f, .8f);
             Strike.puff(p, p.getEyePosition().add(0, .7, 0), w.family.dust(), 10, .2, 0);
         }
         if (t == Type.FLAIL) Heavy.whirl(p, s, w, ticks);
-        if (t.guard > 0) w.family.guard(p, s, t, ticks);
     }
 
     static void release(ServerPlayer p, ItemStack s, Weapon w, int ticks) {
@@ -391,9 +413,8 @@ final class Moves {
             }
             case FLAIL -> Heavy.hurl(p, s, w, ticks);
             case BOW, CROSSBOW -> {
-                float draw = Math.min(1, ticks / (float) w.fullDraw());
+                float draw = Math.min(1, ticks / (float) w.fullDraw(p));
                 if (draw < .2f) {
-                    w.family.tap(p, s);
                     return;
                 }
                 boolean full = draw >= 1;
@@ -405,18 +426,22 @@ final class Moves {
             }
             case STAFF, SPELLBOOK -> {
                 if (ticks < 8) return;
-                float full = Math.min(1, ticks / 25f), dmg = CombatSystem.damage(s) * 2 * (.4f + .6f * full);
+                float full = Math.min(1, ticks / (25f * Hits.ready(s))), dmg = CombatSystem.damage(s) * 2 * (.4f + .6f * full);
                 p.swing(net.minecraft.world.InteractionHand.MAIN_HAND, true);
                 p.getCooldowns().addCooldown(w, 12);
                 Strike.sound(p, p.position(), SoundEvents.EVOKER_CAST_SPELL, .8f, 1.2f);
-                Vec3 at = Strike.spot(p, 22);
-                if (w.family.cast(p, s, at, full, dmg)) return;
-                if (w.type == Type.STAFF) ball(p, s, w, dmg, full);
-                else circle(p, w, at, dmg * .3f);
+                big(p, s, w, full, dmg);
+                Hits.again(p, s, now -> big(now, s, w, full, dmg));
             }
-            case SWORD, HAMMER, SHIELD -> w.family.unguard(p, s, w.type, ticks);
             default -> {}
         }
+    }
+
+    private static void big(ServerPlayer p, ItemStack s, Weapon w, float full, float dmg) {
+        Vec3 at = Strike.spot(p, 22);
+        if (w.family.cast(p, s, at, full, dmg)) return;
+        if (w.type == Type.STAFF) ball(p, s, w, dmg, full);
+        else circle(p, w, at, dmg * .23f);
     }
 
     static Shot arrow(ServerPlayer p, Weapon w, float dmg, float draw) {
@@ -425,6 +450,14 @@ final class Moves {
         a.damage = dmg;
         a.heavy = draw >= 1;
         a.pierce = w.type == Type.CROSSBOW ? 1 : 0;
+        if (w.type == Type.CROSSBOW && draw >= 1) {
+            var hit = a.onHit;
+            a.onHit = (shot, e) -> {
+                hit.accept(shot, e);
+                ServerPlayer now = shot.owner();
+                if (now != null && shot.seen.size() <= 1) burst(now, w.family, e.getBoundingBox().getCenter(), 3, dmg * .5f, List.of(e));
+            };
+        }
         a.gravity(w.type == Type.CROSSBOW ? .008f : .035f);
         a.life = 80;
         a.shoot(p.getLookAngle(), .8f + draw * (w.type == Type.CROSSBOW ? 2.4f : 1.9f));

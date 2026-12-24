@@ -56,6 +56,8 @@ final class Plan extends SavedData {
     BlockPos hub = BlockPos.ZERO;
     private List<Repeat> repeats = List.of();
     private volatile Roads roads;
+    /** Null in test worlds until a test asks for it. */
+    volatile Spread spread;
     private final Map<Long, Optional<Place>> cells = new ConcurrentHashMap<>();
     final Map<Long, List<Place>> byChunk = new ConcurrentHashMap<>();
 
@@ -72,6 +74,8 @@ final class Plan extends SavedData {
     final Map<String, List<Step>> logs = new LinkedHashMap<>();
     final Map<String, Long2IntOpenHashMap> applied = new HashMap<>();
     final Map<BlockPos, Loose> loose = new ConcurrentHashMap<>();
+    /** Dungeons and small places of which this world has at least one chunk, as they were built. */
+    final Map<String, String> fixed = new ConcurrentHashMap<>();
 
     static Plan of(Level level) {
         return LIVE.get(level.dimension());
@@ -100,6 +104,7 @@ final class Plan extends SavedData {
         p.lay();
         if (own) ((WorldGen) generator).plan = p;
         LIVE.put(level.dimension(), p);
+        Spread.warm(level, p.hub);
         Travel.forget();
         Worldkeepers.LOG.info("{}: {} sites in {} ms", ns, p.places.size(), (System.nanoTime() - start) / 1000000);
         return p;
@@ -142,6 +147,7 @@ final class Plan extends SavedData {
         setDirty();
         places = List.copyOf(out);
         if (land instanceof Terrain t) t.plan(this);
+        spread = new Spread(this, land);
         // The Overworld asks for them at once, the others when somebody first goes there.
         if (wild && !flat) new Thread(this::roads, "worldkeepers-roads").start();
         List<Repeat> r = new ArrayList<>();
@@ -284,6 +290,7 @@ final class Plan extends SavedData {
         BoundingBox box = r.build.box(new BlockPos(x, 0, z), rot);
         for (Place p : places) if (p.pad != null && Layout.gap(p.site.box(), box) < 14) return null;
         if (Layout.grounded(r.json) && roads().near(x, z, Math.max(r.build.sx, r.build.sz) / 2. + 6)) return null;
+        if (spread.near(box.minX() - 8, box.minZ() - 8, box.maxX() + 8, box.maxZ() + 8).stream().anyMatch(p -> (p.pad() != null || !Layout.grounded(r.json)) && Layout.gap(p.site.box(), box) < 8)) return null;
         for (int j = 0; j < i; j++) for (Place p : around(j, box.minX() - 8, box.minZ() - 8, box.maxX() + 8, box.maxZ() + 8)) if (Layout.gap(p.site.box(), box) < 8) return null;
         if (Layout.grounded(r.json)) {
             int g = land.ground(x, z);
@@ -311,7 +318,7 @@ final class Plan extends SavedData {
         return out;
     }
 
-    private static boolean touches(Place p, int x0, int z0, int x1, int z1) {
+    static boolean touches(Place p, int x0, int z0, int x1, int z1) {
         BoundingBox b = p.site.box();
         return p.pad != null && p.pad.touches(x0, z0, x1, z1) || b.minX() <= x1 && b.maxX() >= x0 && b.minZ() <= z1 && b.maxZ() >= z0;
     }
@@ -321,6 +328,7 @@ final class Plan extends SavedData {
         List<Place> out = new ArrayList<>();
         for (Place p : places) if (touches(p, x0, z0, x1, z1)) out.add(p);
         for (int i = 0; i < repeats.size(); i++) out.addAll(around(i, x0, z0, x1, z1));
+        if (!flat) out.addAll(spread.near(x0, z0, x1, z1));
         return out;
     }
 
@@ -377,10 +385,20 @@ final class Plan extends SavedData {
         return s.center().offset(Build.turn(m.at().getX(), m.at().getY(), m.at().getZ(), s.rotation()));
     }
 
+    /** The building of a site as it is today: the last one of the same size that was laid over it, else the first. */
+    private Build now(Place p) {
+        Build b = p.build;
+        for (Step s : logs.getOrDefault(p.site.id(), List.of())) {
+            Build put = s.kind.equals("put") ? Build.get(s.arg) : null;
+            if (put != null && put.sx == b.sx && put.sy == b.sy && put.sz == b.sz) b = put;
+        }
+        return b;
+    }
+
     /** Where players arrive: the spawn mark, best one of the building in the middle. Null when there is none. */
     BlockPos spawn() {
         BlockPos any = null;
-        for (Place p : places) for (Build.Mark m : p.build.marks) {
+        for (Place p : places) for (Build.Mark m : now(p).marks) {
             if (!m.key().equals("spawn")) continue;
             if (Layout.arrival(p.site)) return at(p.site, m);
             if (any == null) any = at(p.site, m);
@@ -432,6 +450,8 @@ final class Plan extends SavedData {
             CompoundTag c = applied.getCompound(id);
             p.applied.put(id, new Long2IntOpenHashMap(c.getLongArray("c"), c.getIntArray("n")));
         }
+        CompoundTag fixed = tag.getCompound("spread");
+        for (String k : fixed.getAllKeys()) p.fixed.put(k, fixed.getString(k));
         for (Tag t : tag.getList("loose", Tag.TAG_COMPOUND)) {
             CompoundTag c = (CompoundTag) t;
             p.loose.put(BlockPos.of(c.getLong("p")), new Loose(c.getString("k"), c.getString("b"), Rotation.values()[c.getByte("r")]));
@@ -486,6 +506,9 @@ final class Plan extends SavedData {
         tag.put("logs", steps);
         tag.put("applied", chunks);
         tag.put("loose", marks);
+        CompoundTag spread = new CompoundTag();
+        fixed.forEach(spread::putString);
+        tag.put("spread", spread);
         return tag;
     }
 }

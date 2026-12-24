@@ -1,0 +1,1 @@
+{"type":"minecraft:crafting_shaped","category":"misc","key":{"B":{"item":"false_heaven:bell_metal"},"T":{"item":"false_heaven:gold_thread"},"X":{"item":"false_heaven:stone_feather"}},"pattern":["BX ","BT ","BT "],"result":{"id":"false_heaven:set_spellbook","count":1}}

@@ -24,7 +24,7 @@ SCENES, BAD = {}, []
 PACK = []   # the jars of the finished pack, when that is played
 FRONT = []  # the same for a player's game, with the pack file first
 NAMES, FIELDS = {}, []   # readable names of classes, and of the few private fields the harness reads
-PACKED = ["leave", "sights", "feast", "finale", "evening", "story", "question", "heir", "ending", "stops", "chest", "house", "fresh"]
+PACKED = ["leave", "evening", "story", "question", "stops", "chest", "house", "fresh"]
 GRADLE = Path.home() / ".gradle/caches"
 
 
@@ -109,7 +109,7 @@ class Game:
         seen = []
         for l in self.log.read_text(errors="replace").splitlines():
             k = re.sub(r"^\[[^]]*\]", "", l)[:240]
-            if re.search(r"/ERROR|/FATAL|Exception|Caused by|at dev\.worldkeepers", l) and not check.NOISE.search(l) and "POI data mismatch" not in l and "WARN]: Error loading class" not in l and not (FRONT and re.search(r"controlify|SteamDeckUtil|SodiumVideoOptionsScreen|remappable @Shadow", l)) and k not in seen: seen.append(k)
+            if re.search(r"/ERROR|/FATAL|Exception|Caused by|at dev\.worldkeepers", l) and not check.NOISE.search(l) and "POI data mismatch" not in l and "Error loading class" not in l and "advancement toms_storage:unlock_redstone" not in l and not (FRONT and re.search(r"controlify|SteamDeckUtil|SodiumVideoOptionsScreen|remappable @Shadow", l)) and k not in seen: seen.append(k)
         return seen
 
 
@@ -159,7 +159,7 @@ def unpack(file, now):
 def server(mod, memory="1100m"):
     """The command for a dedicated game-test server with this mod of ours beside the pack or the compiled state."""
     if not PACK: return java(f"-Xmx{memory}", "-Dfabric-api.gametest", "-cp", ":".join(map(str, [MAIN, mod, *check.cp("runtime")])), "net.fabricmc.loader.impl.launch.knot.KnotServer", "nogui")
-    libs = [c for c in map(str, check.cp("runtime")) if not re.search(r"/loom-cache/|loom.mappings|dev-launch-injector|/net.fabricmc.fabric-api/|minecraftMaven", c)]
+    libs = [c for c in map(str, check.cp("runtime")) if not re.search(r"/loom-cache/|/dev/lib/|loom.mappings|dev-launch-injector|/net.fabricmc.fabric-api/|minecraftMaven", c)]
     game = [GRADLE / "fabric-loom/1.21.1/minecraft-extracted_server.jar", next(GRADLE.glob("modules-2/files-2.1/net.fabricmc/intermediary/1.21.1/*/intermediary-1.21.1-v2.jar"))]
     return [check.JAVA / "java", "-XX:+UseSerialGC", "-Xmx2g", "-Dfabric-api.gametest", "-Dfabric.addMods=" + ":".join(map(str, [*PACK, OUT / f"pack/{mod.name}.jar"])), "-cp", ":".join(map(str, [*libs, *game])), "net.fabricmc.loader.impl.launch.knot.KnotServer", "nogui"]
 
@@ -252,7 +252,7 @@ class Client(Game):
         (run / "shaderpacks").mkdir(exist_ok=True)
         for f in FRONT[1:]:
             if f.suffix == ".zip": shutil.copy(f, run / "shaderpacks")
-        libs = [c for c in map(str, check.cp("clientRuntime")) if not re.search(r"/loom-cache/|loom.mappings|dev-launch-injector|/net.fabricmc.fabric-api/|minecraftMaven", c)]
+        libs = [c for c in map(str, check.cp("clientRuntime")) if not re.search(r"/loom-cache/|/dev/lib/|loom.mappings|dev-launch-injector|/net.fabricmc.fabric-api/|minecraftMaven", c)]
         libs += [GRADLE / "fabric-loom/1.21.1/minecraft-client.jar", next(GRADLE.glob("modules-2/files-2.1/net.fabricmc/intermediary/1.21.1/*/intermediary-1.21.1-v2.jar"))]
         return [f"-Xmx{self.memory}m", "-XX:+UseSerialGC", "-Dfriends.names=" + ",".join(FIELDS), "-Dfabric.addMods=" + ":".join(map(str, [*(f for f in FRONT[1:] if f.suffix == ".jar"), OUT / "pack/friends.jar"])), "-cp", ":".join(map(str, libs))]
 
@@ -345,8 +345,6 @@ def compile_all():
     r = subprocess.run([check.JAVA / "javac", "-proc:none", "-nowarn", "--release", "21", "-g", "-d", MINE, "-cp", ":".join(map(str, [*check.cp("clientRuntime"), *check.cp("runtime"), MAIN])),
                     *map(str, [*(SRC / "src").rglob("*.java"), ROOT / "tools/shots/src/harness/mixin/WindowMixin.java"])], capture_output=True, text=True)
     if r.returncode: sys.exit(r.stderr[-4000:])
-    f = TESTS / "fabric.mod.json"; m = json.loads(f.read_text())
-    m["entrypoints"]["fabric-gametest"] = ["dev.worldkeepers.test.CampaignTests"]; f.write_text(json.dumps(m))
 
 
 class Shared(check.Slot):

@@ -1,0 +1,1 @@
+{"variants":{"facing=north":{"model":"worldkeepers:block/capsule_machine","y":0},"facing=east":{"model":"worldkeepers:block/capsule_machine","y":90},"facing=south":{"model":"worldkeepers:block/capsule_machine","y":180},"facing=west":{"model":"worldkeepers:block/capsule_machine","y":270}}}

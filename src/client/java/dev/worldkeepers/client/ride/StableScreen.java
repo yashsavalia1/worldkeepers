@@ -51,8 +51,8 @@ final class StableScreen extends Screen {
 
     @Override
     public boolean mouseClicked(double mx, double my, int button) {
-        for (int i = 0; i < Kind.values().length; i++) if (mx >= x + 8 && mx < x + 118 && my >= y + 22 + i * 15 && my < y + 36 + i * 15) {
-            shown = Kind.values()[i];
+        for (int i = 0; i < Kind.KEPT.size(); i++) if (mx >= x + 8 && mx < x + 118 && my >= y + 22 + i * 15 && my < y + 36 + i * 15) {
+            shown = Kind.KEPT.get(i);
             come.active = owned(shown);
             click();
             return true;
@@ -80,8 +80,8 @@ final class StableScreen extends Screen {
         renderTransparentBackground(g);
         Paper.panel(g, x, y, W, H);
         Paper.title(g, "Who comes along?", width / 2, y + 7);
-        for (int i = 0; i < Kind.values().length; i++) {
-            Kind k = Kind.values()[i];
+        for (int i = 0; i < Kind.KEPT.size(); i++) {
+            Kind k = Kind.KEPT.get(i);
             int ry = y + 22 + i * 15;
             boolean over = mx >= x + 8 && mx < x + 118 && my >= ry && my < ry + 14;
             g.fill(x + 8, ry, x + 118, ry + 14, k == shown ? 0xFFFFFBF0 : over ? 0xFFF8F3E6 : 0xFFE6DFCF);
@@ -93,9 +93,7 @@ final class StableScreen extends Screen {
         g.enableScissor(x + 125, y + 23, x + W - 9, y + 103);
         body(g, x + 124 + (W - 132) / 2, y + 97);
         g.disableScissor();
-        String place = Content.str(Content.world(shown.world), "name", "the Overworld");
-        Paper.text(g, owned(shown) ? shown.move : shown.keeper + " looks after it, in " + (shown == Kind.GOOSE ? "the Overworld" : place) + ". Settle things there first.", x + 126, y + 109, W - 136, Paper.INK);
-        if (owned(shown)) g.drawString(font, "From " + shown.keeper + ", " + shown.trade + ".", x + 126, y + 130, Paper.FAINT, false);
+        Paper.text(g, owned(shown) ? shown.move : shown.how(), x + 126, y + 109, W - 136, Paper.INK);
         for (int i = 0; i < DYES.length; i++) {
             g.fill(dyeX(i), y + 143, dyeX(i) + 13, y + 156, 0xFF000000 | DYES[i]);
             if (DYES[i] == tint()) g.renderOutline(dyeX(i) - 1, y + 142, 15, 15, Paper.INK);
@@ -105,8 +103,8 @@ final class StableScreen extends Screen {
         int glider = belt.getInt("glider");
         g.drawString(font, "On the belt", x + 10, y + 169, Paper.BLUE, false);
         String more = "The journal says how to get one, under Abilities.";
-        Paper.text(g, glider == 0 ? "No glider yet. " + more : dev.worldkeepers.ride.Ride.item("glider", glider).getHoverName().getString() + (glider == 1 ? ", one flap." : ", " + (glider == 2 ? "two" : "three") + " flaps."), x + 74, y + 169, W - 84, Paper.INK);
-        Paper.text(g, belt.getInt("hook") > 0 ? "Hook on a line: " + RideClient.HOOK.getTranslatedKeyMessage().getString() + (dev.worldkeepers.client.ui.UiOptions.now.toggle ? ". Press to swing and again to let go, twice quickly to be pulled." : ". Tap to be pulled, hold to swing.") : "No hook yet. " + more, x + 74, y + 190, W - 84, Paper.INK);
+        Paper.text(g, glider == 0 ? "No glider yet. " + more : dev.worldkeepers.ride.Ride.item("glider", glider).getHoverName().getString() + (glider == 1 ? ", one flap." : glider == 2 ? ", two flaps." : glider == 3 ? ", three flaps." : ". Look up to climb."), x + 74, y + 169, W - 84, Paper.INK);
+        Paper.text(g, belt.getInt("hook") > 0 ? "Grappling Hook: " + RideClient.HOOK.getTranslatedKeyMessage().getString() + (dev.worldkeepers.client.ui.UiOptions.now.toggle ? ". Press to swing and again to let go, twice quickly to be pulled." : ". Tap to be pulled, hold to swing.") : "No hook yet. " + more, x + 74, y + 190, W - 84, Paper.INK);
     }
 
     private void body(GuiGraphics g, int cx, int cy) {
@@ -114,7 +112,7 @@ final class StableScreen extends Screen {
         boolean has = owned(shown);
         g.pose().pushPose();
         g.pose().translate(cx, cy, 120);
-        float s = shown == Kind.SNAIL || shown == Kind.CENTIPEDE || shown == Kind.BED ? 19 : 15.5f;
+        float s = shown == Kind.CENTIPEDE || shown == Kind.BED ? 19 : 15.5f;
         g.pose().scale(s, -s, s);
         g.pose().mulPose(Axis.XP.rotationDegrees(14));
         Lighting.setupForEntityInInventory();

@@ -32,8 +32,8 @@ public final class GearTests implements FabricGameTest {
         GearProbe.effects(t, GearProbe.player(t));
     }
 
-    @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 200, batch = "gear_better")
-    public void betterAndStillItself(GameTestHelper t) {
+    @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 200, batch = "gear_upgrades")
+    public void upgradesGoOnAndStay(GameTestHelper t) {
         GearProbe.better(t, GearProbe.player(t));
     }
 

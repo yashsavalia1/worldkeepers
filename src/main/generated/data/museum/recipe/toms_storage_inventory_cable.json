@@ -1,0 +1,1 @@
+{"fabric:load_conditions":[{"condition":"fabric:all_mods_loaded","values":["toms_storage"]}],"type":"minecraft:crafting_shaped","category":"misc","key":{"P":{"tag":"minecraft:planks"},"R":{"item":"museum:red_cord"},"B":{"item":"museum:brass_sheet"},"C":{"tag":"c:chests/wooden"}},"pattern":["PRP","BCB","PRP"],"result":{"id":"toms_storage:inventory_cable","count":6}}

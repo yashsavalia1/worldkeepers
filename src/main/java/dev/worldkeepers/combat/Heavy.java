@@ -257,7 +257,6 @@ final class Heavy {
     static void load(ServerPlayer p, ItemStack s, Weapon w) {
         List<Integer> in = shells(s);
         if (in.size() >= SHELLS) {
-            w.family.tap(p, s);
             return;
         }
         Fighter f = Fighter.of(p);

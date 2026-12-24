@@ -1,0 +1,1 @@
+{"fabric:load_conditions":[{"condition":"fabric:all_mods_loaded","values":["farmersdelight"]}],"type":"farmersdelight:cooking","ingredients":[{"item":"firstmark:rope_eel"},{"item":"farmersdelight:wheat_dough"},{"item":"farmersdelight:onion"}],"recipe_book_tab":"meals","result":{"id":"firstmark:eel_pie","count":1},"experience":0.35,"cookingtime":200}

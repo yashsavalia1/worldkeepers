@@ -11,8 +11,11 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.InteractionResultHolder;
+import net.minecraft.world.entity.SlotAccess;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.food.FoodProperties;
+import net.minecraft.world.inventory.ClickAction;
+import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.*;
 import net.minecraft.world.item.component.ItemLore;
 import net.minecraft.world.item.context.UseOnContext;
@@ -32,8 +35,8 @@ public final class WkItem extends Item {
     private final String id, use;
     private final boolean letter, drink;
 
-    WkItem(JsonObject def, boolean collect) {
-        super(props(def, collect));
+    WkItem(JsonObject def) {
+        super(props(def));
         this.def = def;
         id = str(def, "id", "");
         use = str(def, "use", "");
@@ -41,12 +44,12 @@ public final class WkItem extends Item {
         drink = DRINKS.contains(str(def, "shape", ""));
     }
 
-    private static Properties props(JsonObject d, boolean collect) {
-        String kind = collect ? "curio" : str(d, "kind", "material"), shape = str(d, "shape", "");
+    static Properties props(JsonObject d) {
+        String kind = str(d, "kind", "material"), shape = str(d, "shape", "");
         Properties p = new Properties().stacksTo(Math.clamp(integer(d, "stack", 64), 1, 99));
         if (kind.equals("key")) p.rarity(Rarity.UNCOMMON).fireResistant();
         if (kind.equals("curio")) p.rarity(Rarity.RARE).fireResistant();
-        String lore = kind.equals("letter") ? "Right click to read." : str(d, collect ? "text" : "lore", "");
+        String lore = kind.equals("letter") ? "Right click to read." : str(d, "lore", "");
         if (!lore.isEmpty()) p.component(DataComponents.LORE, new ItemLore(wrap(lore)));
         if (kind.equals("food")) p.food(food(d, shape));
         return p;
@@ -64,7 +67,7 @@ public final class WkItem extends Item {
         return f.build();
     }
 
-    private static List<Component> wrap(String text) {
+    public static List<Component> wrap(String text) {
         List<Component> out = new ArrayList<>();
         StringBuilder line = new StringBuilder();
         for (String word : text.split("\\s+")) {
@@ -103,6 +106,11 @@ public final class WkItem extends Item {
         }
         if (player instanceof ServerPlayer p) run(p, null, stack);
         return InteractionResultHolder.sidedSuccess(stack, level.isClientSide);
+    }
+
+    @Override
+    public boolean overrideOtherStackedOnMe(ItemStack stack, ItemStack pointer, Slot slot, ClickAction how, Player player, SlotAccess access) {
+        return dev.worldkeepers.economy.Purse.clicked(stack, pointer, how, player);
     }
 
     private void run(ServerPlayer p, BlockPos pos, ItemStack stack) {

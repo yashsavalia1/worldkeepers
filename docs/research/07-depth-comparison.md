@@ -7,7 +7,7 @@ Written 2026-12-22. Question: what do the big adventure packs have that we lack?
 - Pack facts come mostly from summaries of search results. I opened only the Fantasia page and the Modrinth entries of Prominence II and Better MC. Review samples are small, often fewer than ten people.
 - **\*** means from memory, not looked up.
 - **Open** means not found or not checked.
-- Our side comes from [status.md](../status.md), [progression.md](../progression.md) and a word search through `content/` and `src/main/java`. A missing word is a hint, not proof. Round two is still being built, so a verdict can be out of date within hours.
+- Our side comes from the old status page, [progression.md](../progression.md) and a word search through `content/` and `src/main/java`. A missing word is a hint, not proof. Round two is still being built, so a verdict can be out of date within hours.
 
 ## Which pack is "Fantasy Asia"?
 

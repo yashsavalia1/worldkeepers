@@ -1,0 +1,20 @@
+{
+ "fish": "trades:two_minds",
+ "conditions": [
+  {
+   "type": "worldkeepers:bites",
+   "world": "seventh_expedition"
+  }
+ ],
+ "selection_weight": 9.0,
+ "selection_quality": 0.0,
+ "strength": 0.35,
+ "speed": 0.9,
+ "behavior": "linear_wrap",
+ "journal_profile": {
+  "description": "One head took the bait. The other one voted against it.",
+  "location": "The Battlefield: In the grey slag of the Spoil",
+  "rarity": "common",
+  "group": "void"
+ }
+}

@@ -1,0 +1,1 @@
+{"type":"minecraft:crafting_shaped","category":"misc","key":{"A":{"item":"bone_orchard:bone_amber"},"T":{"item":"bone_orchard:milk_tooth"},"S":{"item":"bone_orchard:bone_steel"}},"pattern":["ATA","S S","ATA"],"result":{"id":"bone_orchard:weapon_up_4","count":1}}

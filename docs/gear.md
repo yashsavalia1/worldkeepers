@@ -1,178 +1,184 @@
-# Gear and the power curve
+# Gear and how strong it is
 
-What a normal player has in each act, where it is from, and how much it changes. Weapon and enemy numbers are from `core/Balance.java`, hearts from docs/progression.md, everything else is counted from the content files.
+Eleven sets, one for each world. The words and numbers stand in the plan (`design/`, in the game as `wk/plan.json`), this page explains how the game uses them. Made by `sets`, 2026-12-24.
 
-One good hit is worth the weapon's tier. A normal enemy has five hits of health for the weapon of its act (four in the Prologue), so with last act's weapon it takes the number in the column *old weapon*. Matching armour takes off 40% (heavy), 26% (medium) or 10% (light) of a blow of our creatures, and the label and the forge say the number of the piece at hand (`Armour.stops`). The game's own armour counts by its points: against our creatures a set of iron takes off 17% like our Basic medium set, diamond 25%, netherite 26%, and the label says so. Against everything else it protects as ever.
+## How it works for the player
 
-| Act | Weapon | One hit | Normal enemy, right weapon | Old weapon | Normal blow, after armour | Hearts | Tools dig | Dig speed |
-| --- | --- | ---: | ---: | ---: | ---: | ---: | --- | ---: |
-| Prologue | Enhanced | 10 | 4 hits | 7 hits | 2.2 | 11 | 1x2 | 8 |
-| Act I | Rare | 15 | 5 hits | 8 hits | 3.3 | 13.5 | 3x3 | 10.5 |
-| Act II | Epic | 28 | 5 hits | 10 hits | 4.8 | 16 | 3x3, 2 deep | 13.5 |
-| Act III | Legendary | 45 | 5 hits | 9 hits | 6.3 | 17 | 5x5 | 17 |
-| Act IV | Mythic | 70 | 5 hits | 8 hits | 7.6 | 18 | 5x5, 2 deep | 22 |
-| After the end | Ascended | 95 | 5 hits | 7 hits | 9.1 | 20 | 7x7, 2 deep | 28 |
+- You craft every weapon and every armor piece of a set at the crafting table. There are 165 weapons and 44 armor pieces. Set pieces are never found, only made.
+- The first piece begins the set at level 1. Weapons and armor of a set have a level each, 1 to 5. The level belongs to you and the set: every weapon of the set you own has it, also one you craft later. The name shows it: "Steel Sword, Level 3".
+- At a forge one item makes the weapons or the armor of its world one level better. Only in order, and it costs that item and nothing else.
+- In its own world a set is 30% stronger. The tooltip says so while it is true.
+- The power of the armor works with two pieces or more, that of the weapon while it is in your hand.
+- The forge also puts the upgrades on tools and the backpack and moves enchantments to a new set.
 
-A step is worth 1.4 to 1.9 times the damage. The biggest one is Act I to Act II. No tier is skipped by a later one: metal, boss item and act lock of each step belong to its own world (docs/progression.md).
+## How strong
 
-Near an awake boss, or anybody else as big, two limits hold. All healing of a player comes out of a reserve: one full bar when the fight begins, 60 % of a bar comes back per minute (`combat/Reserve.java`). And everything worn or eaten takes away at most half of such a blow, before armour (`combat/Defence.java`); only what saves from death once in minutes may stop it whole. Against everybody else nothing is limited.
+One plain hit is worth `weapon`, each kind of weapon does its share of that (`combat/Type.java`). Every level is an eighth more, level 5 is 1.6 times level 1. All of it is in `core/Balance.java`: `weapon(step)`, `armor(step)`, `grown(base, level, home)`. A step is the layer of the world less one, `Balance.step(ns)`.
 
-## Prologue: Firstmark, Museum, Workshop
+| Layer | Worlds | Weapon, level 1 to 5 | At home, level 5 | Armor, level 1 to 5 | At home, level 5 |
+| --- | --- | --- | ---: | --- | ---: |
+| 1 | Steel | 6 to 10 | 12 | 10 to 16 | 21 |
+| 2 | Clock | 9 to 14 | 19 | 15 to 24 | 31 |
+| 3 | Spring | 14 to 22 | 29 | 23 to 37 | 48 |
+| 4 | Solheart, Runner, Dream | 21 to 34 | 44 | 35 to 56 | 73 |
+| 5 | Bone, Moon, War | 32 to 51 | 67 | 53 to 85 | 110 |
+| 6 | Angel | 49 to 78 | 102 | 82 to 131 | 171 |
+| 7 | Royal | 74 to 118 | 154 | 124 to 198 | 258 |
 
-| Kind | New here | From |
+**Armor:** the four pieces add up, helmet and boots 15% each, chest 40%, legs 30%. A creature of ours gets `7.44 / armor` of its hit through, at most all of it (`Armour.taken`). Its hits grow with the same numbers, so the fitting set always lets the same through. Against creatures of the game the points in the bar count as usual. Iron, diamond and netherite count a little against our creatures too.
+
+**Healing against very big enemies** comes out of a reserve: one full bar when the fight begins, 60% of a bar comes back each minute (`combat/Reserve.java`).
+
+**The weapons one begins with** (Keeper, from Marta) do 5 and have no level, the armor that comes with them has 9 in all. Extra weapons have no level either, they are as strong as the set of their world at level 1 (`Relic.strength`).
+
+## What every set can do
+
+### 1. The Overworld: Steel Set
+
+Made for bandits and roots: strong hits break their shields, and nothing in the Root Cellar can hold you.
+
+| Level | Weapon | Armor |
 | --- | --- | --- |
-| Weapons | Keeper, Paradox, Genesis | Forge, metal and boss item of the world |
-| Relics | The Maker's Mark, The Good Ladle, Right of Way, The Last Call, Exact Change, The Red Pencil, The Landlord's Keys, The Wrong Turn, Goose, Loaded, Do Not Touch, Later Than It Was, Second Helping, One More Cup, One Valley, With People, The Umbrella That Was Left, The Tag-Along, The Oven Door, The Other Down, Do Not Wind These, The House Brush, Exactly One Ruler | See the tooltip of each |
-| Armour | Keeper, Gate Road, House Uniform, The Apron | Forge |
-| Tools | Second Thought, Splitting Headache Undone, Undertaker: Takes it back: right click, and the last blocks you dug are where they were. Time wants their drops back. | Made by hand from Afterbrass and sticks. The forge makes it better and keeps its name. |
-| Tools | The Replacement, Tacksteel Hatchet, Filler Spade: Puts the block from your other hand into every hole it makes. Right click a block to take more of it in hand. | Made by hand from Tacksteel and sticks. The forge makes it better and keeps its name. |
-| Useful thing | The One That Got Away: The fishers at the Workshop jetty stopped telling what they caught with it. A rod for everything. It pulls small things to you and you to walls and big things. In water it catches fish. | Made from Tacksteel and a fishing rod. Also in chests. |
-| Useful thing | Tailor's Shears: The pattern was in DRAWER 114. Right click shears every sheep around, or a whole hedge without crumpling it. | Made from Tacksteel and shears. Also in chests. |
-| Useful thing | Long Eye: The Night Guard of the Museum had it made after the third robbery. Shows who is out there: they glow through walls, and the one you look at gives name, health and distance. | Made from Afterbrass and a spyglass. Also in chests. |
-| Useful thing | Compass of Regret: The Cataloguer ordered it after losing a whole wing. Points a red thread to the place of your last mistake. | Made from Afterbrass, a compass and two bones. Also in chests. |
-| Useful thing | Egg Timer: The Conservator uses it for things that must not come late. Ovens, brews, crops and buds around it get half a minute ahead. | Made from Afterbrass, a clock and an egg. Also in chests. |
-| Ring, common | Tack Ring: HUFF wore it on a handle and nothing ever moved HUFF. You take less harm. Twice as much less while you stand your ground. | Overdone in the Workshop keeps it. Parts chests sometimes do. |
-| Ring, common | Miner's Ring: Worn thin by a well digger of Firstmark who said the digging was the easy part. You dig faster, with any tool. | Under Mother Rut near Firstmark, or in ruins and caravans. |
-| Amulet, fine | Echo Locket: A visitor left it at the Museum. Inside, somebody says the same goodbye twice. Every third blow echoes, half as hard. | The Attendant of the Museum. Now and then in an exhibit. |
-| Belt, common | Tool Belt: HALF PAST has no hands and still had everything ready half a minute early. Hit a block with a tool, and the right tool jumps from your bag into your hand. Crouch to keep yours. | Wrong Way Up in the Workshop, or drawers and hamlets. |
-| Charm, common | Loose Spring: It came off DO NOT WIND. Somebody did. You jump higher now. | Do Not Wind, in the Workshop. Somebody did. Also in attics. |
-| Charm, common | Good Stone: The label says: 'Stone. Knows somebody. Dont know wich one.' After ten quiet seconds it gives you two golden hearts. It does not say how. | The Lost Mile near Firstmark had it. Cairns have relatives. |
-| The worlds' own | Knotted Cord (belt), Sergeant's Whistle (charm), Pressed Button (ring), White Gloves (ring), Visitor's Pin (charm), Cloakroom Stub (charm), Pocket Loupe (amulet), Two-Cup Flask (belt), Spirit Level (charm) | Quests and chests of the world |
+| 1 | Every fifth hit is a strong one. | Roots, nets and ropes hold you only half as long. |
+| 2 | You swing a little faster. | You run a little faster. |
+| 3 | Your weapon glows and lights up dark places. | Rain and water do not slow you down. |
+| 4 | The strong hit now comes every fourth time. | You heal slowly when nobody has hit you for ten seconds. |
+| 5 | A strong hit throws enemies back. | Nothing knocks you over while you stand still. |
 
-## Act I: Buried Sun, Last Migration, Sleeping Kingdom
+### 2. The Clock Museum: Clock Set
 
-| Kind | New here | From |
+Made for clocks that come alive: it ticks together with the Clock Men, so you hear when you can hit them.
+
+| Level | Weapon | Armor |
 | --- | --- | --- |
-| Weapons | Solheart, Wayfarer, Somnium | Forge, metal and boss item of the world |
-| Relics | The Kettle, Bet's Lantern, The Last Door, Shift Nine, The First Match, Old Forty, The Back Door of Number Six, Strike-Out, The Toll Bar, The Fourth Wheel, One Lamp Too Many, Loose Ends, Follow Me, Four O'Clock Sharp, Now Serving, Lights Out, The Good Silver, The Champion's Pillow, Ruth's Umbrella, Three and Four | See the tooltip of each |
-| Armour | Stoke, Roadworn, Eiderdown | Forge |
-| Tools | Furnace on a Stick, Kindling Axe, Ash Shovel, Breakfast Hoe: What it digs comes out smelted (logs stay logs), and it leaves sparks in dark tunnels. Right click turns the heat off. | Made by hand from Embersteel and sticks. The forge makes it better and keeps its name. |
-| Tools | The Commuter, Shortcut, Way Forward, The Long Row: Run, and it digs the tunnel in front of you. Look up or down for stairs. What it digs sticks to the wool. | Made by hand from Treadwool and sticks. The forge makes it better and keeps its name. |
-| Tools | Sleepwalker, Nodding Axe, Sandman: Right click a wall and it dreams of being a corridor. It wakes up a few seconds later. Ore stays awake. | Made by hand from Dreamweave and sticks. The forge makes it better and keeps its name. |
-| Useful thing | Everlasting Match: Everybody in Stoke carries one for the way home. Lights a small spark on the ground, as often as you like. It burns nothing down. | Made from Embersteel, sticks and flint. Also in chests. |
-| Useful thing | Whetstone: From the third grinding bench in Stoke. The hollow is from one thumb. One stroke, and every weapon you hold hits a fifth harder for 45 seconds. | Made from Embersteel and smooth stone. Also in chests. |
-| Useful thing | Sewing Kit: With this the linen women mended the sleeping court's sheets for two hundred years. Mends a quarter of your armour, and then you. Eight stitches, two seconds of peace would help. | Made from Dreamweave, string and iron nuggets. Also in chests. |
-| Useful thing | Concertina: The caravan plays it when the road is long. Friends get faster and mend. Everybody else has to dance. | Made from Treadwool, a note block and leather. Also in chests. |
-| Ring, fine | Runner's Ring: The caravan's messenger ran from the first wagon to the last with it, every hour, for nineteen years. You run faster, and a blow on the run hits harder. | The Drover of the Last Migration wears it. Roadside chests have others. |
-| Ring, fine | Cinder Ring: A boiler woman of Stoke never took it off, and never once needed gloves. What you hit burns. What burns takes more from you. | From Mother Soot under the Buried Sun, or out of a furnace chest. |
-| Ring, fine | Rime Ring: Found on the frozen streets above Stoke. Somebody had been waiting for somebody. What you hit slows down. What is slow takes more from you. | The Shut-Off Man of the Buried Sun, or the cold chests there. |
-| Ring, fine | Thorn Ring: Cut from the hedge around the sleeping palace. The gardener lay down with the shears still in hand. Whoever hits you up close regrets it at once. | The Head of the Table in the Sleeping Kingdom, or a linen press. |
-| Ring, fine | Ring for One: The scout walked a day ahead of the caravan and liked it that way. With nobody near you hit 12% harder and take 8% less. | The Cartbreaker of the Last Migration, or the chests of the last day. |
-| Ring, fine | Ring for Company: The Smith Who Waltzes made two. His partner has the other one on. With a friend near you hit 12% harder and take 8% less. | The Waltzing Smith of the Sleeping Kingdom, or a blanket box. |
-| Amulet, legendary | Second Sunrise: The Sunkeeper wore it for two hundred and fifty years at one bedside, in case the night got worse. A blow that would kill you wakes the sun instead. Seven minutes later it could do it again. | From the Sunkeeper, or the royal chests of the Buried Sun. |
-| Amulet, fine | The King's Yawn: King Osbert stayed up so that the others could sleep. This is where he kept it. When something falls, those next to it nod off for a moment. | From King Osbert, or his chests in the Sleeping Kingdom. |
-| Belt, fine | Belt Lantern: Whoever walks last in the caravan wears the lamp. This one never came in. You see in the dark, and what waits in the dark is lit up. | The Second Lamp of the Last Migration, or chests in the mines of the Buried Sun. |
-| Belt, fine | Climber's Belt: A baker on the Bread Stair wore it up and down, every morning, with the bread. You step up whole blocks, jump higher and land softer. | Two Posts and a Bar of the Last Migration, or lost luggage. |
-| Belt, fine | Steeplejack's Harness: The painter who hung outside the Workshop wore it. The paint is still wet. The rod that pulls reaches almost twice as far, and you land softer. | From Wet Paint, or Two Posts and a Bar, or the chests at the Workshop jetty. |
-| Charm, fine | Bath Duck: The label says: 'Duck. Dont know wich bath. Misses somebody.' It squeaks when you are hit. Some of them stop to think about that. | In the Left Luggage of the Last Migration, or a nightstand of the Sleeping Kingdom. |
-| The worlds' own | Burnt Ear Cuff (charm), King's Seal (ring), Night Bell (amulet), Hanne's Coat (charm), Spare Laces (charm), Tail Lamp (belt), Dob's Spoon (charm), Sleep Mask (charm), Stopped Watch (amulet), Eider Feather (charm) | Quests and chests of the world |
+| 1 | It ticks once a second. A hit right on the tick makes the enemy slow for two seconds. | Half of every hit hurts you three seconds later. You have time to heal. |
+| 2 | Three hits on the tick in a row make you swing faster. | Falls hurt you only half as much. |
+| 3 | A hit on the tick lands again one second later, at half strength. | Roll away right before a hit, and the enemy is slow for three seconds. |
+| 4 | Enemies you froze with the Stop Watch take double damage. | Every time you hit back, the damage that is still to come gets smaller. |
+| 5 | Every twelfth hit stops the enemy for two seconds. Bosses only get slower. | Once a minute, when you are nearly beaten, all enemies around you freeze for three seconds. |
 
-## Act II: Bone Orchard, Borrowed Moon, Seventh Expedition
+### 3. The Workshop: Spring Set
 
-| Kind | New here | From |
+Made for tin toys and machines: you jump over their attacks and hit them from above, where they are weak.
+
+| Level | Weapon | Armor |
 | --- | --- | --- |
-| Weapons | Ossuary, Lunaris, Vanguard | Forge, metal and boss item of the world |
-| Relics | The Sexton's Spare, The Passing Bell, The Ninety-First Evening, The Bad Teeth, The Sow's Hat, The Pointing Finger, The Growing Pain, One Square, Borrowed, Anchor Four, The Good Rod, The Stapler, The Weathercock, The Pocket Moon, The Crossbar, Both Sides, Line Six, The Governor, Ibid., The Twelfth Coat, The Seventh Chair | See the tooltip of each |
-| Armour | Gravedigger's Set, Registry, Volunteer | Forge |
-| Tools | Marrow Pick, Grandmother Axe, Gravedigger's Bargain, Second Harvest: Takes whole veins, and the holes grow a knuckle of bone that ripens into one more piece. | Made by hand from Giantiron and sticks. The forge makes it better and keeps its name. |
-| Tools | Weightlifter, Tidal Axe, Moon Scoop, Tide Rake: What it digs flies to you. Right click lifts a lump of ground over your head, right click again throws it. | Made by hand from Staple Iron and sticks. The forge makes it better and keeps its name. |
-| Tools | The Precedent, The Sawyer, Drill Shovel: Crouch and dig a shape. From then on every swing digs that shape. Trees and veins still go whole. Right click makes it forget. | Made by hand from Proofsteel and sticks. The forge makes it better and keeps its name. |
-| Useful thing | Bottomless Bucket: The well keeper of District Two got tired of counting. Drinks a whole pond, lava too. Crouch and right click pours water out again. | Made from Staple Iron and a bucket. Also in chests. |
-| Ring, rare | Gambler's Ring: Somebody on the Second Expedition drew lots with it for who goes first. It never went first. One blow in five counts double. One in twenty counts half. | Old Lesson of the Seventh Expedition, or a chest at the gap. |
-| Ring, rare | Glass Ring: A recruit bet it would hold for one drill. It has been two hundred years of drills. You hit a quarter harder. You take a quarter more from everything. | Footnote of the Seventh Expedition, or the trial chests. |
-| Ring, rare | Storm in a Ring: The mast keeper of District Five wore it on staple iron in every storm. Struck six times, still punctual. Every sixth blow jumps on to three more. | The Bailiff of the Borrowed Moon, or the offices. |
-| Amulet, rare | Giant's Tooth: A chip of a giant's tooth. A child in the Orchard wore it for luck and got the bite as well. Every fifth blow is a giant's. | Toothache of the Bone Orchard lost it. Skulls have more. |
-| Amulet, rare | Moonfall: A staple rigger wore it on every fall from the Borrowed Moon except the last. Falling does not hurt you. It hurts whoever is standing there. | Kettle of the Borrowed Moon, or a vault up there. |
-| Amulet, fine | Locket Without a Name: Somebody in the Orchard wore somebody's heart. Both names have gone missing. You have two hearts more. | The Unnamed One of the Bone Orchard, or the Sexton's store. |
-| Belt, fine | Magnet Belt: In District Two somebody went round every evening and gathered what had drifted off. Things on the ground come to you. Crouch and they wait. | The Seamwright of the Borrowed Moon, or the engine chests. |
-| Belt, rare | Powder Belt: It belonged to a sapper of the Third who was careful for thirty years and tired for one afternoon. When three of them crowd you, it goes off. You are fine. | The Sixth Hill of the Seventh Expedition, or the fort chests. |
-| Belt, fine | Bandolier: A quartermaster of the Third wore it across the heart and counted out loud. What you throw and drink is ready again a third sooner, and you hit a little harder. | The Standing Order of the Seventh Expedition, or the works chests. |
-| Charm, fine | Snail's House: One of Teasel Orrin's nine kept their courage in it. Crouch and you are at home. A third less harm, and you crouch faster. | Little Finger of the Bone Orchard, or the chests at the pond. |
-| Charm, fine | Chattering Teeth: Somebody put them in a glass for one night, two hundred years ago. They chatter when somebody is behind you, and blows from there hurt a third less. | Under Bed Nine in the Sleeping Kingdom, or a nest in the Bone Orchard. |
-| The worlds' own | Robin Pin (charm), Knucklebones (charm), Half a Wishbone (amulet), Ear Bone of an Older Whale (amulet), The Paperweight (charm), Clerk's Cuff (ring), Spare Hat (charm), Rudge's Button (ring), Blount's Errata (belt) | Quests and chests of the world |
+| 1 | Hits while you are in the air are stronger. | Press jump again in the air and you jump a second time. |
+| 2 | Your first hit on every enemy counts twice. | Hits push you only half as far, so you stay on your island. |
+| 3 | Your hit jumps on to a second enemy close by, at half strength. | Glue and paint no longer slow you down. |
+| 4 | After a hit from the air you attack faster for three seconds. | Land on the head of an enemy: it gets hurt, and you bounce up again. |
+| 5 | Big enemies and bosses take more damage from you. | One hit in eight springs back at the enemy and does nothing to you. |
 
-## Act III: False Heaven
+### 4. The Buried Sun: Solheart Set
 
-| Kind | New here | From |
+Made for fire and ice: its heat hurts even burning creatures, melts ice creatures twice as fast, and fills by itself in the mines and near slag.
+
+| Level | Weapon | Armor |
 | --- | --- | --- |
-| Weapons | Seraphic | Forge, metal and boss item of the world |
-| Relics | The Widower's Bell, High Five, The Ninth Turn, To Absent Friends, Running Stitch, Not Yet, Four All | See the tooltip of each |
-| Armour | Waiting Coat | Forge |
-| Tools | Small Miracle, Choir Axe, Rise and Shine: Never breaks. Rings when treasure is near, faster when nearer. Right click shows it through the walls. | Made by hand from Bell Metal and sticks. The forge makes it better and keeps its name. |
-| Ring, fine | Root Ring: A gardener of Everwell buried it with the bulbs every autumn, and dug it up every spring. Once a second, a little of your blow comes back to you as health. The very big ones give almost nothing. | The Peacock of the False Heaven swallowed one. Fallen trunks may hold another. |
-| Amulet, legendary | Last Note on a String: The bell ringer of Everwell wore it. The note that was never rung is still inside. When you are nearly down it rings once: a shield for you and your friends, silence for the rest. | The Bellkeeper of the False Heaven, or the founder's chest. |
-| Belt, rare | Bartender's Belt: The host of the last table in Everwell wore it and never waited to be asked. Badly hurt? It pours you a healing potion or a golden apple from your bag, by itself. | The Host of the False Heaven, or the town cupboards. |
-| Charm, fine | Tiny Trumpet: The smallest one in the Everwell band wore it. Everybody else pretended to follow. Ta-daa for everything you beat. It puts a spring in your step. | Strake of the False Heaven, or a picnic basket. |
-| The worlds' own | Felt Clapper (charm), Midwife's Watch (amulet), Road Seal (ring) | Quests and chests of the world |
+| 1 | Hits gather heat. After eight hits it bursts out as fire around you. | Fire and burning slag hurt you only half as much. |
+| 2 | Enemies you hit burn for three seconds. | You stop burning as soon as you leave the fire. |
+| 3 | Fire that hits you fills your weapon with heat. | Snow does not slow you, and Sunwort Soup lasts ten minutes. |
+| 4 | The burst is so bright that enemies near you see nothing for two seconds. | Enemies that hit you get cold and are slow for two seconds. |
+| 5 | The burst also flies forward as a wave of fire and goes through armor. | Once a minute, fire or ice that would hurt you bursts out at your enemies instead. |
 
-## Act IV: Empty Throne
+### 5. The Walking Town: Runner Set
 
-| Kind | New here | From |
+Made for wide plains and big stamping creatures: as long as you run, you hit harder and they hurt you less.
+
+| Level | Weapon | Armor |
 | --- | --- | --- |
-| Weapons | Sovereign | Forge, metal and boss item of the world |
-| Relics | Dead Level, The Long Snuffer, Which Door, The Steward's Best Umbrella, The First Line, A Paper Dart | See the tooltip of each |
-| Armour | Livery of office | Forge |
-| Tools | Delegation, Executive Axe, Ground Breaking: Right click, and small clerks come and do it for you: a room, a tree, a vein. Right click again sends them home. | Made by hand from Gilt Lead and sticks. The forge makes it better and keeps its name. |
-| Tools | Everything, More or Less: Pickaxe, axe, shovel and hoe, and it knows six tricks of the others. Crouch and right click for the next one. Never breaks. | Made by hand from Gilt Lead, Bell Metal, Proofsteel and Staple Iron, at the very end. |
-| Ring, legendary | Ring of the Last Signature: Eight peoples signed with it. There was room for one more. What is nearly down is down. Not the very big ones. | Arrears of the Empty Throne wears it. The coronation chests have a spare. |
-| Amulet, legendary | The Slipped Second: The palace timekeeper put one second aside each year, for a bad day. It was a long three hundred years. One blow every fourteen seconds hits where you were a second ago. | From the end of the Empty Throne, or from the Eleventh. |
-| Charm, rare | Paper Crown: The Understudy wore it at every rehearsal. One day the chair might be free. Each win without a scratch makes you 3% stronger, ten times. One hit and the crown slips. | The Understudy of the Empty Throne, or the cloakroom. |
-| Charm, rare | Lucky Receipt: A petitioner sat eleven years in the waiting room of the palace and kept the receipt. Chests are kinder to you. Keep it for your records. | The Sedan of the Empty Throne, or the waiting room. |
-| The worlds' own | Number 212 (charm), Edmund's plumb line (belt), Nora's sheet corner (charm) | Quests and chests of the world |
+| 1 | Keep moving and your hits get stronger. Stand still and it is gone. | While you run, every hit hurts you a quarter less. |
+| 2 | Every third hit cuts twice. | Herds run around you, not over you. |
+| 3 | Hitting no longer slows you down while you run. | The stamping of big creatures no longer throws you over. |
+| 4 | Riding counts as running: you hit just as hard from the back of a Walker. | You walk up whole blocks without jumping, and falls hurt you only half. |
+| 5 | At full speed a strong hit shakes the ground, and even giants stumble. | You heal slowly while you keep moving. |
 
-## After the end
+### 6. The Dream Kingdom: Dream Set
 
-| Kind | New here | From |
+Made for nightmares: Mares and ghosts hurt you less, and no Yawn can put you to sleep.
+
+| Level | Weapon | Armor |
 | --- | --- | --- |
-| Weapons, armour, tools | Ascended: 95 a hit, tools dig 7x7, 2 deep | Forge, one Unspent Hour from the Museum each |
-| Artifacts | Levels 4 and 5, the rare pairs | Polishing Bench |
+| 1 | A dream copy of you repeats every hit, but much weaker. | Your steps make no sound, so enemies notice you later. |
+| 2 | Your first hit after a click with the Dream Lantern is twice as strong. | Sleep in a bed and you wake up with two extra hearts. |
+| 3 | When you beat an enemy, the others near it get a nightmare and hit weaker for five seconds. | When the floor disappears as you switch, you float down softly. |
+| 4 | Now two dream copies of you repeat every hit. | After a click with the Dream Lantern nothing hurts you for two seconds, once every half minute. |
+| 5 | A strong hit rings like a bell. Small enemies around you fall asleep for three seconds. | Once every ten minutes you do not die. It was only a dream: you wake up with half your health. |
 
-## Seven places
+### 7. The Giant's Bones: Bone Set
 
-Amulet 1, ring 2, belt 1, charm 3, in the normal inventory (Trinkets). Right click wears a thing, a full place swaps. They stay on after death. Rings, amulets and belts are visible on the body.
+Made for shells, bones and vines: your hits crack boars, beetles and bone monsters, and no vine or jaw can hold you.
 
-**Levels.** The Polishing Bench (`toolbox:bench`: planks, two gold ingots, an amethyst shard) raises anything worn to +5. Step n costs 3 + 2n metal of the act, starting at n = 0 (35 for all five), or a second one of the same. Each thing says what its own level adds. On top, every level of anything worn is 1% more damage and half a percent less harm: with seven things at +5 that is 35% and 17%, after about 245 metal.
-
-**Where they fall.** `sources` in content/toolbox.py: a signal and a chance. 1 means certain the first time. Whoever has one finds it eight times less often. Every artifact has at least two sources.
-
-## Pairs
-
-| Pair | Two things | Does |
+| Level | Weapon | Armor |
 | --- | --- | --- |
-| Weather | Cinder Ring, Rime Ring | Hit something that burns and freezes: steam bursts out of it. |
-| Double Glazing | Glass Ring, Tack Ring | The glass no longer breaks. You take no extra harm. |
-| Boing | Moonfall, Loose Spring | You land more than half again as hard. |
-| Coronation | Paper Crown, Tiny Trumpet | A hit costs you only half of your wins. |
-| Finders, Keepers | Magnet Belt, Lucky Receipt | Things come from much further away. |
-| Two Tickets | Cloakroom Stub, Number 212 | 8% more damage and 8% less harm. You are finally next. |
-| Picnic | Two-Cup Flask, Dob's Spoon | Everyone within eight blocks slowly mends. |
-| Two of a Kind | Ring for One, Ring for Company | Both rings work at once, with company or without. |
-| Early Bird | Robin Pin, Miner's Ring | You dig a fifth faster still. |
-| A Stone With Laces | Good Stone, Spare Laces | The rock needs only half as long. |
-| Home by Ten | Second Sunrise, Runner's Ring | After the sunrise you run like the wind for ten seconds. |
-| The Dentist | Giant's Tooth, Chattering Teeth | The giant bites every fourth time. |
+| 1 | Every fourth hit cracks armor, shells and bones. A cracked enemy takes more damage for five seconds. | Stand still for two seconds and you grow roots: you take less damage, and your next hit is stronger. |
+| 2 | A strong hit digs the enemy into the ground. It is stuck there for one second. | You climb bones and vines as if they were ladders. |
+| 3 | Your special attack does what the last monster you beat did: run, jump, bite, spit or grab. | Spores and poison hurt you only half as much. |
+| 4 | Every fourth hit also bites: it hurts for three more seconds. | Moss grows on your back. Attacks from behind hurt you only half as much. |
+| 5 | A strong hit makes bone spikes shoot out of the ground. They crack every enemy around you. | Once a minute your beetle shell stops one hit for you. |
 
-## Steps of the tool families
+### 8. The Moon: Moon Set
 
-Size and speed of the hole grow for all of them (table at the top). This grows besides, and the tooltip shows it for now and for the next level.
+Made for high jumps: you are strongest in the air, where Drifters float and Cornermen drop things on you.
 
-| Family | Enhanced | Rare | Epic | Legendary | Mythic | Ascended |
-| --- | --- | --- | --- | --- | --- | --- |
-| Clock, blocks taken back | 10 | 20 | 30 | 40 | 50 | 60 |
-| Swap, fills from | other hand | other hand | whole bag | whole bag | bag, and digs into it | bag, and digs into it |
-| Ember, second piece of ore | 5% | 10% | 15% | 20% | 25% | 30% |
-| Tread, tunnel | 1x2 | 1x2 | 1x2 | 3x3 | 3x3 | 3x3, any block |
-| Dream, corridor | 7 | 10 | 13 | 16 | 19 | 22 |
-| Bone, vein / holes that grow back | 16 / 37% | 32 / 49% | 48 / 61% | 64 / 73% | 80 / 85% | 96 / 97% |
-| Moon, blocks lifted | 7 | 19 | 27 | 33 | 57 | 81 |
-| Plate, blocks in a shape | 6 | 9 | 14 | 25 | 36 | 49 |
-| Seraph, hears treasure | 11 blocks | 14 blocks | 17 blocks | 20 blocks | 23 blocks | 26 blocks |
-| State, clerks / depth | 2 / 5 | 3 / 6 | 3 / 7 | 4 / 8 | 4 / 9 | 5 / 10 |
+| Level | Weapon | Armor |
+| --- | --- | --- |
+| 1 | Every third hit lifts the enemy into the air. | Falling, and things that fall on you, hurt you only half as much. |
+| 2 | Enemies in the air take more damage from you. | You take less damage while you are in the air. |
+| 3 | Hits while you fall do double damage. | You can change direction in the middle of a jump. |
+| 4 | Hit a lifted enemy again: it slams down and hurts all enemies around it. | You can jump one more time in the air. |
+| 5 | After a slam you jump up high, ready to strike from above again. | Sneak in the air: you drop like a stone and throw back all enemies around you. |
 
-## Rules for tools
+### 9. The Battlefield: War Set
 
-- They never break. At one point of durability they are blunt and dig like a stick until mended with their metal at an anvil. Bell Metal and the last tool do not wear at all.
-- Crouch to dig one block. The outline shows what will go, and it asks the same code as the server.
-- Things with something inside, the pack's own things that do something, and harder blocks stay. In places of the story (`GearSystem.careful`) a tool takes one block at a time, ore excepted.
-- Every single block asks spawn protection and the break events again. Large digs are spread over ticks.
-- The forge raises them like weapons: one boss item and six metal of any family of that act. Name and enchantments stay.
+Made for armies and war machines: no shield stops you, and the more enemies stand around you, the better it works.
+
+| Level | Weapon | Armor |
+| --- | --- | --- |
+| 1 | Your hits go through shields and iron armor. | Arrows, bullets and cannonballs hurt you less. |
+| 2 | Every fifth hit explodes. It hurts only enemies. | Explosions hurt you only half as much. |
+| 3 | Enemies hit by the explosion cannot shoot for three seconds. | Every enemy close to you makes your armor harder, up to six of them. |
+| 4 | Two seconds after the explosion a cannonball falls on the same spot. | You see early where every cannonball will land: a red ring shows it. |
+| 5 | Every fifth hit first pulls all enemies near you together. Then it explodes. | Once a minute a hit does nothing to you and goes back to the enemy. |
+
+### 10. The Sky City: Angel Set
+
+Made for statues and the wind: stone enemies take more damage from you, and no wind can push you.
+
+| Level | Weapon | Armor |
+| --- | --- | --- |
+| 1 | The higher you are above your enemy, the harder you hit. | If nothing hit you for ten seconds, the next hit does only half the damage. |
+| 2 | A third of each hit you take hurts only eight seconds later. A strong hit before that wipes it away. | You are so light that loose stones no longer fall under your feet. |
+| 3 | A strong hit makes a gust of wind that can blow small enemies off the edge. | Falls do not hurt you any more. |
+| 4 | A strong hit in the air throws you up again, so you can stay in the sky. | You climb twice as fast with the Sky Wings. |
+| 5 | After every strong hit a beam of light falls from the sky on the enemy. | You heal as long as your feet are off the ground. |
+
+### 11. The Royal Palace: Royal Set
+
+Made for rulers who fight as two, and for their guards: you hit both at once, and no Walking Door can block you.
+
+| Level | Weapon | Armor |
+| --- | --- | --- |
+| 1 | Every hit also hits a second enemy close by, just as hard. | While two or more enemies fight you, their hits hurt you only half as much. |
+| 2 | Every enemy you beat makes you hit harder for ten seconds. | Crouch and no enemy sees you for five seconds. Works once a minute. |
+| 3 | A painted copy of your weapon flies beside you. Every third hit, it hits too. | Roll away from a hit at the last moment and you heal a little. |
+| 4 | The less health a boss has left, the harder you hit it. | Ring the Helper Bell, and nothing can hurt you for three seconds. |
+| 5 | Crouch and hit: the last three enemies you beat come and fight for you. | Once every five minutes you stand up again instead of dying. |
+
+## Where it is in the code
+
+- `combat/Sets.java`: levels, which world an item belongs to, `wears`, `holds`, and what the gadgets of the worlds call: `freeze` (Stop Watch), `held` (how long something may hold a player), `silent` (may this creature shoot).
+- `combat/SetPower.java` and one class for each set (`SteelSet` ... `RoyalSet`): the powers.
+- `combat/Forge.java`: the forge. `Forge.add(Source)` puts more lines into its list.
+- `client/combat/ForgeScreen.java`, `client/combat/Jumps.java` (the jumps in the air and the steering).
+- Tests: `ForgeTests` and `CombatTests` on a server. What only the player's own game does (second jump, steering, climbing, light): `python3 check shots sets_proof`, it writes lines with SETS into the log.
+- `tools/wk_sets.py` and `content/<ns>_gear.py`: how a set looks. Which weapons it has and what they are called comes from the plan.
+- Signals: `set:<ns>:<weapon or armor>:<level>` from us, `used:sleeping_kingdom:dream_lantern` and `used:empty_throne:helper_bell` to us.
+
+## Built a little simpler than the words
+
+- "A strong hit" is the third one of a combo, a full draw or a big spell. Hammer, catalyst, totem, spellbook and throwing knives have one on every third hit.
+- Bone weapon 3: the strong hit does what the last beaten monster did, at most every three seconds, not the right click.
+- Dream weapon 5 puts enemies to sleep at most every eight seconds, or small ones would never wake up.
+- Royal weapon 3: the painted copy only shows itself when it strikes.
+- Runner weapon 3: a hit while running makes you a little faster for a second.

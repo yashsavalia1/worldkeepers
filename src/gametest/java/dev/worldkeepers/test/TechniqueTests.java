@@ -164,9 +164,10 @@ public final class TechniqueTests implements FabricGameTest {
         t.assertTrue(keys.equals(Arrays.stream(cases).map(Case::id).collect(Collectors.toSet())), "techniques without a line here, or lines without one: " + keys);
         for (int x = -8; x < 17; x++) for (int z = -8; z < 21; z++) {
             t.setBlock(x, 1, z, Blocks.STONE);
-            // The test stands in a box of barriers, too small for a spell.
-            for (int y = 2; y < 10; y++) if (t.getLevel().getBlockState(t.absolutePos(new BlockPos(x, y, z))).is(Blocks.BARRIER)) t.setBlock(x, y, z, Blocks.AIR);
+            // The test box is too small for a spell, and what neighbouring tests left would stop a knife.
+            for (int y = 2; y < 10; y++) if (!t.getLevel().getBlockState(t.absolutePos(new BlockPos(x, y, z))).isAir()) t.setBlock(x, y, z, Blocks.AIR);
         }
+        Mock.land(t.getLevel(), t.absolutePos(new BlockPos(4, 2, 4)));
         List<String> bad = new ArrayList<>();
         Scene[] now = {null};
         int[] at = {0, 0};
@@ -174,6 +175,9 @@ public final class TechniqueTests implements FabricGameTest {
             if (at[0] >= cases.length) return;
             Case k = cases[at[0]];
             if (now[0] == null) {
+                // Rain from another test puts out who has to burn.
+                t.getLevel().setWeatherParameters(6000, 0, false, false);
+                t.getLevel().setRainLevel(0);
                 now[0] = new Scene(t, clazz);
                 var tree = Keeper.of(now[0].p).sub("tree");
                 List.copyOf(tree.getAllKeys()).forEach(tree::remove);
@@ -230,7 +234,8 @@ public final class TechniqueTests implements FabricGameTest {
                 // The same parry before the dance hits nobody. A dazed foe hits nobody either, so the second one waits.
                 of("phantom_dance", "perfect_parry", 45, 20, (s, n) -> { if (n == 0) s.cast("perfect_parry"); if (n == 1) s.strike(s.p, 6); }, (s, n) -> { if (n == 1) s.cast("perfect_parry"); if (n == 2) s.strike(s.p, 6); }, s -> s.hurt(s.b) && s.hurt(s.c)),
                 of("undying_rage", 6, once(1, s -> { s.strike(s.p, 9999); s.flag = true; }), s -> s.flag && s.p.isAlive() && s.p.getHealth() > 0),
-                of("elemental_edge", "", 12, 20, once(0, s -> s.p.attack(s.a)), once(2, s -> { s.a.invulnerableTime = 0; s.p.attack(s.a); }), s -> s.a.isOnFire() || s.a.getAttributeValue(Attributes.MOVEMENT_SPEED) < .2),
+                // The first blow pushes the enemy out of reach of the second.
+                of("elemental_edge", "", 12, 20, once(0, s -> s.p.attack(s.a)), once(2, s -> { s.a.invulnerableTime = 0; s.put(s.a, 4, 5); s.p.attack(s.a); }), s -> s.a.isOnFire() || s.a.getAttributeValue(Attributes.MOVEMENT_SPEED) < .2),
                 of("arcane_slash", "", 2, 20, once(0, s -> s.put(s.a, 4, 9)), NOTHING, s -> s.hurt(s.a)),
                 of("reality_sever", "", 2, 40, once(0, s -> s.put(s.a, 4, 14)), NOTHING, s -> s.hurt(s.a)));
     }

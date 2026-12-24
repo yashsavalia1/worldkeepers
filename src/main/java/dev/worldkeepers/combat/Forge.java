@@ -1,316 +1,214 @@
 package dev.worldkeepers.combat;
 
-import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
-import dev.worldkeepers.block.BlockSystem;
 import dev.worldkeepers.core.*;
+import dev.worldkeepers.storage.Backpack;
+import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
-import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 
 import java.util.*;
-import java.util.function.UnaryOperator;
 
-/** Everything the forge can do. Client and server make the same list from the same data, and the server checks again. */
+/** The one place where things get better: sets, tools, the backpack, and enchantments that move to a new set. Client and server make the same list, and the server checks again. */
 public final class Forge {
-    public enum Tab {WEAPONS, ARMOUR, UPGRADE, SEATS, RECIPES}
-
     public record Cost(String item, int need) {}
 
-    /** The first step of every weapon, paid with what Firstmark has, so that nobody meets the first boss with a beginner's weapon. */
-    public static final Cost FIRST = new Cost("firstmark:firstmark_steel", 3);
+    /** One line at the forge. then: how it will look, EMPTY when there is nothing left to do. text: what gets better. button: "" for a line that only tells something. */
+    public record Job(String key, ItemStack now, ItemStack then, String title, String text, List<Cost> cost, String button) {}
 
-    /** group: rows with the same group are one line in the list, with several ways to pay. lock: why it cannot be done yet, or null. */
-    public record Option(String key, Tab tab, String group, String way, ItemStack result, List<Cost> cost, String lock) {}
+    /** Somebody who can do something at the forge. */
+    public interface Source {
+        /** Everything this player could do now, whether they have the materials or not. The same on client and server. keys must not change while nothing changes. */
+        List<Job> jobs(Player p, CompoundTag keeper);
 
-    private static Map<String, String> sources;
+        /** The player pressed the button, and the forge has seen that they can pay. Takes the materials, with {@link Forge#pay}, and does the work. False: nothing happened. */
+        boolean work(ServerPlayer p, Job job);
+    }
+
+    private static final List<Source> SOURCES = new ArrayList<>();
+    private static Map<String, String> from;
 
     private Forge() {}
 
+    /** Call it in an init() that runs on both sides. The order of the calls is the order in the list, the sets come first. */
+    public static void add(Source source) {
+        SOURCES.add(source);
+    }
+
     static void init() {
+        SOURCES.addFirst(new OfSets());
+        SOURCES.add(1, new OfBackpack());
         Hooks.use("worldkeepers:forge", (p, level, pos, stack) -> {
-            learn(p);
+            Sets.look(p);
             Fx.send(p, new CombatNet.OpenForge());
             return true;
         });
     }
 
-    // ---- what is open
-
-    /** Null when the tier is open, else what is missing in plain words. */
-    public static String lock(int tier, UnaryOperator<String> facts) {
-        return switch (tier) {
-            case 0, 1, 2 -> null;
-            case 3 -> settled(1, 2, facts, "Act I");
-            case 4 -> settled(2, 2, facts, "Act II");
-            case 5 -> settled(3, 1, facts, "Act III");
-            default -> facts.apply("empty_throne:resolution").equals(Facts.UNKNOWN) && facts.apply("worldkeepers:ending").equals(Facts.UNKNOWN) ? "Opens after the end of the story." : null;
-        };
-    }
-
-    private static String settled(int act, int need, UnaryOperator<String> facts, String name) {
-        int n = 0;
-        for (String ns : Content.namespaces()) if (Content.integer(Content.world(ns), "act", -1) == act && !facts.apply(ns + ":resolution").equals(Facts.UNKNOWN)) n++;
-        String told = facts.apply("worldkeepers:resolved_act" + act);
-        if (told.matches("\\d+")) n = Math.max(n, Integer.parseInt(told));
-        return n >= need ? null : "Settle " + need + (need == 1 ? " world" : " worlds") + " of " + name + " (" + n + "/" + need + ").";
-    }
-
-    /** Whoever has held a family's material knows the family. Blueprints set the flag "recipe:<family id>". */
-    static void learn(ServerPlayer p) {
-        CompoundTag flags = Keeper.of(p).sub("flags");
-        boolean fresh = false;
-        for (Family f : CombatSystem.FAMILIES.values()) {
-            String key = "recipe:" + f.id;
-            if (flags.getBoolean(key) || materials(f).stream().noneMatch(c -> carried(p, c.item) > 0)) continue;
-            flags.putBoolean(key, true);
-            fresh = true;
-        }
-        if (fresh) Keeper.of(p).sync();
-    }
-
-    private static boolean knows(CompoundTag keeper, Family f) {
-        return f.home == 0 || keeper.getCompound("flags").getBoolean("recipe:" + f.id);
-    }
-
-    // ---- the list
-
-    private static List<Cost> materials(Family f) {
-        List<Cost> out = new ArrayList<>();
-        add(out, f.json, "boss", 2);
-        add(out, f.json, "metal", 8);
-        add(out, f.json, "puzzle", f instanceof Genesis ? 3 : 1);
+    public static List<Job> jobs(Player p, CompoundTag keeper) {
+        List<Job> out = new ArrayList<>();
+        for (Source s : SOURCES) out.addAll(s.jobs(p, keeper));
         return out;
     }
 
-    private static void add(List<Cost> out, JsonObject json, String key, int n) {
-        String id = Content.str(json, key, "");
-        if (!id.isEmpty() && BuiltInRegistries.ITEM.containsKey(ResourceLocation.parse(id))) out.add(new Cost(id, n));
-    }
-
-    private static List<Cost> basic(Family f, int metal) {
-        String id = Content.str(f.json, "metal", "");
-        if (id.isEmpty() || !BuiltInRegistries.ITEM.containsKey(ResourceLocation.parse(id))) id = "minecraft:iron_ingot";
-        return List.of(new Cost(id, metal), new Cost("minecraft:stick", 2));
-    }
-
-    public static List<Option> options(Player p, CompoundTag keeper, UnaryOperator<String> facts) {
-        List<Option> out = new ArrayList<>();
-        CombatSystem.WEAPONS.forEach((id, w) -> {
-            if (w.family instanceof Relic) {
-                if (Relic.owned(keeper, id) && carried(p, id) == 0) out.add(remake(id, w, Relic.best(keeper, id)));
-            } else if (knows(keeper, w.family)) out.add(new Option("w:" + id, Tab.WEAPONS, id, "", new ItemStack(w), w.family.home == 0 ? basic(w.family, 4) : materials(w.family), lock(w.family.home, facts)));
-        });
-        Armour.ALL.forEach((id, a) -> {
-            Family f = home(id);
-            int home = CombatSystem.tier(new ItemStack(a));
-            if (f == null || !knows(keeper, f)) return;
-            out.add(new Option("a:" + id, Tab.ARMOUR, id, "", new ItemStack(a), home == 0 ? basic(f, metal(a)) : piece(f, a), lock(home, facts)));
-        });
-        Inventory inv = p.getInventory();
-        List<Option> parts = new ArrayList<>();
-        for (int slot = 0; slot < inv.getContainerSize(); slot++) {
-            ItemStack s = inv.getItem(slot);
-            if (s.getItem() instanceof Tiered && CombatSystem.tier(s) < 6) upgrades(out, s, slot, facts);
-            if (s.getItem() instanceof Weapon || s.getItem() instanceof Armour.Piece) parts.add(new Option("q:" + slot, Tab.UPGRADE, "q" + slot, "", s.copy(), List.of(new Cost("worldkeepers:coin", 10 + 8 * CombatSystem.tier(s))), null));
-            int seats = seats(s);
-            for (int i = 0; i < seats; i++) seat(out, p, s, slot, i);
+    /** The weapon and the armor of every set the player carries. */
+    private static final class OfSets implements Source {
+        @Override
+        public List<Job> jobs(Player p, CompoundTag keeper) {
+            Map<String, ItemStack> best = new LinkedHashMap<>();
+            // What is in the hand and on the body comes first.
+            seen(best, p.getMainHandItem());
+            for (ItemStack s : p.getArmorSlots()) seen(best, s);
+            for (int i = 0; i < p.getInventory().getContainerSize(); i++) seen(best, p.getInventory().getItem(i));
+            List<Job> out = new ArrayList<>();
+            best.forEach((set, s) -> out.add(job(set, s, keeper)));
+            return out;
         }
-        out.addAll(parts);
-        var recipes = BlockSystem.recipes("forge");
-        for (int i = 0; i < recipes.size(); i++) {
-            var r = recipes.get(i);
-            ItemStack result = r.result();
-            List<Cost> cost = r.ingredients().stream().map(x -> new Cost(BuiltInRegistries.ITEM.getKey(x.getItem()).toString(), x.getCount())).toList();
-            if (!result.isEmpty() && cost.stream().noneMatch(c -> c.item.equals("minecraft:air"))) out.add(new Option("r:" + i, Tab.RECIPES, "r" + i, "", result, cost, null));
+
+        private static void seen(Map<String, ItemStack> best, ItemStack s) {
+            String ns = Sets.worldOf(s);
+            if (!ns.isEmpty()) best.putIfAbsent(ns + ":" + Sets.trackOf(s), s);
         }
-        return out;
-    }
 
-    /** One that was lost, as good as it was. Its world's materials pay for it, or coins where the world has none. */
-    private static Option remake(String id, Weapon w, int tier) {
-        ItemStack again = new ItemStack(w);
-        again.set(CombatSystem.TIER, tier);
-        Family f = home(id);
-        List<Cost> cost = f == null || f.home == 0 ? List.of() : materials(f);
-        if (cost.isEmpty()) cost = List.of(new Cost("worldkeepers:coin", 40), new Cost("minecraft:iron_ingot", 8));
-        return new Option("w:" + id, Tab.WEAPONS, id, "", again, cost, null);
-    }
+        private static Job job(String set, ItemStack s, CompoundTag keeper) {
+            String ns = set.substring(0, set.indexOf(':')), track = set.substring(set.indexOf(':') + 1);
+            int level = Math.max(1, Sets.level(keeper, ns, track));
+            String title = Sets.name(ns) + (track.equals("weapon") ? " Weapons" : " Armor") + ", Level " + level;
+            if (level >= Sets.MOST) return new Job("set:" + set, s, ItemStack.EMPTY, title, "This is the highest level.", List.of(), "");
+            ItemStack then = s.copyWithCount(1);
+            then.set(CombatSystem.LEVEL, level + 1);
+            return new Job("set:" + set, s, then, title, Sets.gives(ns, track, level + 1), List.of(new Cost(Sets.needs(ns, track, level + 1), 1)), "Make it level " + (level + 1));
+        }
 
-    private static void upgrades(List<Option> out, ItemStack s, int slot, UnaryOperator<String> facts) {
-        int next = CombatSystem.tier(s) + 1;
-        ItemStack result = s.copy();
-        result.set(CombatSystem.TIER, next);
-        // Ascended has no act of its own: the last one pays for it.
-        int from = Math.min(next, 5);
-        if (next == 1 && s.getItem() instanceof Weapon) out.add(new Option("u:" + slot + ":first", Tab.UPGRADE, "u" + slot, itemName(FIRST.item), result, List.of(FIRST), null));
-        for (Family f : CombatSystem.FAMILIES.values()) {
-            if (f.home != from || f instanceof Relic) continue;
-            List<Cost> own = ((Tiered) s.getItem()).cost(f);
-            List<Cost> cost = new ArrayList<>(s.getItem() instanceof Armour.Piece a ? piece(f, a) : own != null ? own : materials(f));
-            if (next == 6 && BuiltInRegistries.ITEM.containsKey(ResourceLocation.parse("museum:unspent_hour"))) cost.add(new Cost("museum:unspent_hour", 1));
-            if (!cost.isEmpty()) out.add(new Option("u:" + slot + ":" + f.id, Tab.UPGRADE, "u" + slot, itemName(cost.getFirst().item), result, cost, lock(next, facts)));
+        @Override
+        public boolean work(ServerPlayer p, Job job) {
+            if (!job.key.startsWith("set:")) return false;
+            String set = job.key.substring(4), ns = set.substring(0, set.indexOf(':')), track = set.substring(set.indexOf(':') + 1);
+            pay(p, job.cost);
+            Sets.level(p, ns, track, Math.max(1, Sets.level(p, ns, track)) + 1);
+            return true;
         }
     }
 
-    private static int metal(Armour.Piece a) {
-        return switch (a.getType()) {
-            case HELMET, BOOTS -> 3;
-            case CHESTPLATE -> 6;
-            default -> 5;
-        };
-    }
-
-    private static List<Cost> piece(Family f, Armour.Piece a) {
-        List<Cost> out = new ArrayList<>();
-        add(out, f.json, "metal", metal(a));
-        if (a.getType() == net.minecraft.world.item.ArmorItem.Type.CHESTPLATE) add(out, f.json, "boss", 1);
-        return out;
-    }
-
-    /** The family whose materials make this world's armour. */
-    private static Family home(String armour) {
-        String ns = armour.substring(0, armour.indexOf(':'));
-        for (Family f : CombatSystem.FAMILIES.values()) if (f.id.startsWith(ns + ":") && !(f instanceof Relic)) return f;
-        return ns.equals("firstmark") ? CombatSystem.FAMILIES.get("worldkeepers:keeper") : null;
-    }
-
-    static int seats(ItemStack s) {
-        if (s.getItem() instanceof Weapon w) return w.family instanceof Genesis ? 2 : 0;
-        return s.getItem() instanceof Armour.Piece a && a.getType() == net.minecraft.world.item.ArmorItem.Type.CHESTPLATE && Effects.id(Content.str(a.json, "effect", "")).equals("workshop:extra_seat") ? 1 : 0;
-    }
-
-    private static void seat(List<Option> out, Player p, ItemStack s, int slot, int i) {
-        List<String> now = Genesis.seats(s);
-        String group = "s" + slot + ":" + i;
-        Set<String> seen = new LinkedHashSet<>();
-        for (int k = 0; k < p.getInventory().getContainerSize(); k++) {
-            ItemStack m = p.getInventory().getItem(k);
-            String id = BuiltInRegistries.ITEM.getKey(m.getItem()).toString();
-            if (m.isEmpty() || id.equals(now.get(i)) || Genesis.fits(id) == null || !seen.add(id)) continue;
-            out.add(new Option("s:" + slot + ":" + i + ":" + id, Tab.SEATS, group, itemName(id), seated(s, i, id), List.of(new Cost(id, 1)), null));
+    /** The backpack on the back or in the bag, one size after the other. Which it is follows from the backpack itself. */
+    private static final class OfBackpack implements Source {
+        @Override
+        public List<Job> jobs(Player p, CompoundTag keeper) {
+            List<Job> out = new ArrayList<>();
+            add(out, "worn", Backpack.worn(p));
+            for (int i = 0; i < p.getInventory().getContainerSize(); i++) add(out, String.valueOf(i), p.getInventory().getItem(i));
+            return out;
         }
-        if (!now.get(i).isEmpty()) out.add(new Option("s:" + slot + ":" + i + ":", Tab.SEATS, group, "Take out", seated(s, i, ""), List.of(), null));
-        else if (seen.isEmpty()) out.add(new Option("s:" + slot + ":" + i + ":", Tab.SEATS, group, "", s.copy(), List.of(), "Holds one thing from any world: metal, or what a boss or a puzzle left you. You get it back."));
+
+        private static void add(List<Job> out, String where, ItemStack s) {
+            ItemStack next = s.isEmpty() ? ItemStack.EMPTY : Backpack.next(s);
+            if (next.isEmpty()) return;
+            String up = Backpack.upgrade(s);
+            out.add(new Job("backpack:" + where, s, next, "Backpack", use(up), List.of(new Cost(up, 1)), "Make it bigger"));
+        }
+
+        @Override
+        public boolean work(ServerPlayer p, Job job) {
+            if (!job.key.startsWith("backpack:")) return false;
+            pay(p, job.cost);
+            String where = job.key.substring(9);
+            if (where.equals("worn")) Backpack.wear(p, job.then);
+            else p.getInventory().setItem(Integer.parseInt(where), job.then.copy());
+            return true;
+        }
     }
 
-    private static ItemStack seated(ItemStack s, int i, String id) {
-        ItemStack out = s.copy();
-        List<String> seats = Genesis.seats(s);
-        seats.set(i, id);
-        out.set(CombatSystem.SEATS, List.copyOf(seats));
-        return out;
+    /** What the plan says a thing is for. */
+    private static String use(String id) {
+        for (JsonObject i : Content.objects(Design.world(id.substring(0, id.indexOf(':'))), "items")) if (Content.str(i, "id", "").equals(id)) return Content.str(i, "use", "");
+        return "";
     }
 
     // ---- words
 
     public static String itemName(String id) {
-        return new ItemStack(BuiltInRegistries.ITEM.get(ResourceLocation.parse(id))).getHoverName().getString();
+        return id.isEmpty() ? "" : new ItemStack(Sets.item(id)).getHoverName().getString();
     }
 
-    /** Where a material comes from, as short as possible. */
+    /** Where a thing comes from, in the words of the plan. */
     public static String where(String id) {
-        if (sources == null) {
-            Map<String, String> out = new HashMap<>(Map.of("worldkeepers:coin", "Sell something, or beat somebody"));
-            for (String ns : Content.namespaces()) {
-                String world = Content.str(Content.world(ns), "name", "");
-                String in = world.isEmpty() ? "" : ", " + world;
-                for (JsonObject b : Content.objects(Content.file(ns), "blocks")) if (Content.list(b, "ore").size() > 0) out.putIfAbsent(Content.list(b, "ore").get(0).getAsString(), "Ore" + in);
-                for (JsonObject m : Content.objects(Content.file(ns), "mobs")) for (String key : new String[]{"first", "drops"}) for (JsonElement d : Content.list(m, key)) {
-                    if (d instanceof JsonArray a && !a.isEmpty()) out.putIfAbsent(a.get(0).getAsString(), Content.str(m, "name", "?") + in);
-                }
-                for (JsonObject r : Content.objects(Content.file(ns), "recipes")) out.putIfAbsent(Content.str(r, "out", ""), (Content.str(r, "at", "hand").equals("cook") ? "Smelt it" : "Craft it") + in);
-                Content.obj(Content.file(ns), "loot").entrySet().forEach(e -> e.getValue().getAsJsonArray().forEach(x -> out.putIfAbsent(x.getAsJsonArray().get(0).getAsString(), "Chests" + in)));
-            }
-            sources = out;
+        if (from == null) {
+            Map<String, String> out = new HashMap<>();
+            for (var w : Design.section("worlds").entrySet()) for (JsonObject raw : Content.objects(w.getValue().getAsJsonObject(), "raws")) out.putIfAbsent(Content.str(raw, "id", ""), Content.str(raw, "how", ""));
+            from = out;
         }
-        String known = sources.get(id), world = Content.str(Content.world(id.substring(0, id.indexOf(':'))), "name", "");
-        return known != null ? known : world.isEmpty() ? "" : world;
+        String known = from.get(id);
+        if (known != null) return known;
+        List<Cost> parts = parts(id);
+        if (parts.isEmpty()) return "";
+        StringJoiner out = new StringJoiner(", ", "Made from ", ".");
+        parts.forEach(c -> out.add(c.need + " " + itemName(c.item)));
+        return out.toString();
     }
+
+    /** What the plan makes a thing from. Empty for what is not made. */
+    public static List<Cost> parts(String id) {
+        String ns = id.substring(0, Math.max(0, id.indexOf(':')));
+        List<JsonObject> all = new ArrayList<>(Content.objects(Design.world(ns), "recipes"));
+        for (JsonElement w : Content.list(Design.section("weapons"), ns)) all.add(w.getAsJsonArray().get(2).getAsJsonObject());
+        for (JsonObject r : all) {
+            if (!Content.str(r, "out", "").equals(id)) continue;
+            List<Cost> out = new ArrayList<>();
+            for (JsonElement in : Content.list(r, "ins")) out.add(new Cost(in.getAsJsonArray().get(0).getAsString(), in.getAsJsonArray().get(1).getAsInt()));
+            return out;
+        }
+        return List.of();
+    }
+
+    // ---- paying
 
     /** The off hand counts as well. {@link #pay} takes from the same places. */
     public static int carried(Player p, String id) {
         return p.getInventory().countItem(BuiltInRegistries.ITEM.get(ResourceLocation.parse(id)));
     }
 
+    /** Takes nothing from somebody in creative mode. */
     public static void pay(Player p, List<Cost> cost) {
+        if (p.getAbilities().instabuild) return;
         for (Cost c : cost) {
-            Item item = BuiltInRegistries.ITEM.get(ResourceLocation.parse(c.item));
+            Item item = Sets.item(c.item);
             p.getInventory().clearOrCountMatchingItems(s -> s.is(item), c.need, p.inventoryMenu.getCraftSlots());
         }
     }
 
-    /** Still called by the tour in client/ui/QaStart. */
-    public static int count(Player p, String id) {
-        return carried(p, id);
-    }
-
-    public static boolean pays(Player p, Option o) {
-        return o.lock == null && (p.getAbilities().instabuild || o.cost.stream().allMatch(c -> carried(p, c.item) >= c.need));
+    public static boolean pays(Player p, Job o) {
+        return !o.button.isEmpty() && (p.getAbilities().instabuild || o.cost.stream().allMatch(c -> carried(p, c.item) >= c.need));
     }
 
     // ---- the work
 
-    /** Does one option for real. Nothing is taken before the result is certain. */
     static boolean make(ServerPlayer p, String key) {
         if (!p.isAlive() || p.isSpectator() || !near(p)) return false;
-        Option o = options(p, Keeper.of(p).tag(), k -> Facts.get(p.server, k)).stream().filter(x -> x.key.equals(key)).findFirst().orElse(null);
-        if (o == null || o.result.isEmpty() || !pays(p, o)) return false;
-        Inventory inv = p.getInventory();
-        String[] part = key.split(":", 4);
-        ItemStack result = o.result.copy();
-        if (!p.getAbilities().instabuild) pay(p, o.cost);
-        boolean reroll = part[0].equals("q");
-        if (reroll) Quirks.roll(result, p.getRandom(), .4f);
-        switch (o.tab) {
-            case UPGRADE -> inv.setItem(Integer.parseInt(part[1]), result);
-            case SEATS -> {
-                String old = Genesis.seats(inv.getItem(Integer.parseInt(part[1]))).get(Integer.parseInt(part[2]));
-                inv.setItem(Integer.parseInt(part[1]), result);
-                if (!old.isEmpty()) inv.placeItemBackInInventory(new ItemStack(BuiltInRegistries.ITEM.get(ResourceLocation.parse(old))));
-            }
-            default -> {
-                result.onCraftedBy(p.level(), p, result.getCount());
-                inv.placeItemBackInInventory(result.copy());
-            }
+        for (Source source : SOURCES) for (Job job : source.jobs(p, Keeper.of(p).tag())) {
+            if (!job.key.equals(key)) continue;
+            if (!pays(p, job) || !source.work(p, job)) return false;
+            p.inventoryMenu.broadcastChanges();
+            Strike.sound(p, p.position(), SoundEvents.ANVIL_USE, .7f, 1.1f);
+            Strike.sound(p, p.position(), SoundEvents.SMITHING_TABLE_USE, 1, 1);
+            Strike.puff(p, p.position().add(p.getLookAngle().scale(1.5)).add(0, 1.2, 0), ParticleTypes.LAVA, 8, .3, 0);
+            Hooks.signal(p, "worldkeepers:upgraded");
+            return true;
         }
-        String id = BuiltInRegistries.ITEM.getKey(result.getItem()).toString();
-        if (o.tab != Tab.SEATS && !reroll) Hooks.signal(p, "craft:" + id, o.tab == Tab.UPGRADE ? 1 : o.result.getCount());
-        if (o.tab == Tab.UPGRADE && !reroll) Hooks.signal(p, "worldkeepers:upgraded");
-        learn(p);
-        if (o.tab != Tab.SEATS) works(p);
-        p.inventoryMenu.broadcastChanges();
-        Strike.sound(p, p.position(), SoundEvents.ANVIL_USE, .7f, 1.1f);
-        Strike.sound(p, p.position(), SoundEvents.SMITHING_TABLE_USE, 1, 1);
-        Strike.puff(p, p.position().add(p.getLookAngle().scale(1.5)).add(0, 1.2, 0), ParticleTypes.LAVA, 8, .3, 0);
-        if (o.tab != Tab.SEATS) Strike.say(p, p.getEyePosition().add(p.getLookAngle().scale(2)), reroll ? Quirks.of(result).getFirst().note().toUpperCase(Locale.ROOT) + "!" : o.tab == Tab.UPGRADE ? Balance.TIERS[CombatSystem.tier(result)].toUpperCase(Locale.ROOT) + "!" : "CLANG!", 0xF2B45A, 1.2f);
-        return true;
-    }
-
-    /** The tenth piece of work: the forge returns the favour. */
-    private static void works(ServerPlayer p) {
-        CompoundTag tag = Keeper.of(p).tag();
-        tag.putInt("forged", tag.getInt("forged") + 1);
-        Weapon gift = CombatSystem.WEAPONS.get("worldkeepers:makers_mark");
-        // Owning it is only noticed once it is carried, so the gift has to be marked as made here.
-        if (tag.getInt("forged") < 10 || gift == null || tag.getBoolean("forge_gift") || Relic.owned(tag, "worldkeepers:makers_mark")) return;
-        tag.putBoolean("forge_gift", true);
-        dev.worldkeepers.story.StorySystem.give(p, new ItemStack(gift));
-        p.sendSystemMessage(net.minecraft.network.chat.Component.literal("A note lies on the forge. \"Ten pieces, and not one came back. That's my mark. Hit things with it. M.\""));
+        return false;
     }
 
     /** The screen only opens at a forge, so work only happens at one. */
     private static boolean near(ServerPlayer p) {
         if (Boolean.getBoolean("fabric-api.gametest")) return true;
-        for (var pos : net.minecraft.core.BlockPos.withinManhattan(p.blockPosition(), 8, 6, 8)) {
+        for (var pos : BlockPos.withinManhattan(p.blockPosition(), 8, 6, 8)) {
             JsonObject b = Content.get("blocks", BuiltInRegistries.BLOCK.getKey(p.level().getBlockState(pos).getBlock()).toString());
             if (b != null && Content.str(b, "use", "").equals("worldkeepers:forge")) return true;
         }

@@ -1,0 +1,1 @@
+{"type":"minecraft:crafting_shaped","category":"misc","key":{"G":{"item":"workshop:graphite"},"P":{"item":"workshop:pine_board"},"L":{"item":"workshop:pencil_lead"},"B":{"item":"workshop:black_steel"}},"pattern":["GP ","PLP"," PB"],"result":{"id":"workshop:exactly_one_ruler","count":1}}

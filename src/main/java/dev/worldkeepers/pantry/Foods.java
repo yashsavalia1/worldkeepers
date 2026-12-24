@@ -4,7 +4,6 @@ import dev.worldkeepers.Worldkeepers;
 import dev.worldkeepers.block.WkItem;
 import dev.worldkeepers.combat.*;
 import dev.worldkeepers.core.*;
-import dev.worldkeepers.ui.Feats;
 import net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents;
 import net.fabricmc.fabric.api.entity.event.v1.ServerPlayerEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
@@ -90,12 +89,12 @@ public final class Foods {
     public static String gift(Item item) {
         if (!(item instanceof WkItem w) || !Content.str(w.def, "kind", "").equals("food") || MEALS.containsKey(BuiltInRegistries.ITEM.getKey(item).getPath())) return null;
         return switch (family(w)) {
-            case "crumbs" -> "Bread: the next two hits hurt half.";
+            case "crumbs" -> "Bread: the next two hits hurt half as much.";
             case "warm" -> "Soup: a heart every three seconds, for a minute.";
             case "awake" -> "Tea: almost everything from the pantry is ready again.";
             case "hearty" -> "Hearty: the next three hits are half as hard again.";
             case "sticky" -> "Sweet: things on the ground come to you for a minute.";
-            case "light" -> "Milk: the next long fall does not hurt.";
+            case "light" -> "Milk: the next long fall doesn't hurt.";
             default -> "Fresh: takes one bad effect away.";
         };
     }
@@ -141,9 +140,6 @@ public final class Foods {
     public static void ate(ServerPlayer p, Item item) {
         String id = BuiltInRegistries.ITEM.getKey(item).getPath();
         if (!(item instanceof WkItem w) || !Content.str(w.def, "kind", "").equals("food")) return;
-        CompoundTag menu = mine(p, "menu");
-        menu.putBoolean(BuiltInRegistries.ITEM.getKey(item).toString(), true);
-        Feats.reach(p, "pantry:second_breakfast", menu.size());
         boolean fire = Gadgets.fireside(p);
         if (MEALS.containsKey(id) && BuiltInRegistries.ITEM.getKey(item).getNamespace().equals("pantry")) {
             dish(p, id, fire ? LONG * 2 : LONG);

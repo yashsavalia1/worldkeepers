@@ -174,19 +174,25 @@ final class Layout {
 
     /** The level ground a building needs, or null where it hangs, floats or is buried. */
     static Pad pad(Site s, Land land) {
+        return pad(s, land, null);
+    }
+
+    /** own: all that stands there, when content does not know it. */
+    static Pad pad(Site s, Land land, List<Build> own) {
         BoundingBox b = s.box();
         int y = s.center().getY(), x = s.center().getX(), z = s.center().getZ(), wide = Content.integer(s.json(), "pad", 10);
         if (!grounded(s.json())) {
             if (s.json().getAsJsonPrimitive("y").isString()) return new Pad(b.minX(), b.minZ(), b.maxX(), b.maxZ(), y, Math.max(4, wide), y, true);
             int g = land.ground(x, z);
-            if (g == Land.NONE || Math.abs(g - y) > 24) return null;
+            // Among islands a neighbour would reach right through the building.
+            if ((g == Land.NONE || Math.abs(g - y) > 24) && !(land instanceof Terrain t && t.kind.equals("islands"))) return null;
         }
-        if (land.bare(x, z)) return null;
+        if (own == null && land.bare(x, z)) return null;
         int step = 0;
         for (int[] c : new int[][]{{b.minX(), b.minZ()}, {b.maxX(), b.minZ()}, {b.minX(), b.maxZ()}, {b.maxX(), b.maxZ()}}) {
             int g = land.ground(c[0], c[1]);
             if (g != Land.NONE) step = Math.max(step, Math.abs(g - y));
         }
-        return new Pad(s, y, Math.max(Math.max(Math.min(14, 6 + wide), wide), Math.min(60, (int) (step * 2.4))), stands(s));
+        return new Pad(s, y, Math.max(Math.max(Math.min(14, 6 + wide), wide), Math.min(60, (int) (step * 2.4))), own == null ? stands(s) : own);
     }
 }

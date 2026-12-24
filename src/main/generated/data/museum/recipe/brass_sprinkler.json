@@ -1,0 +1,1 @@
+{"fabric:load_conditions":[{"condition":"fabric:all_mods_loaded","values":["create","tonifarming"]}],"type":"minecraft:crafting_shaped","category":"misc","key":{"G":{"item":"create:cogwheel"},"B":{"item":"museum:brass_sheet"},"C":{"item":"firstmark:steel_sprinkler"},"O":{"item":"museum:clock_oil"}},"pattern":[" G ","BCB"," O "],"result":{"id":"museum:brass_sprinkler","count":1}}

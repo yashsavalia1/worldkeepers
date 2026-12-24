@@ -1,0 +1,1 @@
+{"type":"minecraft:crafting_shaped","category":"misc","key":{"S":{"item":"firstmark:firstmark_steel"},"G":{"item":"firstmark:old_gears"},"T":{"item":"firstmark:twine"},"H":{"item":"firstmark:waxed_hide"}},"pattern":[" SG"," TS","HT "],"result":{"id":"firstmark:last_call","count":1}}

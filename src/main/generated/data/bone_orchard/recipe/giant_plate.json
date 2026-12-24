@@ -1,0 +1,1 @@
+{"type":"minecraft:crafting_shaped","category":"misc","key":{"G":{"item":"bone_orchard:amber_glass"},"S":{"item":"bone_orchard:bone_steel"},"E":{"item":"buried_sun:embersteel"},"H":{"item":"bone_orchard:beetle_shell"}},"pattern":["GSG","EHE"],"result":{"id":"bone_orchard:giant_plate","count":1}}

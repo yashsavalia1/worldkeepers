@@ -1,0 +1,1 @@
+{"type":"minecraft:crafting_shaped","category":"misc","key":{"H":{"item":"seventh_expedition:drum_head"},"P":{"item":"seventh_expedition:cannon_powder"},"S":{"item":"seventh_expedition:drum_shell"},"K":{"item":"seventh_expedition:captain_sticks"},"E":{"item":"seventh_expedition:drum_engine"}},"pattern":[" H ","PSP","KE "],"result":{"id":"seventh_expedition:war_drum","count":1}}

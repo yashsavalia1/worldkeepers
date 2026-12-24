@@ -7,7 +7,6 @@ import dev.worldkeepers.combat.Blows;
 import dev.worldkeepers.core.*;
 import dev.worldkeepers.events.EventsSystem;
 import dev.worldkeepers.story.StorySystem;
-import dev.worldkeepers.ui.Feats;
 import dev.worldkeepers.Worldkeepers;
 import net.fabricmc.fabric.api.event.Event;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
@@ -25,11 +24,11 @@ import net.minecraft.world.item.Items;
 import java.util.List;
 import java.util.Map;
 
-/** The three trades: five steps each, a deed before every step, and three people in Firstmark who teach. */
+/** The two trades: five steps each, a deed before every step, and two people in Firstmark who teach. */
 public final class TradesSystem {
     public static final String NS = "trades:";
-    public static final List<String> TRADES = List.of("smith", "cook", "finder");
-    private static final Map<String, String> TEACHER = Map.of("smith", "marta", "cook", "bram", "finder", "nettie");
+    public static final List<String> TRADES = List.of("cook", "finder");
+    private static final Map<String, String> TEACHER = Map.of("cook", "bram", "finder", "tolly");
     private static final int PATIENCE = 6000;
     /** Clicks that a trade answers before the block itself does. A forge would open its own page first. */
     static final ResourceLocation FIRST = Worldkeepers.id("trades_first");
@@ -38,12 +37,10 @@ public final class TradesSystem {
     private TradesSystem() {}
 
     public static void init() {
-        TradesNet.init();
         UseBlockCallback.EVENT.addPhaseOrdering(FIRST, Event.DEFAULT_PHASE);
-        Smith.init();
         Cook.init();
         Finder.init();
-        Fishing.init();
+        Catch.init();
         Kept.init();
         ServerLifecycleEvents.SERVER_STARTING.register(s -> lines());
         ServerPlayConnectionEvents.JOIN.register((h, sender, server) -> flags(h.player));
@@ -51,7 +48,6 @@ public final class TradesSystem {
         ServerTickEvents.END_SERVER_TICK.register(server -> {
             if (server.getTickCount() % 20 != 3) return;
             for (ServerPlayer p : server.getPlayerList().getPlayers()) {
-                Smith.watch(p);
                 boolean open = !EventsSystem.fresh(p);
                 if (open != Keeper.of(p).flag(NS + "open")) {
                     Keeper.of(p).flag(NS + "open", open);
@@ -83,7 +79,7 @@ public final class TradesSystem {
     }
 
     public static String teacher(String trade) {
-        return Content.str(Content.get("npcs", "firstmark:" + TEACHER.get(trade)), "name", "");
+        return Content.str(Content.get("npcs", NS + "lines_" + TEACHER.get(trade)), "name", "");
     }
 
     /** One thing done towards the next step. at: the step it belongs to, from 0. key: the same key counts once, "" always counts. */
@@ -147,10 +143,6 @@ public final class TradesSystem {
         p.sendSystemMessage(Component.literal("You learned: " + Content.str(s, "name", "") + ". ").withColor(0xF2C14E).append(Component.literal(Content.str(s, "text", "")).withColor(0xE8E4DA)));
         Blows.say(p, p.position().add(0, p.getBbHeight() + .5, 0), Content.str(s, "name", "").toUpperCase(java.util.Locale.ROOT) + "!", 0xF2C14E, 1.2f);
         sound(p, "sfx.level_up", 1, 1);
-        if (n == 5) {
-            Feats.earn(p, NS + trade);
-            Feats.count(p, NS + "three", 1);
-        }
         return true;
     }
 
@@ -179,43 +171,20 @@ public final class TradesSystem {
             mine(p).putBoolean("rod", true);
             give(p, new ItemStack(Items.FISHING_ROD));
         } else if (id.startsWith("chest:")) Finder.chest(p);
-        else if (id.startsWith("craft:")) {
-            Smith.made(p, id.substring(6));
-            Cook.made(p, id.substring(6), count);
-        } else if (id.startsWith("kill:")) Smith.beat(p, id.substring(5));
+        else if (id.startsWith("craft:")) Cook.made(p, id.substring(6), count);
     }
 
-    /** Marta, Bram and Nettie get their lessons as one more answer in whatever they are talking about. */
+    /** The teachers get their lessons: one page of answers without a name, of which one is ever true, and the pages these lead to. */
     private static void lines() {
         if (told) return;
         told = true;
         TEACHER.forEach((trade, who) -> {
-            JsonObject from = Content.get("npcs", NS + "lines_" + who), to = Content.get("npcs", "firstmark:" + who);
-            if (from == null || to == null) return;
-            JsonArray talk = Content.list(to, "talk"), ours = Content.list(Content.objects(from, "talk").getFirst(), "ask");
-            for (JsonElement e : talk) {
-                JsonObject node = e.getAsJsonObject();
-                String when = Content.obj(node, "when").toString();
-                // Where they hand something over for the first time, nothing may lead past it.
-                if (!Content.str(node, "name", "").isEmpty() || when.contains("\"step:") || when.matches(".*\"flag:[^\"]*\":false.*")) continue;
-                JsonArray old = Content.list(node, "ask"), all = new JsonArray();
-                if (!old.isEmpty()) all.add(old.get(0));
-                all.addAll(ours);
-                for (int i = 1; i < old.size(); i++) all.add(old.get(i));
-                if (old.isEmpty()) all.add(goodbye());
-                node.add("ask", all);
-            }
-            for (JsonObject n : Content.objects(from, "talk")) if (Content.str(n, "name", "").startsWith(trade)) talk.add(n);
+            JsonObject to = Content.get("npcs", "firstmark:" + who);
+            if (to == null) return;
+            JsonArray talk = Content.list(to, "talk");
+            for (JsonObject n : Content.objects(Content.get("npcs", NS + "lines_" + who), "talk")) if (!Content.str(n, "name", "").equals("more")) talk.add(n);
             to.add("talk", talk);
         });
-    }
-
-    private static JsonObject goodbye() {
-        JsonObject o = new JsonObject();
-        o.addProperty("text", "Goodbye.");
-        o.add("do", new JsonArray());
-        o.add("when", new JsonObject());
-        return o;
     }
 
     // ---- small things all of us need

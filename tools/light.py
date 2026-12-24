@@ -37,7 +37,7 @@ def read(p):
 
 
 @functools.cache
-def world(ns): return json.loads((GEN / f'{ns}.json').read_text())
+def world(ns): f = GEN / f'{ns}.json'; return json.loads(f.read_text()) if f.exists() else {'blocks': []}  # none for the blocks of other mods
 @functools.cache
 def vanilla(): return json.loads(TABLE.read_text())
 @functools.cache

@@ -18,6 +18,7 @@ import net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.Registry;
+import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
@@ -32,6 +33,7 @@ import net.minecraft.world.effect.MobEffect;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.*;
+import net.minecraft.world.item.component.ItemLore;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.*;
 import net.minecraft.world.level.block.state.BlockBehaviour;
@@ -46,16 +48,18 @@ import java.util.function.BiPredicate;
 
 import static dev.worldkeepers.core.Content.*;
 
-/** Everything in the content sections blocks, items, collects, recipes and loot. */
+/** Everything in the content sections blocks, items, recipes and loot. */
 public final class BlockSystem {
     /** Content of every block registered here. Stairs, slabs and walls share the entry of their base block. */
     public static final Map<Block, JsonObject> DEFS = new IdentityHashMap<>();
     /** How much of the fall a block gives back. */
     public static final Map<Block, Float> BOUNCE = new IdentityHashMap<>();
+    /** The liquids of the plan with their colour. */
+    public static final Map<Liquid, Integer> LIQUIDS = new LinkedHashMap<>();
     public static final Set<Block> CLIMB = Collections.newSetFromMap(new IdentityHashMap<>());
     public static final Map<String, SoundType> SOUNDS = new HashMap<>();
     private static final Map<String, JsonArray> LOOT = new HashMap<>();
-    private static final Set<String> SEE_THROUGH = Set.of("pane", "door", "ladder", "leaves", "plant", "tall_plant", "prop");
+    private static final Set<String> SEE_THROUGH = Set.of("pane", "door", "ladder", "leaves", "plant", "tall_plant", "prop", "giant");
     /** Blocks that give nothing without the right tool. Everything softer always drops. */
     private static final Set<SoundType> HARD = Set.of(SoundType.STONE, SoundType.METAL, SoundType.DEEPSLATE, SoundType.COPPER, SoundType.BASALT, SoundType.TUFF, SoundType.NETHER_BRICKS, SoundType.CALCITE);
 
@@ -73,9 +77,13 @@ public final class BlockSystem {
     private BlockSystem() {}
 
     public static void init() {
-        each("blocks", (ns, b) -> register(b));
-        each("items", (ns, i) -> register(i, false));
-        each("collects", (ns, c) -> register(c, true));
+        each("blocks", (ns, b) -> {
+            if (str(b, "shape", "").equals("crop")) block(str(b, "id", ""), b, new Shapes.Crop(props(b, "plant").randomTicks(), b));
+        });
+        each("blocks", (ns, b) -> {
+            if (!str(b, "shape", "").equals("crop")) register(b);
+        });
+        each("items", (ns, i) -> item(i));
         for (String ns : namespaces()) {
             obj(file(ns), "loot").entrySet().forEach(e -> LOOT.put(e.getKey(), e.getValue().getAsJsonArray()));
             tab(ns);
@@ -107,6 +115,12 @@ public final class BlockSystem {
         return def != null && !str(def, "use", "").isEmpty() && num(def, "hard", 1.5) >= 1;
     }
 
+    /** "museum:1" when only a tool with that upgrade of that world mines this, else "". */
+    public static String toolNeed(BlockState state) {
+        JsonObject def = DEFS.get(state.getBlock());
+        return def == null ? "" : str(def, "need", "");
+    }
+
     /** "ns:item*4" to a stack. Empty and logged when there is no such item. */
     public static ItemStack stack(String text) {
         int star = text.indexOf('*');
@@ -118,7 +132,7 @@ public final class BlockSystem {
         return new ItemStack(BuiltInRegistries.ITEM.get(id), star < 0 ? 1 : Integer.parseInt(text.substring(star + 1)));
     }
 
-    /** Recipes made at {@code hand}, {@code forge} or {@code cook}. Works on both sides. */
+    /** Recipes made at {@code hand} or {@code cook}. Works on both sides. */
     public static List<Recipes.Recipe> recipes(String at) {
         return Recipes.all().stream().filter(r -> r.at().equals(at)).toList();
     }
@@ -177,9 +191,18 @@ public final class BlockSystem {
 
     private static Block add(String id, JsonObject b, Block block) {
         ResourceLocation key = ResourceLocation.parse(id);
-        Registry.register(BuiltInRegistries.BLOCK, key, block);
+        block(id, b, block);
         Item.Properties p = new Item.Properties();
-        Registry.register(BuiltInRegistries.ITEM, key, block instanceof DoorBlock || block instanceof DoublePlantBlock ? new DoubleHighBlockItem(block, p) : new BlockItem(block, p));
+        String lore = str(b, "lore", ""), crop = str(b, "crop", "");
+        if (!lore.isEmpty()) p.component(DataComponents.LORE, new ItemLore(WkItem.wrap(lore)));
+        Registry.register(BuiltInRegistries.ITEM, key, !crop.isEmpty() ? new ItemNameBlockItem(BuiltInRegistries.BLOCK.get(ResourceLocation.parse(crop)), p)
+                : block instanceof DoorBlock || block instanceof DoublePlantBlock ? new DoubleHighBlockItem(block, p) : new BlockItem(block, p));
+        if (!crop.isEmpty()) Item.BY_BLOCK.put(block, BuiltInRegistries.ITEM.get(key));
+        return block;
+    }
+
+    private static Block block(String id, JsonObject b, Block block) {
+        Registry.register(BuiltInRegistries.BLOCK, ResourceLocation.parse(id), block);
         DEFS.put(block, b);
         float bounce = amount(b, "bounce", 1, 0);
         if (bounce > 0) BOUNCE.put(block, bounce);
@@ -201,6 +224,7 @@ public final class BlockSystem {
             case "door" -> new DoorBlock(doorType(str(b, "sound", "stone")), p);
             case "prop" -> new Shapes.Prop(p, objects(b, "model"));
             case "falling" -> new ColoredFallingBlock(new ColorRGBA(0xFF000000 | color(b)), p);
+            case "soil" -> new Shapes.Soil(p.randomTicks());
             default -> !list(b, "ore").isEmpty() ? new DropExperienceBlock(UniformInt.of(1, 3), p)
                     : str(b, "layer", "solid").equals("solid") ? new Block(p) : new TransparentBlock(p);
         };
@@ -272,14 +296,16 @@ public final class BlockSystem {
         return best;
     }
 
-    private static void register(JsonObject i, boolean collect) {
+    private static void item(JsonObject i) {
         ResourceLocation id = ResourceLocation.parse(str(i, "id", ""));
         if (BuiltInRegistries.ITEM.containsKey(id)) return;
-        Registry.register(BuiltInRegistries.ITEM, id, new WkItem(i, collect));
+        String crop = str(i, "crop", "");
+        if (i.has("fluid")) LIQUIDS.put(Liquid.register(id, WkItem.props(i)), Content.color(str(i, "fluid", ""), 0xFFFFFF));
+        else Registry.register(BuiltInRegistries.ITEM, id, crop.isEmpty() ? new WkItem(i) : new ItemNameBlockItem(BuiltInRegistries.BLOCK.get(ResourceLocation.parse(crop)), WkItem.props(i)));
     }
 
     private static void tab(String ns) {
-        String name = str(world(ns), "name", ns.equals("links") ? "Between the Worlds" : "Worldkeepers");
+        String name = str(world(ns), "name", ns.startsWith("gate") ? "Three Worlds Portal" : "Worldkeepers");
         Registry.register(BuiltInRegistries.CREATIVE_MODE_TAB, ResourceLocation.fromNamespaceAndPath(ns, "all"), FabricItemGroup.builder()
                 .title(Component.literal(name))
                 .icon(() -> icon(ns))

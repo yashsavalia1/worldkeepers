@@ -25,7 +25,6 @@ import net.minecraft.world.entity.ai.attributes.AttributeModifier.Operation;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.npc.AbstractVillager;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.level.LightLayer;
 import net.minecraft.world.level.block.*;
 import net.minecraft.world.level.block.entity.AbstractFurnaceBlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
@@ -38,7 +37,7 @@ import java.util.*;
 
 import static dev.worldkeepers.skills.Fight.*;
 
-/** One thing learned in each world that works everywhere. A world that registers {@code <world>:<ability>} with Hooks.use does it itself. */
+/** What the class trials teach on top of the point, one for most worlds. Works everywhere. A world that registers {@code <world>:<ability>} with Hooks.use does it itself. */
 final class Abilities {
     private record Death(ServerLevel level, List<Vec3> steps, String who, String by) {}
 
@@ -76,7 +75,7 @@ final class Abilities {
         if (own != null && own.use(p, level, null, p.getMainHandItem())) return;
         Tree.Ability a = Tree.ABILITIES.get(id);
         if (a == null || !Keeper.of(p).flag("ability_" + id)) {
-            say(p, "Hold the key to choose an ability. Every world teaches one.");
+            say(p, "Hold the key to choose an ability. Class trials teach them.");
             return;
         }
         Hooks.Use theirs = Hooks.USES.get(a.world() + ":" + id);
@@ -102,7 +101,6 @@ final class Abilities {
         return switch (id) {
             case "ask_the_way" -> ask(p);
             case "finish" -> finish(p);
-            case "vent" -> vent(p, s);
             case "roadmaking" -> road(p, s);
             case "nap" -> nap(p, s);
             case "ear_to_the_ground" -> listen(p);
@@ -131,7 +129,7 @@ final class Abilities {
         WorldSystem.Site site = WorldSystem.sites(p.server, ns).stream().filter(x -> !seen.getBoolean("site:" + x.id())).min(Comparator.comparingDouble(x -> x.center().distSqr(p.blockPosition()))).orElse(null);
         String name = who.getDisplayName().getString();
         if (site == null) {
-            p.sendSystemMessage(Component.literal(name + ": \"You have seen everything I know of. You could tell me something.\""));
+            p.sendSystemMessage(Component.literal(name + ": \"You have seen every place here.\""));
             return false;
         }
         Vec3 to = Vec3.atCenterOf(site.center()).subtract(p.position());
@@ -200,55 +198,10 @@ final class Abilities {
         return true;
     }
 
-    private static boolean vent(ServerPlayer p, State s) {
-        int heat = s.n("heat");
-        if (heat < 25) {
-            say(p, "Too cold. Stand near a fire, lava or in the noon sun.");
-            return false;
-        }
-        s.count.put("heat", 0);
-        ServerLevel level = p.serverLevel();
-        double r = 4 + heat / 25.0;
-        Vec3 me = p.position();
-        for (int i = 1; i <= 3; i++) {
-            int n = i;
-            later(p, i * 2, () -> Fx.ring(level, ParticleTypes.FLAME, me.add(0, .4, 0), r * n / 3, 30));
-        }
-        sound(level, me, SoundEvents.FIRE_EXTINGUISH, 1, .5f);
-        sound(level, me, SoundEvents.BLAZE_SHOOT, 1, .6f);
-        Fx.shake(level, me, 12, 1.4f, 8);
-        word(p, p, "FWOOOSH!", FIRE, 1.5f);
-        for (LivingEntity e : foes(p, me, r)) {
-            away(e, me, 1);
-            e.igniteForTicks(60);
-        }
-        int hurried = 0;
-        for (BlockPos c : BlockPos.betweenClosed(BlockPos.containing(me.add(-r, -3, -r)), BlockPos.containing(me.add(r, 3, r)))) {
-            BlockState st = level.getBlockState(c);
-            if (st.isAir() || !level.mayInteract(p, c)) continue;
-            if (level.getBlockEntity(c) instanceof AbstractFurnaceBlockEntity oven && !st.getValue(BlockStateProperties.LIT)) {
-                CompoundTag tag = oven.saveWithoutMetadata(level.registryAccess());
-                tag.putShort("BurnTime", (short) 1600);
-                oven.loadWithComponents(tag, level.registryAccess());
-                level.setBlockAndUpdate(c, st.setValue(BlockStateProperties.LIT, true));
-                oven.setChanged();
-            } else if (st.getBlock() instanceof CampfireBlock && !st.getValue(BlockStateProperties.LIT) && !st.getValue(BlockStateProperties.WATERLOGGED)) level.setBlockAndUpdate(c, st.setValue(BlockStateProperties.LIT, true));
-            else if (st.is(Blocks.ICE) || st.is(Blocks.FROSTED_ICE)) level.setBlockAndUpdate(c, Blocks.WATER.defaultBlockState());
-            else if (st.is(Blocks.SNOW)) level.removeBlock(c, false);
-            else if (st.getBlock() instanceof CropBlock crop && !crop.isMaxAge(st) && hurried++ < 24) level.setBlockAndUpdate(c, crop.getStateForAge(Math.min(crop.getMaxAge(), crop.getAge(st) + 1)));
-            else if (BuiltInRegistries.BLOCK.getKey(st.getBlock()).getPath().contains("heat_socket")) {
-                Hooks.Use wake = Hooks.USES.get(BuiltInRegistries.BLOCK.getKey(st.getBlock()).toString());
-                if (wake != null) wake.use(p, level, c.immutable(), ItemStack.EMPTY);
-                Hooks.signal(p, "heat_socket:" + BuiltInRegistries.BLOCK.getKey(st.getBlock()));
-            }
-        }
-        return true;
-    }
-
     private static boolean road(ServerPlayer p, State s) {
         boolean off = s.count.remove("noroad") == null;
         if (off) s.count.put("noroad", 1);
-        say(p, off ? "You walk like everybody else." : "Walk for ten seconds, and a road will form.");
+        say(p, off ? "No road now. Tap again for one." : "Walk for ten seconds, and a road forms.");
         return true;
     }
 
@@ -302,7 +255,7 @@ final class Abilities {
         }
         sound(level, p.position(), SoundEvents.WARDEN_HEARTBEAT, 1.5f, .8f);
         Fx.ring(level, ParticleTypes.SCULK_CHARGE_POP, p.position().add(0, .1, 0), 2, 30);
-        say(p, found.isEmpty() && d == null ? "The ground is quiet." : "You feel " + found.size() + " buried things.");
+        say(p, found.isEmpty() && d == null ? "Nothing is buried here." : "You feel " + found.size() + " buried things.");
         return true;
     }
 
@@ -331,7 +284,7 @@ final class Abilities {
         word(p, e, take ? "LIGHT!" : "HEAVY!", take ? 0xD9E4F5 : 0x6B6F7A, 1.3f);
         p.serverLevel().sendParticles(take ? ParticleTypes.CLOUD : ParticleTypes.ASH, e.getX(), mid(e).y, e.getZ(), 24, .4, .5, .4, .04);
         sound(p.level(), e.position(), take ? SoundEvents.PUFFER_FISH_BLOW_UP : SoundEvents.ANVIL_LAND, .7f, take ? 1.4f : .5f);
-        say(p, take ? "You hold one stone. Tap again to give it away." : "You gave the stone away.");
+        say(p, take ? "Light. The next one you tap gets heavy." : "Heavy. The next one you tap gets light.");
         Sched.in(time, () -> {
             if (SHIFT.getOrDefault(e.getUUID(), 0) != gen) return;
             SHIFT.remove(e.getUUID());
@@ -400,7 +353,7 @@ final class Abilities {
         Fx.send(p, new SkillNet.Bar("run", "go_halves", 200));
         if (s.partner != null) Fx.line(p.serverLevel(), ParticleTypes.END_ROD, mid(p), mid(s.partner), .3);
         sound(p.level(), p.position(), SoundEvents.SHEEP_SHEAR, 1, .8f);
-        say(p, "Halves with " + (s.partner == null ? "Jot" : s.partner.getDisplayName().getString()) + ".");
+        say(p, s.partner == null ? "You take only half for ten seconds." : "You share all damage with " + s.partner.getDisplayName().getString() + " for ten seconds.");
         word(p, p, "HALVES!", GOLD, 1.2f);
         return true;
     }
@@ -413,7 +366,6 @@ final class Abilities {
             if (!s.on("nap") || s.home == null || p.position().distanceTo(s.home) > 80) wake(p);
             else dream(p, s, level);
         }
-        if (chosen.equals("vent") && p.tickCount % 10 == 0 && s.n("heat") < 100) warm(p, s, level);
         if (chosen.equals("roadmaking") && k.flag("ability_roadmaking") && !s.count.containsKey("noroad") && s.walked > 200 && p.onGround()) pave(p, s, level);
         if (chosen.equals("size_up") && k.flag("ability_size_up") && p.tickCount % 5 == 0) {
             LivingEntity t = aim(p, 32);
@@ -451,19 +403,6 @@ final class Abilities {
             Vec3 to = safe(level, p, Vec3.atBottomCenterOf(ahead).add(dir.scale(1.1)));
             if (to != null) p.teleportTo(to.x, to.y, to.z);
         }
-    }
-
-    private static void warm(ServerPlayer p, State s, ServerLevel level) {
-        int gain = p.isOnFire() || p.isInLava() ? 10 : level.isDay() && level.dimensionType().hasSkyLight() && level.getBrightness(LightLayer.SKY, p.blockPosition()) > 14 && Math.abs(level.getDayTime() % 24000 - 6000) < 2000 && !level.isRaining() ? 2 : 0;
-        for (BlockPos c : BlockPos.betweenClosed(p.blockPosition().offset(-3, -1, -3), p.blockPosition().offset(3, 2, 3))) {
-            BlockState st = level.getBlockState(c);
-            if (st.is(Blocks.LAVA) || st.is(Blocks.MAGMA_BLOCK) || st.getBlock() instanceof BaseFireBlock || st.getBlock() instanceof CampfireBlock && st.getValue(BlockStateProperties.LIT)) gain = Math.max(gain, 6);
-        }
-        if (gain == 0) return;
-        int heat = Math.min(100, s.add("heat", gain));
-        s.count.put("heat", heat);
-        Fx.send(p, new SkillNet.Bar("fill", "vent", heat));
-        if (p.tickCount % 20 == 0) level.sendParticles(ParticleTypes.SMALL_FLAME, p.getX(), p.getY() + 1, p.getZ(), 3, .3, .5, .3, .01);
     }
 
     private static void pave(ServerPlayer p, State s, ServerLevel level) {

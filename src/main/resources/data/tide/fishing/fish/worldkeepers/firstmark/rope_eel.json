@@ -1,0 +1,22 @@
+{
+ "fish": "firstmark:rope_eel",
+ "conditions": [
+  {
+   "type": "worldkeepers:bites",
+   "world": "firstmark",
+   "fish": "firstmark:rope_eel",
+   "in": "water"
+  }
+ ],
+ "selection_weight": 400.0,
+ "selection_quality": 0.0,
+ "strength": 0.45,
+ "speed": 0.9,
+ "behavior": "sine",
+ "journal_profile": {
+  "description": "Lew Garrick once pulled on one for an hour. The ferry did not move, the eel did.",
+  "location": "The Overworld: The Square Pond",
+  "rarity": "uncommon",
+  "group": "freshwater"
+ }
+}

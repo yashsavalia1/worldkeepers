@@ -1,0 +1,1 @@
+{"type":"minecraft:crafting_shaped","category":"misc","key":{"S":{"item":"firstmark:firstmark_steel"},"T":{"item":"firstmark:twine"},"X":{"item":"minecraft:copper_ingot"}},"pattern":["STS","TXT"],"result":{"id":"firstmark:set_shield","count":1}}

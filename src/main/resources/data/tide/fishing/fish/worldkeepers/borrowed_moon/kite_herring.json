@@ -1,0 +1,22 @@
+{
+ "fish": "borrowed_moon:kite_herring",
+ "conditions": [
+  {
+   "type": "worldkeepers:bites",
+   "world": "borrowed_moon",
+   "fish": "borrowed_moon:kite_herring",
+   "in": "water"
+  }
+ ],
+ "selection_weight": 60.0,
+ "selection_quality": 0.0,
+ "strength": 0.35,
+ "speed": 1.1,
+ "behavior": "darts",
+ "journal_profile": {
+  "description": "String included.",
+  "location": "The Moon: The Standing Sea",
+  "rarity": "common",
+  "group": "freshwater"
+ }
+}

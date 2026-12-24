@@ -1,0 +1,1 @@
+{"fabric:load_conditions":[{"condition":"fabric:all_mods_loaded","values":["create"]}],"type":"create:haunting","ingredients":[{"item":"sleeping_kingdom:eider_down"}],"results":[{"id":"sleeping_kingdom:dream_down"}]}

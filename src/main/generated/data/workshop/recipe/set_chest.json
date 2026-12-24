@@ -1,0 +1,1 @@
+{"type":"minecraft:crafting_shaped","category":"misc","key":{"T":{"item":"workshop:tack_sheet"},"R":{"item":"workshop:rubber"}},"pattern":["T T","RTR"],"result":{"id":"workshop:set_chest","count":1}}

@@ -1,0 +1,1 @@
+{"type":"minecraft:crafting_shaped","category":"misc","key":{"A":{"item":"sleeping_kingdom:sleep_sand"},"L":{"item":"sleeping_kingdom:lavender_brick"},"D":{"item":"sleeping_kingdom:dreamweave"}},"pattern":["AAA","LDL","AAA"],"result":{"id":"sleeping_kingdom:gate_stone","count":3}}

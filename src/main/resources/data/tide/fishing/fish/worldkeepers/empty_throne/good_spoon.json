@@ -1,0 +1,20 @@
+{
+ "fish": "trades:good_spoon",
+ "conditions": [
+  {
+   "type": "worldkeepers:bites",
+   "world": "empty_throne"
+  }
+ ],
+ "selection_weight": 5.0,
+ "selection_quality": 0.5,
+ "strength": 0.2,
+ "speed": 0.9,
+ "behavior": "sine",
+ "journal_profile": {
+  "description": "They count the silver every evening. Every evening it is one short.",
+  "location": "The Royal Palace: In letter peat, or the wet moss of the Night Hollows",
+  "rarity": "uncommon",
+  "group": "freshwater"
+ }
+}

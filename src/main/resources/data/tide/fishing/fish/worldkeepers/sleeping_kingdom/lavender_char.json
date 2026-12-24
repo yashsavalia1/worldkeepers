@@ -1,0 +1,20 @@
+{
+ "fish": "trades:lavender_char",
+ "conditions": [
+  {
+   "type": "worldkeepers:bites",
+   "world": "sleeping_kingdom"
+  }
+ ],
+ "selection_weight": 11.0,
+ "selection_quality": 0.0,
+ "strength": 0.35,
+ "speed": 1.1,
+ "behavior": "darts",
+ "journal_profile": {
+  "description": "Put one in the drawer with the linen. Then take it out again, quickly.",
+  "location": "The Dream Kingdom: In the river Dab",
+  "rarity": "common",
+  "group": "freshwater"
+ }
+}

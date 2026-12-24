@@ -1,0 +1,20 @@
+{
+ "fish": "trades:lullaby_cod",
+ "conditions": [
+  {
+   "type": "worldkeepers:bites",
+   "world": "sleeping_kingdom"
+  }
+ ],
+ "selection_weight": 9.0,
+ "selection_quality": 0.0,
+ "strength": 0.35,
+ "speed": 0.9,
+ "behavior": "plateau",
+ "journal_profile": {
+  "description": "It hums when it thinks nobody is awake. It is mostly right.",
+  "location": "The Dream Kingdom: In the river Dab",
+  "rarity": "common",
+  "group": "freshwater"
+ }
+}

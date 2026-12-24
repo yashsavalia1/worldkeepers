@@ -2,9 +2,8 @@ package dev.worldkeepers.combat;
 
 import com.google.gson.JsonObject;
 import dev.worldkeepers.core.*;
+import net.minecraft.ChatFormatting;
 import net.minecraft.core.particles.ParticleTypes;
-import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.damagesource.DamageSource;
@@ -15,22 +14,31 @@ import net.minecraft.world.phys.Vec3;
 
 import java.util.*;
 
-/** A weapon there is only one of: a family with a single member. Its {@link Power} comes from the class of its world. */
+/** An extra weapon: a family with a single member, one fixed strength and no levels. Its {@link Power} comes from the class of its world, how to get it stands in {@link Extras}. */
 public final class Relic extends Family {
     private static final Map<String, Power> POWERS = new HashMap<>();
     private static final Power NONE = new Power() {};
     private static final Map<UUID, Map<String, Long>> READY = new HashMap<>();
 
-    public final String effect, skill, lore;
+    public static final int COLOR = 0xFFD060;
+    /** The name of the key in the controls. */
+    public static final String KEY = "Extra weapon skill";
+    /** item: its id. world: the one it belongs to in the plan. */
+    public final String effect, skill, item, world;
     public final int cooldown;
+    private final float strength;
 
     Relic(JsonObject json) {
         super(json, "WHACK!", "CRUNCH!", "KRAK!", "WHAM!");
         JsonObject r = Content.obj(json, "relic");
         effect = Content.str(r, "effect", "");
         skill = Content.str(r, "skill", "");
-        lore = Content.str(r, "lore", "");
         cooldown = Content.integer(r, "cooldown", 160);
+        item = Content.str(Content.objects(json, "weapons").getFirst(), "item", "");
+        Extras.Extra x = Extras.ALL.get(item);
+        if (x == null) throw new IllegalStateException(item + " is no extra weapon in design/rare.py");
+        world = x.world();
+        strength = Content.obj(Design.section("numbers"), "weapon").get("" + Design.layer(world)).getAsFloat();
     }
 
     /** id: the full effect id from relic(), "buried_sun:kettle". Call it in the init() of the world. */
@@ -75,43 +83,32 @@ public final class Relic extends Family {
         for (Family f : CombatSystem.FAMILIES.values()) if (f instanceof Relic r && left(p, r) > 0) Fx.send(p, new CombatNet.Cool(r.id, left(p, r), r.cooldown));
     }
 
-    // ---- who has had it: item id to its best tier + 1, in Keeper "relics"
-
-    static boolean owned(CompoundTag keeper, String item) {
-        return keeper.getCompound("relics").contains(item);
+    /** One good hit: the set of its world at level 1, before the share of its type. Never more. */
+    public float strength() {
+        return strength;
     }
 
-    static int best(CompoundTag keeper, String item) {
-        return keeper.getCompound("relics").getInt(item) - 1;
+    public static boolean owned(ServerPlayer p, String id) {
+        return Extras.has(p, id);
     }
 
-    /** Remembers what the player carries. The first time is a moment. */
-    static void look(ServerPlayer p) {
-        CompoundTag had = null;
-        boolean fresh = false;
-        for (int i = 0; i < p.getInventory().getContainerSize(); i++) {
-            ItemStack s = p.getInventory().getItem(i);
-            if (!(s.getItem() instanceof Weapon w) || !(w.family instanceof Relic r)) continue;
-            if (had == null) had = Keeper.of(p).sub("relics");
-            String id = BuiltInRegistries.ITEM.getKey(w).toString();
-            int before = had.getInt(id), tier = CombatSystem.tier(s) + 1;
-            if (before >= tier) continue;
-            had.putInt(id, tier);
-            fresh = true;
-            if (before == 0) r.reveal(p, w);
-        }
-        if (fresh) Keeper.of(p).sync();
+    /** The whole tooltip under the name. */
+    void lines(List<Component> out, Weapon w) {
+        String kind = w.type.id();
+        out.add(Component.literal("Extra weapon · " + kind.substring(0, 1).toUpperCase(Locale.ROOT) + kind.substring(1) + " · " + Math.round(strength * w.type.power) + " damage").withStyle(ChatFormatting.GRAY));
+        Tips.wrap(out, w.type.text(), 0xA8A8A8);
+        Tips.wrap(out, text, bright);
+        // The client puts the player's own key here.
+        out.add(Component.literal("Skill: [").append(Component.keybind(KEY)).append("], again after " + Math.round(cooldown / 20f) + " seconds").withStyle(s -> s.withColor(COLOR)));
     }
 
-    private void reveal(ServerPlayer p, Weapon w) {
-        Fx.title(p, Component.literal(w.name).withStyle(s -> s.withColor(bright).withBold(true)), Component.literal(skill + ". There is only one.").withStyle(s -> s.withColor(0xFFE9C0)), 8, 60, 20);
+    /** The first time somebody gets it. */
+    void reveal(ServerPlayer p, Weapon w) {
         Fx.sound(p.level(), p.position(), Sounds.get("sfx.relic"), 1, 1);
-        Fx.flash(p, 0x34000000 | bright, 9);
-        Strike.say(p, Strike.top(p), w.name.toUpperCase(Locale.ROOT) + "!", bright, Math.min(1.2f, 14f / w.name.length()));
         Strike.puff(p, p.position().add(0, 1, 0), ParticleTypes.TOTEM_OF_UNDYING, 50, .5, .4);
         Vis.ring(p.serverLevel(), p.position().add(0, .1, 0), 6, bright, 20);
         Vis.pillar(p.serverLevel(), p.position(), 1.2f, 14, bright, 40);
-        p.server.getPlayerList().getPlayers().forEach(o -> o.sendSystemMessage(Component.literal("").append(p.getDisplayName()).append(" holds ").append(new ItemStack(w).getDisplayName())));
+        p.sendSystemMessage(Component.literal("You got ").append(new ItemStack(w).getDisplayName()).append(", an extra weapon."));
         Hooks.signal(p, "worldkeepers:relic");
     }
 

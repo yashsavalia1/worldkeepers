@@ -1,0 +1,22 @@
+{
+ "fish": "sleeping_kingdom:pillow_puffer",
+ "conditions": [
+  {
+   "type": "worldkeepers:bites",
+   "world": "sleeping_kingdom",
+   "fish": "sleeping_kingdom:pillow_puffer",
+   "in": "water"
+  }
+ ],
+ "selection_weight": 60.0,
+ "selection_quality": 0.0,
+ "strength": 0.35,
+ "speed": 0.9,
+ "behavior": "sine",
+ "journal_profile": {
+  "description": "Goes flat by morning. Shake it, turn it over.",
+  "location": "The Dream Kingdom: The Weaving Mill",
+  "rarity": "common",
+  "group": "freshwater"
+ }
+}

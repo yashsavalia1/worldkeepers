@@ -1,0 +1,20 @@
+{
+ "fish": "trades:wet_map",
+ "conditions": [
+  {
+   "type": "worldkeepers:bites",
+   "world": "last_migration"
+  }
+ ],
+ "selection_weight": 5.0,
+ "selection_quality": 0.5,
+ "strength": 0.2,
+ "speed": 0.9,
+ "behavior": "sine",
+ "journal_profile": {
+  "description": "All the ink went to the fish. They know the way now.",
+  "location": "The Walking Town: In the fords",
+  "rarity": "uncommon",
+  "group": "freshwater"
+ }
+}

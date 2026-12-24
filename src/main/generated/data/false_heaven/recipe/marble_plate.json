@@ -1,0 +1,1 @@
+{"fabric:load_conditions":[{"condition":"fabric:all_mods_loaded","values":["create"]}],"type":"create:cutting","ingredients":[{"item":"false_heaven:hanging_stone"}],"results":[{"id":"false_heaven:marble_plate","count":4}],"processing_time":50}

@@ -1,0 +1,20 @@
+{
+ "fish": "trades:patience_trout",
+ "conditions": [
+  {
+   "type": "worldkeepers:bites",
+   "world": "false_heaven"
+  }
+ ],
+ "selection_weight": 10.0,
+ "selection_quality": 0.0,
+ "strength": 0.35,
+ "speed": 0.9,
+ "behavior": "sine",
+ "journal_profile": {
+  "description": "It was on the hook before you threw it. It did not want to say.",
+  "location": "The Sky City: Over the Rim, or in a fountain",
+  "rarity": "common",
+  "group": "void"
+ }
+}

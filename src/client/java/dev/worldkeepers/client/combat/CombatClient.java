@@ -3,7 +3,6 @@ package dev.worldkeepers.client.combat;
 import dev.worldkeepers.client.ClientFx;
 import dev.worldkeepers.client.Scenes;
 import dev.worldkeepers.combat.*;
-import dev.worldkeepers.core.Content;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.keybinding.v1.KeyBindingHelper;
 import net.fabricmc.fabric.api.client.model.loading.v1.ModelLoadingPlugin;
@@ -25,7 +24,6 @@ import net.minecraft.sounds.SoundEvents;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.entity.monster.Enemy;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.EntityHitResult;
@@ -40,7 +38,7 @@ public final class CombatClient {
     /** In game ticks of this client. */
     private record Rest(long until, int all) {}
 
-    public static final KeyMapping RELIC = KeyBindingHelper.registerKeyBinding(new KeyMapping("Relic skill", GLFW.GLFW_KEY_X, "Worldkeepers"));
+    public static final KeyMapping RELIC = KeyBindingHelper.registerKeyBinding(new KeyMapping(Relic.KEY, GLFW.GLFW_KEY_X, "Worldkeepers"));
     /** Faces with this tint are drawn at full light, see tools/model.py held(). */
     public static final int GLOW = 77;
     private static final Map<String, Rest> RESTS = new HashMap<>();
@@ -82,7 +80,7 @@ public final class CombatClient {
             return model;
         }));
         ClientPlayNetworking.registerGlobalReceiver(CombatNet.Draw.TYPE, (p, ctx) -> Visuals.add(p));
-        ClientPlayNetworking.registerGlobalReceiver(CombatNet.OpenForge.TYPE, (p, ctx) -> ctx.client().setScreen(new ForgeScreen(Forge.Tab.WEAPONS)));
+        ClientPlayNetworking.registerGlobalReceiver(CombatNet.OpenForge.TYPE, (p, ctx) -> ctx.client().setScreen(new ForgeScreen()));
         ClientPlayNetworking.registerGlobalReceiver(CombatNet.Shape.TYPE, (p, ctx) -> {
             here();
             if (p.look().isEmpty()) SHAPES.remove(p.entity());
@@ -99,7 +97,10 @@ public final class CombatClient {
         ClientTickEvents.END_CLIENT_TICK.register(CombatClient::tick);
         WorldRenderEvents.AFTER_ENTITIES.register(Visuals::render);
         HudRenderCallback.EVENT.register((g, delta) -> hud(g));
+        // Steel weapons from level 3 on light up dark places.
+        dev.worldkeepers.client.gear.GearClient.LIT.add(p -> Sets.trackOf(p.getMainHandItem()).equals("weapon") && Sets.worldOf(p.getMainHandItem()).equals("firstmark") && Sets.level(p.getMainHandItem()) >= 3);
         scenes();
+        SetScenes.init();
     }
 
     /** The creature a player looks like right now, or null. */
@@ -115,6 +116,7 @@ public final class CombatClient {
         Visuals.tick();
         LocalPlayer p = mc.player;
         if (p == null) return;
+        Jumps.tick(p);
         ItemStack held = p.getMainHandItem();
         Rest rest = held.getItem() instanceof Weapon w && w.family instanceof Relic ? RESTS.get(w.family.id) : null;
         if (rest != null && rest.until == ticks) {
@@ -192,7 +194,7 @@ public final class CombatClient {
         if (s.getItem() instanceof Weapon w) {
             int charge = w.family.charge(s), color = 0xFF000000 | w.family.bright;
             if (p.isUsingItem() && (w.type == Type.BOW || w.type == Type.CROSSBOW || w.type == Type.STAFF || w.type == Type.SPELLBOOK || w.type == Type.GREATSWORD)) {
-                float full = Math.min(1, p.getTicksUsingItem() / (w.type == Type.GREATSWORD ? 18f : w.type == Type.STAFF || w.type == Type.SPELLBOOK ? 25f : w.fullDraw()));
+                float full = Math.min(1, p.getTicksUsingItem() / (w.type == Type.GREATSWORD ? 18f : w.type == Type.STAFF || w.type == Type.SPELLBOOK ? 25f : w.fullDraw(p)));
                 g.fill(cx - 13, cy - 4, cx + 13, cy - 2, 0x80000000);
                 g.fill(cx - 13, cy - 4, cx - 13 + (int) (26 * full), cy - 2, full >= 1 ? 0xFFFFFFFF : 0xFFB8B8B8);
             }
@@ -200,33 +202,10 @@ public final class CombatClient {
                 shells(g, p, s, cx, cy);
                 cy += 9;
             }
-            if (charge > 0 && w.family.thirds(w.type)) for (int i = 0; i < 3; i++) {
-                int x = cx - 14 + i * 10;
-                g.fill(x, cy, x + 8, cy + 4, 0x90000000);
-                if (charge >= 33 * (i + 1)) g.fill(x + 1, cy + 1, x + 7, cy + 3, color);
-            }
-            else if (charge > 0) {
+            if (charge > 0) {
                 g.fill(cx - 21, cy, cx + 21, cy + 4, 0x90000000);
                 g.fill(cx - 20, cy + 1, cx - 20 + charge * 40 / 100, cy + 3, charge >= 100 && p.tickCount % 6 < 3 ? 0xFFFFFFFF : color);
             }
-            List<String> words = w.family.hud(s, w.type);
-            if (!words.isEmpty()) {
-                String text = String.join(" · ", words);
-                g.pose().pushPose();
-                g.pose().translate(cx, cy + 7, 0);
-                g.pose().scale(.75f, .75f, 1);
-                g.drawString(mc.font, text, -mc.font.width(text) / 2, 0, color, true);
-                g.pose().popPose();
-            }
-        }
-        if (!CombatSystem.has(p, "last_migration:tail_lamp")) return;
-        Vec3 look = Vec3.directionFromRotation(0, p.getYRot()), right = Vec3.directionFromRotation(0, p.getYRot() + 90);
-        // WkMob never sets the vanilla aggressive flag, so the lamp would only ever mark Enemy.
-        for (LivingEntity e : p.level().getEntitiesOfClass(LivingEntity.class, p.getBoundingBox().inflate(16), e -> e instanceof Enemy || e instanceof dev.worldkeepers.mob.WkMob m && !(m instanceof dev.worldkeepers.mob.WkNpc) && Content.str(m.json(), "mood", "hostile").equals("hostile"))) {
-            Vec3 d = new Vec3(e.getX() - p.getX(), 0, e.getZ() - p.getZ()).normalize();
-            if (d.dot(look) > -.2) continue;
-            int x = cx + (int) (d.dot(right) * g.guiWidth() * .4), size = e.distanceTo(p) < 6 ? 5 : 3;
-            g.fill(x - size, g.guiHeight() - 4, x + size, g.guiHeight() - 1, 0xFFE0503C);
         }
     }
 
@@ -276,26 +255,6 @@ public final class CombatClient {
                 for (int i = 0; i < part.size(); i++) Scenes.command(mc, String.format(java.util.Locale.ROOT, "summon item_frame ~%d ~%d ~6 {Facing:2b,Fixed:1b,Item:{id:\"%s\",count:1}}", 5 - i % 10, 3 - i / 10, part.get(i)));
             }, 30);
         }
-        Scenes.add("loot", mc -> {
-            Scenes.command(mc, "kill @e[type=!player]");
-            Scenes.command(mc, "clear @s");
-            mc.options.setCameraType(net.minecraft.client.CameraType.FIRST_PERSON);
-            Scenes.command(mc, "tp @s ~ ~ ~ 0 6");
-            String[] quirks = {"\"ember\"", "\"burst\",\"ember\"", "\"thunder\",\"burst\",\"greed\""};
-            for (int i = 0; i < 3; i++) Scenes.command(mc, "summon item ~" + (3 - i * 2) + " ~ ~5 {PickupDelay:999,Item:{id:\"worldkeepers:keeper_" + new String[]{"scythe", "flail", "cannon"}[i] + "\",count:1,components:{\"worldkeepers:quirks\":[" + quirks[i] + "]}}}");
-            Scenes.command(mc, "summon item ~-3 ~ ~5 {PickupDelay:999,Item:{id:\"worldkeepers:makers_mark\",count:1}}");
-        }, 14);
-        Scenes.add("loot_bag", mc -> {
-            Scenes.command(mc, "kill @e[type=!player]");
-            Scenes.command(mc, "clear @s");
-            Scenes.command(mc, "gamemode survival");
-            Scenes.command(mc, "give @s worldkeepers:keeper_scythe[worldkeepers:quirks=['ember']]");
-            Scenes.command(mc, "give @s worldkeepers:keeper_flail[worldkeepers:quirks=['burst','ember']]");
-            Scenes.command(mc, "give @s buried_sun:solheart_sword[worldkeepers:quirks=['thunder','burst','greed'],worldkeepers:tier=3]");
-            Scenes.command(mc, "give @s worldkeepers:makers_mark");
-            Scenes.command(mc, "give @s worldkeepers:coin 60");
-            mc.setScreen(new net.minecraft.client.gui.screens.inventory.InventoryScreen(mc.player));
-        }, 60);
         Scenes.add("weapons_light", mc -> {
             Scenes.command(mc, "kill @e[type=!player]");
             Vec3 at = mc.player.getEyePosition(), ahead = Vec3.directionFromRotation(0, mc.player.getYRot()), side = Vec3.directionFromRotation(0, mc.player.getYRot() + 90);
@@ -308,15 +267,8 @@ public final class CombatClient {
         Scenes.add("forge", mc -> {
             Scenes.command(mc, "clear @s");
             Scenes.command(mc, "gamemode survival @s");
-            Scenes.command(mc, "give @s iron_ingot 9");
-            Scenes.command(mc, "give @s stick 5");
-            Scenes.command(mc, "give @s worldkeepers:coin 60");
-            for (String id : CombatSystem.FAMILIES.keySet()) {
-                Family f = CombatSystem.FAMILIES.get(id);
-                for (String k : new String[]{"metal", "boss", "puzzle"}) if (f.json.has(k) && !f.json.get(k).isJsonNull()) Scenes.command(mc, "give @s " + f.json.get(k).getAsString() + " 5");
-            }
-            CombatSystem.WEAPONS.keySet().stream().limit(3).forEach(id -> Scenes.command(mc, "give @s " + id));
-            mc.setScreen(new ForgeScreen(Forge.Tab.UPGRADE));
+            for (String give : List.of("firstmark:set_weapon", "firstmark:set_chest", "museum:set_bow", "firstmark:firstmark_steel 5", "firstmark:old_gears 2")) Scenes.command(mc, "give @s " + give);
+            mc.setScreen(new ForgeScreen());
         }, 30);
     }
 }

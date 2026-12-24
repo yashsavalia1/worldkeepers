@@ -1,0 +1,1 @@
+{"type":"minecraft:crafting_shaped","category":"misc","key":{"J":{"item":"empty_throne:crown_ruby"},"H":{"item":"empty_throne:hard_glass"},"S":{"item":"empty_throne:coach_spring"},"G":{"item":"empty_throne:gold_sheet"},"W":{"item":"last_migration:treadwool"}},"pattern":["JH","SG","W "],"result":{"id":"empty_throne:road_key","count":1}}

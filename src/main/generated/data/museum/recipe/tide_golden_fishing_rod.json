@@ -1,0 +1,1 @@
+{"fabric:load_conditions":[{"condition":"fabric:all_mods_loaded","values":["tide"]}],"type":"minecraft:crafting_shaped","category":"misc","key":{"G":{"item":"minecraft:gold_ingot"},"R":{"item":"museum:red_cord"},"F":{"item":"tide:iron_fishing_rod"},"S":{"item":"museum:clock_spring"}},"pattern":[" G ","RFR"," S "],"result":{"id":"tide:golden_fishing_rod","count":1}}

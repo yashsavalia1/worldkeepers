@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Quests today</title>
+<meta name="claude:search" content="A zoomable map of every quest in the Minecraft modpack Worldkeepers: each quest card lists its steps, the people and bosses in them and what it needs, with lines to the quests it opens. Search, filters, and lists of all bosses and people. Also a quest flowchart or quest tree.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible+Next:wght@400;600;800&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#121417);--ink:light-dark(#15181c,#eef0f2);--soft:light-dark(#565e68,#a9b1ba);--rule:light-dark(#d5d9dd,#363b42);--card:light-dark(#fff,#1d2126);--head:light-dark(#e9ecef,#2b3037);--gold:#f2b01e;--red:light-dark(#c01f2e,#ff6b70);--redbg:light-dark(#fde4e4,#4a1a1f);--link:light-dark(#0d5c75,#7fd0e6)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 "Atkinson Hyperlegible Next",Verdana,sans-serif;display:grid;grid-template:auto 1fr/1fr auto;overflow:hidden}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer;background:none;border:0;padding:0;text-align:start}
+:focus-visible{outline:3px solid var(--link);outline-offset:2px}
+header{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;padding:10px 16px;border-bottom:1px solid var(--rule)}
+h1{font-size:22px;line-height:1.1;margin:0;font-weight:800}
+nav,.seg{display:flex;gap:2px}
+nav button,.seg button{min-height:40px;padding:6px 12px;border-radius:8px}
+[aria-pressed=true],nav [aria-current=true]{background:var(--ink);color:var(--bg)}
+#q{min-height:40px;width:min(260px,100%);padding:6px 12px;border:1px solid var(--soft);border-radius:8px;background:var(--bg);font-size:16px}
+.find{position:relative;flex:1 1 200px;max-width:300px}
+#hits{position:absolute;z-index:30;top:44px;left:0;width:min(360px,88vw);max-height:60vh;overflow:auto;background:var(--card);border:1px solid var(--soft);border-radius:8px;box-shadow:0 8px 24px #0004}
+#hits button{display:block;width:100%;padding:9px 12px;border-bottom:1px solid var(--rule)}#hits small{color:var(--soft);display:block}
+main{position:relative;overflow:hidden}
+#view{position:absolute;inset:0;overflow:hidden;touch-action:none;cursor:grab;user-select:none;-webkit-user-select:none}
+#view.drag{cursor:grabbing}
+#stage{position:absolute;left:0;top:0;transform-origin:0 0}
+#stage svg{z-index:1;position:absolute;left:0;top:0;overflow:visible;pointer-events:none}
+.w{position:absolute;border-radius:36px;background:var(--land);box-shadow:0 0 0 max(2px,calc(1px/var(--k))) var(--rule)}
+.wh{position:absolute;left:40px;top:28px;right:40px;color:var(--on)}
+.wh b{display:block;font-size:54px;line-height:1.05;font-weight:800}.wh span{font-size:24px}
+.lab{position:absolute;color:var(--on);font-size:26px;font-weight:600}
+.c{position:absolute;z-index:2;width:320px;background:var(--card);color:var(--ink);border-radius:12px;overflow:hidden;cursor:pointer;font-size:15px;line-height:1.32}
+.c .h{padding:9px 12px;background:var(--head)}.c.main .h{background:var(--gold);color:#1b1400}
+.c .h b{display:block;font-size:19px;line-height:1.15;font-weight:800}.c .h small{font-size:13.5px}
+.c ol{list-style:none;margin:0;padding:2px 12px 8px}
+.c li{padding:6px 0;border-top:1px solid var(--rule)}.c li:first-child{border:0}
+.c li b{font-weight:800}.c li.fight b{color:var(--red)}.c li.vote b,.c li .open{color:var(--link)}
+.c li span,.c li em{display:block;color:var(--soft);font-size:13.5px;font-style:normal}.c li em,.c li .t{color:var(--ink)}.c li em.red{color:var(--red)}.c li .t{font-size:15px}
+.c .start{padding:7px 12px 0;font-size:14px}
+.c.b{width:320px;background:var(--redbg)}.c.b .h{background:none}.c.b p{margin:0;padding:0 12px 10px;font-size:14px}
+.nm{display:none}
+.mid .c .nm{display:grid;position:absolute;inset:0;padding:calc(3px/var(--k));font-size:calc(11.5px/var(--k));line-height:1.05;font-weight:800;background:var(--card);overflow:hidden;overflow-wrap:anywhere;align-content:start}
+.nm small,.nm i{font-size:.88em;font-weight:400;font-style:normal}.nm i{color:var(--red);font-weight:800}.main .nm i{color:#7a0010}.mid .c.main .nm{background:var(--gold);color:#1b1400}.mid .c.b .nm{background:var(--redbg)}
+.mid .c>*:not(.nm),.far .c>*{visibility:hidden}
+.far .c{background:var(--card);opacity:.75}.far .c.main{background:var(--gold);opacity:1}.far .c.b{background:var(--red)}
+.mid .wh b{font-size:calc(17px/var(--k));white-space:nowrap}.mid .wh{top:calc(5px/var(--k));left:calc(8px/var(--k))}.mid .wh span,.mid .lab,.far .lab{display:none}
+.far .wh{inset:0;z-index:4;display:grid;place-content:center;text-align:center;border-radius:36px;background:color-mix(in srgb,var(--land) 72%,transparent)}
+.far .wh b{font-size:calc(14.5px/var(--k))}.far #w-night_shift .wh b,.far #w-trades .wh b,.tiny .wh b{font-size:calc(11px/var(--k))!important}.far #w-night_shift .wh span,.far #w-trades .wh span,.tiny .wh span{display:none}.far .wh span{font-size:calc(12px/var(--k));line-height:1.15}
+.pick .c:not(.on){opacity:.13}.pick.far .c.on,.pick.mid .c.on{opacity:1}.pick.far .wh{background:none;place-content:start center}
+.c.sel{outline:calc(3px/var(--k)) solid var(--link);outline-offset:calc(2px/var(--k))}
+path{fill:none;stroke:var(--ln,var(--soft));stroke-width:max(3px,calc(1.2px/var(--k)));opacity:.55}
+path.then,path.needs{stroke:var(--ln,var(--ink))}path.talk,path.step{stroke-dasharray:12 9}
+path.away:not(.gold){opacity:.12}path.away.gold{opacity:.45}path.gold{stroke:var(--gold);opacity:1;stroke-width:max(9px,calc(2.6px/var(--k)))}
+.pick path:not(.on){opacity:.05}path.on,path.away.on:not(.gold),path.away.gold.on{opacity:1;stroke:var(--lit,var(--link));stroke-width:max(5px,calc(2px/var(--k)))}path.gold.on{stroke:var(--gold)}
+.zoom{position:absolute;right:14px;bottom:14px;display:grid;gap:6px;z-index:6}
+.zoom button{width:44px;height:44px;border-radius:10px;background:var(--card);border:1px solid var(--soft);text-align:center;font-size:20px;font-weight:800}.zoom #fit{font-size:14px}
+aside{width:390px;overflow:auto;border-left:1px solid var(--rule);padding:16px 18px 40px;overscroll-behavior:contain}
+aside h2{font-size:25px;line-height:1.1;margin:2px 0 8px;font-weight:800}aside h3{font-size:16px;margin:20px 0 4px;font-weight:800}
+aside p{margin:6px 0}.soft{color:var(--soft)}
+aside a,.lnk{color:var(--link);text-decoration:underline;text-underline-offset:3px;cursor:pointer;font-weight:600;min-height:0}
+aside ol{margin:0;padding:0 0 0 24px}aside li{margin:9px 0}aside ul{margin:0;padding:0 0 0 18px}aside ul li{margin:4px 0}
+.fact{display:block;width:100%;padding:12px 0;border-top:1px solid var(--rule)}.fact b{display:block;font-size:30px;line-height:1.1;font-weight:800}.fact[aria-pressed=true]{background:none;color:var(--link)}
+.close{float:right;min-height:40px;padding:4px 10px;border:1px solid var(--soft);border-radius:8px}
+.red{color:var(--red);font-weight:800}
+.list{position:absolute;inset:0;overflow:auto;background:var(--bg);padding:16px;z-index:10}
+.list select{min-height:44px;border:1px solid var(--soft);border-radius:8px;background:var(--bg);padding:6px 10px;margin:0 8px 12px 0;font-size:16px;max-width:100%}
+table{border-collapse:collapse;width:100%;max-width:1240px}th,td{text-align:start;vertical-align:top;padding:8px 12px 8px 0;border-top:1px solid var(--rule)}th{font-weight:800}
+[hidden]{display:none!important}
+@media(max-width:1000px){body{grid-template:auto 1fr auto/1fr}aside{width:auto;border-left:0;border-top:1px solid var(--rule);max-height:42vh;padding-top:10px}aside.shut{max-height:0;padding:0;border:0}}
+@media(max-width:640px){header{padding:8px 12px}h1{font-size:19px}.list table{font-size:14px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-top:1px solid var(--rule)}.stack td{border:0;padding:2px 0}.stack td:empty{display:none}.stack td[data-l]::before{content:attr(data-l) ": ";color:var(--soft)}}
+</style></head><body>
+<header><h1>Quests today</h1>
+<nav aria-label="View"><button id="v-map" aria-current="true">Map</button><button id="v-bosses">Bosses</button><button id="v-people">People</button></nav>
+<div class="find"><input id="q" type="search" placeholder="Find a quest, person, boss, item" aria-label="Find a quest, person, boss or item" autocomplete="off"><div id="hits" hidden></div></div>
+<div class="seg" role="group" aria-label="Show"><button id="f-all" aria-pressed="true">All</button><button id="f-main" aria-pressed="false">Main story</button><button id="f-side" aria-pressed="false">Side quests</button><button id="f-boss" aria-pressed="false">Boss fights</button></div></header>
+<main><div id="view" tabindex="0" aria-label="Quest map. Drag to move, scroll or pinch to zoom, arrow keys to move."><div id="stage"></div></div><p id="wait" style="padding:24px">Loading 220 quests…</p>
+<div class="zoom"><button id="in" aria-label="Zoom in">+</button><button id="out" aria-label="Zoom out">−</button><button id="fit" aria-label="Show everything">All</button></div>
+<div class="list" id="l-bosses" hidden></div><div class="list" id="l-people" hidden></div></main>
+<aside id="side" aria-live="polite"></aside>
+<script src="map.js"></script></body></html>

@@ -1,0 +1,20 @@
+{
+ "fish": "trades:let_boot",
+ "conditions": [
+  {
+   "type": "worldkeepers:bites",
+   "world": "firstmark"
+  }
+ ],
+ "selection_weight": 17.0,
+ "selection_quality": 0.5,
+ "strength": 0.2,
+ "speed": 0.9,
+ "behavior": "sine",
+ "journal_profile": {
+  "description": "Somebody lives in it. There is a very small door.",
+  "location": "The Overworld: In any water",
+  "rarity": "uncommon",
+  "group": "freshwater"
+ }
+}

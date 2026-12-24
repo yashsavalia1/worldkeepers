@@ -6,6 +6,7 @@ import com.mojang.math.Axis;
 import dev.worldkeepers.client.mob.MobClient;
 import dev.worldkeepers.core.Keeper;
 import dev.worldkeepers.ride.Mount;
+import dev.worldkeepers.ride.Physics;
 import dev.worldkeepers.ride.RideNet;
 import net.fabricmc.fabric.api.client.rendering.v1.WorldRenderContext;
 import net.minecraft.client.Minecraft;
@@ -67,7 +68,7 @@ final class RideDraw {
         pose.mulPose(Axis.XP.rotationDegrees(Mth.clamp(Mth.lerp(partial, p.xRotO, p.getXRot()) * .45f, -20, 40) + Mth.sin(age * .5f) * .8f));
         pose.mulPose(Axis.ZP.rotationDegrees(tilt * 1.8f + Mth.sin(age * .23f) * 1.5f));
         pose.scale(.25f + .75f * open, 1, 1);
-        MobClient.draw("worldkeepers:glider_" + Mth.clamp(level, 1, 3), pose, buffers, light, age, 0, 0, 0, tint);
+        MobClient.draw("worldkeepers:glider_" + Mth.clamp(level, 1, Physics.WINGS), pose, buffers, light, age, 0, 0, 0, tint);
         pose.popPose();
     }
 

@@ -13,10 +13,12 @@
   "entrypoints": {
     "preLaunch": ["dev.worldkeepers.core.OldSettings"],
     "main": [
-      "dev.worldkeepers.Worldkeepers"
+      "dev.worldkeepers.Worldkeepers",
+      "dev.worldkeepers.oldworlds.OldWorlds"
     ],
     "client": [
-      "dev.worldkeepers.client.WorldkeepersClient"
+      "dev.worldkeepers.client.WorldkeepersClient",
+      "dev.worldkeepers.client.oldworlds.OldWorldClient"
     ]
   },
   "mixins": [
@@ -73,7 +75,14 @@
       "environment": "client"
     },
     "worldkeepers.gear.mixins.json",
-    "worldkeepers.workshop.mixins.json",
+    "worldkeepers.farming.mixins.json",
+    "worldkeepers.enchanting.mixins.json",
+    "worldkeepers.storage.mixins.json",
+    "worldkeepers.oldworlds.mixins.json",
+    {
+      "config": "worldkeepers.oldworlds.client.mixins.json",
+      "environment": "client"
+    },
     {
       "config": "worldkeepers.gear.client.mixins.json",
       "environment": "client"

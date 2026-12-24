@@ -4,9 +4,9 @@
 
 Worldkeepers would be slower, darker and harder to use without the work of these people. If you like something, visit its page and leave something nice there.
 
-**We copy none of these files.** The pack contains only a list: for each file its link on Modrinth, its name, its size and two checksums. Your launcher fetches the file from where its author put it. The server download does the same with a small script. The settings in `pack/companions/overrides` are our own choices for these mods.
+**We copy none of these files, with three exceptions: [Create](#create), and Ponder and Flywheel, which it needs. Both of those are under the MIT license.** For all others the pack contains only a list: for each file its link to where its author put it (Modrinth, for a few GitHub or the maven of the Create Team), its name, its size and two checksums. Your launcher fetches the file from where its author put it. The server download does the same with a small script. The settings in `pack/companions/overrides` are our own choices for these mods.
 
-Authors as written in the files themselves, licences as shown on Modrinth, checked on 22 December 2026.
+Authors as written in the files themselves, licences as shown on Modrinth or in the project itself. All 74 were compared with the files and the pages on 24 December 2026.
 
 | Mod | By | Licence |
 | --- | --- | --- |
@@ -36,7 +36,6 @@ Authors as written in the files themselves, licences as shown on Modrinth, check
 | [Jade](https://modrinth.com/mod/jade) | Snownee | CC-BY-NC-SA-4.0 |
 | [AppleSkin](https://modrinth.com/mod/appleskin) | squeek502 | Unlicense |
 | [Neat](https://modrinth.com/mod/neat) | Vazkii, williewillus, Alwinfy, Uraneptus | CC-BY-NC-SA-3.0 |
-| [Enchantment Descriptions](https://modrinth.com/mod/enchantment-descriptions) | Darkhax | LGPL-2.1-only |
 | [Status Effect Bars](https://modrinth.com/mod/status-effect-bars) | Neecko5b84 (A5b84) | LGPL-3.0-only |
 | [Pick Up Notifier](https://modrinth.com/mod/pick-up-notifier) | Fuzs | MPL-2.0 |
 | [Controlify](https://modrinth.com/mod/controlify) | isXander | LGPL-3.0-or-later |
@@ -51,6 +50,19 @@ Authors as written in the files themselves, licences as shown on Modrinth, check
 | [Debugify](https://modrinth.com/mod/debugify) | isXander | LGPL-3.0-only |
 | [Mod Menu](https://modrinth.com/mod/modmenu) | Prospector, haykam821, TerraformersMC | MIT |
 | [Your Options Shall Be Respected (YOSBR)](https://modrinth.com/mod/yosbr) | shedaniel | LGPL-3.0-only |
+| [Create, Fabric port by LeDok](https://github.com/ledokua/Create-1.21.1-fabric-unofficial) | simibubi and the Create Team, Fabric port by LeDok | Create-Mod-License |
+| [Farmer's Delight Refabricated](https://modrinth.com/mod/farmers-delight-refabricated) | vectorwing, ChrysanthCow, MehVahdJukaar, cassiancc | MIT |
+| [RightClickHarvest](https://modrinth.com/mod/rightclickharvest) | Jamalam | MIT |
+| [TONI's Farming Expansion](https://github.com/HERTRUCKKSKSKSK/TONIs-Mods/tree/main/farming-expansion) | Toni_Carter_Company_Mods_Inc | All-Rights-Reserved |
+| [Tide 2](https://modrinth.com/mod/tide) | Lightning64 | MPL-2.0 |
+| [Tom's Simple Storage Mod](https://modrinth.com/mod/toms-storage) | tom5454 | MIT |
+| [Reinforced Chests](https://modrinth.com/mod/reinforced-chests) | Aton-Kish | MIT |
+| [Lootr](https://modrinth.com/mod/lootr) | Noobanidus, ZestyBlaze, embeddedt | All-Rights-Reserved |
+| [EMI Loot](https://modrinth.com/mod/emi-loot) | fzzyhmstrs, lxly9 (art), unilock (ports) | MIT |
+| [YUNG's Better Dungeons](https://modrinth.com/mod/yungs-better-dungeons) | YUNGNICKYOUNG, Acarii | LGPL-3.0-only |
+| [YUNG's Better Mineshafts](https://modrinth.com/mod/yungs-better-mineshafts) | YUNGNICKYOUNG | LGPL-3.0-only |
+| [Neo Enchant+](https://modrinth.com/mod/neoenchant) | Hardel, Voxel Teams | Voxel |
+| [VeinMiner](https://modrinth.com/mod/veinminer) | Miraculixx, Max Bossing | AGPL-3.0-only |
 
 ### Libraries
 
@@ -69,9 +81,14 @@ Authors as written in the files themselves, licences as shown on Modrinth, check
 | [Iceberg](https://modrinth.com/mod/iceberg) | Grend (AHilyard) | CC-BY-NC-ND-4.0 |
 | [Puzzles Lib](https://modrinth.com/mod/puzzles-lib) | Fuzs | MPL-2.0 |
 | [Forge Config API Port](https://modrinth.com/mod/forge-config-api-port) | Fuzs | MPL-2.0 |
-| [Bookshelf](https://modrinth.com/mod/bookshelf-lib) | Darkhax | LGPL-2.1-only |
-| [Prickle](https://modrinth.com/mod/prickle) | Darkhax | LGPL-2.1-only |
 | [Trinkets](https://modrinth.com/mod/trinkets) | Emi, C4 | MIT |
+| [YUNG's API](https://modrinth.com/mod/yungs-api) | YUNGNICKYOUNG | LGPL-3.0-only |
+| [Fzzy Config](https://modrinth.com/mod/fzzy-config) | fzzyhmstrs | TDL-M |
+| [JamLib](https://modrinth.com/mod/jamlib) | Jamalam | MIT |
+| [Architectury API](https://modrinth.com/mod/architectury-api) | shedaniel | LGPL-3.0-only |
+| [TONI's Core Lib](https://github.com/HERTRUCKKSKSKSK/TONIs-Mods/tree/main/core-lib) | Toni_Carter_Company_Mods_Inc | All-Rights-Reserved |
+| [Ponder](https://github.com/Creators-of-Create/Ponder) | simibubi, Pepper, zelophed | MIT |
+| [Flywheel](https://github.com/Engine-Room/Flywheel) | Jozufozu, PepperCode1 | MIT |
 
 ### Do they allow this?
 
@@ -82,7 +99,19 @@ Authors as written in the files themselves, licences as shown on Modrinth, check
 | Polyform-Shield (Sodium) | Yes. It forbids only products that compete with Sodium |
 | All-Rights-Reserved (Xaero's Minimap) | Yes. The author allows packs, asks for a visible link to the page when a pack is offered outside CurseForge and Modrinth, and allows earning money only there. The link is here and in the [README](README.md) |
 | All-Rights-Reserved (Simple Voice Chat) | Yes, with credit, says its [list of questions](https://modrepo.de/minecraft/voicechat/faq) |
+| All-Rights-Reserved (TONI's Farming Expansion and Core Lib) | It says nothing about packs. We only link to the files on the author's own GitHub page and hold no copy |
+| All-Rights-Reserved (Lootr) | Modrinth shows it like that, the file itself says MIT. We only link to Modrinth |
+| Voxel (NeoEnchant+) | Yes, its license allows modpacks by name. By **Hardel**, from [the page of NeoEnchant+](https://modrinth.com/mod/neoenchant). None of its files are inside our mod: names, levels and values are changed while the game loads them |
+| TDL-M (Fzzy Config) | Yes, for packs that fetch it from Modrinth or CurseForge, as ours does |
+| Create-Mod-License (Create) | See [Create](#create) |
 | tr7zw-Protective-License (Entity Culling) | Its author allows packs hosted on Modrinth and CurseForge and forbids copies of the file anywhere else. **We are on GitHub, and hold only the link to Modrinth.** Nothing is earned with it |
+
+### Create
+
+**Create is not ours.** [Create](https://github.com/Creators-of-Create/Create) is made by simibubi and the Create Team. The version for Fabric is made by **LeDok**: [Create, unofficial Fabric port](https://github.com/ledokua/Create-1.21.1-fabric-unofficial). It is not an official release of the Create Team. If something is wrong with it in our pack, tell us, not them.
+
+- LeDok's port is under the MIT license. Of the original, the code is MIT, and the pictures, models and sounds are "All Rights Reserved" by the Create Team.
+- The port has no finished file to download. So we built it from its source, version 6.0.11-fabric.27.
 
 Are you one of the authors and would rather not be in this pack? Open an issue, and your mod is taken out.
 

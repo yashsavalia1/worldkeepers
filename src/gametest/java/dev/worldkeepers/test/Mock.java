@@ -3,7 +3,10 @@ package dev.worldkeepers.test;
 import net.fabricmc.api.ModInitializer;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
 import net.fabricmc.fabric.impl.networking.server.ServerNetworkingImpl;
+import net.minecraft.core.BlockPos;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.level.ChunkPos;
 
 import java.util.Set;
 
@@ -26,6 +29,11 @@ public final class Mock implements ModInitializer {
                 throw new IllegalStateException(e);
             }
         });
+    }
+
+    /** Keeps the land around a place ticking. By itself only the test box does, for a player without a real game brings no land along: whatever steps out of the box stands still for ever. */
+    static void land(ServerLevel l, BlockPos at) {
+        ChunkPos.rangeClosed(new ChunkPos(at), 3).forEach(c -> l.setChunkForced(c.x, c.z, true));
     }
 
     @Override

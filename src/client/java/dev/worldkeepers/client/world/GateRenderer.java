@@ -14,13 +14,13 @@ import net.minecraft.core.Direction;
 import net.minecraft.util.Mth;
 import org.joml.Matrix4f;
 
-/** Wet paint in the colour of the world behind it, grey while the way is shut. */
+/** Light in the colour of the world behind it, grey while the door of the Night Shift is shut. */
 final class GateRenderer implements BlockEntityRenderer<Gate.Entry> {
     @Override
     public void render(Gate.Entry e, float partial, PoseStack pose, MultiBufferSource buffers, int light, int overlay) {
         if (e.getLevel() == null) return;
         boolean back = e.to.equals("back") || e.to.equals(Worldkeepers.ns(e.getLevel()));
-        boolean open = back || e.to.equals("firstmark") || Facts.client.getOrDefault(e.to + ":gate", "").equals("open");
+        boolean open = !e.to.equals("night_shift") || Facts.client.getOrDefault("night_shift:gate", "").equals("open");
         int tint = open ? Content.color(Content.str(Content.world(back ? "firstmark" : e.to), "tint", null), 0x7FB0FF) : 0x77746E;
         boolean alongX = e.getBlockState().getValue(Gate.AXIS) == Direction.Axis.X;
         BlockPos at = e.getBlockPos();

@@ -24,19 +24,15 @@ import java.util.List;
 
 /** What the tests and the cameras need from the inside. */
 public final class Probes {
-    private static BlockPos middle;
-
     private Probes() {}
 
     public static Item item(String id) {
         return BuiltInRegistries.ITEM.get(ResourceLocation.parse(id));
     }
 
-    /** A town without houses around this place, or Firstmark again. */
+    /** Raids come to this place, three ways of 13 blocks lead to it, or to where people are again. */
     public static void flat(ServerPlayer p, BlockPos mid) {
-        middle = mid;
-        Vec3 m = mid == null ? null : Vec3.atBottomCenterOf(mid);
-        Raid.where = mid == null ? Raid::firstmark : s -> new Raid.Town(p.serverLevel(), m, List.of(m.add(13, 0, 0), m.add(-13, 0, 0), m.add(0, 0, 13)), List.of(m.add(3, 0, 3), m.add(-3, 0, 3), m.add(0, 0, -4)), 60);
+        Raid.where = mid == null ? Raid::find : s -> new Raid.Camp(p.serverLevel(), mid, List.of(mid.east(13), mid.west(13), mid.south(13)));
     }
 
     public static void end(MinecraftServer s) {
@@ -53,7 +49,7 @@ public final class Probes {
 
     /** Why a wave does not end. */
     public static String raidLeft(MinecraftServer s) {
-        return EventsSystem.RAID.left(Raid.where.apply(s).level());
+        return EventsSystem.RAID.state();
     }
 
     /** Why a hunt does not end. */
@@ -65,7 +61,9 @@ public final class Probes {
 
     /** A trail as a hunt in this world would lay it, empty if there is no dry place for a den. */
     public static List<Vec3> trail(MinecraftServer s, String ns) {
-        return Hunt.path(s, dev.worldkeepers.Worldkeepers.level(s, ns), ns);
+        ServerLevel level = dev.worldkeepers.Worldkeepers.level(s, ns);
+        var sites = WorldSystem.sites(s, ns);
+        return Hunt.path(s, level, ns, sites.isEmpty() ? level.getSharedSpawnPos() : sites.getFirst().center().offset(sites.getFirst().box().getXSpan(), 0, 0));
     }
 
     /** Everybody of this wave falls over. Returns how many there were. */
@@ -104,24 +102,14 @@ public final class Probes {
         for (Entity e : p.serverLevel().getEntitiesOfClass(Interaction.class, new AABB(BlockPos.containing(to)).inflate(6, 16, 6))) Stage.press(e, p);
     }
 
-    /** Fair on real Firstmark ground, or a camp laid outside a gate when that search cannot run. */
+    /** The fair where it looks for a place itself, or beside this player when that search finds none. */
     public static boolean fair(MinecraftServer s, ServerPlayer p) {
         end(s);
         Fair.lay(null);
         Facts.set(s, EventsSystem.SWITCH, null);
         if (EventsSystem.force(s, "fair")) return true;
         ServerLevel over = s.overworld();
-        BlockPos stone = WorldSystem.find(s, "firstmark:first_stone");
-        BlockPos gate = WorldSystem.find(s, "firstmark:outside_marker");
-        BlockPos mid;
-        if (stone != null && gate != null) {
-            Vec3 out = new Vec3(gate.getX() - stone.getX(), 0, gate.getZ() - stone.getZ());
-            out = out.lengthSqr() < 1 ? new Vec3(0, 0, -1) : out.normalize();
-            mid = Fair.ground(over, (int) Math.round(gate.getX() + out.x * 32), (int) Math.round(gate.getZ() + out.z * 32));
-        } else {
-            BlockPos at = p.level() == over ? p.blockPosition() : over.getSharedSpawnPos();
-            mid = Fair.ground(over, at.getX(), at.getZ() - 32);
-        }
+        BlockPos at = p.level() == over ? p.blockPosition() : over.getSharedSpawnPos(), mid = Fair.ground(over, at.getX(), at.getZ() - 32);
         Fair.lay(mid);
         return EventsSystem.force(s, "fair");
     }
@@ -146,31 +134,25 @@ public final class Probes {
     public static boolean weather(MinecraftServer s, String ns) {
         end(s);
         Facts.set(s, EventsSystem.SWITCH, null);
-        if (!ns.equals("firstmark")) Facts.set(s, ns + ":resolution", "keep");
         if (!Weather.force(s, ns)) return false;
         Weather.hurry(s, false);
         return true;
     }
 
+    /** Around this player, wherever that is. */
     public static boolean raid(MinecraftServer s, ServerPlayer p) {
         end(s);
         Facts.set(s, EventsSystem.SWITCH, null);
-        if (WorldSystem.find(s, "firstmark:first_stone") == null) flat(p, p.blockPosition());
-        if (!EventsSystem.force(s, "raid")) return false;
-        Hooks.signal(p, "events:raid_yes");
-        Hooks.signal(p, "events:raid_ready");
-        return true;
+        flat(p, p.blockPosition());
+        boolean on = EventsSystem.force(s, "raid");
+        flat(null, null);
+        return on;
     }
 
-    public static Vec3 raidAt(MinecraftServer s) {
-        Raid.Town town = Raid.where.apply(s);
-        return town == null ? null : town.middle();
-    }
-
-    /** The Marker Gate, where the first wave comes in. */
-    public static Vec3 raidGate(MinecraftServer s) {
-        Raid.Town town = Raid.where.apply(s);
-        return town == null || town.gates().isEmpty() ? raidAt(s) : town.gates().getFirst();
+    /** Where a raid would come to somebody by itself, or null. */
+    public static BlockPos raidPlace(MinecraftServer s) {
+        Raid.Camp c = Raid.where.apply(s);
+        return c == null ? null : c.at();
     }
 
     /** Where most of the wave is now, or null. */
@@ -178,28 +160,48 @@ public final class Probes {
         return EventsSystem.RAID.focus();
     }
 
-    /** Old Jingle, with the prints of the first stretch to see. */
+    /** The hunt in the world of this player, with the footprints of the first stretch to see. */
     public static List<Vec3> huntTrail(MinecraftServer s, ServerPlayer p) {
-        if (!huntDen(s, p)) return List.of();
-        EventsSystem.tag(s, EventsSystem.HUNT).putInt("trail", 1);
-        Facts.set(s, "events:trail", "1");
-        EventsSystem.HUNT.show(s);
-        return EventsSystem.HUNT.tracks(s).path();
-    }
-
-    /** Old Jingle, trail already at the den. */
-    public static boolean huntDen(MinecraftServer s, ServerPlayer p) {
         end(s);
         Facts.set(s, EventsSystem.SWITCH, null);
-        Facts.set(s, "events:wanted", "old_jingle");
-        if (!EventsSystem.force(s, "hunt")) return false;
-        CompoundTag t = EventsSystem.tag(s, EventsSystem.HUNT);
-        t.putInt("trail", 4);
-        t.putLong("since", EventsSystem.clock(s));
-        Facts.set(s, "events:trail", "4");
-        BlockPos at = den(s);
-        if (at != null) s.overworld().getChunk(at);
-        return at != null;
+        return EventsSystem.force(s, "hunt") ? EventsSystem.HUNT.tracks(s).path() : List.of();
+    }
+
+    /** The same, already at the den. */
+    public static boolean huntDen(MinecraftServer s, ServerPlayer p) {
+        if (huntTrail(s, p).isEmpty()) return false;
+        EventsSystem.tag(s, EventsSystem.HUNT).putInt("trail", 4);
+        p.serverLevel().getChunk(den(s));
+        return true;
+    }
+
+    /** Every creature a raid or a hunt brings, with whether it is the last one of a raid. */
+    public static java.util.Map<String, Boolean> creatures() {
+        java.util.Map<String, Boolean> all = new java.util.LinkedHashMap<>();
+        for (Raid.Party x : Raid.PARTIES) {
+            for (String id : x.crew()) all.put(id, false);
+            all.put(x.leader(), true);
+        }
+        for (Hunt.Beast b : Hunt.BEASTS) all.put(b.id(), false);
+        return all;
+    }
+
+    public static WkMob guest(ServerLevel level, String id, BlockPos at) {
+        return Raid.guest(level, id, at);
+    }
+
+    /** Names the events use without their world in front: what a raid or a hunt pays, trophies, what the weather brings. */
+    public static List<String> things() {
+        List<String> all = new java.util.ArrayList<>();
+        for (Raid.Party x : Raid.PARTIES) all.addAll(Goods.spoils(x.ns()).keySet());
+        for (Hunt.Beast b : Hunt.BEASTS) {
+            all.addAll(Goods.spoils(b.ns()).keySet());
+            all.add("events:trophy_" + b.mob());
+            for (String scene : b.mark()) for (String x : scene.split(",")) all.add(x.contains(":") ? x : "minecraft:" + x);
+            for (String x : b.den().split(",")) all.add(x.contains(":") ? x : "minecraft:" + x);
+        }
+        for (Weather.Kind k : Weather.KINDS) all.add("events:" + k.thing());
+        return all;
     }
 
     public static BlockPos den(MinecraftServer s) {

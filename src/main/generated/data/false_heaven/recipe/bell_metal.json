@@ -1,0 +1,1 @@
+{"fabric:load_conditions":[{"condition":"fabric:all_mods_loaded","values":["create"]}],"type":"create:mixing","ingredients":[{"item":"false_heaven:bell_dust"},{"item":"false_heaven:bell_dust"},{"item":"minecraft:copper_ingot"}],"results":[{"id":"false_heaven:bell_metal","count":2}],"heat_requirement":"heated"}

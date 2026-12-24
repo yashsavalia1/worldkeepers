@@ -1,0 +1,1 @@
+{"type":"minecraft:crafting_shaped","category":"misc","key":{"B":{"item":"museum:brass_sheet"},"F":{"item":"museum:red_quill"}},"pattern":["B B","FBF"],"result":{"id":"museum:set_chest","count":1}}

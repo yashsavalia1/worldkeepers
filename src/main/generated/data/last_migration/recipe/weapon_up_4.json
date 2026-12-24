@@ -1,0 +1,1 @@
+{"type":"minecraft:crafting_shaped","category":"misc","key":{"I":{"item":"last_migration:wheel_iron"},"G":{"item":"last_migration:axle_grease"},"O":{"item":"last_migration:old_wheel"}},"pattern":["I I","GOG","IOI"],"result":{"id":"last_migration:weapon_up_4","count":1}}

@@ -1,0 +1,1 @@
+{"type":"minecraft:smelting","category":"misc","ingredient":{"item":"museum:brass_scrap"},"result":{"id":"museum:afterbrass","count":1},"experience":0.35,"cookingtime":200}

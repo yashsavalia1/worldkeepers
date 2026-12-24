@@ -1,0 +1,1 @@
+{"type":"minecraft:crafting_shaped","category":"misc","key":{"H":{"item":"buried_sun:cold_handle"},"S":{"item":"buried_sun:striker"},"B":{"item":"buried_sun:bell_body"},"P":{"item":"buried_sun:bell_plan"},"C":{"item":"buried_sun:burning_clapper"}},"pattern":[" H ","SBP"," C "],"result":{"id":"buried_sun:noon_bell","count":1}}

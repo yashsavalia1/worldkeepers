@@ -1,0 +1,1 @@
+{"type":"minecraft:crafting_shaped","category":"misc","key":{"P":{"item":"minecraft:paper"},"G":{"item":"workshop:glue"}},"pattern":["PPP","PGP","PPP"],"result":{"id":"workshop:world_map","count":1}}

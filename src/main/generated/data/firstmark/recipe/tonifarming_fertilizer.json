@@ -1,0 +1,1 @@
+{"fabric:load_conditions":[{"condition":"fabric:all_mods_loaded","values":["tonifarming"]}],"type":"minecraft:crafting_shapeless","category":"misc","ingredients":[{"item":"minecraft:bone_meal"},{"item":"minecraft:bone_meal"},{"item":"minecraft:lapis_lazuli"},{"item":"minecraft:dirt"}],"result":{"id":"tonifarming:fertilizer","count":4}}

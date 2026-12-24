@@ -1,0 +1,25 @@
+{
+ "fish": "trades:front_half",
+ "conditions": [
+  {
+   "type": "worldkeepers:bites",
+   "world": "workshop"
+  }
+ ],
+ "selection_weight": 2.0,
+ "selection_quality": 1.0,
+ "strength": 0.8,
+ "speed": 1.5,
+ "behavior": "darts",
+ "journal_profile": {
+  "description": "The Maker drew the front half first, and it swam off. Nobody has told it.",
+  "location": "The Workshop: Over any edge where nothing is below",
+  "rarity": "legendary",
+  "group": "void"
+ },
+ "size": {
+  "typical_low_cm": 1380,
+  "typical_high_cm": 1890,
+  "record_high_cm": 2070
+ }
+}

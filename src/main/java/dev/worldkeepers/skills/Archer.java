@@ -28,6 +28,8 @@ final class Archer extends Kit {
     private static final Map<Projectile, String> LOAD = new WeakHashMap<>();
     /** Projectiles of techniques hit with a share of the usual power instead of their own damage. */
     private static final Map<Projectile, Double> SHARE = new WeakHashMap<>();
+    /** The skill that sent an arrow. */
+    static final Map<Projectile, String> FROM = new WeakHashMap<>();
     static final List<String> TRAPS = List.of("snare", "lure", "trip", "post");
 
     @Override
@@ -39,7 +41,7 @@ final class Archer extends Kit {
                 s.count.put("one", 1);
                 s.still = 1;
                 sound(level, p.position(), SoundEvents.CROSSBOW_LOADING_START.value(), 1, .5f);
-                say(p, "Do not move.");
+                say(p, "Don't move.");
                 return HELD;
             }
             case "kick_off" -> {
@@ -75,7 +77,7 @@ final class Archer extends Kit {
                     say(p, "None of your traps are out there.");
                     return FAIL;
                 }
-                double share = tune(p, "my_ground.power", 2.5);
+                double share = tune(p, "my_ground.power", 3);
                 for (int i = 0; i < traps.size(); i++) {
                     Zone z = traps.get(i);
                     int n = i;
@@ -137,12 +139,13 @@ final class Archer extends Kit {
         a.shoot(dir.x, dir.y, dir.z, 3, 0);
         a.setNoGravity(true);
         stands(a, share);
+        FROM.put(a, by(p));
         p.level().addFreshEntity(a);
         sound(p.level(), from, SoundEvents.ARROW_SHOOT, .8f, 1.3f);
     }
 
     /** Drawn to the end. */
-    private static boolean full(Projectile shot) {
+    static boolean full(Projectile shot) {
         return shot instanceof Shot a ? a.heavy : !(shot instanceof AbstractArrow b) || b.isCritArrow();
     }
 
@@ -177,7 +180,9 @@ final class Archer extends Kit {
             int n = (int) tune(p, "three_steps.count", 2);
             Vec3 at = shot.position(), v = shot.getDeltaMovement();
             later(p, 1, () -> {
-                for (int i = 0; i < n; i++) shoot(p, at, v.yRot((i % 2 == 0 ? 1 : -1) * .14f * (i / 2 + 1)), .7);
+                as("three_steps", () -> {
+                    for (int i = 0; i < n; i++) shoot(p, at, v.yRot((i % 2 == 0 ? 1 : -1) * .06f * (i / 2 + 1)), .7);
+                });
             });
         }
     }
@@ -202,7 +207,8 @@ final class Archer extends Kit {
             if (t != s.target() || !s.count.containsKey("mark" + i) || !has(p, "weak_spot")) continue;
             Vec3 d = shot.getDeltaMovement().normalize(), rel = t.position().add(marks(s, t, i)).subtract(shot.position());
             if (rel.subtract(d.scale(rel.dot(d))).length() > size(p, s)) continue;
-            m += (float) tune(p, "weak_spot.power", .8);
+            m += (float) tune(p, "weak_spot.power", 1.6);
+            Trials.touch(p, t, "weak_spot");
             word(p, t, "BULLSEYE!", GOLD, 1.2f);
             sound(level, p.position(), SoundEvents.ARROW_HIT_PLAYER, .8f, 1.7f);
             level.sendParticles(ParticleTypes.ENCHANTED_HIT, shot.getX(), shot.getY(), shot.getZ(), 20, .1, .1, .1, .5);
@@ -210,7 +216,7 @@ final class Archer extends Kit {
             fire(p, "spot", t);
             if (has(p, "straight_through")) foes(p, t.position(), tune(p, "straight_through.range", 16)).stream().filter(e -> e != t && t.hasLineOfSight(e)).findFirst().ifPresent(next -> later(p, 1, () -> {
                 Vec3 dir = mid(next).subtract(mid(t)).normalize();
-                shoot(p, mid(t).add(dir.scale(t.getBbWidth() + .7)), dir, 1);
+                as("straight_through", () -> shoot(p, mid(t).add(dir.scale(t.getBbWidth() + .7)), dir, 1));
             }));
             break;
         }
@@ -221,10 +227,10 @@ final class Archer extends Kit {
             Fx.ring(level, ParticleTypes.CLOUD, at.add(0, .3, 0), 2.6, 26);
             level.sendParticles(ParticleTypes.EXPLOSION, at.x, at.y + .6, at.z, 1, 0, 0, 0, 0);
             sound(level, at, SoundEvents.WIND_CHARGE_BURST.value(), .8f, .8f);
-            for (LivingEntity e : foes(p, at, 3)) if (e != t) {
+            as("hang_time", () -> foes(p, at, 3).forEach(e -> {
                 hit(p, e, .6);
                 away(e, at, .5);
-            }
+            }));
         });
         if (s.on("never_landed") && s.n("aloft") < 300) running(p, "never_landed", s.left("never_landed") + (int) tune(p, "never_landed.extend", 30));
         return m;
@@ -315,7 +321,7 @@ final class Archer extends Kit {
                     int hold = (int) tune(p, "snare.hold", 60);
                     hold(e, hold);
                     daze(e, hold);
-                    hit(p, e, 1);
+                    as("snare", () -> hit(p, e, 2.8));
                     for (LivingEntity o : foes(p, q.at, 5)) if (o != e && !tough(o)) {
                         Fx.line(level, ParticleTypes.CRIT, mid(o), mid(e), .3);
                         shove(o, flat(e.position().subtract(o.position())).scale(Math.min(1.1, o.distanceTo(e) * .28)).add(0, .22, 0));
@@ -343,10 +349,10 @@ final class Archer extends Kit {
                     sound(level, q.at, SoundEvents.GENERIC_EXPLODE.value(), .9f, 1.3f);
                     Fx.shake(level, q.at, 16, 1.4f, 7);
                     Fx.popup(level, q.at.add(0, 2, 0), "SURPRISE!", RED, 1.5f);
-                    burst(p, q.at.add(0, .6, 0), 4, tune(p, "lure.power", 1.6)).forEach(e -> {
+                    as("lure", () -> burst(p, q.at.add(0, .6, 0), 4, tune(p, "lure.power", 3.2)).forEach(e -> {
                         away(e, q.at, .5);
                         daze(e, 50);
-                    });
+                    }));
                     fire(p, "lure", null, q.at);
                 };
             }
@@ -360,7 +366,7 @@ final class Archer extends Kit {
                 drop(s, post);
                 Zone z = lay(s, new Zone("trip", "line", level, post.at, at, .35, 1600, WHITE));
                 z.tick = q -> onLine(p, q.at, q.to, .35).stream().findFirst().ifPresent(e -> {
-                    hit(p, e, tune(p, "tripline.power", 2));
+                    as("tripline", () -> hit(p, e, tune(p, "tripline.power", 4)));
                     daze(e, 45);
                     shove(e, flat(e.getDeltaMovement()).scale(.4).add(0, .3, 0));
                     snap(p, q, e, "WHOOPS!");

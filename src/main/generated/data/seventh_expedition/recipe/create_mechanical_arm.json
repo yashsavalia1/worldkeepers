@@ -1,0 +1,1 @@
+{"fabric:load_conditions":[{"condition":"fabric:all_mods_loaded","values":["create"]}],"type":"minecraft:crafting_shaped","category":"misc","key":{"S":{"item":"create:brass_sheet"},"A":{"item":"create:andesite_alloy"},"B":{"item":"create:brass_casing"},"G":{"item":"create:precision_mechanism"}},"pattern":["SSA","S  ","BG "],"result":{"id":"create:mechanical_arm","count":1}}

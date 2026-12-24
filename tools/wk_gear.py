@@ -4,21 +4,8 @@ import numpy as np
 import paint
 
 wk = sys.modules.get("wk")
-KINDS = ('pickaxe', 'axe', 'shovel', 'hoe', 'multi')
-COST = {'pickaxe': (4, 2), 'axe': (3, 2), 'shovel': (2, 2), 'hoe': (2, 3), 'multi': (3, 2)}  # metal, sticks
 RARITY = ('common', 'fine', 'rare', 'legendary')
-__all__ = ['toolset', 'artifact', 'pair', 'odd']  # `import *` in wk.py must not replace the painter's short names
-
-
-@wk.dsl
-def toolset(id, name, style, colors, metal, effect, text, act, pickaxe=None, axe=None, shovel=None, hoe=None, multi=None, tips=None, find='', more=()):
-    """A family of tools with one mechanic. effect: a class in gear/Mechanic.java. tips: what it does per tool kind, else text."""
-    wk.one(style, wk.STYLES, 'style'); items = []
-    for kind, n in (('pickaxe', pickaxe), ('axe', axe), ('shovel', shovel), ('hoe', hoe), ('multi', multi)):
-        if not n: continue
-        items.append(dict(type=kind, item=wk.cur.add('item', f'{id}_{kind}'), name=n, text=(tips or {}).get(kind, text)))
-        m, s = COST[kind]; wk.recipe(f'{id}_{kind}', 1, f'{metal}*{m}', f'minecraft:stick*{s}', *more)
-    wk.cur.data['gear'].append(dict(kind='tools', id=f'{wk.cur.ns}:{id}', name=name, style=style, colors=wk.cols(colors), glow=LOOK3[style][3], metal=wk.iref(metal), effect=effect, text=text, act=act, tools=items, find=find))
+__all__ = ['artifact', 'pair', 'odd']  # `import *` in wk.py must not replace the painter's short names
 
 
 @wk.dsl
@@ -26,7 +13,7 @@ def artifact(id, name, shape, colors, text, up='', rarity='fine', sources={}, fi
     """An accessory with levels. sources: signal -> chance ('kill:buried_sun:old_grist': 1 means certain the first time, an eighth of that later). up: what a level adds. find: where from, for people. text: whose it was | what it does."""
     wk.one(rarity, RARITY, 'rarity')
     if len(sources) < 2: wk.err(f'{id}: name at least two sources')
-    if not find or not up: wk.err(f'{id} needs find= and up=')
+    if not find: wk.err(f"{id} needs find=")
     story, does = text.split(' | '); wk.accessory(id, name, shape, colors, effect=effect or id, text=f'{story} {does}', slot=slot)
     wk.cur.data['gear'].append(dict(kind='artifact', id=f'{wk.cur.ns}:{id}', slot=slot, story=story, does=does, rarity=rarity, sources=sources, find=find, up=up, act=act))
 
@@ -153,13 +140,6 @@ def t_shovel(a, S):
     elif n == 'tack': P.tack(a, S, *a.P(41, 0), 1.8)
 
 
-def t_multi(a, S):
-    """Pick on one side, axe on the other, a spade on top."""
-    handle(a, S, 3, 50); pts = P.bez(a.P(30, 19), a.P(50, 14), a.P(48, 0), 60); curve(a, S, pts, np.interp(np.linspace(0, 1, 60), [0, 1], [.8, 3]), 40)
-    m = a.poly([a.P(*p) for p in ((42, -1), (37, -8), (33, -14), (39, -18), (47, -14), (51, -7), (50, -1))]); P.surf(a, S, m, a.U + 20, a.V + 10, chip=False); a.put(m & ~P.erode(m) & (a.V < -11), S.r[0], 5)
-    m = (a.U > 48) & (a.U < 60) & (abs(a.V) <= np.interp(a.U, [48, 52, 60], [2, 4.6, .8])); P.surf(a, S, m, a.U, a.V, chip=False); P.emblem(a, S, *a.P(45, 0), 3.6)
-
-
 def t_hoe(a, S):
     n = S.name; handle(a, S, 3, 50); pts = P.bez(a.P(48, 3), a.P(54, -8), a.P(34, -20), 60)
     curve(a, S, pts, np.interp(np.linspace(0, 1, 60), [0, .4, 1], [1.6, 2.6, .8]), 40)
@@ -250,13 +230,9 @@ def place(slot):
     return out
 
 
-BUD = (('................',) * 11 + ('.....e..........', '....eed....e....', '....edc...eed...', '...eeddc..edc...', '...edddcc.ddcc..'),
-       ('................',) * 7 + ('......ee........', '.....eedd..e....', '......edc..ed...', '..e...edc.eedd..', '.eed..edc..dc...', '..ed.eedc..dc...', '..eddeddcceddc..', '...eddddccddc...', '....dddccccc....'),
-       ('................',) * 3 + ('......EE........', '.....EEDD.......', '.....EDDC..E....', '..E...DC..EDD...', '.EDD.eedc.DDC...', '.DDC..edc..dc...', '..ed..edc.edc...', '..eed.edceedc...', '...eddeddcdc....', '....eddddcdc....', '...eeddddccdc...', '...edddddcccc...', '....dddccccc....'))
-
-
 # --- in the hand ------------------------------------------------------------------------------------------------------
 LOOK3 = {  # head, its pattern, edge, trim, shaft, its pattern
+    'steel': ('#8d99a6', 'metal', '#dfe6ec', '#c9a13c', '#7a5a3a', 'wood'),
     'clock': ('#b08d4c', 'metal', '#e6c87a', '#f4f1e8', '#6a4630', 'wood'), 'tack': ('#c5d0d9', 'metal', '#eef4f8', '#f2b632', '#d9b77e', 'wood'), 'ember': ('#4b3a3a', 'metal', '#ff8a2b', '#ffc24a', '#3a2a26', 'wood'), 'felt': ('#a8442f', 'cloth', '#ede6d3', '#ede6d3', '#b98b4e', 'wood'),
     'dream': ('#7c8fd0', 'cloth', '#a9b8ec', '#f3d98b', '#b7a3cf', 'cloth'), 'bone': ('#e6dcc3', 'plain', '#fbf5e4', '#9c4a2f', '#d2c4a2', 'plain'), 'moon': ('#dfe3ee', 'metal', '#ffffff', '#8fb7ff', '#5c6672', 'metal'), 'plate': ('#c3c8cc', 'metal', '#e6e9eb', '#e8762c', '#2b2a2d', 'metal'),
     'seraph': ('#f3ecdd', 'plain', '#ffffff', '#e7b84a', '#e7b84a', 'metal'), 'state': ('#2f5a46', 'cloth', '#d8bd7a', '#d8bd7a', '#6b2a3a', 'wood')}
@@ -337,11 +313,6 @@ def hoe3(n, B):
     return [B((1.4, y - 1.4, -1), (5, 2.4, 2), m, mp), B((6, y - 3.4, -1.6), (2, 4.2, 3.2), m, mp), B((7, y - 7, -2.6), (1.4, 5, 5.2), m, mp), B((7.6, y - 8.4, -2.8), (.8, 2, 5.6), edge, glow=hot)] + heart3(n, B, y)
 
 
-def multi3(n, B):
-    pick = [b for b in pickaxe3(n, B) if b['o'][0] < -4]
-    return pick + axe3(n, B) + [B((-2.4 + i * .5, 26 + i * 2.4, -.6), (4.8 - i, 2.5, 1.2), LOOK3[n][0] if i < 3 else LOOK3[n][2]) for i in range(4)]
-
-
 def boxes(kind, n):
     import model
     return shaft3(n, model.B) + globals()[kind + '3'](n, model.B)
@@ -354,21 +325,17 @@ def emit(d, thing, tex, js, lang):
     worn = {a['id']: a for a in d['accessories']}
     for g in d.get('gear', []):
         q = g['id'].split(':')[1]
-        if g['kind'] == 'tools':
+        if g['kind'] == 'look':
             for t in g['tools']:
-                n = t['item'].split(':')[1]; ns = t['item'].split(':')[0]; look = wk.cur.look[t['item']] = boxes(t['type'], g['style'])
-                img, m = model.hand_item(f'{ns}:item/{n}', look, 'scythe' if t['type'] == 'axe' else 'hammer', print); tex(f'item/{n}', img); js(f'models/item/{n}', m); lang[f'item.{ns}.{n}'] = t['name']
+                n = t['item'].split(':')[1]; ns = t['item'].split(':')[0]; look = wk.cur.look[t['item']] = boxes(t['type'], g.get('look3', g['style']))
+                img, m = model.hand_item(f'{ns}:item/{n}', look, 'scythe' if t['type'] == 'axe' else 'hammer', print); tex(f'item/{n}', img); js(f'models/item/{n}', m)
                 # The client shows this one wherever it lies flat: in the inventory, on the ground, in a frame.
                 tex(f'item/flat/{n}', tool(t['type'], g['style'], g['colors'], zlib.crc32(t['item'].encode()) % 100000)); js(f'models/item/flat/{n}', {'parent': 'minecraft:item/handheld', 'textures': {'layer0': f'{ns}:item/flat/{n}'}})
         elif g['kind'] == 'odd': o = next(i for i in d['items'] if i['id'] == g['id']); im = Image.new('RGBA', (16, 16)); put(im, GEMS[q], o['colors'], 1, 1); thing(g['id'], o['name'], rim(im))
         elif g['kind'] == 'artifact' and q in GEMS: thing(g['id'], worn[g['id']]['name'], icon(q, g['slot'], worn[g['id']]['colors']))
-    if not any(g['id'] == 'toolbox:giantiron' for g in d.get('gear', [])): return
-    for s in ('ring', 'amulet', 'belt', 'charm', 'glider', 'hook'): tex(f'gui/slots/{s}', place(s))
-    for g, s in (('amulet', 'amulet'), ('ring', 'ring'), ('ring2', 'ring'), ('belt', 'belt'), ('charm', 'charm'), ('charm2', 'charm'), ('charm3', 'charm'), ('glider', 'glider'), ('hook', 'hook')): lang[f'trinkets.slot.{g}.{s}'] = s.capitalize()
-    for i, rows in enumerate(BUD):
-        im = Image.new('RGBA', (16, 16)); put(im, rows, ['#dccfb0', '#f0a03c'], 0, 0); tex(f'block/marrow_bud_{i}', im)
-        js(f'models/block/marrow_bud_{i}', {'parent': 'minecraft:block/cross', 'render_type': 'minecraft:cutout', 'textures': {'cross': f'toolbox:block/marrow_bud_{i}'}})
-    js('blockstates/marrow_bud', {'variants': {f'age={i}': {'model': f'toolbox:block/marrow_bud_{i}'} for i in range(3)}}); lang['block.toolbox.marrow_bud'] = 'Marrow Bud'
+    if not any(g['kind'] == 'look' for g in d.get('gear', [])): return
+    for s in ('ring', 'amulet', 'belt', 'charm', 'glider', 'hook', 'purse'): tex(f'gui/slots/{s}', place(s))
+    for g, s in (('amulet', 'amulet'), ('ring', 'ring'), ('ring2', 'ring'), ('belt', 'belt'), ('charm', 'charm'), ('charm2', 'charm'), ('charm3', 'charm'), ('glider', 'glider'), ('hook', 'hook'), ('purse', 'purse')): lang[f'trinkets.slot.{g}.{s}'] = s.capitalize()
 
 
 if __name__ == '__main__':
@@ -376,5 +343,5 @@ if __name__ == '__main__':
     F = {'clock': ['#b08d4c', '#6a4630', '#3e5a4c', '#f4f1e8'], 'tack': [], 'ember': ['#f26a1b', '#4b3a3a'], 'felt': [], 'dream': [], 'bone': [], 'moon': [], 'plate': [], 'seraph': [], 'state': []}
     out = Image.new('RGBA', (len(F) * 200, 4 * 200), '#6d8a5a')
     for i, (s, c) in enumerate(F.items()):
-        for j, k in enumerate(KINDS): im = tool(k, s, c); out.alpha_composite(im.resize((160, 160), 0), (i * 200 + 10, j * 200 + 10)); out.alpha_composite(im, (i * 200 + 168, j * 200 + 160))
+        for j, k in enumerate(('pickaxe', 'axe', 'shovel', 'hoe')): im = tool(k, s, c); out.alpha_composite(im.resize((160, 160), 0), (i * 200 + 10, j * 200 + 10)); out.alpha_composite(im, (i * 200 + 168, j * 200 + 160))
     out.convert('RGB').save(sys.argv[1])

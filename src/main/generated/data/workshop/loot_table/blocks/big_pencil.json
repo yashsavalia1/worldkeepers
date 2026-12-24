@@ -1,1 +1,0 @@
-{"type":"minecraft:block","pools":[{"rolls":1,"entries":[{"type":"minecraft:item","name":"workshop:big_pencil"}],"conditions":[{"condition":"minecraft:survives_explosion"}]}]}

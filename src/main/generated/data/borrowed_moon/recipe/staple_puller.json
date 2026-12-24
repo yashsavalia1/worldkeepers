@@ -1,0 +1,1 @@
+{"type":"minecraft:crafting_shaped","category":"misc","key":{"C":{"item":"borrowed_moon:rooster_claw"},"M":{"item":"borrowed_moon:polished_moonstone"},"I":{"item":"borrowed_moon:staple_iron"},"E":{"item":"buried_sun:embersteel"}},"pattern":[" CM"," I "," E "],"result":{"id":"borrowed_moon:staple_puller","count":1}}

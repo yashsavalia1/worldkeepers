@@ -1,0 +1,1 @@
+{"type":"minecraft:crafting_shaped","category":"misc","key":{"T":{"item":"borrowed_moon:office_tile"},"C":{"item":"borrowed_moon:district_cord"},"B":{"item":"borrowed_moon:bright_moon_iron"}},"pattern":["TCT","CBC","TCT"],"result":{"id":"borrowed_moon:gate_stone","count":5}}

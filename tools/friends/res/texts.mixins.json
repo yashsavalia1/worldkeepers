@@ -1,1 +1,0 @@
-{"required":true,"package":"friends.mixin","compatibilityLevel":"JAVA_21","client":["DollMixin","FontMixin","GuiMixin","HereMixin","LineMixin","PaperMixin","SizeMixin"],"injectors":{"defaultRequire":1}}

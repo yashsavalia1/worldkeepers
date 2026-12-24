@@ -2,16 +2,13 @@ package dev.worldkeepers.test;
 
 import dev.worldkeepers.combat.*;
 import dev.worldkeepers.core.Balance;
-import dev.worldkeepers.core.Facts;
 import dev.worldkeepers.core.Keeper;
 import dev.worldkeepers.core.Sched;
 import net.fabricmc.fabric.api.gametest.v1.FabricGameTest;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
-import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.effect.MobEffects;
@@ -50,7 +47,7 @@ public final class CombatTests implements FabricGameTest {
                 p.setHealth(p.getMaxHealth());
                 var z = Probe.zombie(t, p, 2);
                 ItemStack s = new ItemStack(all.get(n / 3));
-                s.set(CombatSystem.TIER, 6);
+                s.set(CombatSystem.LEVEL, 5);
                 Probe.use(p, s, n % 3);
                 Probe.struck(p, z);
                 if (n % 3 == 2) z.setHealth(1);
@@ -152,97 +149,75 @@ public final class CombatTests implements FabricGameTest {
         });
     }
 
-    @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 400, batch = "quirks")
-    public void quirks(GameTestHelper t) {
+    /** Every power of every set, on a dummy. */
+    @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 200, batch = "powers")
+    public void everySetDoesItsThing(GameTestHelper t) {
         ServerPlayer p = player(t);
-        p.getAbilities().instabuild = false;
-        String wrong = Probe.quirks(t, p);
-        t.runAfterDelay(150, () -> {
+        List<String> wrong = new ArrayList<>();
+        for (Weapon w : CombatSystem.WEAPONS.values()) {
+            if (!(w.family instanceof SetFamily set) || w.type != Type.SWORD) continue;
+            for (Armour.Piece a : Armour.ALL.values()) if (a.world.equals(set.ns)) p.setItemSlot(a.getEquipmentSlot(), new ItemStack(a));
+            BlockPos at = t.absolutePos(new BlockPos(3, 1, 2));
+            p.moveTo(at.getX() + .5, at.getY(), at.getZ() + .5, 0, 0);
+            var z = Probe.zombie(t, p, 1.8);
+            String bad = Probe.power(p, set.ns, w, z);
+            z.discard();
+            if (bad != null) wrong.add(set.ns + ": " + bad);
+        }
+        t.runAfterDelay(100, () -> {
             leave(p);
-            t.assertTrue(wrong == null, wrong);
+            t.assertTrue(wrong.isEmpty(), wrong.toString());
             t.succeed();
         });
     }
 
-    /** Once carried, always remembered, and made again at the tier it had. */
-    @GameTest(template = EMPTY_STRUCTURE, batch = "lostrelic")
-    public void lostRelicComesBack(GameTestHelper t) {
+    /** The main powers, by number. */
+    @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 100, batch = "powerproof")
+    public void powersDoWhatThePlanSays(GameTestHelper t) {
         ServerPlayer p = player(t);
-        p.getAbilities().instabuild = false;
-        for (var e : CombatSystem.WEAPONS.entrySet()) {
-            if (!(e.getValue().family instanceof Relic)) continue;
-            p.getInventory().clearContent();
-            p.getInventory().add(new ItemStack(BuiltInRegistries.ITEM.get(ResourceLocation.parse("worldkeepers:coin")), 64));
-            Probe.supplies(p);
-            t.assertTrue(Probe.option(p, "w:" + e.getKey()) == null, e.getKey() + " offered to somebody who never had it");
-            ItemStack s = new ItemStack(e.getValue());
-            s.set(CombatSystem.TIER, 5);
-            p.getInventory().add(s);
-            Probe.look(p);
-            t.assertTrue(Probe.option(p, "w:" + e.getKey()) == null, e.getKey() + " offered twice");
-            p.getInventory().clearOrCountMatchingItems(x -> x.is(e.getValue()), -1, p.inventoryMenu.getCraftSlots());
-            t.assertTrue(Probe.make(p, "w:" + e.getKey()), e.getKey() + " cannot be made again");
-            ItemStack again = p.getInventory().items.stream().filter(x -> x.is(e.getValue())).findFirst().orElse(ItemStack.EMPTY);
-            t.assertTrue(CombatSystem.tier(again) == 5, e.getKey() + " came back worse");
-        }
-        leave(p);
-        t.succeed();
-    }
-
-    @GameTest(template = EMPTY_STRUCTURE, batch = "gifts")
-    public void everyFamilyDoesItsThing(GameTestHelper t) {
-        ServerPlayer p = player(t);
-        for (Family f : CombatSystem.FAMILIES.values()) {
-            if (f instanceof Relic) continue;
-            var z = Probe.zombie(t, p, 1.8);
-            String wrong = Probe.gift(p, f, z);
-            z.discard();
-            t.assertTrue(wrong == null, f.id + ": " + wrong);
-        }
-        leave(p);
-        t.succeed();
-    }
-
-    @GameTest(template = EMPTY_STRUCTURE, batch = "forge")
-    public void forgeAndUpgrade(GameTestHelper t) {
-        ServerPlayer p = player(t);
-        p.getAbilities().instabuild = false;
-        String id = CombatSystem.WEAPONS.keySet().stream().filter(k -> k.startsWith("worldkeepers:")).findFirst().orElseThrow();
-        t.assertFalse(Probe.make(p, "w:" + id), "made from nothing");
-        p.getInventory().add(new ItemStack(Items.IRON_INGOT, 4));
-        p.getInventory().add(new ItemStack(Items.STICK, 2));
-        t.assertTrue(Probe.make(p, "w:" + id), "not made");
-        ItemStack s = p.getInventory().items.stream().filter(x -> x.getItem() instanceof Weapon).findFirst().orElseThrow();
-        t.assertTrue(p.getInventory().countItem(Items.IRON_INGOT) == 0, "iron not used");
-        s.set(DataComponents.CUSTOM_NAME, Component.literal("Bess"));
-        s.set(CombatSystem.CHARGE, 50);
-        int slot = p.getInventory().items.indexOf(s);
-        Family from = CombatSystem.FAMILIES.values().stream().filter(f -> f.home == 1 && !(f instanceof Relic)).findFirst().orElseThrow();
-        String key = "u:" + slot + ":" + from.id;
-        t.assertFalse(Probe.make(p, key), "upgraded for nothing");
-        for (String k : new String[]{"metal", "boss", "puzzle"}) p.getInventory().add(new ItemStack(BuiltInRegistries.ITEM.get(ResourceLocation.parse(from.json.get(k).getAsString())), 8));
-        t.assertTrue(Probe.make(p, key), "not upgraded");
-        ItemStack now = p.getInventory().getItem(slot);
-        t.assertTrue(CombatSystem.tier(now) == 1 && now.getOrDefault(CombatSystem.CHARGE, 0) == 50 && now.getHoverName().getString().equals("Bess"), "upgrade lost data");
-        t.assertTrue(Forge.lock(3, k -> Facts.UNKNOWN) != null && Forge.lock(3, k -> k.endsWith("resolved_act1") ? "2" : Facts.UNKNOWN) == null, "tier lock");
-        leave(p);
-        t.succeed();
+        p.setGameMode(net.minecraft.world.level.GameType.SURVIVAL);
+        List<java.util.function.Supplier<String>> later = new ArrayList<>();
+        List<String> wrong = Probe.powers(t, p, later);
+        t.runAfterDelay(30, () -> {
+            later.forEach(x -> {
+                String bad = x.get();
+                if (bad != null) wrong.add(bad);
+            });
+            leave(p);
+            t.assertTrue(wrong.isEmpty(), wrong.toString());
+            t.succeed();
+        });
     }
 
     @GameTest(template = EMPTY_STRUCTURE, batch = "armour")
     public void armourAndAccessories(GameTestHelper t) {
-        for (int act = 1; act <= 4; act++) {
-            // Matching gear lets the same share through in every act.
-            double base = Balance.enemyDamage(act, "normal") * Armour.taken(Armour.Weight.HEAVY, Balance.tier(act), true);
-            t.assertTrue(Math.abs(base - 3.5 * 1.2 * .5) < .01, "act " + act + ": " + base);
-            t.assertTrue(Armour.stops(Armour.Weight.HEAVY, Balance.tier(act)).equals(Math.round(100 - 100 * Armour.taken(Armour.Weight.HEAVY, Balance.tier(act), true)) + "%"), "the label lies");
-            t.assertTrue(Armour.taken(Armour.Weight.HEAVY, Balance.tier(act) - 1, true) > Armour.taken(Armour.Weight.HEAVY, Balance.tier(act), true), "better gear");
+        for (int step = 0; step < 7; step++) {
+            // The fitting set lets the same through in every world.
+            double base = Balance.enemyDamage(step, "normal") * Armour.taken(Balance.armor(step));
+            t.assertTrue(Math.abs(base - 3.5 * .744) < .01, "step " + step + ": " + base);
         }
         ServerPlayer p = player(t);
-        t.assertTrue(CombatSystem.weight(p).isEmpty(), "naked");
-        var pieces = Armour.ALL.values().stream().filter(a -> a.weight == Armour.Weight.HEAVY).limit(3).toList();
-        pieces.forEach(a -> p.setItemSlot(a.getEquipmentSlot(), new ItemStack(a)));
-        t.assertTrue(CombatSystem.weight(p).equals("heavy"), "three pieces make a set");
+        var foe = dev.worldkeepers.mob.MobSystem.spawn(t.getLevel(), "firstmark:candlesnipe", t.absolutePos(new BlockPos(2, 1, 2)));
+        var ours = t.getLevel().damageSources().mobAttack(foe);
+        t.assertTrue(Armour.left(p, ours, 40) == 40, "bare skin");
+        float last = 40;
+        for (String part : List.of("helmet", "chest", "legs", "boots")) {
+            Armour.Piece a = Armour.ALL.get("empty_throne:set_" + part);
+            p.setItemSlot(a.getEquipmentSlot(), new ItemStack(a));
+            float left = Armour.left(p, ours, 40);
+            t.assertTrue(left < last, part + " does not help: " + left);
+            last = left;
+        }
+        t.assertTrue(Math.abs(last - 40 * 7.44 / Balance.armor(6)) < .01, "all four let " + last + " of 40 through");
+        t.assertTrue(CombatSystem.has(p, "empty_throne:set"), "four pieces are no set");
+        for (String part : List.of("helmet", "chestplate", "leggings", "boots")) {
+            ItemStack s = new ItemStack(BuiltInRegistries.ITEM.get(ResourceLocation.withDefaultNamespace("iron_" + part)));
+            p.setItemSlot(p.getEquipmentSlotForItem(s), s);
+        }
+        float iron = Armour.left(p, ours, 40);
+        t.assertTrue(iron < 40 && iron > last, "iron lets " + iron + " of 40 through");
+        t.assertTrue(Armour.label(Items.IRON_CHESTPLATE) != null && Armour.label(Items.ELYTRA) == null && Armour.label(Armour.ALL.values().iterator().next()) == null, "a line where none belongs");
+        foe.discard();
         if (!Accessories.ALL.isEmpty()) {
             var a = Accessories.ALL.values().iterator().next();
             p.getInventory().setItem(5, new ItemStack(a));
@@ -251,36 +226,6 @@ public final class CombatTests implements FabricGameTest {
             t.assertTrue(CombatSystem.unequip(p, Accessories.ids(p).indexOf(a.id)) && p.getInventory().countItem(a) == 1 && !CombatSystem.has(p, a.effect), "not taken off");
         }
         Probe.effects(p);
-        leave(p);
-        t.succeed();
-    }
-
-    /** The game's own sets protect from our creatures like a Basic set and never better than ours of the same stage, and say so. From others they protect as ever. */
-    @GameTest(template = EMPTY_STRUCTURE, batch = "armour")
-    public void vanillaArmour(GameTestHelper t) {
-        ServerPlayer p = player(t);
-        var foe = dev.worldkeepers.mob.MobSystem.spawn(t.getLevel(), "firstmark:candlesnipe", t.absolutePos(new BlockPos(2, 1, 2)));
-        var ours = t.getLevel().damageSources().mobAttack(foe);
-        var other = t.getLevel().damageSources().mobAttack(net.minecraft.world.entity.EntityType.ZOMBIE.create(t.getLevel()));
-        String[] sets = {"iron", "diamond", "netherite"};
-        float last = 10;
-        for (int i = 0; i < 3; i++) {
-            for (String part : List.of("helmet", "chestplate", "leggings", "boots")) {
-                ItemStack s = new ItemStack(BuiltInRegistries.ITEM.get(ResourceLocation.withDefaultNamespace(sets[i] + "_" + part)));
-                p.setItemSlot(p.getEquipmentSlotForItem(s), s);
-            }
-            // Attributes of worn things arrive with the next tick.
-            p.getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.ARMOR).setBaseValue(i == 0 ? 15 : 20);
-            float left = Armour.left(p, ours, 10), set = 10 * Armour.taken(Armour.Weight.MEDIUM, i, true);
-            t.assertTrue(left >= set - .01 && left < last, sets[i] + " lets " + left + " of 10 through, ours of that stage " + set);
-            t.assertTrue(i > 0 || Math.abs(left - set) < .01, "iron is not like a Basic set: " + left + ", " + set);
-            t.assertTrue(Armour.absorb(p, other, 10) == null, sets[i] + " changed against others");
-            String says = Armour.label(p.getItemBySlot(net.minecraft.world.entity.EquipmentSlot.CHEST).getItem());
-            t.assertTrue(says != null && says.contains(Math.round(100 - 10 * left) + "%"), sets[i] + " says " + says + " and lets " + left + " of 10 through");
-            last = left;
-        }
-        t.assertTrue(Armour.label(Items.ELYTRA) == null && Armour.label(Armour.ALL.values().iterator().next()) == null, "a line where none belongs");
-        foe.discard();
         leave(p);
         t.succeed();
     }
@@ -400,7 +345,7 @@ public final class CombatTests implements FabricGameTest {
         });
         var boss = new dev.worldkeepers.mob.WkMob[1];
         t.runAfterDelay(330, () -> {
-            boss[0] = dev.worldkeepers.mob.MobSystem.spawn(t.getLevel(), "buried_sun:mother_soot", t.absolutePos(new BlockPos(4, 2, 6)));
+            boss[0] = dev.worldkeepers.mob.MobSystem.spawn(t.getLevel(), dev.worldkeepers.mob.MobDef.ALL.values().stream().filter(d -> d.kind.equals("boss")).findFirst().orElseThrow().id, t.absolutePos(new BlockPos(4, 2, 6)));
             boss[0].setNoAi(true);
             boss[0].begin(a);
         });
@@ -450,9 +395,7 @@ public final class CombatTests implements FabricGameTest {
             between(t, 15, 15, least, "of thirty from a very big one");
             between(t, 15, 15, most, "of thirty from a very big one, at best");
             between(t, 0, 7, Defence.before(p, p.damageSources().mobAttack(small), 30), "of thirty from an ordinary one");
-            String wrong = Probe.repairs(t, p, big, small);
             leave(p);
-            t.assertTrue(wrong.isEmpty(), wrong);
             t.succeed();
         });
     }
@@ -463,9 +406,11 @@ public final class CombatTests implements FabricGameTest {
         for (String id : List.of("toolbox:second_sunrise", "seventh_expedition:spare_hat")) {
             ServerPlayer p = player(t);
             p.setGameMode(net.minecraft.world.level.GameType.SURVIVAL);
-            Armour.ALL.values().stream().filter(a -> a.weight == Armour.Weight.HEAVY).limit(4).forEach(a -> p.setItemSlot(a.getEquipmentSlot(), new ItemStack(a)));
+            Armour.ALL.values().stream().filter(a -> a.world.equals("firstmark")).forEach(a -> p.setItemSlot(a.getEquipmentSlot(), new ItemStack(a)));
             p.getInventory().setItem(5, new ItemStack(BuiltInRegistries.ITEM.get(ResourceLocation.parse(id))));
             t.assertTrue(CombatSystem.equip(p, 5, -1), id + " cannot be worn");
+            // Attributes of worn things do not arrive at a player who is only made up.
+            p.getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.ARMOR).setBaseValue(20);
             var big = enemy(t, p, 3, true);
             Sched.in(12, () -> {
                 p.setHealth(10);

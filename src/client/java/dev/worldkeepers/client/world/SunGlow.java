@@ -4,7 +4,6 @@ import com.mojang.blaze3d.platform.GlStateManager;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.*;
 import dev.worldkeepers.Worldkeepers;
-import dev.worldkeepers.core.Facts;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.rendering.v1.WorldRenderContext;
 import net.fabricmc.fabric.api.client.rendering.v1.WorldRenderEvents;
@@ -17,11 +16,11 @@ import net.minecraft.world.phys.Vec3;
 import org.joml.Matrix4f;
 import org.joml.Quaternionf;
 
-/** The star of the Buried Sun: a breath of light around the caged egg, seen through any distance, and the sparks it sheds. */
+/** The small sun of the Buried Sun: a breath of light around it, seen through any distance, and the sparks it sheds. */
 public final class SunGlow {
-    /** Middle and radius of the sun. Stoke stands at 0, 112, 0, and buried_sun_builds.py puts the sun 72 above that. */
+    /** Middle and radius of the sun: SUN and SR in buried_sun_builds.py, the city stands at 0, 112, 0. */
     private static final Vec3 SUN = new Vec3(.5, 184.5, .5);
-    private static final float R = 62;
+    private static final float R = 21;
     private static float shown;
 
     private SunGlow() {}
@@ -46,8 +45,7 @@ public final class SunGlow {
             shown = 0;
             return;
         }
-        String end = Facts.client.getOrDefault("buried_sun:resolution", "");
-        shown = Mth.lerp(.05f, shown, end.equals("free") || end.equals("share") ? 0 : end.equals("keep") ? .75f : 1);
+        shown = Mth.lerp(.05f, shown, 1);
         Vec3 eye = mc.gameRenderer.getMainCamera().getPosition();
         double far = eye.distanceTo(SUN);
         if (shown < .1 || far > 190 || mc.isPaused()) return;
@@ -83,11 +81,11 @@ public final class SunGlow {
         RenderSystem.enableDepthTest();
         // Seen from far off the haze would hide it: then the halo does all the work, and through everything thin.
         float mist = Mth.clamp((float) (far - 110) / 260, 0, 1), swell = 1 + .035f * breath;
-        halo(m, R * 1.02f * swell, R * (1.5f + .16f * breath), .30f + .12f * breath, 0xFFC24A, 0);
-        halo(m, R * 1.2f, R * (2.5f + .4f * breath), .17f + .08f * breath, 0xFF8A2A, 0);
+        halo(m, R * 1.02f * swell, R * (1.8f + .2f * breath), .30f + .12f * breath, 0xFFC24A, 0);
+        halo(m, R * 1.2f, R * (3.6f + .5f * breath), .17f + .08f * breath, 0xFF8A2A, 0);
         disc(m, R * 1.04f * swell, mist * .85f, 0xFFD873, 0xFF9A2A);
         RenderSystem.disableDepthTest();
-        halo(m, R * .2f, R * (3.6f + .5f * breath), (.05f + .11f * mist) * (.8f + .4f * breath), 0xF26A1B, R * .2f);
+        halo(m, R * .2f, R * (7 + breath), (.05f + .11f * mist) * (.8f + .4f * breath), 0xF26A1B, R * .2f);
         RenderSystem.enableDepthTest();
         RenderSystem.enableCull();
         RenderSystem.depthMask(true);

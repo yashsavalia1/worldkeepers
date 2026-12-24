@@ -1,0 +1,8 @@
+{
+ "parent": "minecraft:block/cube_bottom_top",
+ "textures": {
+  "side": "museum:block/brass_harvester_side",
+  "top": "museum:block/brass_harvester_top",
+  "bottom": "museum:block/brass_harvester_top"
+ }
+}

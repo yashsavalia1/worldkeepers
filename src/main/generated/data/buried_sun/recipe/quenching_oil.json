@@ -1,0 +1,1 @@
+{"fabric:load_conditions":[{"condition":"fabric:all_mods_loaded","values":["create"]}],"type":"create:emptying","ingredients":[{"item":"buried_sun:wick_eel"}],"results":[{"id":"buried_sun:quenching_oil","amount":1000}]}

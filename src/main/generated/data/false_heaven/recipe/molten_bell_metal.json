@@ -1,0 +1,1 @@
+{"fabric:load_conditions":[{"condition":"fabric:all_mods_loaded","values":["create"]}],"type":"create:mixing","ingredients":[{"item":"false_heaven:bell_metal"},{"item":"false_heaven:bell_metal"},{"item":"false_heaven:bell_metal"},{"item":"false_heaven:bell_metal"}],"results":[{"id":"false_heaven:molten_bell_metal","amount":1000}],"heat_requirement":"superheated"}

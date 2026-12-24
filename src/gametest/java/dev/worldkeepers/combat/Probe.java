@@ -4,7 +4,6 @@ import dev.worldkeepers.core.Hooks;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
-import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.Attributes;
@@ -27,48 +26,6 @@ public final class Probe {
         z.setPos(at);
         t.getLevel().addFreshEntity(z);
         return z;
-    }
-
-    /** Things that once stopped every hit for good, or struck twice as fast as they may. */
-    public static String repairs(GameTestHelper t, ServerPlayer p, LivingEntity big, LivingEntity small) {
-        List<String> wrong = new java.util.ArrayList<>();
-        Fighter f = Fighter.of(p);
-        // A delayed hit still comes whole, so none of it may be added.
-        f.waiting.clear();
-        CombatSystem.GUEST.put(p.getUUID(), dev.worldkeepers.core.Hooks.EFFECTS.get("false_heaven:waiting"));
-        f.look();
-        f.bag.remove("quietHit");
-        float now = Defence.before(p, p.damageSources().mobAttack(big), 30), later = (float) f.waiting.stream().mapToDouble(Fighter.Waiting::amount).sum();
-        if (now + later < 14.9f || now + later > 30.1f) wrong.add("a delayed hit of 30 becomes " + now + " + " + later);
-        CombatSystem.GUEST.remove(p.getUUID());
-        // One notch, one ward.
-        Weapon w = CombatSystem.WEAPONS.get("seventh_expedition:vanguard_staff");
-        ItemStack s = new ItemStack(w);
-        w.family.memory(s, List.of("strike"));
-        if (!w.family.cast(p, s, p.position(), 0, 1) || !w.family.memory(s).isEmpty()) wrong.add("the ward does not use up its notch");
-        f.bag.remove("ward");
-        if (w.family.cast(p, s, p.position(), 0, 1)) wrong.add("a ward out of nothing");
-        // The planted light draws only a part, and takes no more gold than it can hold.
-        w = CombatSystem.WEAPONS.get("false_heaven:seraphic_staff");
-        s = new ItemStack(w);
-        f.waiting.clear();
-        for (int i = 0; i < 3; i++) f.delay(.01f, p.damageSources().mobAttack(small), 160);
-        w.family.cast(p, s, p.position(), 0, 1);
-        if (f.waiting.size() != 1) wrong.add("the light left " + f.waiting.size() + " hits waiting");
-        if (!Seraphic.draws(p) || Seraphic.draws(p)) wrong.add("the light does not hold three");
-        // Clicks two ticks early, for forty ticks.
-        w = CombatSystem.WEAPONS.get("worldkeepers:keeper_gauntlets");
-        p.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(w));
-        long start = f.now;
-        f.ready = start;
-        int blows = 0;
-        for (; f.now < start + 40; f.now++) {
-            long before = f.ready;
-            Moves.swing(p);
-            if (f.ready != before) blows++;
-        }
-        if (blows > 40 / w.pace(p) + 1) wrong.add(blows + " blows in two seconds");
-        return String.join(", ", wrong);
     }
 
     public static void swing(ServerPlayer p, ItemStack s) {
@@ -142,69 +99,183 @@ public final class Probe {
         }
     }
 
+    /** What a tick does with the things a player carries. */
     public static void look(ServerPlayer p) {
-        Relic.look(p);
+        Sets.look(p);
     }
 
-    public static Forge.Option option(ServerPlayer p, String key) {
-        return Forge.options(p, dev.worldkeepers.core.Keeper.of(p).tag(), k -> dev.worldkeepers.core.Facts.get(p.server, k)).stream().filter(o -> o.key().equals(key)).findFirst().orElse(null);
+    public static Forge.Job job(ServerPlayer p, String key) {
+        return Forge.jobs(p, dev.worldkeepers.core.Keeper.of(p).tag()).stream().filter(o -> o.key().equals(key)).findFirst().orElse(null);
     }
 
-    /** Plenty of every family's materials. */
-    public static void supplies(ServerPlayer p) {
-        p.getInventory().add(new ItemStack(net.minecraft.world.item.Items.IRON_INGOT, 64));
-        for (Family f : CombatSystem.FAMILIES.values()) for (String k : new String[]{"metal", "boss", "puzzle"}) {
-            String id = dev.worldkeepers.core.Content.str(f.json, k, "");
-            if (!id.isEmpty() && Forge.carried(p, id) == 0) p.getInventory().add(new ItemStack(net.minecraft.core.registries.BuiltInRegistries.ITEM.get(net.minecraft.resources.ResourceLocation.parse(id)), 16));
-        }
+    public static boolean make(ServerPlayer p, String key) {
+        return Forge.make(p, key);
     }
 
-    public static String quirks(GameTestHelper t, ServerPlayer p) {
-        var ops = p.registryAccess();
-        for (int i = 0; i < 60; i++) {
-            ItemStack s = Quirks.find(p, i % 2 == 0 ? "buried_sun" : "museum", 1, i % 3);
-            if (Quirks.of(s).isEmpty() || Quirks.rarity(s) == 0 || CombatSystem.tier(s) < 2) return "bad find " + s;
-            ItemStack again = ItemStack.parseOptional(ops, (net.minecraft.nbt.CompoundTag) s.save(ops));
-            if (!ItemStack.matches(s, again) || !Quirks.of(again).equals(Quirks.of(s))) return "lost by saving: " + s;
-        }
-        // Each one alone, in every moment.
-        for (Quirks.Quirk q : Quirks.ALL.values()) {
-            ItemStack s = held(p, q.fits().equals("shots") ? Type.BOW : Type.SWORD);
-            if (q.fits().equals("armour")) {
-                ItemStack a = new ItemStack(Armour.ALL.values().stream().filter(x -> x.getEquipmentSlot() == net.minecraft.world.entity.EquipmentSlot.CHEST).findFirst().orElseThrow());
-                a.set(CombatSystem.QUIRKS, List.of(q.id()));
-                p.setItemSlot(net.minecraft.world.entity.EquipmentSlot.CHEST, a);
-            } else s.set(CombatSystem.QUIRKS, List.of(q.id()));
-            if (!q.on(q.fits().equals("armour") ? p.getItemBySlot(net.minecraft.world.entity.EquipmentSlot.CHEST) : s)) return q.id() + " does not fit";
-            Zombie z = zombie(t, p, 1.8), o = zombie(t, p, 3);
-            Fighter f = Fighter.of(p);
-            for (int i = 0; i < 6; i++) Strike.hit(p, z, s, 5, i % 3 == 2, p, net.minecraft.world.damagesource.DamageTypes.PLAYER_ATTACK);
-            Shot shot = Moves.arrow(p, (Weapon) s.getItem(), 5, 1);
-            Moves.fly(p, s, shot, true);
-            Quirks.kill(p, z);
-            Quirks.parried(p);
-            for (int i = 0; i < 12; i++) {
-                f.now++;
-                Quirks.tick(p, f);
+    public static void level(ServerPlayer p, String ns, String track, int level) {
+        Sets.level(p, ns, track, level);
+    }
+
+    /** Every moment of a set at every level, with an ordinary enemy and one that is nearly dead. Returns what broke, or null. */
+    public static String power(ServerPlayer p, String ns, Weapon w, LivingEntity z) {
+        try {
+            for (int level = 1; level <= Sets.MOST; level++) {
+                Sets.level(p, ns, "weapon", level);
+                Sets.level(p, ns, "armor", level);
+                ItemStack s = new ItemStack(w);
+                s.set(CombatSystem.LEVEL, level);
+                p.setItemInHand(InteractionHand.MAIN_HAND, s);
+                Fighter f = Fighter.of(p);
+                f.look();
+                for (int i = 0; i < 13; i++) {
+                    f.now += 5;
+                    z.setHealth(z.getMaxHealth());
+                    Strike.hit(p, z, s, 5, i % 3 == 2, p, net.minecraft.world.damagesource.DamageTypes.PLAYER_ATTACK);
+                    f.tick();
+                }
+                p.setHealth(p.getMaxHealth());
+                Defence.before(p, z.damageSources().mobAttack(z), 4);
+                Defence.before(p, p.damageSources().fall(), 4);
+                Defence.before(p, p.damageSources().inFire(), 4);
+                w.family.kill(p, s, w.type, z);
+                for (int i = 0; i < 45; i++) f.tick();
             }
-            p.setHealth(4);
-            float left = Quirks.hurt(p, z.damageSources().mobAttack(z), 50);
-            if (q.id().equals("stubborn") && (left != 0 || p.getHealth() != 2)) return "stubborn does not hold";
-            if (q.id().equals("spring") && Quirks.hurt(p, z.damageSources().fall(), 5) != 0) return "spring does not spring";
-            p.setHealth(20);
-            p.setItemSlot(net.minecraft.world.entity.EquipmentSlot.CHEST, ItemStack.EMPTY);
-            z.discard();
-            o.discard();
+            return null;
+        } catch (RuntimeException e) {
+            e.printStackTrace(System.out);
+            return e.toString();
         }
-        // At the forge: paid, changed, still the same item.
-        p.getInventory().clearContent();
-        ItemStack s = held(p, Type.SWORD);
-        s.set(CombatSystem.TIER, 3);
-        if (Forge.make(p, "q:" + p.getInventory().selected)) return "quirks for nothing";
-        p.getInventory().add(new ItemStack(net.minecraft.core.registries.BuiltInRegistries.ITEM.get(net.minecraft.resources.ResourceLocation.parse("worldkeepers:coin")), 34));
-        if (!Forge.make(p, "q:" + p.getInventory().selected)) return "no quirks for coins";
-        ItemStack now = p.getMainHandItem();
-        return Quirks.of(now).isEmpty() || CombatSystem.tier(now) != 3 || now.getItem() != s.getItem() || Forge.carried(p, "worldkeepers:coin") != 0 ? "forge: " + now + " " + Quirks.of(now) : null;
+    }
+
+    /** Sword and all four pieces of a set at this level, and a player who has not fought yet. */
+    private static ItemStack dress(ServerPlayer p, String ns, int level) {
+        Sets.level(p, ns, "weapon", level);
+        Sets.level(p, ns, "armor", level);
+        for (Armour.Piece a : Armour.ALL.values()) if (a.world.equals(ns)) {
+            ItemStack s = new ItemStack(a);
+            s.set(CombatSystem.LEVEL, level);
+            p.setItemSlot(a.getEquipmentSlot(), s);
+        }
+        ItemStack s = new ItemStack(CombatSystem.WEAPONS.get(ns + ":set_weapon"));
+        s.set(CombatSystem.LEVEL, level);
+        p.setItemInHand(InteractionHand.MAIN_HAND, s);
+        Fighter f = Fighter.of(p);
+        f.fall();
+        f.look();
+        // Nothing has rested or happened yet.
+        dev.worldkeepers.core.Keeper.of(p).tag().remove("sets_rest");
+        p.setOnGround(true);
+        p.setHealth(p.getMaxHealth());
+        return s;
+    }
+
+    /** Whether the main powers do what the plan says. Returns what does not. Some of it only shows after a few ticks: later is asked then. */
+    public static List<String> powers(GameTestHelper t, ServerPlayer p, List<java.util.function.Supplier<String>> later) {
+        List<String> wrong = new java.util.ArrayList<>();
+        java.util.function.BiConsumer<String, Boolean> want = (what, is) -> {
+            if (!is) wrong.add(what);
+        };
+        Fighter f = Fighter.of(p);
+        LivingEntity z = zombie(t, p, 1.8);
+        ItemStack plain = new ItemStack(CombatSystem.WEAPONS.get("worldkeepers:keeper_sword"));
+        p.setItemInHand(InteractionHand.MAIN_HAND, plain);
+        float one = blow(p, plain, z, false);
+        java.util.function.BiPredicate<Float, Double> times = (is, x) -> Math.abs(is / one - x) < .06;
+
+        ItemStack s = dress(p, "museum", 5);
+        float left = Defence.before(p, z.damageSources().mobAttack(z), 10);
+        want.accept("Clock armor lets half wait: " + left + " and " + f.waiting.size(), left == 5 && f.waiting.size() == 1);
+        want.accept("Clock armor halves falls", Defence.before(p, p.damageSources().fall(), 10) == 5);
+        Sets.freeze(z, 60);
+        want.accept("Clock hits the frozen twice as hard", times.test(blow(p, s, z, false), 2d));
+        z.discard();
+
+        z = zombie(t, p, 1.8);
+        s = dress(p, "workshop", 2);
+        want.accept("Spring: the first hit counts twice", times.test(blow(p, s, z, false), 2d) && times.test(blow(p, s, z, false), 1d));
+        p.setOnGround(false);
+        want.accept("Spring hits harder from the air", times.test(blow(p, s, z, false), 1.35));
+        z.discard();
+
+        z = zombie(t, p, 1.8);
+        LivingEntity beside = zombie(t, p, 3);
+        s = dress(p, "buried_sun", 1);
+        for (int i = 0; i < 7; i++) blow(p, s, z, false);
+        want.accept("Solheart bursts too early", beside.getHealth() == 1000);
+        blow(p, s, z, false);
+        want.accept("Solheart does not burst after eight hits", beside.getHealth() < 1000);
+        want.accept("Solheart armor halves fire", Defence.before(p, p.damageSources().inFire(), 10) == 5);
+
+        s = dress(p, "last_migration", 1);
+        want.accept("Runner stands still", times.test(blow(p, s, z, false), 1d));
+        f.bag.put("runner", 100);
+        want.accept("Runner at full speed", times.test(blow(p, s, z, false), 1.5));
+        beside.discard();
+        z.discard();
+
+        LivingEntity dreamt = zombie(t, p, 1.8);
+        s = dress(p, "sleeping_kingdom", 5);
+        blow(p, s, dreamt, false);
+        float then = dreamt.getHealth();
+        Hooks.signal(p, DreamSet.CLICK);
+        want.accept("Dream: nothing hurts after a click", Defence.before(p, dreamt.damageSources().mobAttack(dreamt), 10) == 0);
+        want.accept("Dream: twice as strong after a click", times.test(blow(p, s, dreamt, false), 2d));
+        later.add(() -> dreamt.getHealth() < then - one * 2.1 ? null : "Dream: no copy repeats the hit");
+        f.bag.remove("dream safe until");
+        want.accept("Dream: does not wake up", Defence.before(p, dreamt.damageSources().mobAttack(dreamt), 500) == 0 && p.getHealth() == p.getMaxHealth() / 2);
+        want.accept("Dream: wakes up twice in ten minutes", Defence.before(p, dreamt.damageSources().mobAttack(dreamt), 500) > 0);
+
+        z = zombie(t, p, 1.8);
+        s = dress(p, "bone_orchard", 1);
+        for (int i = 0; i < 4; i++) blow(p, s, z, false);
+        want.accept("Bone does not crack", times.test(blow(p, s, z, false), 1.25));
+        z.discard();
+
+        z = zombie(t, p, 1.8);
+        s = dress(p, "borrowed_moon", 1);
+        for (int i = 0; i < 3; i++) blow(p, s, z, false);
+        want.accept("Moon does not lift: " + z.getDeltaMovement(), z.getDeltaMovement().y > .5);
+        want.accept("Moon armor halves falls", Defence.before(p, p.damageSources().fall(), 10) == 5);
+        z.discard();
+
+        LivingEntity target = zombie(t, p, 1.8);
+        s = dress(p, "seventh_expedition", 2);
+        for (int i = 0; i < 5; i++) blow(p, s, target, false);
+        float before = target.getHealth();
+        later.add(() -> target.getHealth() < before ? null : "War: the fifth hit does not explode");
+
+        z = zombie(t, p, 1.8);
+        s = dress(p, "false_heaven", 3);
+        z.setPos(z.getX(), p.getY() - 3, z.getZ());
+        want.accept("Angel hits harder from above", times.test(blow(p, s, z, false), 1.36));
+        want.accept("Angel armor stops falls", Defence.before(p, p.damageSources().fall(), 10) == 0);
+        z.discard();
+
+        z = zombie(t, p, 1.8);
+        beside = zombie(t, p, 3);
+        s = dress(p, "empty_throne", 5);
+        // The nearest of all others, and some of those from before still stand there.
+        float others = beside.getHealth() + dreamt.getHealth() + target.getHealth();
+        blow(p, s, z, false);
+        others -= beside.getHealth() + dreamt.getHealth() + target.getHealth();
+        want.accept("Royal does not hit a second one: " + others, times.test(others, 1d));
+        want.accept("Royal does not stand up again", Defence.before(p, z.damageSources().mobAttack(z), 500) == 0 && p.getHealth() == p.getMaxHealth() / 2);
+        z.discard();
+        beside.discard();
+        later.add(() -> {
+            dreamt.discard();
+            target.discard();
+            return null;
+        });
+        return wrong;
+    }
+
+    /** What one hit takes from an enemy. */
+    public static float blow(ServerPlayer p, ItemStack s, LivingEntity z, boolean heavy) {
+        float before = z.getHealth();
+        Fighter.of(p).now += 5;
+        Strike.hit(p, z, s, 10, heavy, p, net.minecraft.world.damagesource.DamageTypes.PLAYER_ATTACK);
+        return before - z.getHealth();
     }
 
     public static String types(GameTestHelper t, ServerPlayer p) {
@@ -247,7 +318,7 @@ public final class Probe {
     }
 
     private static ItemStack held(ServerPlayer p, Type type) {
-        ItemStack s = new ItemStack(CombatSystem.WEAPONS.values().stream().filter(w -> w.type == type && w.family.home == 0).findFirst().orElseThrow());
+        ItemStack s = new ItemStack(CombatSystem.WEAPONS.values().stream().filter(w -> w.type == type && w.family.id.equals("worldkeepers:keeper")).findFirst().orElseThrow());
         p.setItemInHand(InteractionHand.MAIN_HAND, s);
         return s;
     }
@@ -255,71 +326,6 @@ public final class Probe {
     public static void struck(ServerPlayer p, LivingEntity by) {
         p.invulnerableTime = 0;
         Defence.before(p, by.damageSources().mobAttack(by), 4);
-    }
-
-    /** One family's gift, once. Returns what went wrong, or null. */
-    public static String gift(ServerPlayer p, Family fam, Zombie z) {
-        Weapon w = find(fam, Type.SWORD, Type.GREATSWORD);
-        ItemStack s = new ItemStack(w);
-        p.setItemInHand(InteractionHand.MAIN_HAND, s);
-        Fighter f = Fighter.of(p);
-        f.fall();
-        float before = z.getHealth();
-        if (fam instanceof Solheart || fam instanceof Wayfarer) {
-            fam.charge(s, 100);
-            if (!fam.swing(p, s, w.type, 0, false)) return "no burst";
-            return z.getHealth() < before && fam.charge(s) == 0 ? null : "burst did not hurt or kept its charge";
-        }
-        if (fam instanceof Somnium) {
-            fam.swing(p, s, w.type, 2, true);
-            return f.bag("hanging", java.util.ArrayList::new).size() == 1 ? null : "no hanging swing";
-        }
-        if (fam instanceof Ossuary || fam instanceof Sovereign) {
-            fam.kill(p, s, w.type, z);
-            if (fam.memory(s).size() != 1) return "kill not remembered";
-            fam.swing(p, s, w.type, 2, true);
-            return fam.memory(s).isEmpty() && f.helpers.size() == 1 ? null : "nobody rose";
-        }
-        if (fam instanceof Lunaris) {
-            for (int i = 0; i < 3; i++) Strike.hit(p, z, s, 5, false, p, net.minecraft.world.damagesource.DamageTypes.PLAYER_ATTACK);
-            return z.hasEffect(MobEffects.SLOW_FALLING) ? null : "third hit did not lift";
-        }
-        if (fam instanceof Vanguard) {
-            fam.hurt(p, s, w.type, z.damageSources().mobAttack(z), 4);
-            return fam.memory(s).equals(List.of("strike")) ? null : "no notch: " + fam.memory(s);
-        }
-        if (fam instanceof Seraphic) {
-            if (fam.hurt(p, s, w.type, z.damageSources().mobAttack(z), 3) != 2 || f.waiting.size() != 1) return "a third of the hit did not wait";
-            fam.swing(p, s, w.type, 2, true);
-            return f.waiting.isEmpty() ? null : "gold not used";
-        }
-        if (fam instanceof Paradox) {
-            Weapon h = find(fam, Type.HAMMER, Type.HAMMER);
-            ItemStack hs = new ItemStack(h);
-            fam.blocked(p, hs, Type.HAMMER, z.damageSources().mobAttack(z), 10);
-            if (f.waiting.size() != 1) return "blow not put off";
-            fam.slam(p, hs, z.position(), 3, 0, 5);
-            return f.waiting.isEmpty() && z.getHealth() < before ? null : "ground did not take it";
-        }
-        if (fam instanceof Genesis) {
-            String metal = CombatSystem.FAMILIES.values().stream().filter(x -> !(x instanceof Genesis) && !(x instanceof Relic) && x.home > 0).map(x -> x.json.get("metal").getAsString()).findFirst().orElse("workshop:spring");
-            s.set(CombatSystem.SEATS, List.of(metal, ""));
-            if (Genesis.fits(metal) == null) return metal + " does not fit";
-            return Genesis.act(p, metal, z.position(), z, 10) ? null : "seat did nothing";
-        }
-        return null;
-    }
-
-    private static Weapon find(Family fam, Type a, Type b) {
-        return CombatSystem.WEAPONS.values().stream().filter(w -> w.family == fam && (w.type == a || w.type == b)).findFirst().orElseThrow();
-    }
-
-    public static boolean make(ServerPlayer p, String key) {
-        return Forge.make(p, key);
-    }
-
-    public static void learn(ServerPlayer p) {
-        Forge.learn(p);
     }
 
     public static void effects(ServerPlayer p) {

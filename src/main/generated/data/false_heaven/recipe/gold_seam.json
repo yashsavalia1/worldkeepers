@@ -1,0 +1,1 @@
+{"type":"minecraft:crafting_shaped","category":"misc","key":{"M":{"item":"false_heaven:hanging_stone"},"T":{"item":"false_heaven:gold_thread"},"Q":{"item":"false_heaven:frame_arm"}},"pattern":["MT","QM"],"result":{"id":"false_heaven:gold_seam","count":4}}

@@ -1,0 +1,20 @@
+{
+ "fish": "trades:big_thimble",
+ "conditions": [
+  {
+   "type": "worldkeepers:bites",
+   "world": "bone_orchard"
+  }
+ ],
+ "selection_weight": 5.0,
+ "selection_quality": 0.5,
+ "strength": 0.2,
+ "speed": 0.9,
+ "behavior": "sine",
+ "journal_profile": {
+  "description": "A giant sewed with it. It makes a good bath for one.",
+  "location": "The Giant's Bones: In the black loam of the beds",
+  "rarity": "uncommon",
+  "group": "freshwater"
+ }
+}

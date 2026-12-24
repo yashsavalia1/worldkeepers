@@ -1,0 +1,1 @@
+{"type":"minecraft:crafting_shaped","category":"misc","key":{"C":{"item":"last_migration:coat_patch"},"H":{"item":"last_migration:hook_strap"},"B":{"item":"last_migration:sheep_bell"}},"pattern":["CHC"," B ","C C"],"result":{"id":"last_migration:armor_up_2","count":1}}

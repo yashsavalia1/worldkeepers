@@ -1,0 +1,1 @@
+{"type":"minecraft:crafting_shaped","category":"misc","key":{"D":{"item":"sleeping_kingdom:dreamweave"},"F":{"item":"sleeping_kingdom:eider_down"}},"pattern":["DFD","F F"],"result":{"id":"sleeping_kingdom:set_legs","count":1}}

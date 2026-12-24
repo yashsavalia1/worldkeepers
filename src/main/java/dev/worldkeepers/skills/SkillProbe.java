@@ -21,6 +21,14 @@ public final class SkillProbe {
         Nodes.refresh(p);
     }
 
+    /** Puts the player on the class trial of a world until the next look, a second at most. */
+    public static void trial(ServerPlayer p, String ns) {
+        State s = Fight.state(p);
+        s.trial = ns;
+        s.met.clear();
+        Keeper.of(p).sub("trials").remove(ns);
+    }
+
     public static void refresh(ServerPlayer p) {
         Nodes.refresh(p);
     }

@@ -1,0 +1,1 @@
+{"fabric:load_conditions":[{"condition":"fabric:all_mods_loaded","values":["create"]}],"type":"create:deploying","ingredients":[{"item":"empty_throne:gold_sheet"},{"item":"empty_throne:crown_ruby"}],"results":[{"id":"empty_throne:ruby_plate"}]}

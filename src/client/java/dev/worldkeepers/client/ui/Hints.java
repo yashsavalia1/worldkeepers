@@ -4,7 +4,6 @@ import dev.worldkeepers.client.Paper;
 import dev.worldkeepers.client.mob.Screenplay;
 import dev.worldkeepers.client.combat.CombatClient;
 import dev.worldkeepers.client.ride.RideClient;
-import dev.worldkeepers.client.story.StoryClient;
 import dev.worldkeepers.combat.Relic;
 import dev.worldkeepers.combat.Type;
 import dev.worldkeepers.combat.Weapon;
@@ -44,29 +43,28 @@ final class Hints {
     private Hints() {}
 
     static void init() {
-        add("talk", mc -> met() == 0 && near(mc, 6, e -> e instanceof WkNpc), "[%use] Talk to somebody. A gold sign means your quest needs them, a blue one that they have something for you.");
+        add("talk", mc -> met() == 0 && near(mc, 6, e -> e instanceof WkNpc), "[%use] Talk to somebody. Gold sign: your quest. Blue sign: something new for you.");
         add("now", mc -> played > 500 && UiClient.tracked() != null, "[%now] What now? Shows the next step and lights the way.");
         add("danger", mc -> near(mc, 11, e -> e instanceof WkMob m && !(e instanceof WkNpc) && Content.str(m.json(), "mood", "hostile").equals("hostile")), "Coloured ground means: be somewhere else when it turns white.");
         add("dodge", mc -> UiOptions.now.told.contains("danger") && near(mc, 9, e -> e instanceof WkMob m && !(e instanceof WkNpc) && Content.str(m.json(), "mood", "hostile").equals("hostile")), "[%dodge] Roll out of the way. Tapping A, S or D twice does it too.");
         add("heavy", mc -> weapon(mc) != null && weapon(mc).type != Type.BOW && weapon(mc).type != Type.STAFF && CombatClient.step == 1, "[%attack] Every third hit in a row is the heavy one.");
         add("parry", mc -> weapon(mc) != null && List.of(Type.SWORD, Type.HAMMER, Type.SHIELD).contains(weapon(mc).type) && mc.player.hurtTime > 0, "[%use] Guard at the very last moment. That is a parry, and it hurts them.");
         add("charge", mc -> weapon(mc) != null && weapon(mc).type == Type.GREATSWORD, "[%use] Hold it to wind up. Let go when the bar is white.");
-        add("relic", mc -> weapon(mc) != null && weapon(mc).family instanceof Relic, "[%relic] A relic. There is only one, and it can do something no other weapon can.");
-        add("forge", mc -> block(mc, "worldkeepers:forge", 5), "[%use] The forge makes weapons and armour, and makes yours better.");
+        add("relic", mc -> weapon(mc) != null && weapon(mc).family instanceof Relic, "[%relic] An extra weapon. This key uses its own skill, which no other weapon has.");
+        add("forge", mc -> block(mc, "worldkeepers:forge", 5), "[%use] The forge. Bring an upgrade you crafted, and it makes your weapon, armor or tool better.");
         add("grave", mc -> sinceDeath > 40 && sinceDeath < 1200, "Everything you carried lies in a grave where you fell. Walk back and click it.");
-        add("journal", mc -> played > 2400 && Keeper.local.getCompound("ui_seen").size() >= 3, "[%journal] The journal keeps a page for everything you meet.");
-        add("map", mc -> Keeper.local.getCompound("ui_found").size() >= 2, "[%map] The map draws itself while you walk. Right click sets a pin.");
-        add("techniques", mc -> Keeper.local.getCompound("bar").size() > 0, "[%skill1] [%skill2] [%skill3] [%skill4] Your techniques. Each has its own rest.");
-        add("ability", mc -> !Keeper.local.getString("ability").isEmpty(), "[%ability] What a world taught you works everywhere. Hold it to choose another.");
-        add("stone", mc -> has(mc, "worldkeepers:return_stone"), "The Return Stone takes you home from anywhere. Hold it and press [%use].");
-        add("again", mc -> Content.strings(StoryClient.state, "bosses").size() > 0 && block(mc, "worldkeepers:arena_stone", 6), "[%use] The stone shows the same fight again. [%sneak] and [%use] shows it harder, and pays better.");
+        add("journal", mc -> played > 2400, "[%journal] The journal shows what to do next, what you need for it and where it is.");
+        add("map", mc -> Keeper.local.getCompound("ui_found").size() >= 2, "[%map] The map draws itself while you walk. A click on a place puts a beam of light there.");
+        add("techniques", mc -> Keeper.local.getCompound("bar").size() > 0, "[%skill1] [%skill2] [%skill3] [%skill4] Your skills. After using one you wait a moment until it works again.");
+        add("ability", mc -> !Keeper.local.getString("ability").isEmpty(), "[%ability] Your travel ability. It works in every world. Hold the key to choose another one.");
+        add("stone", mc -> has(mc, "firstmark:return_stone"), "The Return Stone brings you back to your last Waystation, or to town. Take it in your hand, hold [%use] and stand still.");
         add("slide", mc -> sprinted > 1200 && mc.player.isSprinting(), "[%sneak] While you run: slide.");
         add("glider", mc -> ride().getInt("glider") > 0 && mc.player.fallDistance > 3, "[%jump] Press it in the air to open the glider.");
         add("updraft", mc -> RideClient.mode().equals("glide"), "Warm air over fire and lava carries you up.");
         add("hook", mc -> ride().getInt("hook") > 0 && mc.level.canSeeSky(mc.player.blockPosition()), "[%hook] Tap: pull yourself there. Hold: swing.");
         add("mount", mc -> !ride().getCompound("mounts").isEmpty(), "[%mount] Calls your mount, and sends it home again.");
         add("move", mc -> RideClient.mounted(), "[%jump] What your mount does best. [%sneak] gets you off.");
-        add("health", mc -> mc.player.getHealth() <= mc.player.getMaxHealth() * .35f && mc.player.getHealth() > 0, "Food heals. So does stepping back for a moment.");
+        add("health", mc -> mc.player.getHealth() <= mc.player.getMaxHealth() * .35f && mc.player.getHealth() > 0, "You are nearly beaten. Step back and eat something.");
     }
 
     private static void add(String id, Predicate<Minecraft> when, String text) {
@@ -114,7 +112,7 @@ final class Hints {
             return;
         }
         if (rest > 0) rest--;
-        if (rest > 0 || played < 100 || played % 10 != 0 || !UiOptions.now.hints || mc.screen != null || Hud.arriving() || Hud.naming() || UiClient.toasts > 0 || Hud.praising() || Next.asked > 0 || mc.player.isSpectator()) return;
+        if (rest > 0 || played < 100 || played % 10 != 0 || !UiOptions.now.hints || mc.screen != null || Hud.arriving() || Hud.naming() || UiClient.toasts > 0 || Next.asked > 0 || mc.player.isSpectator()) return;
         boolean foe = Hud.boss(mc) || near(mc, 14, e -> e instanceof WkMob m && !(e instanceof WkNpc) && Content.str(m.json(), "mood", "hostile").equals("hostile"));
         for (Hint h : ALL) {
             if (UiOptions.now.told.contains(h.id) || foe && !FIGHT.contains(h.id) || !h.when.test(mc)) continue;

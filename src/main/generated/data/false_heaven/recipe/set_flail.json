@@ -1,0 +1,1 @@
+{"type":"minecraft:crafting_shaped","category":"misc","key":{"B":{"item":"false_heaven:bell_metal"},"T":{"item":"false_heaven:gold_thread"},"X":{"item":"false_heaven:stone_feather"}},"pattern":["XT ","  T"," BB"],"result":{"id":"false_heaven:set_flail","count":1}}

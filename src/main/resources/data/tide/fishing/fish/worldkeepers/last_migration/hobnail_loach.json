@@ -1,0 +1,20 @@
+{
+ "fish": "trades:hobnail_loach",
+ "conditions": [
+  {
+   "type": "worldkeepers:bites",
+   "world": "last_migration"
+  }
+ ],
+ "selection_weight": 14.0,
+ "selection_quality": 0.0,
+ "strength": 0.35,
+ "speed": 1.1,
+ "behavior": "darts",
+ "journal_profile": {
+  "description": "Lives under wheels. Has learned to be flat on Tuesdays.",
+  "location": "The Walking Town: In the fords",
+  "rarity": "common",
+  "group": "freshwater"
+ }
+}

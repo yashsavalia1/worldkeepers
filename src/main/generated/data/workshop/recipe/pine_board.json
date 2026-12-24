@@ -1,0 +1,1 @@
+{"fabric:load_conditions":[{"condition":"fabric:all_mods_loaded","values":["create"]}],"type":"create:cutting","ingredients":[{"item":"workshop:pine_heartwood"}],"results":[{"id":"workshop:pine_board","count":4}],"processing_time":50}

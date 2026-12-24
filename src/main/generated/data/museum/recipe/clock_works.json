@@ -1,0 +1,1 @@
+{"type":"minecraft:crafting_shaped","category":"misc","key":{"G":{"item":"museum:clock_gear"},"S":{"item":"museum:clock_spring"},"O":{"item":"museum:clock_oil"}},"pattern":["GSG","O O","GSG"],"result":{"id":"museum:clock_works","count":1}}

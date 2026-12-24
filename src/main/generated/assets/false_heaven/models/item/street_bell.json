@@ -1,1 +1,1 @@
-{"parent":"false_heaven:block/street_bell"}
+{"parent":"minecraft:item/generated","textures":{"layer0":"false_heaven:item/street_bell"}}

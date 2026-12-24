@@ -9,6 +9,7 @@ import dev.worldkeepers.client.combat.CombatClient;
 import dev.worldkeepers.client.mixin.ui.BossBars;
 import dev.worldkeepers.client.mob.Screenplay;
 import dev.worldkeepers.client.story.PaperToast;
+import dev.worldkeepers.combat.Forge;
 import dev.worldkeepers.combat.Weapon;
 import dev.worldkeepers.core.Content;
 import dev.worldkeepers.core.Sounds;
@@ -32,7 +33,7 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * Next step, hints and praise on the left, compass top middle, the world's gauge on the right, names of places. The top right corner belongs to the small map,
+ * Next step and hints on the left, compass top middle, the world's gauge on the right, names of places. The top right corner belongs to the small map,
  * the bottom right to the class ({@link #skillArea}), the line under the crosshair to the weapon.
  */
 public final class Hud {
@@ -42,13 +43,9 @@ public final class Hud {
     private static int nameAge, questAge, gaugeAge;
     private static String lastQuest = "";
     private static float gauge, lastGauge;
-    /** A feat, a new best, or something that is nearly done. */
-    private record Praise(String kind, JsonObject json) {}
-
-    private static final int PRAISE = 130, COMBO = 26;
-    private static final Deque<Praise> PRAISES = new ArrayDeque<>();
+    private static final int COMBO = 26;
     private static final Map<Integer, Float> HEALTH = new HashMap<>();
-    private static int praiseAge, left, comboAge = COMBO, comboStep;
+    private static int left, comboAge = COMBO, comboStep;
     /** How far right and down our things at the left edge reach. */
     static int wide, covered;
     /** Ticks until the large title counts as gone. */
@@ -58,7 +55,6 @@ public final class Hud {
     private static int arrived = SETTLED, waited, saidAge;
     /** The last name that was written large, so that no two senders write it twice. */
     static String said = "";
-    private static boolean roomy = true;
     private static boolean swung;
     private static float alarm;
     private static Runnable waiting;
@@ -90,17 +86,15 @@ public final class Hud {
     }
 
     static void reset() {
-        titled = praiseAge = 0;
+        titled = 0;
         arrived = SETTLED;
         said = "";
         NAMES.clear();
         showing = null;
         lastQuest = "";
-        PRAISES.clear();
         HEALTH.clear();
         Next.asked = 0;
         waiting = null;
-        GoalsPage.reset();
         alarm = 0;
         heart = null;
     }
@@ -125,7 +119,7 @@ public final class Hud {
         int w = (int) (g.guiWidth() / k), free = free(w);
         List<String> parts = wrap(font, line, free);
         float size = Math.min(20, 20 * free / Math.max(1, Paper.lettersWidth(title, 20))), wide = Paper.lettersWidth(title, size), x = (w - wide) / 2, y = 37;
-        crowded = y + size + 7 + parts.size() * 10 > floor(w, (int) (g.guiHeight() / k), widest(font, parts, wide));
+        crowded = y + size + 7 + parts.size() * 10 > floor((int) (g.guiHeight() / k));
         if (crowded) {
             written = null;
             return;
@@ -144,17 +138,8 @@ public final class Hud {
         g.pose().popPose();
     }
 
-    /** A sheet of praise is on the screen. */
-    static boolean praising() {
-        return praiseAge > 0 && !PRAISES.isEmpty();
-    }
-
     static boolean boss(Minecraft mc) {
         return !((BossBars) mc.gui.getBossOverlay()).worldkeepers$events().isEmpty();
-    }
-
-    static void praise(String kind, JsonObject json) {
-        if (PRAISES.size() < 8) PRAISES.add(new Praise(kind, json));
     }
 
     /** The name of a place. Only the newest one waits, and an empty one takes it back: the player has left. */
@@ -202,21 +187,15 @@ public final class Hud {
         return name != null && !Content.str(name, "name", "").equals(title);
     }
 
-    /** Where the last title or name of a place stood, and the sheet of praise in the frame before. */
+    /** Where the last title or name of a place stood, and the gauge. */
     static float[] written;
-    static float[] praised, gauged;
+    static float[] gauged;
     /** No room for the title, or for the name of a place. */
     static boolean crowded, stuck;
 
-    /** The lower end of the room in the middle, for something this wide. */
-    private static float floor(int w, int h, float wide) {
-        float low = h - (UiClient.lift() + 44) / scale();
-        return praised != null && w / 2f - wide / 2 < praised[2] ? Math.min(low, praised[1] - 2) : low;
-    }
-
-    private static float widest(Font font, List<String> parts, float least) {
-        for (String s : parts) least = Math.max(least, font.width(s));
-        return least;
+    /** The lower end of the room in the middle. */
+    private static float floor(int h) {
+        return h - (UiClient.lift() + 44) / scale();
     }
 
     static boolean naming() {
@@ -275,19 +254,7 @@ public final class Hud {
             }
         }
         Next.tick(mc, now);
-        GoalsPage.tick(mc);
         Score.tick(mc);
-        if (!PRAISES.isEmpty() && roomy) {
-            if (praiseAge == 0) {
-                String kind = PRAISES.peek().kind;
-                sound(mc, kind.equals("near") ? "sfx.toast" : kind.equals("feat") ? "sfx.feat" : "sfx.level_up", kind.equals("near") ? .4f : .8f);
-            }
-            if (praiseAge == 7 && PRAISES.peek().kind.equals("feat")) sound(mc, "sfx.stamp", .8f);
-            if (++praiseAge > PRAISE) {
-                PRAISES.poll();
-                praiseAge = 0;
-            }
-        }
         combo(mc);
         heart(mc);
         numbers(mc);
@@ -359,7 +326,6 @@ public final class Hud {
         if (covered > 7) taken.add(new float[]{0, 0, wide, covered});
         if (UiOptions.now.compass && !bossBars) taken.add(new float[]{w / 2f - 74, 0, w / 2f + 74, 30});
         if (written != null && naming()) taken.add(written);
-        if (praised != null) taken.add(praised);
         for (float[] b : UiClient.bubbles) taken.add(new float[]{(1 + b[0]) / 2 * w, (1 - b[3]) / 2 * h, (1 + b[2]) / 2 * w, (1 - b[1]) / 2 * h});
         float[] note = PaperToast.lies();
         if (note != null) taken.add(new float[]{note[0] / k, note[1] / k, w, note[3] / k});
@@ -371,14 +337,18 @@ public final class Hud {
         left = 7;
         wide = 0;
         // Under a page these would only be half seen.
-        boolean arriving = arriving() || mc.screen != null && !(mc.screen instanceof net.minecraft.client.gui.screens.ChatScreen);
-        if (arriving) left = 7;
+        // In a narrow window tracker and hints stand where names are written, so they wait for those too.
+        boolean named = w / 2 - 75 - 26 < 90 && naming(), arriving = arriving() || mc.screen != null && !(mc.screen instanceof net.minecraft.client.gui.screens.ChatScreen);
+        if (arriving || named) left = 7;
         else if (Next.asked > 0 && Next.asked < Next.SHOW && Screenplay.rises() == 0) card(g, mc, w, h);
         else if (UiOptions.now.tracker) tracker(g, mc.font, w, h, bossBars);
-        if (!arriving && !bossBars && Next.asked == 0) pinned(g, mc.font, w);
         // The compass takes the middle 150 pixels, the bars of the bosses a little more.
         int room = Math.max(48, Math.min(190, w / 2 - (bossBars ? 93 : 75) - 26));
-        boolean hint = !arriving && Next.asked == 0 && Screenplay.rises() == 0 && Hints.showing();
+        boolean hint = !arriving && !named && Next.asked == 0 && Screenplay.rises() == 0 && Hints.showing();
+        if (hint && room < 90) {
+            left = Math.max(left, 36);
+            room = w / 2 - 34;
+        }
         if (hint) left = Hints.render(g, mc, 7, left, room);
         covered = left;
         if (hint) wide = Math.max(wide, room + 26);
@@ -391,10 +361,6 @@ public final class Hud {
         // Some places send their own title with the same words.
         if (UiOptions.now.names && showing != null && titled == 0) name(g, w, h, nameAge + partial);
         if (UiOptions.now.combo && comboAge < COMBO && mc.screen == null) pips(g, w, h, partial);
-        // A sheet of praise waits until there is room for it above the hearts.
-        praised = null;
-        roomy = !arriving && left + 58 <= h - 50 && Screenplay.rises() == 0;
-        if (!PRAISES.isEmpty() && roomy && praiseAge > 0) praise(g, mc, PRAISES.peek(), h, partial);
         g.pose().popPose();
         g.setColor(1, 1, 1, 1);
     }
@@ -434,38 +400,6 @@ public final class Hud {
         }
     }
 
-    // ---------------------------------------------------------------- praise
-
-    private static void praise(GuiGraphics g, Minecraft mc, Praise p, int h, float partial) {
-        Font font = mc.font;
-        boolean near = p.kind.equals("near"), record = p.kind.equals("record");
-        int need = Content.integer(p.json, "need", 1), have = Content.integer(p.json, "have", 1);
-        String title = Content.str(p.json, "title", ""), old = Content.str(p.json, "old", "");
-        String head = near ? "Nearly there" : record ? "New best" : "Feat", name = Content.str(p.json, "name", "");
-        String line = near ? Content.str(p.json, "how", "") : record ? Content.str(p.json, "value", "") + (old.isEmpty() ? "" : ", before: " + old) : title.isEmpty() ? Content.str(p.json, "how", "") : "You may call yourself " + title + ".";
-        float size = near ? 8 : 10;
-        int text = 128, wide = Math.max(text, (int) Paper.lettersWidth(name, size)), rows = Paper.height(line, wide), x = 7, tall = 25 + rows + (near ? 12 : 2) + (int) size;
-        float t = praiseAge + partial, in = Mth.clamp(t / 8, 0, 1), out = Mth.clamp((PRAISE - t) / 10, 0, 1), slide = (1 - (1 - in) * (1 - in)) * out;
-        int y = left;
-        g.pose().pushPose();
-        // Nearer than the words of a sign that may lie there.
-        g.pose().translate(-(1 - slide) * (wide + 60), 0, 2);
-        Paper.panel(g, x, y, wide + 48, tall);
-        g.pose().translate(0, 0, 1);
-        praised = new float[]{0, y - 4, (x + wide + 56) * slide, y + tall + 6};
-        // The stamp comes down when the sheet has arrived.
-        float down = near ? 1 : Mth.clamp((t - 7) / 4, 0, 1), big = (near ? 20 : 26) * (1 + (1 - down) * 1.4f);
-        if (near || t > 7) Paper.icon(g, near ? "star" : record ? "crown" : "star", x + 22 - big / 2, y + tall / 2f - big / 2, big, alpha(0xFFFFFF, near ? .55f : down));
-        Paper.letters(g, head, x + 40, y + 9, 6, near ? Paper.FAINT : Paper.RED);
-        Paper.letters(g, name, x + 40, y + 19, size, Paper.INK);
-        Paper.text(g, line, x + 40, y + 23 + (int) size, wide, 0xFF5C564B);
-        if (near) {
-            Paper.bar(g, x + 40, y + tall - 14, wide - 46, 7, have / (float) need, Paper.GOLD);
-            g.drawString(font, have + "/" + need, x + 40 + wide - 42, y + tall - 15, Paper.INK, false);
-        }
-        g.pose().popPose();
-    }
-
     // ---------------------------------------------------------------- quest
 
     private static int deep(List<String> steps, int room) {
@@ -476,15 +410,19 @@ public final class Hud {
     private static void card(GuiGraphics g, Minecraft mc, int w, int h) {
         JsonObject q = UiClient.tracked();
         Font font = mc.font;
-        int room = Math.max(48, Math.min(210, w / 2 - 75 - 26)), x = 7, y = 7, ty = y + 9;
+        // Beside the compass, or in a narrow window under it.
+        boolean beside = w / 2 - 75 - 26 >= 110;
+        int room = Math.min(210, beside ? w / 2 - 75 - 26 : w - 40), x = 7, y = beside ? 7 : 36, ty = y + 9;
         float a = Mth.clamp(Math.min((Next.SHOW - Next.asked) / 6f, Next.asked / 14f), 0, 1);
         String name = q == null ? "Free" : Content.str(q, "name", "");
-        List<String> all = q == null ? List.of("Nothing is asked of you. Look at the map (" + UiClient.MAP.getTranslatedKeyMessage().getString() + "), or talk to somebody with an ! above the head.") : Next.lines(q);
-        String where = q == null ? "" : MapStore.follow != null ? "The compass follows your own mark." : Next.where(mc, UiClient.target()), more = q == null ? "" : "Again: the journal.";
+        List<String> all = q == null ? List.of("You have no task. Look at the map (" + UiClient.MAP.getTranslatedKeyMessage().getString() + "), or talk to somebody with an ! above the head.") : Next.lines(q);
+        String where = q == null ? "" : Next.where(mc, UiClient.target()), more = q == null ? "" : "Press " + UiClient.NOW.getTranslatedKeyMessage().getString() + " again: the journal.";
         // Many things at once: the nearest at full length, the others by who and where, and what is left over is in the journal.
         List<String> steps = new ArrayList<>(all);
+        List<Forge.Cost> missing = q == null ? List.of() : Pages.missing(parts(q, UiClient.openSteps(q)));
+        if (!missing.isEmpty()) steps.set(0, steps.getFirst() + " Still missing: " + String.join(", ", missing.stream().map(c -> c.need() - Pages.have(c.item()) + " " + Pages.name(c.item())).toList()) + ".");
         // Wide enough to touch the hearts, it ends above them.
-        int space = h - (x + room + 16 > w / 2 - 95 ? 102 : 60) - (where.isEmpty() ? 0 : Paper.height(where, room - 14) + 15);
+        int space = h - (y - 7) - (x + room + 16 > w / 2 - 95 ? 102 : 60) - (where.isEmpty() ? 0 : Paper.height(where, room - 14) + 15);
         if (q != null && deep(steps, room) > space) {
             List<JsonObject> open = UiClient.openSteps(q);
             for (int i = 1; i < steps.size(); i++) {
@@ -537,13 +475,29 @@ public final class Hud {
         return best;
     }
 
+    /** What the thing of the step one works on is made of. Empty when there is nothing to craft. */
+    private static List<Forge.Cost> parts(JsonObject quest, List<JsonObject> steps) {
+        for (JsonObject s : steps) {
+            String thing = QuestPage.thing(quest, s);
+            if (!thing.isEmpty() && Pages.have(thing) == 0) return Pages.parts(thing);
+        }
+        return List.of();
+    }
+
+    private static int cell(Font font, Forge.Cost c) {
+        return font.width(Pages.have(c.item()) + "/" + c.need()) + 22;
+    }
+
     private static void tracker(GuiGraphics g, Font font, int w, int h, boolean fight) {
         JsonObject q = UiClient.tracked();
         if (q == null) return;
         // In a fight it is as short as can be.
         float calm = fight ? 1 : Mth.clamp((questAge - 200) / 40f, 0, 1), a = 1 - calm * .12f;
         // The compass takes the middle 150 pixels.
-        int room = Math.max(48, Math.min(170, w / 2 - (fight ? 93 : 75) - 26));
+        int room = w / 2 - (fight ? 93 : 75) - 26;
+        // In a narrow window there is more room under it.
+        boolean beside = room >= 90;
+        room = Math.min(170, beside ? room : w / 2 - 34);
         List<JsonObject> steps = UiClient.openSteps(q);
         List<String> texts = new ArrayList<>();
         List<Boolean> first = new ArrayList<>();
@@ -574,7 +528,23 @@ public final class Hud {
         boolean title = calm < 1;
         int width = title ? Math.round(Math.min(room, Paper.lettersWidth(Content.str(q, "name", ""), 7))) : 0;
         for (String t : texts) width = Math.max(width, font.width(t) + 9);
-        int height = texts.size() * 10 + (title ? 13 : 0) + 7, x = 7, y = 7;
+        // In a fight nobody crafts.
+        List<Forge.Cost> parts = fight || steps.isEmpty() ? List.of() : parts(q, steps);
+        List<Forge.Cost> missing = Pages.missing(parts);
+        int cells = 0, rows = missing.isEmpty() ? 0 : 1, all = parts.size() - missing.size();
+        for (Forge.Cost c : missing) {
+            int cell = cell(font, c);
+            if (cells > 0 && cells + cell > room - 9) {
+                width = Math.max(width, cells + 9);
+                cells = 0;
+                rows++;
+            }
+            cells += cell;
+        }
+        width = Math.max(width, cells + 9);
+        boolean ready = !parts.isEmpty() && missing.isEmpty();
+        if (ready) width = Math.max(width, font.width("You have all of it") + 21);
+        int height = texts.size() * 10 + (title ? 13 : 0) + 7 + rows * 16 + (ready ? 12 : 0), x = 7, y = beside ? 7 : 36;
         Paper.slip(g, x, y, width + 14, height, a * .94f);
         left = y + height + 8;
         wide = x + width + 22;
@@ -590,27 +560,25 @@ public final class Hud {
             g.drawString(font, texts.get(i), x + 16, ty, Paper.INK, false);
             ty += 10;
         }
+        if (ready) {
+            Paper.icon(g, "check", x + 15, ty, 9, 0xFFFFFFFF);
+            g.drawString(font, "You have all of it", x + 28, ty + 1, 0xFF2E6B34, false);
+        }
+        int cx = 0;
+        for (Forge.Cost c : missing) {
+            int cell = cell(font, c);
+            if (cx > 0 && cx + cell > room - 9) {
+                cx = 0;
+                ty += 16;
+            }
+            Doll.item(g, Pages.stack(c.item()), x + 22 + cx, ty + 7, 14, 0, false);
+            g.drawString(font, Pages.have(c.item()) + "/" + c.need(), x + 31 + cx, ty + 4, Paper.INK, false);
+            cx += cell;
+        }
         if (questAge < 24) {
             float f = 1 - questAge / 24f;
             g.fill(x + 3, y + height - 3, x + 3 + (int) ((width + 8) * (1 - f * f)), y + height - 2, alpha(Paper.RED, 1));
         }
-    }
-
-    /** The one thing the player wants to make, under the quest. */
-    private static void pinned(GuiGraphics g, Font font, int w) {
-        List<String> say = GoalsPage.pinned();
-        if (say.isEmpty()) return;
-        int room = Math.max(48, Math.min(170, w / 2 - 75 - 26)), x = 7, y = left, width = 0;
-        boolean ready = GoalsPage.ready();
-        List<String> lines = new ArrayList<>();
-        for (String s : say) lines.addAll(wrap(font, s, room - 9));
-        for (String s : lines) width = Math.max(width, font.width(s) + 9);
-        int height = lines.size() * 10 + 7;
-        Paper.slip(g, x, y, width + 14, height, .85f);
-        Paper.icon(g, ready ? "check" : "flag", x + 4, y + 4, 9, 0xFFFFFFFF);
-        for (int i = 0; i < lines.size(); i++) g.drawString(font, lines.get(i), x + 16, y + 5 + i * 10, ready ? 0xFF2E6B34 : Paper.INK, false);
-        left = y + height + 8;
-        wide = Math.max(wide, x + width + 22);
     }
 
     static List<String> wrap(Font font, String text, int width) {
@@ -716,7 +684,7 @@ public final class Hud {
         Font font = Minecraft.getInstance().font;
         List<String> parts = line.isEmpty() ? List.of() : wrap(font, line, free(w));
         // Somebody speaks or a sheet lies there: then it stands higher, and without any room it waits.
-        float a = Mth.clamp((NAME_TICKS - t) / 18, 0, 1), x = (w - wide) / 2, y = Math.min(Math.max(h * .19f, 76), floor(w, h, widest(font, parts, wide + 28)) - size - 8 - parts.size() * 10);
+        float a = Mth.clamp((NAME_TICKS - t) / 18, 0, 1), x = (w - wide) / 2, y = Math.min(Math.max(h * .19f, 76), floor(h) - size - 8 - parts.size() * 10);
         stuck = y < 37;
         if (stuck) {
             written = null;

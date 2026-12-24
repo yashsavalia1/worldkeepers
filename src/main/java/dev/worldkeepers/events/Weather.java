@@ -7,7 +7,6 @@ import dev.worldkeepers.core.*;
 import dev.worldkeepers.mob.WkMob;
 import dev.worldkeepers.mob.WkNpc;
 import dev.worldkeepers.story.StorySystem;
-import dev.worldkeepers.ui.Feats;
 import net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
@@ -36,48 +35,32 @@ import org.joml.Vector3f;
 
 import java.util.*;
 
-/** One rare weather for every settled world: a sign, then a few minutes of it, then nothing is left. The sky is drawn by WeatherClient from the facts. */
+/** One rare weather for each of eight worlds: a sign, then a few minutes of it, then nothing is left. The sky is drawn by WeatherClient from the facts. */
 public final class Weather extends Happening {
     /** events:weather is the world, events:sky is "sign" or "on". */
     static final String WHICH = "events:weather", PHASE = "events:sky";
     static final int SIGN = 900, CAP = 5;
 
-    /** thing: what only falls, flies or grows while it lasts. */
-    record Kind(String ns, String name, String thing, int color, String sound, String omen, String why, String how, String line) {}
+    /** thing: what only falls, flies or grows while it lasts. what: what one sees. how: what to do and what to avoid. line: what somebody nearby says. */
+    record Kind(String ns, String name, String thing, int color, String what, String how, String line) {}
 
     static final List<Kind> KINDS = List.of(
-            new Kind("firstmark", "The Ninefold Bow", "ninth_colour", 0xC8A0F0, "ambient.firstmark",
-                    "IT SMELLS OF RAIN OVER FIRSTMARK AND THERE IS NOT A CLOUD. FIND SOMEWHERE WITH A VIEW.",
-                    "Rain smell and no cloud. Where the bow comes down, some of its colour is left lying.", "Pick up a colour. The wet patches of paint are slow to walk through.",
-                    "Nine colours. I counted twice, and then I hung the washing out anyway."),
-            new Kind("buried_sun", "Warm Snow", "warm_flake", 0xFFB04A, "ambient.buried_sun",
-                    "THE CAVE ROOF IS TICKING OVER THE BURIED SUN, LIKE A STOVE. THAT MEANS SNOW.",
-                    "The roof ticks like a stove, then the warm snow comes. One good flake keeps.", "Catch a large flake. Step out of a red ring: a fat one is coming down.",
-                    "My daughter took her coat off. I did not have to ask."),
-            new Kind("last_migration", "The Long Tailwind", "lost_ribbon", 0xE05858, "ambient.last_migration",
-                    "THE GRASS ON THE MIGRATION ROAD IS ALL LEANING ONE WAY. HOLD ON TO YOUR HAT.",
-                    "The grass leans, the bells ring by themselves. Everything ever dropped on the road comes past again.", "Catch something red. When it whistles, crouch.",
-                    "There goes my grandmother's other glove. Hello, glove."),
-            new Kind("sleeping_kingdom", "The Feather Tide", "up_feather", 0xF4E8FF, "ambient.sleeping_kingdom",
-                    "SOMEBODY IN THE SLEEPING KINGDOM HAS LOST A FEATHER. IT WENT UP.",
-                    "One feather goes up, then all of them. Stand still too long and you go with them.", "Catch a large feather on its way up. Keep your feet busy.",
-                    "Keep walking, dear. My neighbour is still up on the roof."),
-            new Kind("bone_orchard", "The Walking Hour", "heel_flower", 0xF0A0B8, "ambient.bone_orchard",
-                    "THE BIRDS IN THE BONE ORCHARD HAVE ALL SAT DOWN. THE BIG ONES ARE GOING HOME.",
-                    "The birds sit down, the ground hums. Where an old foot comes down, a flower stands up.", "Leave the shadow before the foot lands, then pick what grew there.",
-                    "Shh. He used to take the long way, past the well. Look, he still does."),
-            new Kind("borrowed_moon", "Rain Upwards", "dry_raindrop", 0x60B8F0, "ambient.borrowed_moon",
-                    "THE PUDDLES ON THE BORROWED MOON ARE TREMBLING. TIE DOWN THE WASHING.",
-                    "Puddles tremble, then the rain goes home. Some drops forget to be wet.", "Catch a large drop as it rises. Keep off the bubbling ground.",
-                    "I have hung the washing upside down. It is the only sensible thing."),
-            new Kind("seventh_expedition", "Polite Lightning", "quiet_glass", 0xD8F0A0, "ambient.seventh_expedition",
-                    "YOUR HAIR WILL STAND UP OVER THE SEVENTH EXPEDITION. NOTHING WILL MAKE A SOUND. THAT IS THE SIGN.",
-                    "Hair stands up, and everything goes quiet. Where the lightning lands, it leaves glass.", "Step out of the sparks, then pick up the glass.",
-                    "It never makes a sound. Very considerate. Still, stand somewhere else."),
-            new Kind("false_heaven", "The First Evening", "evening_bloom", 0xFF9A70, "ambient.false_heaven",
-                    "THE SHADOWS IN THE FALSE HEAVEN HAVE STARTED TO GROW. THEY HAVE NEVER DONE THAT.",
-                    "Shadows grow long. Flowers open that never had a reason to.", "Pick an evening flower. It is cold away from the lamps.",
-                    "Look how long they get. Shadows. Should somebody be told?"));
+            new Kind("firstmark", "The Big Rainbow", "ninth_colour", 0xC8A0F0, "A huge rainbow stands in the sky, and drops of its paint lie on the ground.", "The wet patches of paint slow you down.",
+                    "What a rainbow! Go and pick up some of the paint."),
+            new Kind("buried_sun", "Warm Snow", "warm_flake", 0xFFB04A, "Warm snow falls from the roof of the cave.", "Leave the red rings, big flakes come down there.",
+                    "Warm snow! Catch one of the big flakes, they are useful."),
+            new Kind("last_migration", "The Strong Wind", "lost_ribbon", 0xE05858, "A strong wind blows lost ribbons past you.", "When it whistles, crouch, or it pushes you away.",
+                    "Hold on to your hat! And crouch when it whistles."),
+            new Kind("sleeping_kingdom", "Flying Feathers", "up_feather", 0xF4E8FF, "Feathers rise from the ground into the sky.", "Keep moving. Stand still and you fly up with them.",
+                    "Don't stand still, or you fly away with the feathers."),
+            new Kind("bone_orchard", "The Giant Footsteps", "heel_flower", 0xF0A0B8, "An invisible giant walks past. A flower grows in every footprint.", "Leave the shadow before the foot comes down.",
+                    "A giant is walking here. Watch the shadows on the ground!"),
+            new Kind("borrowed_moon", "Upside-Down Rain", "dry_raindrop", 0x60B8F0, "The rain falls up instead of down.", "Keep off the bubbling ground, it throws you up.",
+                    "The rain falls up again. I hung my washing upside down."),
+            new Kind("seventh_expedition", "Silent Lightning", "quiet_glass", 0xD8F0A0, "Lightning strikes without a sound and leaves glass on the ground.", "Leave the sparks before the lightning strikes there.",
+                    "You can't hear this lightning. Look for the sparks on the ground."),
+            new Kind("false_heaven", "The Long Evening", "evening_bloom", 0xFF9A70, "The sun goes down in The Sky City, and evening flowers open.", "It is cold away from the lamps and slows you down.",
+                    "A real evening! We never have one. Pick a flower while it lasts."));
 
     static Kind of(String ns) {
         return KINDS.stream().filter(k -> k.ns.equals(ns)).findFirst().orElse(null);
@@ -129,12 +112,6 @@ public final class Weather extends Happening {
         PayloadTypeRegistry.playC2S().register(Steady.TYPE, Steady.CODEC);
         ServerPlayNetworking.registerGlobalReceiver(Steady.TYPE, (m, ctx) -> steady(ctx.player(), m.on));
         ServerPlayConnectionEvents.DISCONNECT.register((h, s) -> STEADY.remove(h.player.getUUID()));
-        Hooks.onSignal((p, id, n) -> {
-            if (id.equals("events:weather_no") && EventsSystem.now(p.server) == EventsSystem.WEATHER) {
-                EventsSystem.whisper(p, "IT HAS BEEN ASKED TO GO AWAY. IT TOOK THAT WELL.");
-                EventsSystem.done(p.server);
-            }
-        });
         uses();
     }
 
@@ -150,17 +127,11 @@ public final class Weather extends Happening {
         return 2 * EventsSystem.HOUR;
     }
 
-    static boolean settled(MinecraftServer s, String ns) {
-        return ns.equals("firstmark") || !Facts.get(s, ns + ":resolution").equals(Facts.UNKNOWN);
-    }
-
     @Override
     boolean start(MinecraftServer s, CompoundTag t) {
-        List<Kind> may = KINDS.stream().filter(k -> settled(s, k.ns) && Worldkeepers.level(s, k.ns) != null).toList();
+        // Only over somebody's head.
+        List<Kind> may = KINDS.stream().filter(k -> Worldkeepers.level(s, k.ns) != null && !Worldkeepers.level(s, k.ns).players().isEmpty()).toList();
         if (!asked.isEmpty()) may = may.stream().filter(k -> k.ns.equals(asked)).toList();
-        // Better over somebody's head than over nobody's.
-        List<Kind> seen = may.stream().filter(k -> !Worldkeepers.level(s, k.ns).players().isEmpty()).toList();
-        if (!seen.isEmpty()) may = seen;
         if (may.isEmpty()) return false;
         RandomSource r = s.overworld().random;
         Kind k = may.get(r.nextInt(may.size()));
@@ -168,7 +139,7 @@ public final class Weather extends Happening {
         t.putInt("length", (3 * 60 + r.nextInt(2 * 60)) * 20);
         Facts.set(s, WHICH, k.ns);
         Facts.set(s, PHASE, "sign");
-        EventsSystem.cry(s, k.omen, false);
+        EventsSystem.say(s, "Rare weather", k.name + " comes to " + Hunt.world(k.ns) + " in a moment. Go outside there and catch a " + Stage.item(k.thing).getHoverName().getString() + ". It lasts a few minutes.", true);
         return true;
     }
 
@@ -179,7 +150,7 @@ public final class Weather extends Happening {
         int age = t.getInt("age") + 1;
         t.putInt("age", age);
         if (level == null || age >= SIGN + t.getInt("length")) {
-            if (level != null) level.players().forEach(p -> EventsSystem.whisper(p, k.name.toUpperCase(Locale.ROOT) + " IS OVER."));
+            if (level != null) level.players().forEach(p -> EventsSystem.tell(p, "Rare weather", k.name + " is over."));
             EventsSystem.done(s);
             return;
         }
@@ -192,7 +163,7 @@ public final class Weather extends Happening {
             Facts.set(s, PHASE, "on");
             for (ServerPlayer p : here) Fx.title(p, Component.literal(k.name).withColor(k.color), Component.empty(), 20, 50, 30);
         }
-        if (age % 240 == 0) for (ServerPlayer p : here) p.playNotifySound(Sounds.get(k.sound), SoundSource.WEATHER, .6f, 1.35f);
+        if (age % 240 == 0) for (ServerPlayer p : here) p.playNotifySound(Sounds.get("ambient." + k.ns), SoundSource.WEATHER, .6f, 1.35f);
         if (age % 20 == 0 || age == SIGN) held = EventsSystem.busy(s);
         if (k.ns.equals("last_migration")) wind(level, here, age);
         move(s, t, k, level, here);
@@ -220,7 +191,7 @@ public final class Weather extends Happening {
     }
 
     /** Sky enough above: not indoors, not under somebody's floor. Works under the roof of the Buried Sun too. */
-    private static boolean open(ServerLevel level, BlockPos p) {
+    static boolean open(ServerLevel level, BlockPos p) {
         for (int i = 1; i <= 10; i++) if (!level.getBlockState(p.above(i)).getCollisionShape(level, p.above(i)).isEmpty()) return false;
         return true;
     }
@@ -292,7 +263,7 @@ public final class Weather extends Happening {
         Kind k = of(t.getString("ns"));
         int n = got(t, p);
         if (n >= CAP) {
-            p.displayClientMessage(Component.literal("Your pockets will not hold another."), true);
+            p.displayClientMessage(Component.literal("You have " + CAP + ". That is all for this time."), true);
             return;
         }
         CompoundTag got = t.getCompound("got");
@@ -303,11 +274,6 @@ public final class Weather extends Happening {
         StorySystem.give(p, Stage.item(k.thing));
         p.serverLevel().sendParticles(dust(k.color, 1.2f), d.at.x, d.at.y + .5, d.at.z, 14, .3, .3, .3, 0);
         p.playNotifySound(Sounds.get("sfx.collect"), SoundSource.PLAYERS, 1, 1.2f);
-        Keeper keeper = Keeper.of(p);
-        if (!keeper.flag("events:sky_" + k.ns)) {
-            keeper.flag("events:sky_" + k.ns, true);
-            Feats.count(p, "events:all_skies", 1);
-        }
         Hooks.signal(p, "events:weather_got");
     }
 
@@ -520,8 +486,8 @@ public final class Weather extends Happening {
     JsonObject page(ServerPlayer p, CompoundTag t) {
         Kind k = of(t.getString("ns"));
         if (k == null) return null;
-        return EventsSystem.page("weather", k.name, k.ns, k.why + " It lasts only a few minutes. What you catch can be used once.", "Effie Loud",
-                EventsSystem.step("catch", "Catch one " + Stage.item(k.thing).getHoverName().getString() + ", outside in " + Hunt.world(k.ns), k.how + " Right click it to take it.", Math.min(1, got(t, p)), 1, null, k.ns));
+        return EventsSystem.page("weather", k.name, k.ns, k.what + " It lasts only a few minutes.", "",
+                EventsSystem.step("catch", "Catch a " + Stage.item(k.thing).getHoverName().getString() + ", outside in " + Hunt.world(k.ns), "It glows. Right click it to take it. " + k.how, Math.min(1, got(t, p)), 1, null, k.ns));
     }
 
     // ------------------------------------------------------------ what the things do
@@ -529,17 +495,17 @@ public final class Weather extends Happening {
     private static void uses() {
         thing("ninth_colour", p -> {
             for (LivingEntity e : p.serverLevel().getEntitiesOfClass(LivingEntity.class, new AABB(p.blockPosition()).inflate(32), e -> e != p)) e.addEffect(new MobEffectInstance(MobEffects.GLOWING, 600));
-            return "For a moment everything alive has an outline, in a colour nobody can name.";
+            return "For 30 seconds you see everything alive near you.";
         });
         thing("warm_flake", p -> {
             p.setTicksFrozen(0);
             p.removeEffect(MobEffects.MOVEMENT_SLOWDOWN);
             p.addEffect(new MobEffectInstance(MobEffects.FIRE_RESISTANCE, 3600));
-            return "It melts into your hands and stays there.";
+            return "Fire doesn't hurt you for three minutes.";
         });
         thing("lost_ribbon", p -> {
             p.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SPEED, 3600, 1));
-            return "Somebody was in a hurry while they wore this. So are you.";
+            return "You run faster for three minutes.";
         });
         thing("up_feather", p -> {
             for (LivingEntity e : Blows.around(p, p.position(), 10)) {
@@ -547,26 +513,26 @@ public final class Weather extends Happening {
                 e.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 200, 4));
                 e.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, 200, 1));
             }
-            return "You blow it off your palm. Everything bad nearby yawns.";
+            return "Enemies near you are slow and weak for ten seconds.";
         });
         thing("heel_flower", p -> p.getLastDeathLocation().map(d -> {
             String world = d.dimension().location().getNamespace();
-            return "The flower leans. You last fell at " + d.pos().getX() + " / " + d.pos().getY() + " / " + d.pos().getZ()
+            return "You last died at " + d.pos().getX() + " / " + d.pos().getY() + " / " + d.pos().getZ()
                     + (world.equals(Worldkeepers.ns(p.level())) ? "." : ", in " + Hunt.world(world.equals("minecraft") ? "firstmark" : world) + ".");
-        }).orElse("The flower does not lean. You have never fallen. It seems pleased."));
+        }).orElse("You haven't died yet."));
         thing("dry_raindrop", p -> {
             p.addEffect(new MobEffectInstance(MobEffects.JUMP, 1800, 1));
             p.addEffect(new MobEffectInstance(MobEffects.SLOW_FALLING, 1800));
-            return "It breaks without a splash. You weigh less than your boots.";
+            return "For 90 seconds you jump high and fall slowly.";
         });
         thing("quiet_glass", p -> {
             p.addEffect(new MobEffectInstance(MobEffects.LUCK, 12000, 1));
-            return "It snaps politely. Things may go your way for a while.";
+            return "You have more luck for ten minutes.";
         });
         thing("evening_bloom", p -> {
             p.heal(20);
             p.addEffect(new MobEffectInstance(MobEffects.REGENERATION, 400, 1));
-            return "It closes, and something in you starts again.";
+            return "You are healed.";
         });
     }
 

@@ -6,13 +6,15 @@ import net.minecraft.world.phys.Vec3;
 /** The numbers behind the wing and the rope. Pure, so that a test can fly without a player. */
 public final class Physics {
     /** gravity, drag, how fast it turns, top speed, what a climb gives. One row per glider. Climbing always costs more than the dive gave. */
-    private static final double[][] WING = {{.056, .980, .12, 1.05, 5}, {.050, .985, .15, 1.4, 4.5}, {.044, .989, .19, 1.8, 4.2}};
+    private static final double[][] WING = {{.056, .980, .12, 1.05, 5}, {.050, .985, .15, 1.4, 4.5}, {.044, .989, .19, 1.8, 4.2}, {.040, .990, .20, 1.9, 4.2}};
+    /** The Sky Wings. One level more climbs twice as fast. */
+    public static final int WINGS = 4;
 
     private Physics() {}
 
     /** One tick in the air. pitch and yaw like an entity's, weight 1 = the Overworld's gravity, rise: warm air. */
     public static Vec3 glide(Vec3 v, float pitch, float yaw, int level, double weight, double rise) {
-        double[] w = WING[Mth.clamp(level, 1, 3) - 1];
+        double[] w = WING[Mth.clamp(level, 1, WING.length) - 1];
         double r = Math.toRadians(pitch), c = Math.cos(r) * Math.cos(r), lx = -Math.sin(Math.toRadians(yaw)), lz = Math.cos(Math.toRadians(yaw));
         double x = v.x, y = v.y, z = v.z, e = Math.hypot(x, z);
         y += w[0] * weight * (-1 + c * .75);
@@ -34,6 +36,12 @@ public final class Physics {
         }
         x = (x + (lx * e - x) * w[2]) * w[1];
         z = (z + (lz * e - z) * w[2]) * w[1];
+        // The Sky Wings climb wherever one looks, without a dive before it.
+        if (level >= WINGS && pitch < -5) {
+            y += ((level > WINGS ? .84 : .42) * Math.sin(-r) - y) * .15;
+            x += (lx * .75 * Math.cos(r) - x) * .06;
+            z += (lz * .75 * Math.cos(r) - z) * .06;
+        }
         Vec3 out = new Vec3(x, y * .98, z);
         double s = out.length();
         if (s > w[3]) out = out.scale(1 - (1 - w[3] / s) * .2);

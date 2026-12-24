@@ -33,6 +33,8 @@ final class Speeches {
     /** How far it stands aside, as the eye sees it. */
     private float right, up;
     private boolean stood;
+    /** There is no free place while others speak: it is read after them. */
+    private boolean waits;
 
     private Speeches(Danger.Speech data) {
         this.data = data;
@@ -51,7 +53,7 @@ final class Speeches {
     }
 
     static void tick() {
-        LIVE.values().removeIf(s -> ++s.age > s.data.ticks());
+        LIVE.values().removeIf(s -> !s.waits && ++s.age > s.data.ticks());
     }
 
     static void render(WorldRenderContext ctx) {
@@ -74,6 +76,7 @@ final class Speeches {
         for (float[] r : UiClient.lies(mc)) taken.add(new float[]{(r[0] / wide * 2 - 1) / across, (1 - r[3] / deep * 2) / tall, (r[2] / wide * 2 - 1) / across, (1 - r[1] / deep * 2) / tall});
         // The oldest first, so that nothing that is being read has to move for a new one.
         for (Speeches s : LIVE.values().stream().sorted(Comparator.comparingInt(x -> -x.age)).toList()) {
+            s.waits = false;
             Entity e = mc.level.getEntity(s.data.entity());
             if (e == null || e.distanceToSqr(cam) > 32 * 32) continue;
             float t = s.age + partial, left = s.data.ticks() - t;
@@ -92,7 +95,9 @@ final class Speeches {
             float far = -at.z, half = (w / 2f + 6) * scale / far, low = (at.y - 8 * scale) / far, high = (at.y + (h + 9) * scale) / far;
             float from = at.x / far - half, to = at.x / far + half;
             boolean seen = Math.abs(at.x / far) < side && Math.abs(at.y / far) * tall < 1;
-            float[] aside = seen ? aside(taken, from, low, to, high, side, top) : new float[2];
+            float[] aside = seen ? aside(taken, from, low, to, high, side, top) : new float[3];
+            s.waits = aside[2] >= 1000 && !UiClient.bubbles.isEmpty();
+            if (s.waits) continue;
             float quick = s.stood ? Math.min(1, ctx.tickCounter().getRealtimeDeltaTicks() * .3f) : 1;
             s.stood = true;
             s.right += (aside[0] - s.right) * quick;
@@ -130,14 +135,14 @@ final class Speeches {
             xs.addAll(List.of(t[2] - x0 + .001f, t[0] - x1 - .001f));
             ys.addAll(List.of(t[3] - y0 + .001f, t[1] - y1 - .001f));
         }
-        float[] best = {0, 0};
+        float[] best = {0, 0, 0};
         float least = Float.MAX_VALUE;
         for (float x : xs) for (float y : ys) {
             float out = Math.max(0, -side - x0 - x) + Math.max(0, x1 + x - side) + Math.max(0, y1 + y - top), cost = Math.abs(x) + (y < 0 ? -5 * y : y) + 900 * Math.max(0, out - .0001f);
             for (float[] t : taken) if (x0 + x < t[2] && x1 + x > t[0] && y0 + y < t[3] && y1 + y > t[1]) cost += 1000;
             if (cost >= least) continue;
             least = cost;
-            best = new float[]{x, y};
+            best = new float[]{x, y, cost};
         }
         return best;
     }

@@ -10,7 +10,7 @@ import java.util.function.IntConsumer;
 
 /** Delayed server-thread tasks, and when to save. Tasks are not saved: anything still pending is dropped when the server stops. */
 public final class Sched {
-    private record Task(long due, Runnable run) {}
+    private record Task(long due, Runnable run, boolean undo) {}
 
     private static final List<Task> TASKS = new ArrayList<>();
     private static long now;
@@ -30,6 +30,7 @@ public final class Sched {
             saved = now;
             save = now + 1200;
         });
+        ServerLifecycleEvents.SERVER_STOPPING.register(server -> run(TASKS.stream().filter(Task::undo).toList()));
         ServerLifecycleEvents.SERVER_STOPPED.register(server -> TASKS.clear());
     }
 
@@ -42,7 +43,12 @@ public final class Sched {
     }
 
     public static void in(int ticks, Runnable run) {
-        TASKS.add(new Task(now + Math.max(1, ticks), run));
+        TASKS.add(new Task(now + Math.max(1, ticks), run, false));
+    }
+
+    /** Like {@link #in}, for what takes something out of the world again: it also runs when the server stops first. */
+    public static void undo(int ticks, Runnable run) {
+        TASKS.add(new Task(now + Math.max(1, ticks), run, true));
     }
 
     /** Runs {@code run.accept(0..times-1)}, the first next tick, then every {@code every} ticks. */
@@ -57,6 +63,10 @@ public final class Sched {
         now++;
         List<Task> due = new ArrayList<>();
         TASKS.removeIf(t -> t.due <= now && due.add(t));
+        run(due);
+    }
+
+    private static void run(List<Task> due) {
         for (Task t : due) {
             try {
                 t.run.run();

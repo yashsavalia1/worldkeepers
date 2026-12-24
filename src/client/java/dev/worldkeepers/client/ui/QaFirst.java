@@ -1,190 +1,141 @@
 package dev.worldkeepers.client.ui;
 
 import dev.worldkeepers.client.Scenes;
-import dev.worldkeepers.core.Facts;
-import dev.worldkeepers.core.Hooks;
 import dev.worldkeepers.core.Keeper;
-import dev.worldkeepers.core.Sched;
+import dev.worldkeepers.dungeon.Dungeons;
 import dev.worldkeepers.mob.Difficulty;
-import dev.worldkeepers.mob.WkMob;
+import dev.worldkeepers.world.Spread;
 import dev.worldkeepers.world.WorldSystem;
-import dev.worldkeepers.worlds.FirstmarkExtra;
-import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
-import net.minecraft.client.CameraType;
 import net.minecraft.client.Minecraft;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.Mth;
-import net.minecraft.world.entity.decoration.ArmorStand;
-import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.GameType;
+import net.minecraft.world.level.LightLayer;
+import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.phys.Vec3;
 
-import java.util.List;
+import java.util.Comparator;
+import java.util.HashSet;
+import java.util.Set;
 
-/** Moving pictures of the Overworld: the goose, the first fight, the windmill, the Mile and the Turnpike. The scenes of one group belong together, in this order. */
+/** Pictures of world 1: the arrival, the ways and every place that is there once. */
 public final class QaFirst {
-    /** Where the free camera is, seen from the player, or null while the player is the camera. */
-    private static Vec3 beside;
-    private static ArmorStand eye;
-    private static boolean watching;
-    private static long told;
-
     private QaFirst() {}
 
     public static void init() {
-        ClientTickEvents.END_CLIENT_TICK.register(QaFirst::follow);
-
-        Scenes.add("first_goose_1", mc -> {
-            view(mc, CameraType.FIRST_PERSON, null);
-            QaSun.server(mc, p -> {
-                go(p, "first_stone", new Vec3(0, 0, 0), "well");
-                Difficulty.set(p.server, Difficulty.FAIR);
-                Keeper.of(p).flag("firstmark:woke", true);
-            });
-        }, 160);
-        Scenes.add("first_goose_2", mc -> {
-            server(mc, p -> Keeper.of(p).flag("firstmark:woke", false));
-            mc.options.hideGui = false;
-        }, 70);
-        Scenes.add("first_goose_3", mc -> {}, 56);
-        Scenes.add("first_goose_4", mc -> {}, 1);
-        Scenes.add("first_goose_5", mc -> view(mc, CameraType.THIRD_PERSON_BACK, null), 20);
-        Scenes.add("first_fight_1", mc -> {
-            view(mc, CameraType.FIRST_PERSON, null);
-            QaSun.server(mc, p -> {
-                go(p, "first_stone", new Vec3(0, 0, 0), "well");
-                Keeper.of(p).flag("firstmark:first_fight", false);
-                Keeper.of(p).flag("firstmark:fed", true);
-                Keeper.of(p).flag("firstmark:slab", false);
-            });
-            mc.options.hideGui = false;
-        }, 90);
-        Scenes.add("first_fight_2", mc -> server(mc, p -> p.serverLevel().getEntitiesOfClass(WkMob.class, p.getBoundingBox().inflate(30), m -> m.contentId().equals("worldkeepers:scribble")).forEach(m -> m.kill())), 60);
-
-        Scenes.add("first_sail_0", mc -> {
-            view(mc, CameraType.FIRST_PERSON, null);
-            QaSun.server(mc, p -> go(p, "sail_side", new Vec3(4, 3, 17), "sail_hub"));
-        }, 200);
-        Scenes.add("first_sail_1", mc -> {
-            view(mc, CameraType.THIRD_PERSON_BACK, null);
-            QaSun.server(mc, p -> {
-                go(p, "sail_side", new Vec3(-5, 0, 4), "sail_hub");
-                use(p, "firstmark:sail", p.blockPosition());
-            });
-        }, 40);
-        Scenes.add("first_sail_2", mc -> {}, 27);
-        Scenes.add("first_sail_3", mc -> view(mc, CameraType.THIRD_PERSON_FRONT, null), 27);
-        Scenes.add("first_sail_4", mc -> view(mc, CameraType.FIRST_PERSON, null), 27);
-        Scenes.add("first_sail_5", mc -> view(mc, CameraType.THIRD_PERSON_BACK, null), 52);
-
-        Scenes.add("first_mile_0", mc -> {
-            view(mc, CameraType.FIRST_PERSON, null);
-            QaSun.server(mc, p -> go(p, "road_end", new Vec3(3, 0, 3), "road_end"));
-        }, 200);
-        Scenes.add("first_mile_1", mc -> {
-            view(mc, CameraType.THIRD_PERSON_BACK, null);
-            QaSun.server(mc, p -> {
-                Facts.set(p.server, "overworld:road_open", "yes");
-                use(p, "firstmark:road_end", WorldSystem.find(p.server, "firstmark:road_end"));
-            });
-        }, 90);
-        Scenes.add("first_mile_2", mc -> view(mc, null, new Vec3(20, 2, 9)), 25);
-        Scenes.add("first_mile_3", mc -> view(mc, null, new Vec3(20, 2, 9)), 20);
-        Scenes.add("first_mile_4", mc -> view(mc, CameraType.FIRST_PERSON, null), 20);
-        Scenes.add("first_mile_5", mc -> view(mc, CameraType.THIRD_PERSON_FRONT, null), 20);
-
-        Scenes.add("first_pike_0", mc -> {
-            server(mc, ServerPlayer::stopRiding);
-            view(mc, CameraType.FIRST_PERSON, null);
-            QaSun.server(mc, p -> stand(p, middle(p), new Vec3(0, 3, 0), middle(p).add(9, 2, 0)));
-        }, 200);
-        Scenes.add("first_pike_1", mc -> QaSun.server(mc, p -> {
-            if (!FirstmarkExtra.Turnpike.call(p, spot(p))) return;
-            Vec3 b = FirstmarkExtra.Turnpike.beast.position(), to = middle(p).subtract(b).multiply(1, 0, 1).normalize();
-            stand(p, b, to.scale(27).add(-to.z * 13, 7, to.x * 13), b.add(0, 7, 0));
-        }), 70);
-        Scenes.add("first_pike_2", mc -> {}, 20);
-        Scenes.add("first_pike_3", mc -> {}, 20);
-        Scenes.add("first_pike_4", mc -> server(mc, p -> {
-            WkMob b = FirstmarkExtra.Turnpike.beast;
-            if (b == null) return;
-            b.setHealth(b.getMaxHealth() * .8f);
-            Sched.in(45, () -> FirstmarkExtra.Turnpike.climb(p));
-        }), 30);
-        Scenes.add("first_pike_5", mc -> view(mc, CameraType.THIRD_PERSON_BACK, null), 50);
+        site("town", 0, 1, 13, 0, 4, -20);
+        site("town", 0, 1, 60, 0, 6, 0);
+        site("town", -10, 26, 40, 10, 0, -10);
+        site("town", -21, 3, 38, -25, 2, 30);
+        site("town", 15, 1, 12, 26, 2, 10);
+        site("town", 0, 1, 58, 0, 40, 240);
+        site("town", 5, 1, -30, 0, 2, -32);
+        site("giants_rest", 0, 2, -62, 0, 18, 0);
+        site("giants_rest", 0, 16, -24, 0, 22, 34);
+        site("barley_farm", 0, 2, 32, 0, 5, -10);
+        cover();
+        for (String id : new String[]{"fort", "cellar", "watchtower", "pond"}) outside(id);
+        for (String r : new String[]{"gatehouse", "first_yard", "second_yard", "mess_hall", "stable", "lookout", "snare_yard", "last_yard"}) inside("fort", r);
+        for (String r : new String[]{"way_in", "strangled_hall", "mushroom_hall", "wine_cellar", "guest_rooms", "glow_vein", "root_stair", "heart_chamber"}) inside("cellar", r);
     }
 
-    /** Into the log once a second: where the player really is, and what is around. */
-    private static void tell(Minecraft mc) {
-        if (mc.player == null || mc.level == null || mc.level.getGameTime() % 20 != 0 || mc.level.getGameTime() == told) return;
-        told = mc.level.getGameTime();
-        String who = mc.level.getEntitiesOfClass(WkMob.class, mc.player.getBoundingBox().inflate(60), m -> m.contentId().matches("firstmark:(gate_goose|the_mile|turnpike)|worldkeepers:scribble")).stream().map(m -> m.contentId() + " " + m.blockPosition().toShortString()).toList().toString();
-        System.out.println("FIRST " + mc.player.blockPosition().toShortString() + " yaw " + Math.round(Mth.wrapDegrees(mc.player.getYRot())) + " on " + mc.player.getVehicle() + " sees " + who);
+    /** From one place of a building to another, both counted from its base as it was drawn. */
+    private static void site(String id, double x, double y, double z, double tx, double ty, double tz) {
+        Scenes.add("first_" + id + "_" + Scenes.ALL.keySet().stream().filter(n -> n.startsWith("first_" + id)).count(), mc -> server(mc, p -> {
+            WorldSystem.Site s = WorldSystem.site(p.server, "firstmark:" + id);
+            if (s != null) look(p, spot(s, x, y, z), spot(s, tx, ty, tz));
+        }), 200);
     }
 
-    /** type: how the player is seen. off: a free camera so far from the player instead, looking at them. */
-    private static void view(Minecraft mc, CameraType type, Vec3 off) {
-        watching = true;
-        mc.setScreen(null);
-        mc.options.setCameraType(type == null ? CameraType.FIRST_PERSON : type);
-        beside = off;
-        if (off == null) mc.setCameraEntity(mc.player);
-        else {
-            eye = new ArmorStand(mc.level, 0, 0, 0);
-            follow(mc);
-            mc.setCameraEntity(eye);
-        }
+    /** Writes down how much ground lies over every room of the cellars around the town. */
+    private static void cover() {
+        Scenes.add("first_cellar_cover", mc -> server(mc, p -> {
+            ServerLevel level = p.server.overworld();
+            Set<BlockPos> seen = new HashSet<>();
+            for (int i = 0; i < 12; i++) {
+                BlockPos at = Dungeons.nearest(level, "firstmark/cellar", new BlockPos((int) (Math.cos(i) * i * 130), 64, (int) (Math.sin(i) * i * 130)));
+                if (at == null || !seen.add(at)) continue;
+                StringBuilder out = new StringBuilder("QA cover of the cellar at " + at.toShortString() + ":");
+                for (Spread.Room r : Dungeons.at(level, at).rooms()) {
+                    var b = r.box();
+                    int least = 99, open = 0;
+                    for (int x = b.minX(); x <= b.maxX(); x += 7) for (int z = b.minZ(); z <= b.maxZ(); z += 7) {
+                        level.getChunk(x >> 4, z >> 4);
+                        least = Math.min(least, level.getHeight(Heightmap.Types.OCEAN_FLOOR, x, z) - 1 - b.maxY());
+                        if (level.getBrightness(LightLayer.SKY, new BlockPos(x, b.minY() + 2, z)) > 0) open++;
+                    }
+                    out.append(' ').append(r.id().substring(r.id().indexOf('_') + 1)).append(' ').append(least).append(open > 0 ? " SKY " + open : "").append(',');
+                }
+                System.out.println(out);
+            }
+        }), 400);
     }
 
-    private static void follow(Minecraft mc) {
-        if (beside != null || watching) tell(mc);
-        if (beside == null || eye == null || mc.player == null) return;
-        Vec3 at = mc.player.position(), from = at.add(beside);
-        eye.setOldPosAndRot();
-        eye.setPos(from.x, from.y - eye.getEyeHeight(), from.z);
-        float[] turn = turn(from, at.add(0, -3, 0));
-        eye.setYRot(turn[0]);
-        eye.setYHeadRot(turn[0]);
-        eye.yHeadRotO = turn[0];
-        eye.setXRot(turn[1]);
+    /** From in front of it and a little above. */
+    private static void outside(String id) {
+        Scenes.add("first_" + id, mc -> server(mc, p -> {
+            BlockPos at = Dungeons.nearest(p.server.overworld(), "firstmark/" + id, BlockPos.ZERO);
+            System.out.println("QA " + id + " " + at);
+            if (at == null) return;
+            Spread.Spot s = Dungeons.at(p.server.overworld(), at);
+            Direction out = s == null || s.out() == null ? Direction.SOUTH : s.out();
+            int k = s == null || s.out() == null ? 34 : -34;
+            look(p, Vec3.atBottomCenterOf(at).add(out.getStepX() * k, 7, out.getStepZ() * k), Vec3.atBottomCenterOf(at).add(0, 8, 0));
+        }), 260);
     }
 
-    private static float[] turn(Vec3 from, Vec3 to) {
-        Vec3 d = to.subtract(from);
-        return new float[]{(float) (Mth.atan2(-d.x, d.z) * Mth.RAD_TO_DEG), (float) (-Mth.atan2(d.y, d.horizontalDistance()) * Mth.RAD_TO_DEG)};
+    /** From a corner of the room to the opposite one. The game looks for a dungeon near the town that has the room. */
+    private static void inside(String id, String room) {
+        Scenes.add("first_" + id + "_" + room, mc -> server(mc, p -> {
+            for (int i = 0; i < 40; i++) {
+                BlockPos at = Dungeons.nearest(p.server.overworld(), "firstmark/" + id, new BlockPos((int) (Math.cos(i) * i * 60), 64, (int) (Math.sin(i) * i * 60)));
+                Spread.Spot s = at == null ? null : Dungeons.at(p.server.overworld(), at);
+                if (s == null) continue;
+                for (Spread.Room r : s.rooms()) if (r.id().endsWith(id + "_" + room)) {
+                    var b = r.box();
+                    ServerLevel level = p.server.overworld();
+                    p.setGameMode(GameType.SPECTATOR);
+                    Vec3 middle = new Vec3((b.minX() + b.maxX() + 1) / 2., b.minY() + 1.5, (b.minZ() + b.maxZ() + 1) / 2.);
+                    // The free spot furthest from the middle, or the picture shows the inside of a wall.
+                    BlockPos eye = BlockPos.betweenClosedStream(b.minX() + 1, b.minY() + 1, b.minZ() + 1, b.maxX() - 1, b.minY() + 1, b.maxZ() - 1).map(BlockPos::immutable)
+                        .filter(q -> BlockPos.betweenClosedStream(q.offset(-1, 0, -1), q.offset(1, 2, 1)).allMatch(c -> level.getBlockState(c).getCollisionShape(level, c).isEmpty())).max(Comparator.comparingDouble(q -> middle.distanceToSqr(Vec3.atCenterOf(q)))).orElse(BlockPos.containing(middle));
+                    look(p, Vec3.atBottomCenterOf(eye), middle);
+                    System.out.println("QA " + room + " " + b);
+                    return;
+                }
+            }
+            System.out.println("QA nowhere: " + room);
+        }), 260);
+    }
+
+    private static Vec3 spot(WorldSystem.Site s, double x, double y, double z) {
+        Vec3 v = switch (s.rotation()) {
+            case NONE -> new Vec3(x, y, z);
+            case CLOCKWISE_90 -> new Vec3(-z, y, x);
+            case CLOCKWISE_180 -> new Vec3(-x, y, -z);
+            default -> new Vec3(z, y, -x);
+        };
+        return Vec3.atBottomCenterOf(s.center()).add(v);
+    }
+
+    private static void look(ServerPlayer p, Vec3 from, Vec3 to) {
+        Vec3 d = to.subtract(from.add(0, 1.6, 0));
+        p.getAbilities().flying = true;
+        p.onUpdateAbilities();
+        p.teleportTo(p.server.overworld(), from.x, from.y, from.z, (float) (Mth.atan2(-d.x, d.z) * Mth.RAD_TO_DEG), (float) (-Mth.atan2(d.y, d.horizontalDistance()) * Mth.RAD_TO_DEG));
     }
 
     private static void server(Minecraft mc, java.util.function.Consumer<ServerPlayer> run) {
-        boolean gui = mc.options.hideGui;
-        QaSun.server(mc, run);
-        mc.options.hideGui = gui;
-    }
-
-    private static void go(ServerPlayer p, String point, Vec3 off, String look) {
-        BlockPos at = WorldSystem.find(p.server, "firstmark:" + point), to = WorldSystem.find(p.server, "firstmark:" + look);
-        stand(p, Vec3.atBottomCenterOf(at), off, Vec3.atCenterOf(to).add(0, 1, 0));
-    }
-
-    private static void stand(ServerPlayer p, Vec3 at, Vec3 off, Vec3 look) {
-        Vec3 from = at.add(off);
-        float[] turn = turn(from.add(0, p.getEyeHeight(), 0), look);
-        p.getAbilities().flying = off.y > 0;
-        p.onUpdateAbilities();
-        p.teleportTo(p.server.overworld(), from.x, from.y, from.z, turn[0], turn[1]);
-    }
-
-    private static void use(ServerPlayer p, String id, BlockPos at) {
-        Hooks.USES.get(id).use(p, p.serverLevel(), at, ItemStack.EMPTY);
-    }
-
-    /** The middle of the longest road is far enough from the city for the Turnpike. */
-    private static FirstmarkExtra.Spot spot(ServerPlayer p) {
-        List<Vec3> way = WorldSystem.roads(p.server, "firstmark").stream().max(java.util.Comparator.comparingInt(List::size)).orElseThrow();
-        return FirstmarkExtra.near(way, way.get(way.size() / 2));
-    }
-
-    private static Vec3 middle(ServerPlayer p) {
-        FirstmarkExtra.Spot s = spot(p);
-        return s.way().get(s.i());
+        mc.options.hideGui = true;
+        var server = mc.getSingleplayerServer();
+        server.execute(() -> {
+            ServerPlayer p = server.getPlayerList().getPlayers().getFirst();
+            Difficulty.set(server, Difficulty.FAIR);
+            for (String f : new String[]{"faced", "welcomed", "woke"}) Keeper.of(p).flag("firstmark:" + f, true);
+            run.accept(p);
+        });
     }
 }

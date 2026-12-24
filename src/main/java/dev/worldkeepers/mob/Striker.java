@@ -138,8 +138,9 @@ final class Striker {
         // Two bosses at once take turns, unless the worlds lean hard.
         if (mob.fight != null && mob.hard().crowd < 3 && mob.fight.mateBusy()) return null;
         List<Atk> can = new ArrayList<>();
-        boolean sees = mob.fight != null || mob.getSensing().hasLineOfSight(t);
+        boolean sees = mob.fight != null || mob.getSensing().hasLineOfSight(t), silent = dev.worldkeepers.combat.Sets.silent(mob);
         for (Atk a : attacks()) {
+            if (silent && a.kind.matches("shoot|rain|beam")) continue;
             if (ready.getOrDefault(a, 0) > mob.tickCount || dist > a.reach()) continue;
             boolean ok = switch (a.kind) {
                 case "heal" -> mob.getHealth() < mob.getMaxHealth() * .7f;
@@ -426,6 +427,11 @@ final class Striker {
             if (chained) rest = 3;
         }
         if (mob.state() == State.GUARD) mob.state(State.NORMAL, -1);
+        // The trait "opens": after every swing the armor in front is down for a moment.
+        if (mob.has("opens") && a.kind.matches("melee|charge")) {
+            mob.state(State.OPEN, 40);
+            Fx.popup(level(), mob.getEyePosition().add(0, .6, 0), "NOW!", 0xFFE060, 1.4f);
+        }
         mob.getMoveControl().setWantedPosition(mob.getX(), mob.getY(), mob.getZ(), 0);
     }
 
@@ -602,7 +608,7 @@ final class Striker {
                     double l = Math.max(.1, d.length());
                     d = d.scale(1 / l);
                     if (!in || l < half() + 2.5) mob.hit(e, a.power, a, me, null);
-                    Fx.launch(e, in ? d.scale(-Math.min(1.6, l * .17)).add(0, .3, 0) : d.scale(1.5).add(0, .5, 0));
+                    WkMob.shove(e, in ? d.scale(-Math.min(1.6, l * .17)).add(0, .3, 0) : d.scale(1.5).add(0, .5, 0), false);
                 }
                 Fx.ring(level, ParticleTypes.CLOUD, me.add(0, .5, 0), half() + (in ? 3 : a.num("radius", 8) * .7), 30);
                 Fx.sound(level, me, Sounds.get(in ? "sfx.pull" : "sfx.push"), 1.4f, 1);
@@ -712,7 +718,7 @@ final class Striker {
                     level.sendParticles(ParticleTypes.CAMPFIRE_COSY_SMOKE, mob.getX(), mob.getY() + .1, mob.getZ(), 1, half() * .5, .05, half() * .5, .01);
                     boolean wall = mob.position().subtract(before).multiply(1, 0, 1).length() < v * .3;
                     for (LivingEntity e : level.getEntitiesOfClass(LivingEntity.class, mob.getBoundingBox().inflate(.35), mob::mayHit)) if (hit.add(e.getId()) && mob.hit(e, a.power, a, mob.position().subtract(d), null)) {
-                        Fx.push(e, d.scale(.9).add(0, .35, 0));
+                        WkMob.shove(e, d.scale(.9).add(0, .35, 0), true);
                         thump(e.position(), 1, .8f, "sfx.bonk");
                     }
                     if (wall && t > 1) {
@@ -748,9 +754,9 @@ final class Striker {
             case "grab" -> {
                 if (!(mob.getFirstPassenger() instanceof LivingEntity e)) return true;
                 if (t % 12 == 0 && mob.mayHit(e)) mob.hit(e, a.power * .3, a, mob.position(), null);
-                if (t < active(a)) return false;
+                if (t < dev.worldkeepers.combat.Sets.held(e, active(a))) return false;
                 e.stopRiding();
-                Fx.launch(e, mob.getLookAngle().multiply(1, 0, 1).normalize().scale(1.1).add(0, .5, 0));
+                WkMob.shove(e, mob.getLookAngle().multiply(1, 0, 1).normalize().scale(1.1).add(0, .5, 0), false);
                 return true;
             }
             case "guard" -> {

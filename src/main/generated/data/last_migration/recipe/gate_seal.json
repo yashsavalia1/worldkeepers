@@ -1,0 +1,1 @@
+{"type":"minecraft:crafting_shaped","category":"misc","key":{"L":{"item":"last_migration:house_lamp"},"C":{"item":"last_migration:milestone"},"S":{"item":"last_migration:bed_spring"}},"pattern":["L","C","S"],"result":{"id":"last_migration:gate_seal","count":1}}

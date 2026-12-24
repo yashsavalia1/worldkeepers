@@ -1,0 +1,1 @@
+{"type":"minecraft:crafting_shaped","category":"misc","key":{"P":{"item":"borrowed_moon:moon_iron_sheet"},"G":{"item":"borrowed_moon:harbour_glass"},"S":{"item":"borrowed_moon:loose_star"},"O":{"item":"borrowed_moon:fish_oil"}},"pattern":[" P ","GSG"," O "],"result":{"id":"borrowed_moon:moon_lamp","count":1}}

@@ -1,0 +1,22 @@
+{
+ "fish": "seventh_expedition:trench_eel",
+ "conditions": [
+  {
+   "type": "worldkeepers:bites",
+   "world": "seventh_expedition",
+   "fish": "seventh_expedition:trench_eel",
+   "in": "water"
+  }
+ ],
+ "selection_weight": 60.0,
+ "selection_quality": 0.0,
+ "strength": 0.45,
+ "speed": 0.9,
+ "behavior": "sine",
+ "journal_profile": {
+  "description": "Digs in and holds the line. Yours.",
+  "location": "The Battlefield: The Flooded Trench",
+  "rarity": "common",
+  "group": "freshwater"
+ }
+}

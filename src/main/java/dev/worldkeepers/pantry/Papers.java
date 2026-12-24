@@ -4,7 +4,6 @@ import dev.worldkeepers.Worldkeepers;
 import dev.worldkeepers.combat.*;
 import dev.worldkeepers.core.*;
 import dev.worldkeepers.mob.MobDef;
-import dev.worldkeepers.ui.Feats;
 import dev.worldkeepers.world.WorldSystem;
 import net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents;
 import net.minecraft.core.BlockPos;
@@ -137,7 +136,6 @@ public final class Papers {
         h.every = 24;
         h.onHit = (x, e) -> {
             Vis.ring(level, e.position().add(0, .1, 0), 2, GOLD, 6);
-            if (!e.isAlive() && x.owner() != null) Feats.earn(x.owner(), "pantry:no_vacancy");
         };
         String[] lines = {"I ONLY DO MONDAYS.", "NO HARD FEELINGS.", "WHERE DO I SIGN?", "IS THERE LUNCH?"};
         word(level, at.add(0, who.height + .6, 0), lines[p.getRandom().nextInt(lines.length)], GOLD, 1.5f);
@@ -304,7 +302,7 @@ public final class Papers {
         CompoundTag t = mine(p, "treasure");
         ServerLevel level = p.serverLevel();
         if (pos == null || t.getInt("x") != pos.getX() || t.getInt("z") != pos.getZ() || !t.getString("dim").equals(level.dimension().location().toString())) {
-            tell(p, "Somebody else's X. It would not be polite.");
+            tell(p, "Somebody else's X. It wouldn't be polite.");
             return true;
         }
         Vec3 at = Vec3.atBottomCenterOf(pos);
@@ -325,7 +323,6 @@ public final class Papers {
         Vis.pillar(level, at, 1.4f, 12, GOLD, 40);
         sound(level, at, "sfx.chest_rare", 1.3f, 1);
         word(level, at.add(0, 2.2, 0), "TREASURE!", GOLD, 2.2f);
-        Feats.count(p, "pantry:digger", 1);
         return true;
     }
 
@@ -410,7 +407,7 @@ public final class Papers {
         if (!had.add(e) || had.size() > 14) return;
         ServerLevel level = p.serverLevel();
         word(level, top(e), depth == 0 ? "SEND THIS TO 3 FRIENDS" : "ME TOO?!", 0xF7F1E0, depth == 0 ? 1.3f : 1);
-        big(e, "I do not open post from people I am about to hit.");
+        big(e, "I don't open post from people I am about to hit.");
         Blows.later(p, 16, o -> {
             Vec3 at = mid(e);
             puff(level, at, ParticleTypes.EXPLOSION, 1, 0, 0);
@@ -448,7 +445,7 @@ public final class Papers {
         sound(p, "sfx.near_death", .8f, 1);
         Fx.flash(p, 0x80FDFBF2, 14);
         for (LivingEntity e : Blows.around(p, p.position(), 6)) {
-            big(e, "It has a stamp. I cannot argue with a stamp.");
+            big(e, "It has a stamp. I can't argue with a stamp.");
             Blows.push(e, flat(e.position().subtract(p.position())).scale(1.1).add(0, .3, 0));
         }
         Hooks.signal(p, "pantry:excused");

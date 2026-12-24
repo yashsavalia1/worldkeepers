@@ -2,13 +2,12 @@ package dev.worldkeepers.mob;
 
 import com.google.gson.JsonElement;
 import dev.worldkeepers.Worldkeepers;
+import dev.worldkeepers.boss.Bosses;
 import dev.worldkeepers.combat.CombatSystem;
 import dev.worldkeepers.core.*;
-import dev.worldkeepers.skills.SkillSystem;
 import dev.worldkeepers.world.WorldSystem;
 import net.fabricmc.fabric.api.entity.event.v1.EntitySleepEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
-import net.fabricmc.fabric.api.event.player.UseBlockCallback;
 import net.fabricmc.fabric.api.itemgroup.v1.ItemGroupEvents;
 import net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry;
 import net.fabricmc.fabric.api.object.builder.v1.entity.FabricDefaultAttributeRegistry;
@@ -23,8 +22,6 @@ import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.Mth;
-import net.minecraft.world.InteractionHand;
-import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
@@ -34,7 +31,6 @@ import net.minecraft.world.item.CreativeModeTabs;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.SpawnEggItem;
-import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.entity.EntityTypeTest;
 import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.phys.AABB;
@@ -85,7 +81,9 @@ public final class MobSystem {
         ItemGroupEvents.modifyEntriesEvent(CreativeModeTabs.SPAWN_EGGS).register(e -> EGGS.values().forEach(e::accept));
 
         WorldSystem.onMark("npc", (level, id, pos, site) -> {
-            if (!MobData.of(level.getServer()).places.containsKey(id)) place(level, id, pos);
+            int mirror = WorldSystem.mirror(site.ns());
+            if (mirror > 0 && pos.getX() > mirror / 2) MobData.of(level.getServer()).dream(level, id, pos);
+            else if (!MobData.of(level.getServer()).places.containsKey(id)) place(level, id, pos);
         });
         WorldSystem.onMark("boss", (level, id, pos, site) -> boss(level, id, pos));
         WorldSystem.onMark("mob", (level, arg, pos, site) -> {
@@ -95,21 +93,6 @@ public final class MobSystem {
             else if (MobDef.ALL.containsKey(id)) MobData.of(level.getServer()).den(level, id, s.length > 2 ? Integer.parseInt(s[2]) : 1, pos);
             else Worldkeepers.LOG.error("Mark for unknown creature {}", arg);
         });
-        WorldSystem.onMark("rematch", (level, id, pos, site) -> {
-            MobData data = MobData.of(level.getServer());
-            data.stones.put(GlobalPos.of(level.dimension(), pos.immutable()), id);
-            data.setDirty();
-            level.setBlockAndUpdate(pos, stone());
-        });
-        UseBlockCallback.EVENT.register((player, level, hand, hit) -> {
-            if (!(player instanceof ServerPlayer p) || hand != InteractionHand.MAIN_HAND || !(level instanceof ServerLevel l)) return InteractionResult.PASS;
-            String id = MobData.of(l.getServer()).stones.get(GlobalPos.of(l.dimension(), hit.getBlockPos()));
-            if (id == null) return InteractionResult.PASS;
-            if (!p.isSecondaryUseActive()) rematch(p, l, id, hit.getBlockPos());
-            else if (encore(p, id)) Fx.popup(l, Vec3.atCenterOf(hit.getBlockPos()).add(0, 1.2, 0), "ONCE MORE!", 0xC060FF, 2);
-            return InteractionResult.SUCCESS;
-        });
-
         Hooks.doer("wake", (p, id) -> wake(p, id));
         Hooks.doer("spawn", (p, arg) -> {
             String[] s = arg.split("\\*");
@@ -198,14 +181,21 @@ public final class MobSystem {
         return m;
     }
 
+    /** A final boss of the plan only gets the place where it will stand. A miniboss sleeps there until it is beaten, and so does whatever is not in the plan. */
     private static void boss(ServerLevel level, String id, BlockPos pos) {
+        MobData data = MobData.of(level.getServer());
+        Bosses.Boss plan = Bosses.by(id);
         if (MobDef.of(id) == MobDef.NONE) Worldkeepers.LOG.error("Mark for unknown boss {}", id);
-        else if (!MobData.of(level.getServer()).places.containsKey(id)) MobData.of(level.getServer()).settle(level, id, pos);
+        else if (plan == null) {
+            if (!data.places.containsKey(id)) data.settle(level, id, pos);
+        } else if (plan.last()) data.stand(level, id, pos);
+        else if (plan.mobs().getFirst().equals(id)) data.room(level, plan.mobs(), pos, null);
     }
 
     /** From now on the one copy of this person lives here. The old one goes, a lost one comes back. */
     public static void place(ServerLevel level, String npcId, BlockPos pos) {
         if (MobDef.of(npcId) == MobDef.NONE) Worldkeepers.LOG.error("Unknown person {}", npcId);
+        else if (waits(level.getServer(), npcId)) MobData.of(level.getServer()).stand(level, npcId, pos);
         else MobData.of(level.getServer()).settle(level, npcId, pos);
     }
 
@@ -215,7 +205,14 @@ public final class MobSystem {
         ServerLevel level = Worldkeepers.level(server, pointOrSite.substring(0, Math.max(0, pointOrSite.indexOf(':'))));
         if (pos == null || level == null) Worldkeepers.LOG.error("{} has no place {}", npcId, pointOrSite);
         else if (MobDef.of(npcId) == MobDef.NONE) Worldkeepers.LOG.error("Unknown person {}", npcId);
+        else if (waits(server, npcId)) MobData.of(server).stand(level, npcId, pos);
         else MobData.of(server).settle(level, npcId, pos, 4);
+    }
+
+    /** A final boss of the plan that nobody has called. No script brings it. */
+    private static boolean waits(MinecraftServer server, String id) {
+        Bosses.Boss plan = Bosses.by(id);
+        return plan != null && plan.last() && !MobData.of(server).called(id);
     }
 
     /** Whether somebody may appear here: no player within so many blocks. */
@@ -226,11 +223,6 @@ public final class MobSystem {
     /** This person is gone for good, also where nobody has the chunk loaded. */
     public static void remove(MinecraftServer server, String npcId) {
         MobData.of(server).leave(server, npcId);
-    }
-
-    /** The block at an arena that shows the fight again. */
-    static BlockState stone() {
-        return BuiltInRegistries.BLOCK.get(ResourceLocation.parse("worldkeepers:arena_stone")).defaultBlockState();
     }
 
     /** Where this save last settled this person, or null. */
@@ -259,99 +251,52 @@ public final class MobSystem {
         return p.blockPosition();
     }
 
-    /** Lets a waiting boss begin, wherever it stands. One that is nowhere yet appears in front of the player. */
+    /** Lets a waiting boss begin, wherever it stands. One that is nowhere yet appears in front of the player. A final boss of the plan only comes to its altar. */
     public static void wake(ServerPlayer player, String bossId) {
-        wake(player, bossId, false);
-    }
-
-    private static void wake(ServerPlayer player, String bossId, boolean encore) {
+        MobData data = MobData.of(player.server);
         WkMob m = find(player.serverLevel(), bossId);
         if (m == null) {
-            MobData.Place p = MobData.of(player.server).places.get(bossId);
+            if (waits(player.server, bossId)) return;
+            MobData.Place p = data.places.get(bossId);
             boolean here = p != null && p.at.dimension() == player.level().dimension() && p.at.pos().closerThan(player.blockPosition(), 64) && MobData.loaded(player.serverLevel(), p.at.pos());
-            m = here ? MobData.of(player.server).settle(player.serverLevel(), bossId, p.at.pos()) : spawn(player.serverLevel(), bossId, beside(player, 9));
+            m = here ? data.settle(player.serverLevel(), bossId, p.at.pos()) : spawn(player.serverLevel(), bossId, beside(player, 9));
         }
-        if (m != null) m.begin(player, encore);
+        if (m != null) m.begin(player);
     }
 
-    /** The harder fight for somebody who has already won the normal one: extra attacks, better pay. False if that is still to come. */
-    public static boolean encore(ServerPlayer player, String bossId) {
-        if (Keeper.of(player).sub("bosses").getInt(bossId) < 1) {
-            player.displayClientMessage(Component.literal("The museum can only show again what is over. Beat " + MobDef.of(bossId).name + " once."), true);
-            return false;
-        }
-        wake(player, bossId, true);
-        return true;
-    }
-
-    private static void rematch(ServerPlayer player, ServerLevel level, String id, BlockPos stone) {
-        if (find(level, id) == null && !MobData.of(level.getServer()).places.containsKey(id)) MobData.of(level.getServer()).settle(level, id, beside(player, 7));
-        Fx.sound(level, Vec3.atCenterOf(stone), Sounds.get("sfx.bell"), 1.4f, .8f);
-        Fx.popup(level, Vec3.atCenterOf(stone).add(0, 1.2, 0), "AGAIN!", 0xFFD060, 1.4f);
-        wake(player, id);
-    }
-
-    /** One won fight, as text "id!encore!difficulty" while it waits for its winner. */
-    record Win(String id, boolean encore, Difficulty hard) {
-        static Win parse(String s) {
-            String[] a = s.split("!");
-            return new Win(a[0], a.length > 1 && a[1].equals("1"), Difficulty.parse(a.length > 2 ? a[2] : ""));
-        }
-
-        @Override
-        public String toString() {
-            return id + "!" + (encore ? 1 : 0) + "!" + hard;
-        }
-    }
-
-    /** What one player gets for a boss. Waits for players who are dead or away. */
-    static void reward(MinecraftServer server, UUID who, Win win) {
+    /** What one player gets for a won fight. beaten: the boss, or both that fought together. Waits for players who are dead or away. */
+    static void reward(MinecraftServer server, UUID who, List<String> beaten) {
         ServerPlayer p = server.getPlayerList().getPlayer(who);
         if (p == null || p.isDeadOrDying()) {
             MobData data = MobData.of(server);
-            data.owed.computeIfAbsent(who, k -> new ArrayList<>()).add(win.toString());
+            data.owed.computeIfAbsent(who, k -> new ArrayList<>()).add(String.join(",", beaten));
             data.setDirty();
             return;
         }
-        String id = win.id;
-        MobDef d = MobDef.of(id);
         CompoundTag wins = Keeper.of(p).sub("bosses");
-        boolean first = !wins.contains(id);
-        wins.putInt(id, wins.getInt(id) + 1);
-        Set<Item> given = new HashSet<>();
-        if (first) for (JsonElement e : Content.list(d.json, "first")) give(p, MobDef.stack(e, p.getRandom()), given);
-        double luck = win.hard.loot * (win.encore ? 2 : 1);
-        for (JsonElement e : Content.list(d.json, "drops")) {
-            ItemStack s = MobDef.stack(e, p.getRandom(), luck);
-            if (!given.contains(s.getItem())) give(p, s, new HashSet<>());
-        }
-        if (first && Content.flag(d.json, "point", d.kind.equals("boss"))) SkillSystem.addPoint(p, "boss", id);
-        p.giveExperiencePoints((int) ((d.kind.equals("boss") ? 150 : 50) * (win.encore ? 2 : 1) * (.5 + win.hard.loot * .5)));
-        if (win.encore) {
-            count(p, "encores", id);
-            boolean top = win.hard == Difficulty.MERCILESS;
-            if (top || d.kind.equals("boss") || p.getRandom().nextFloat() < .4f * win.hard.loot) give(p, dev.worldkeepers.combat.Quirks.find(p, d.ns, d.act, top ? 2 : 1), new HashSet<>());
-            // The highest prize: everything the first win paid, once more.
-            if (top) {
-                if (count(p, "encores_merciless", id) == 1) for (JsonElement e : Content.list(d.json, "first")) give(p, MobDef.stack(e, p.getRandom()), new HashSet<>());
-            }
-        }
+        beaten.forEach(id -> wins.putInt(id, wins.getInt(id) + 1));
+        drops(beaten, p.getRandom(), Difficulty.of(server).loot).forEach(s -> give(p, s));
+        p.giveExperiencePoints(MobDef.of(beaten.getLast()).kind.equals("boss") ? 150 : 50);
         Keeper.of(p).sync();
-        if (win.encore) Hooks.signal(p, "encore:" + id);
-        if (win.encore && win.hard == Difficulty.MERCILESS) Hooks.signal(p, "merciless:" + id);
-        Hooks.signal(p, "boss:" + id);
-        Hooks.signal(p, "kill:" + id);
+        for (String id : beaten) {
+            Hooks.signal(p, "boss:" + id);
+            Hooks.signal(p, "kill:" + id);
+        }
+        Bosses.Boss plan = Bosses.by(beaten.getLast());
+        if (plan != null) Hooks.signal(p, "won:" + plan.place());
     }
 
-    private static int count(ServerPlayer p, String list, String id) {
-        CompoundTag t = Keeper.of(p).sub(list);
-        t.putInt(id, t.getInt(id) + 1);
-        return t.getInt(id);
+    /** Exactly what the plan says, or for a boss that is not in it what its own entry says. */
+    static List<ItemStack> drops(List<String> beaten, net.minecraft.util.RandomSource random, double luck) {
+        Bosses.Boss plan = Bosses.by(beaten.getLast());
+        if (plan != null) return plan.drops();
+        List<ItemStack> all = new ArrayList<>();
+        for (String id : beaten) for (JsonElement e : Content.list(MobDef.of(id).json, "drops")) all.add(MobDef.stack(e, random, luck));
+        all.removeIf(ItemStack::isEmpty);
+        return all;
     }
 
-    private static void give(ServerPlayer p, ItemStack s, Set<Item> given) {
-        if (s.isEmpty()) return;
-        given.add(s.getItem());
+    private static void give(ServerPlayer p, ItemStack s) {
         p.sendSystemMessage(Component.literal("+ " + s.getCount() + " ").append(s.getHoverName()));
         dev.worldkeepers.story.StorySystem.give(p, s);
     }

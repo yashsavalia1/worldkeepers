@@ -1,0 +1,20 @@
+{
+ "fish": "trades:curl_eel",
+ "conditions": [
+  {
+   "type": "worldkeepers:bites",
+   "world": "workshop"
+  }
+ ],
+ "selection_weight": 9.0,
+ "selection_quality": 0.0,
+ "strength": 0.45,
+ "speed": 0.9,
+ "behavior": "sine",
+ "journal_profile": {
+  "description": "A shaving that went on for so long that it began to have opinions.",
+  "location": "The Workshop: Over any edge where nothing is below",
+  "rarity": "common",
+  "group": "void"
+ }
+}

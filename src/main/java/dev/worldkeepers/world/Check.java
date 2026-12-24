@@ -14,6 +14,7 @@ import net.minecraft.world.level.block.Rotation;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.chunk.ProtoChunk;
 import net.minecraft.world.level.chunk.UpgradeData;
+import net.minecraft.world.level.levelgen.structure.BoundingBox;
 
 import java.util.*;
 
@@ -64,6 +65,82 @@ public final class Check {
             if (Math.hypot(c.getX(), c.getZ()) > 1001) wrong.add(name + ": " + all[i].id() + " is too far away");
             for (int k = 0; k < i; k++) if (!all[i].json().has("at") && !all[k].json().has("at") && Layout.gap(all[i].box(), all[k].box()) < 1 && all[i].box().minY() <= all[k].box().maxY() && all[i].box().maxY() >= all[k].box().minY()) wrong.add(name + ": " + all[i].id() + " touches " + all[k].id());
         }
+    }
+
+    /** The grid of a real world without a game: how far it is to the next of each kind, that no two touch, and that the answer is always the same. */
+    public static List<String> spread(int seeds, StringBuilder says) {
+        List<String> wrong = new ArrayList<>();
+        for (String ns : Content.namespaces()) {
+            List<String> names = Spread.names(ns);
+            JsonObject world = Content.world(ns);
+            if (names.isEmpty() || Content.obj(world, "gen").size() == 0) continue;
+            for (int seed = 0; seed < seeds; seed++) {
+                Plan[] plans = new Plan[2];
+                for (int i = 0; i < 2; i++) {
+                    Plan p = plans[i] = new Plan();
+                    Terrain t = new Terrain(ns, world, seed, 0, 0);
+                    p.ns = ns;
+                    p.land = t;
+                    List<Plan.Place> places = new ArrayList<>();
+                    for (Site s : Layout.lay(Layout.entries(ns), t, BlockPos.ZERO, Map.of()).values()) places.add(new Plan.Place(s, Build.get(Content.str(s.json(), "build", "")), null, Layout.pad(s, t)));
+                    p.places = places;
+                    t.plan(p);
+                    p.spread = new Spread(p, t);
+                }
+                double reach = Math.min(900, plans[0].land.limit() - 300);
+                SplittableRandom r = new SplittableRandom(seed);
+                Map<String, Spread.Spot> all = new HashMap<>();
+                long start = System.nanoTime();
+                for (String name : names) {
+                    List<Double> far = new ArrayList<>();
+                    for (int i = 0; i < 40; i++) {
+                        double a = r.nextDouble() * Math.PI * 2, d = Math.sqrt(r.nextDouble()) * reach;
+                        BlockPos from = new BlockPos((int) (Math.cos(a) * d), 70, (int) (Math.sin(a) * d));
+                        Spread.Spot s = plans[0].spread.nearest(ns + "/" + name, from, x -> true);
+                        if (s == null) {
+                            wrong.add(ns + "/" + name + ": none near " + from + " with seed " + seed);
+                            continue;
+                        }
+                        far.add(Math.hypot(s.at().getX() - from.getX(), s.at().getZ() - from.getZ()));
+                        if (!plans[0].places.contains(s.places().getFirst())) all.put(s.key(), s);
+                    }
+                    Collections.sort(far);
+                    if (far.isEmpty()) continue;
+                    if (far.getLast() > 520) wrong.add(ns + "/" + name + ": " + far.getLast().intValue() + " blocks away with seed " + seed);
+                    if (seed == 0) says.append(ns).append('/').append(name).append(" usual ").append(far.get(far.size() / 2).intValue()).append(" most ").append(far.getLast().intValue()).append("; ");
+                }
+                if (seed == 0) says.append((System.nanoTime() - start) / 1000000).append(" ms. ");
+                Spread.Spot[] list = all.values().toArray(Spread.Spot[]::new);
+                for (int i = 0; i < list.length; i++) {
+                    // Two small places may share a hedge, rooms may not grow into anything.
+                    for (int k = 0; k < i; k++) if ((list[i].dungeon() || list[k].dungeon()) && list[i].box().intersects(list[k].box())) wrong.add(list[i].key() + " touches " + list[k].key() + " with seed " + seed);
+                    for (Plan.Place p : plans[0].places) if (p.pad() != null && Layout.gap(p.site().box(), list[i].box()) < (Layout.arrival(p.site()) ? 60 : 1)) wrong.add(list[i].key() + " is " + Layout.gap(p.site().box(), list[i].box()) + " blocks from " + p.site().id() + " with seed " + seed);
+                }
+                int own = 0, land = 0;
+                for (Spread.Spot s : list) {
+                    String id = s.place().substring(ns.length() + 1);
+                    List<String> zones = Content.objects(world, "zones").stream().filter(z -> !Content.flag(z, "mirror", false) && Content.strings(Content.obj(z, "where"), "places").contains(id)).map(z -> Content.str(z, "id", "")).toList();
+                    if (zones.isEmpty()) continue;
+                    land++;
+                    if (zones.contains(Content.str(plans[0].land.zone(s.at().getX(), s.at().getY(), s.at().getZ()), "id", ""))) own++;
+                }
+                if (own < land * .8) wrong.add(ns + ": only " + own + " of " + land + " places stand in their own land with seed " + seed);
+                if (seed == 0 && land > 0) says.append(own).append(" of ").append(land).append(" in their own land. ");
+                for (Spread.Spot s : list) {
+                    Spread.Spot again = plans[1].spread.nearest(s.place(), s.at(), x -> true);
+                    if (again == null || !again.key().equals(s.key()) || !again.at().equals(s.at()) || !again.marks().equals(s.marks())) wrong.add(s.key() + " differs the second time with seed " + seed);
+                }
+            }
+        }
+        return wrong;
+    }
+
+    /** Puts a building into the world block by block. */
+    public static BoundingBox stand(ServerLevel level, String id, BlockPos at) {
+        Build b = Build.get(id);
+        BoundingBox box = b.box(at, Rotation.NONE);
+        b.stamp(at, Rotation.NONE, box.minX(), box.minZ(), box.maxX(), box.maxZ(), (x, y, z, s) -> level.setBlock(new BlockPos(x, y, z), s, 2 | 16));
+        return box;
     }
 
     /** One chunk of every kind, and the time it takes. */
@@ -369,6 +446,7 @@ public final class Check {
         plan.level = level;
         plan.ns = "check";
         plan.worn = true;
+        plan.flat = true;
         plan.byChunk.put(ChunkPos.asLong(at), List.of(new Plan.Place(new Site("check:hut", "check", json("{}"), at, Rotation.NONE, now.box(at, Rotation.NONE)), now, null, null)));
         level.setBlock(at, Blocks.STONE.defaultBlockState(), Changes.QUIET);
         int[] turns = {0};
@@ -384,15 +462,6 @@ public final class Check {
             Mend.forget("check:hut");
             return right ? List.of() : List.of("the hut was not repaired: " + is + plan.applied + " after " + turns[0]);
         };
-    }
-
-    /** The city of 0.2.1 with a player's things in it becomes the city of today, west and south foot, inn and market. */
-    public static List<String> city(ServerLevel level, BlockPos at, java.io.InputStream old, StringBuilder says) throws java.io.IOException {
-        int[] seen = {0, 0, 0};
-        List<String> wrong = repaired(level, at, "firstmark:city", old, says, seen);
-        says.append("; new tables ").append(seen[1]).append(", new lamps ").append(seen[2]);
-        if (seen[1] == 0 || seen[2] == 0) wrong.add("no table or no lamp has come: " + says);
-        return wrong;
     }
 
     /** An old plan of a building, 80 by 112 blocks around its base cell, with a player's things in it, becomes that of today. seen[0]: blocks that differed. */

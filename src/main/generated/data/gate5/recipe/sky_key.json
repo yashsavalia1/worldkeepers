@@ -1,0 +1,1 @@
+{"type":"minecraft:crafting_shaped","category":"misc","key":{"A":{"item":"bone_orchard:bone_amber"},"S":{"item":"seventh_expedition:proofsteel"},"F":{"item":"minecraft:feather"},"B":{"item":"borrowed_moon:staple_iron"}},"pattern":["A S"," F ","B B"],"result":{"id":"gate5:sky_key","count":1}}

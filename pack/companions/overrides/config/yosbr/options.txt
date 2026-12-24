@@ -32,3 +32,7 @@ key_key.hide_icons:key.keyboard.unknown
 key_key.voice_chat:key.keyboard.o
 key_key.voice_chat_group:key.keyboard.unknown
 key_key.jade.narrate:key.keyboard.unknown
+key_key.toms_storage.open_terminal:key.keyboard.z
+key_create.keyinfo.toolbelt:key.keyboard.right.alt
+key_create.keyinfo.toolmenu:key.keyboard.right.alt
+key_create.keyinfo.alt_modifier:key.keyboard.right.alt

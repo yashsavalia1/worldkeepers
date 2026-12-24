@@ -1,0 +1,1 @@
+{"type":"minecraft:crafting_shaped","category":"misc","key":{"J":{"item":"empty_throne:crown_ruby"},"F":{"item":"minecraft:feather"},"S":{"item":"empty_throne:coach_spring"},"G":{"item":"empty_throne:gold_sheet"},"A":{"item":"false_heaven:sky_gold"}},"pattern":["JF","SG","A "],"result":{"id":"empty_throne:sky_key","count":1}}

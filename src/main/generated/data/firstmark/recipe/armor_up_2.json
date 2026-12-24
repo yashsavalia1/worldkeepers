@@ -1,0 +1,1 @@
+{"type":"minecraft:crafting_shaped","category":"misc","key":{"W":{"item":"firstmark:waxed_hide"},"S":{"item":"firstmark:firstmark_steel"},"G":{"item":"firstmark:old_gears"}},"pattern":["W W","SGS"," S "],"result":{"id":"firstmark:armor_up_2","count":1}}

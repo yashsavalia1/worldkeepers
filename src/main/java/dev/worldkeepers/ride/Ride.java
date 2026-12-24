@@ -36,6 +36,7 @@ import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
@@ -65,14 +66,19 @@ public final class Ride {
         boolean locked;
     }
 
-    /** key: the place it is worn in, "glider" or "hook". */
+    /** key: the place it is worn in, "glider" or "hook". level 1 to 4: paper, silk, storm, Sky Wings. */
     public record Gear(String key, int level) {}
 
     public static final EntityType<Mount> MOUNT = EntityType.Builder.<Mount>of(Mount::new, MobCategory.MISC).sized(1.5f, 2.8f).clientTrackingRange(8).updateInterval(1).noSave().noSummon().build("mount");
     /** Longest throw of the hook, in blocks. */
     public static final double REACH = 40;
     private static final int REST = 1200;
-    private static final Map<String, Gear> GEAR = Map.of("paper_glider", new Gear("glider", 1), "silk_glider", new Gear("glider", 2), "storm_glider", new Gear("glider", 3), "hook_line", new Gear("hook", 1));
+    /** The name of the key, as the client registers it. */
+    public static final String WHISTLE = "Whistle for your animal (hold to choose)";
+    private static final Map<String, Gear> GEAR = Map.of("firstmark:glider", new Gear("glider", 1), "worldkeepers:silk_glider", new Gear("glider", 2), "worldkeepers:storm_glider", new Gear("glider", 3), "false_heaven:sky_wings", new Gear("glider", 4), "workshop:grappling_hook", new Gear("hook", 1));
+    /** What things in older saves are called now. */
+    private static final Map<String, String> RENAMED = Map.of("worldkeepers:silk_canvas", "worldkeepers:silk_glider", "worldkeepers:storm_canvas", "worldkeepers:storm_glider", "worldkeepers:paper_glider", "firstmark:glider", "worldkeepers:hook_line", "workshop:grappling_hook", "worldkeepers:return_stone", "firstmark:return_stone");
+
     public static final List<String> PLACES = List.of("glider", "hook");
     private static final Map<UUID, Rider> RIDERS = new HashMap<>();
     private static int time;
@@ -85,10 +91,10 @@ public final class Ride {
 
     public static void init() {
         RideNet.init();
-        for (String cloth : List.of("silk", "storm")) ((FabricRegistry) BuiltInRegistries.ITEM).addAlias(Worldkeepers.id(cloth + "_canvas"), Worldkeepers.id(cloth + "_glider"));
+        RENAMED.forEach((old, now) -> ((FabricRegistry) BuiltInRegistries.ITEM).addAlias(ResourceLocation.parse(old), ResourceLocation.parse(now)));
         Registry.register(BuiltInRegistries.ENTITY_TYPE, Worldkeepers.id("mount"), MOUNT);
         FabricDefaultAttributeRegistry.register(MOUNT, Mob.createMobAttributes().add(Attributes.MAX_HEALTH, 100).add(Attributes.MOVEMENT_SPEED, .3).add(Attributes.STEP_HEIGHT, 1.6).add(Attributes.KNOCKBACK_RESISTANCE, 1));
-        for (String id : GEAR.keySet()) TrinketsApi.registerTrinket(BuiltInRegistries.ITEM.get(Worldkeepers.id(id)), new Trinket() {
+        for (String id : GEAR.keySet()) TrinketsApi.registerTrinket(BuiltInRegistries.ITEM.get(ResourceLocation.parse(id)), new Trinket() {
             @Override
             public TrinketEnums.DropRule getDropRule(ItemStack stack, SlotReference ref, LivingEntity who) {
                 return TrinketEnums.DropRule.KEEP;
@@ -109,6 +115,9 @@ public final class Ride {
         });
         ServerPlayNetworking.registerGlobalReceiver(RideNet.Do.TYPE, (d, ctx) -> act(ctx.player(), d));
         ServerLivingEntityEvents.ALLOW_DAMAGE.register(Ride::allow);
+        Hooks.onSignal((p, id, n) -> {
+            if (id.startsWith("won:")) won(p, id.substring(4));
+        });
         ServerTickEvents.END_SERVER_TICK.register(server -> {
             time++;
             for (ServerPlayer p : List.copyOf(server.getPlayerList().getPlayers())) if (p.isAlive() && !p.isSpectator()) tick(p);
@@ -163,11 +172,11 @@ public final class Ride {
     /** Null for everything that is no glider and no hook. */
     public static Gear gear(ItemStack s) {
         var id = s.isEmpty() ? null : BuiltInRegistries.ITEM.getKey(s.getItem());
-        return id == null || !id.getNamespace().equals(Worldkeepers.ID) ? null : GEAR.get(id.getPath());
+        return id == null ? null : GEAR.get(id.toString());
     }
 
     public static ItemStack item(String key, int level) {
-        for (var e : GEAR.entrySet()) if (e.getValue().equals(new Gear(key, level))) return new ItemStack(BuiltInRegistries.ITEM.get(Worldkeepers.id(e.getKey())));
+        for (var e : GEAR.entrySet()) if (e.getValue().equals(new Gear(key, level))) return new ItemStack(BuiltInRegistries.ITEM.get(ResourceLocation.parse(e.getKey())));
         return ItemStack.EMPTY;
     }
 
@@ -239,7 +248,7 @@ public final class Ride {
         b.putString("mount", kind.id);
         Keeper.of(p).sync();
         news(p);
-        p.sendSystemMessage(Component.literal("A note hangs round its neck: \u201c" + kind.note + "\u201d ").withColor(0xE8E4DA).append(Component.literal(kind.keeper).withColor(0xE8C33B)));
+        p.sendSystemMessage(Component.literal("You have an animal to ride now: " + kind.title + ". Press ").append(Component.keybind(WHISTLE)).append(" to call it, and again to send it home. " + kind.move).withColor(0xE8E4DA));
         Hooks.signal(p, "ride:learned:" + kind.id);
     }
 
@@ -249,29 +258,17 @@ public final class Ride {
         Fx.ring(p.serverLevel(), ParticleTypes.END_ROD, p.position().add(0, .3, 0), 1.4, 24);
     }
 
-    /** Once every two seconds: what the story has earned. */
-    private static void look(ServerPlayer p) {
-        int settled = 0;
-        for (Kind k : Kind.values()) {
-            if (Facts.get(p.server, k.fact()).equals(Facts.UNKNOWN)) continue;
-            if (k != Kind.GOOSE) settled++;
-            learn(p, k);
+    /** The boss of a world is beaten: its animal belongs to the player. place: "firstmark/giants_rest". */
+    private static void won(ServerPlayer p, String place) {
+        for (Kind k : Kind.KEPT) if (place.startsWith(k.world + "/")) for (var o : Content.objects(Design.world(k.world), "places")) {
+            if (Content.str(o, "kind", "").equals("boss") && place.equals(k.world + "/" + Content.str(o, "id", ""))) learn(p, k);
         }
-        int act = Content.integer(Content.world(Worldkeepers.ns(p.level())), "act", 0);
-        // Tolly hands the first glider over in the city. This is for whoever walked past.
-        if (act > 0 || Keeper.of(p).level() >= 10) {
-            learn(p, "glider", 1);
-            learn(p, "hook", 1);
-        }
-        if (settled >= 2) learn(p, "glider", 2);
-        if (settled >= 5) learn(p, "glider", 3);
     }
 
     // --- every tick ---------------------------------------------------------------------------------------------------
 
     private static void tick(ServerPlayer p) {
         Rider r = of(p);
-        if (p.tickCount % 40 == 11) look(p);
         if (p.tickCount % 10 == 1) wear(p);
         if (r.tuck > 0) r.tuck--;
         if (!p.isPassenger()) r.locked = false;
@@ -291,7 +288,7 @@ public final class Ride {
         if (aloft) p.resetFallDistance();
         if (r.mode.equals("glide") && p.tickCount % 2 == 0) {
             Vec3 back = p.position().add(0, 2.1, 0).subtract(p.getLookAngle().multiply(1.2, 0, 1.2)), side = Vec3.directionFromRotation(0, p.getYRot() + 90).scale(1.7);
-            for (int s = -1; s <= 1; s += 2) p.serverLevel().sendParticles(r.level > 2 ? ParticleTypes.ELECTRIC_SPARK : r.level > 1 ? ParticleTypes.WAX_ON : ParticleTypes.WHITE_ASH, back.x + side.x * s, back.y, back.z + side.z * s, 1, .03, .03, .03, 0);
+            for (int s = -1; s <= 1; s += 2) p.serverLevel().sendParticles(r.level > 3 ? ParticleTypes.END_ROD : r.level > 2 ? ParticleTypes.ELECTRIC_SPARK : r.level > 1 ? ParticleTypes.WAX_ON : ParticleTypes.WHITE_ASH, back.x + side.x * s, back.y, back.z + side.z * s, 1, .03, .03, .03, 0);
         }
         // The client forgot to say so, or is gone in the head.
         if (aloft && p.onGround() && p.tickCount % 10 == 0) set(p, "", 0, 0, Vec3.ZERO);
@@ -445,7 +442,7 @@ public final class Ride {
                 belt(p).putString("mount", k.id);
                 Keeper.of(p).sync();
                 if (r.mount != null) r.mount.home(null);
-                if (d.n() == 1) call(p, r);
+                if (d.n() == 1) call(p, r, k);
             }
             case "tint" -> {
                 belt(p).putInt("tint", d.n() & 0xFFFFFF);
@@ -531,8 +528,30 @@ public final class Ride {
     // --- mounts -------------------------------------------------------------------------------------------------------
 
     /** A boss that is awake. Mounts are for the way there. */
-    static boolean boss(ServerLevel level, Vec3 at) {
-        return !level.getEntitiesOfClass(WkMob.class, AABB.ofSize(at, 56, 40, 56), Mount::fights).isEmpty();
+    static boolean boss(ServerLevel level, Vec3 at, Kind kind) {
+        // The Runaway House is fought from the back of a Walker.
+        return !level.getEntitiesOfClass(WkMob.class, AABB.ofSize(at, 56, 40, 56), m -> Mount.fights(m) && !(kind == Kind.WALKER && m.contentId().equals("last_migration:number_six"))).isEmpty();
+    }
+
+    /** The Walker Whistle: one blow calls it, the next sends it home. */
+    public static boolean walker(ServerPlayer p) {
+        Rider r = of(p);
+        Kind out = r.mount == null || r.mount.isRemoved() ? null : r.mount.kind();
+        if (out != null) r.mount.home(null);
+        if (out == Kind.WALKER) return true;
+        if (Worldkeepers.ns(p.level()).equals(Kind.WALKER.world)) return call(p, r, Kind.WALKER);
+        no(p, "Walkers only live in the world of the Walking Town.");
+        return false;
+    }
+
+    /** Whether this player stands in the ring of a boss or miniboss that is fighting. */
+    public static boolean fight(ServerPlayer p) {
+        return !p.serverLevel().getEntitiesOfClass(WkMob.class, p.getBoundingBox().inflate(64, 32, 64), m -> Mount.fights(m) && m.position().subtract(p.position()).horizontalDistance() < Math.max(28, m.def().arena + 8)).isEmpty();
+    }
+
+    /** Whistles for the animal the player rode in the last world. */
+    public static void again(ServerPlayer p) {
+        if (!p.hasDisconnected() && p.isAlive() && !p.isPassenger()) call(p, of(p), Kind.of(belt(p).getString("mount")));
     }
 
     static void rest(ServerPlayer p, Kind kind) {
@@ -545,7 +564,7 @@ public final class Ride {
             r.mount.home(null);
             return;
         }
-        call(p, r);
+        call(p, r, Kind.of(belt(p).getString("mount")));
     }
 
     private static void no(ServerPlayer p, String why) {
@@ -554,14 +573,13 @@ public final class Ride {
     }
 
     /** True when it came and the player sits on it. */
-    static boolean call(ServerPlayer p, Rider r) {
+    static boolean call(ServerPlayer p, Rider r, Kind kind) {
         ServerLevel level = p.serverLevel();
-        Kind kind = Kind.of(belt(p).getString("mount"));
         long left = r.rest - p.server.overworld().getGameTime();
-        String why = !owns(p, kind) ? "Nothing answers. Settle a world, and somebody there will want to come along."
+        String why = kind != Kind.WALKER && !owns(p, kind) ? "You have no animal to ride yet. Beat the last boss of a world."
                 : left > 0 && left <= REST ? kind.title + " is resting. " + (left / 20 + 1) + " seconds."
                 : p.isPassenger() ? "You are sitting on something already."
-                : boss(level, p.position()) ? "It hears you, and will not come near that thing." : null;
+                : boss(level, p.position(), kind) ? "It hears you, and won't come near that thing." : null;
         if (why != null) {
             no(p, why);
             return false;

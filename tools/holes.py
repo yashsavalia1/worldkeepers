@@ -14,7 +14,7 @@ OWNER = ROOT / '.owner'; MAIN = Path(OWNER.read_text().splitlines()[0]) if OWNER
 CACHE = MAIN / 'build/holes'  # by content, shared by all copies
 # What is meant to hang or to be open stands in content/<ns>_builds.py: MEANT = [('build or *', None or (x0, y0, z0, x1, y1, z1), 'loose:nightlight hangs', 'why'), ...], relative to the base cell.
 # Every world: a build may not have more than stands in holes_limits.json (`holes.py --limits ns` writes today's numbers), one that is not named there none.
-STRICT = tuple(sorted(p.stem for p in GEN.glob('*.json'))); FILE = Path(__file__).with_name('holes_limits.json'); LIMITS = json.loads(FILE.read_text()) if FILE.exists() else {}
+STRICT = tuple(sorted(p.stem for p in GEN.glob('*.json') if p.stem not in ('plan', 'index'))); FILE = Path(__file__).with_name('holes_limits.json'); LIMITS = json.loads(FILE.read_text()) if FILE.exists() else {}
 KINDS = ('edge', 'table', 'hangs', 'loose', 'falls', 'door', 'path')
 SAY = dict(edge='one steps off and falls', table='a table without legs', hangs='nothing holds it', loose='hangs in the air', falls='it drops as soon as something beside it changes', door='a door that leads nowhere', path='a path that ends at a wall')
 
@@ -40,7 +40,7 @@ def worlds():
     w = {}; own = {}
     for f in sorted(GEN.glob('*.json')):
         d = json.loads(f.read_text())
-        if isinstance(d, dict): w[d['ns']] = d; own.update({b['id']: b for b in d.get('blocks', [])})
+        if isinstance(d, dict) and 'ns' in d: w[d['ns']] = d; own.update({b['id']: b for b in d.get('blocks', [])})
     return w, own
 
 

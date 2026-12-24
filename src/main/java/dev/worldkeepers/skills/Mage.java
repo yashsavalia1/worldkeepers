@@ -93,7 +93,7 @@ final class Mage extends Kit {
                 }
                 in.forEach(e -> hold(e, time));
                 each(p, time / 10, 10, i -> in.forEach(e -> {
-                    if (e.isAlive()) hit(p, e, tune(p, "closed_figure.power", .5));
+                    if (e.isAlive()) as("closed_figure", () -> hit(p, e, tune(p, "closed_figure.power", .35)));
                 }));
                 Vec3 mid = c.get(0).at.add(c.get(1).at).add(c.get(2).at).scale(1 / 3.0);
                 Fx.popup(level, mid.add(0, 3, 0), "CLOSED.", Fight.color(""), 2);
@@ -139,7 +139,7 @@ final class Mage extends Kit {
         if (!has(p, "footnote")) return;
         later(p, 22, () -> {
             word(p, p, "*", WHITE, 1.4f);
-            spell.accept(tune(p, "footnote.power", .4));
+            as("footnote", () -> spell.accept(tune(p, "footnote.power", .4)));
         });
     }
 
@@ -157,7 +157,7 @@ final class Mage extends Kit {
             z.color = Fight.color(el);
             draw(z);
         }
-        if (t != null) element(p, t, el, .9 * scale);
+        if (t != null) element(p, t, el, .75 * scale);
     }
 
     /** A burning enemy froze, or a frozen one caught fire. */
@@ -173,7 +173,7 @@ final class Mage extends Kit {
         word(p, t, "PSSSHH!", WHITE, 1.5f);
         for (LivingEntity e : foes(p, at, r)) {
             soak(e, 200);
-            hit(p, e, tune(p, "steam.power", 2));
+            hit(p, e, tune(p, "steam.power", 1.6));
             if (e != t) away(e, at, .5);
         }
         fire(p, "steam", null, at);
@@ -193,7 +193,8 @@ final class Mage extends Kit {
             Fx.sphere(level, particle(under), at.add(0, .4, 0), z.r * .8, 50);
             word(p, p, under.equals("fire") ? "HOT INK" : under.equals("frost") ? "COLD INK" : "LIVE INK", z.color, 1.1f);
         }
-        z.tick = q -> {
+        String by = scale == 1 ? "circle" : "footnote";
+        z.tick = q -> as(by, () -> {
             if (q.age() % 10 != 0) return;
             for (LivingEntity e : foes(p, q.at, q.r + 1)) {
                 if (!q.covers(e)) continue;
@@ -202,7 +203,7 @@ final class Mage extends Kit {
                     if (q.age() % 20 == 0) hit(p, e, .15);
                 } else if (q.age() % 30 == 0) element(p, e, q.element, .25);
             }
-        };
+        });
         if (scale == 1) fire(p, "drawn", null, at);
     }
 
@@ -224,7 +225,7 @@ final class Mage extends Kit {
     /** 1, or more for a foe where two of the player's circles meet. */
     static double overlap(ServerPlayer p, LivingEntity t) {
         if (!has(p, "overlap")) return 1;
-        return state(p).zones("circle").stream().filter(z -> z.covers(t)).count() > 1 ? 1 + tune(p, "overlap.power", .5) : 1;
+        return state(p).zones("circle").stream().filter(z -> z.covers(t)).count() > 1 ? 1 + tune(p, "overlap.power", .3) : 1;
     }
 
     private static void send(ServerPlayer p, State s, Vec3 at, double full, double scale) {
@@ -242,7 +243,8 @@ final class Mage extends Kit {
             sound(level, at, SoundEvents.GENERIC_EXPLODE.value(), .4f + (float) full, 1.5f - (float) full * .7f);
             Fx.shake(level, at, 20, (float) (.6 + full * 2.2), 10);
             if (scale == 1) Fx.popup(level, at.add(0, 2.4, 0), full > .95 ? "AND SO ON!" : full > .5 ? "ET CETERA" : "ER...", WHITE, .8f + (float) full);
-            List<LivingEntity> all = burst(p, at.add(0, .6, 0), r, (1 + 5.5 * full * full) * scale);
+            List<LivingEntity> all = new ArrayList<>();
+            as(scale == 1 ? "long_word" : "footnote", () -> all.addAll(burst(p, at.add(0, .6, 0), r, (1 + 5.5 * full * full) * scale)));
             if (has(p, "long_list")) for (LivingEntity e : all) for (String el : SPELLS) if (e.isAlive()) element(p, e, el, .2);
             if (full > .95) fire(p, "word", null, at);
         });
@@ -267,7 +269,7 @@ final class Mage extends Kit {
                     level.sendParticles(ParticleTypes.ENCHANTED_HIT, v.x, v.y, v.z, 2, .1, .3, .1, 0);
                 }
                 for (LivingEntity e : foes(p, p.position().add(0, 1, 0), r)) {
-                    hit(p, e, tune(p, "long_word.letters", .35));
+                    as("long_word", () -> hit(p, e, tune(p, "long_word.letters", .35)));
                     away(e, p.position(), .3);
                 }
             }
@@ -294,7 +296,7 @@ final class Mage extends Kit {
                     if (!e.isAlive()) return;
                     Fx.line(level, ParticleTypes.ENCHANT, mid(e).add(0, 9, 0), mid(e), .3);
                     Fx.sphere(level, ParticleTypes.END_ROD, mid(e), 1.2, 24);
-                    hit(p, e, tune(p, "whole_page.power", 12));
+                    as("whole_page", () -> hit(p, e, tune(p, "whole_page.power", 12)));
                 });
             }
         } else if (p.tickCount % 2 == 0) {

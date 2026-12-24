@@ -26,7 +26,7 @@ One round takes 20 to 30 seconds. That speed is why it works.
 | --- | --- |
 | `grid.py` | Brushes: walls, arches, windows, roofs, noise, colour mixes |
 | `castle.py` | The King's House |
-| `lab/lab.py` | Starts and stops the game with the helper mod. For now it borrows the game setup of the earlier mod and needs its folder in `FABRIC_PROJECT`. Step 0 of [the plan](../plan.md) replaces that |
+| `lab/lab.py` | Starts and stops the game with the helper mod. For now it borrows the game setup of the earlier mod and needs its folder in `FABRIC_PROJECT`. Step 0 of the plan replaces that |
 | `sheet.py` | Puts all pictures on one sheet |
 | `walk.py` | Checks which rooms can be reached on foot |
 

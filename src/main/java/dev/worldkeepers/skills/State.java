@@ -59,7 +59,11 @@ final class State {
     LivingEntity target, partner;
     Vec3 last = Vec3.ZERO, home;
     int still, walked, air;
-    long parried;
+    long parried, swung = -1, felled = -1, skilled = -1;
+    /** The skill last used by key, and the world whose class trial is running, both "" for none. */
+    String skill = "", trial = "";
+    final Map<UUID, Trials.Met> met = new HashMap<>();
+    int out;
     String coat = "";
     float store, bill, mend = 2;
     long mended = Fight.now;

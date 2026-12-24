@@ -1,0 +1,1 @@
+{"type":"minecraft:crafting_shaped","category":"misc","key":{"S":{"item":"workshop:toy_motor"},"B":{"item":"minecraft:glass_bottle"},"G":{"item":"workshop:hot_glue"}},"pattern":[" S ","BGB"],"result":{"id":"workshop:two_cup_flask","count":1}}

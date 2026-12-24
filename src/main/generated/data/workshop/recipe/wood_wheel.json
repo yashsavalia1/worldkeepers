@@ -1,0 +1,1 @@
+{"fabric:load_conditions":[{"condition":"fabric:all_mods_loaded","values":["create"]}],"type":"create:cutting","ingredients":[{"item":"workshop:hard_board"}],"results":[{"id":"workshop:wood_wheel","count":2}],"processing_time":50}

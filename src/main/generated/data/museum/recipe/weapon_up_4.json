@@ -1,0 +1,1 @@
+{"type":"minecraft:crafting_shaped","category":"misc","key":{"A":{"item":"museum:sea_amber"},"L":{"item":"museum:clean_lens"},"S":{"item":"museum:clock_spring"}},"pattern":["ALA","S S","ALA"],"result":{"id":"museum:weapon_up_4","count":1}}

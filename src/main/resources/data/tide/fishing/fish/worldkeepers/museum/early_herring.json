@@ -1,0 +1,22 @@
+{
+ "fish": "museum:early_herring",
+ "conditions": [
+  {
+   "type": "worldkeepers:bites",
+   "world": "museum",
+   "fish": "museum:early_herring",
+   "in": "water"
+  }
+ ],
+ "selection_weight": 60.0,
+ "selection_quality": 0.0,
+ "strength": 0.35,
+ "speed": 1.1,
+ "behavior": "darts",
+ "journal_profile": {
+  "description": "It came before the sea did, and got the best place.",
+  "location": "The Clock Museum: The Tea Garden",
+  "rarity": "common",
+  "group": "freshwater"
+ }
+}

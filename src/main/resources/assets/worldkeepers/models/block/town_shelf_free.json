@@ -1,0 +1,1 @@
+{"parent": "minecraft:block/cube_column", "textures": {"end": "worldkeepers:block/town_shelf_free_end", "side": "worldkeepers:block/town_shelf_free"}}

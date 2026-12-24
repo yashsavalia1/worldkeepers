@@ -1,0 +1,1 @@
+{"type":"minecraft:crafting_shaped","category":"misc","key":{"W":{"tag":"minecraft:wool"},"L":{"item":"minecraft:leather"},"G":{"item":"museum:gold_frame"}},"pattern":["W W","LGL"],"result":{"id":"museum:white_gloves","count":1}}

@@ -6,14 +6,12 @@ import com.google.gson.JsonObject;
 import dev.worldkeepers.Worldkeepers;
 import dev.worldkeepers.combat.Blows;
 import dev.worldkeepers.combat.Forge;
-import dev.worldkeepers.combat.Quirks;
 import dev.worldkeepers.combat.Vis;
 import dev.worldkeepers.core.*;
 import dev.worldkeepers.mob.MobSystem;
 import dev.worldkeepers.mob.WkMob;
 import dev.worldkeepers.pantry.Finds;
 import dev.worldkeepers.story.StorySystem;
-import dev.worldkeepers.ui.Feats;
 import dev.worldkeepers.world.WorldSystem;
 import net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerEntityEvents;
@@ -227,7 +225,7 @@ public final class Finder {
         TradesSystem.give(p, s);
     }
 
-    /** What somebody lost in this world. good: something one can wear or swing as well. */
+    /** What somebody lost in this world. good: more marks as well. */
     public static List<ItemStack> find(ServerPlayer p, String ns, boolean good) {
         List<ItemStack> out = new ArrayList<>();
         var random = p.getRandom();
@@ -236,12 +234,12 @@ public final class Finder {
         out.add(StorySystem.stack("worldkeepers:coin*" + (2 + random.nextInt(5))));
         List<String> toys = Finds.HOME.getOrDefault(ns, List.of());
         if (!toys.isEmpty() && random.nextInt(3) == 0) out.add(StorySystem.stack("pantry:" + toys.get(random.nextInt(toys.size()))));
-        if (good) out.add(Quirks.find(p, ns, act(ns), 0));
+        if (good) out.add(StorySystem.stack("worldkeepers:coin*8"));
         return out;
     }
 
     private static int act(String ns) {
-        return Math.max(0, Content.integer(Content.world(ns), "act", 0));
+        return Balance.step(ns);
     }
 
     // ---- the big one
@@ -251,8 +249,7 @@ public final class Finder {
         WkMob m = MobSystem.spawn(k.level, "trades:lost_trunk", at);
         if (m == null) return;
         m.guest = true;
-        m.tough = Balance.enemyHealth(act(ns), 10) / Balance.enemyHealth(0, 10);
-        m.fierce = Balance.threat(act(ns)) / Balance.threat(0);
+        m.fit(Balance.weapon(act(ns)), Balance.threat(act(ns)));
         m.addTag("trades_world_" + ns);
         m.begin(p);
         Fx.shake(k.level, at.getCenter(), 24, .8f, 14);
@@ -266,12 +263,10 @@ public final class Finder {
         if (!(m.level() instanceof ServerLevel level)) return;
         for (ServerPlayer p : level.getPlayers(o -> o.distanceTo(m) < 40 && !o.isSpectator() && o.isAlive())) {
             CompoundTag big = TradesSystem.part(TradesSystem.mine(p), "big");
-            boolean first = !big.contains(ns);
             big.putLong(ns, p.server.overworld().getGameTime());
-            hand(p, Quirks.find(p, ns, act(ns), 2), m.position().add(0, 1.5, 0));
+            hand(p, StorySystem.stack("worldkeepers:coin*20"), m.position().add(0, 1.5, 0));
             for (int i = 0; i < 3; i++) for (ItemStack s : find(p, ns, false)) hand(p, s, m.position().add(0, 1, 0));
             TradesSystem.deed(p, "finder", 4, ns);
-            if (first) Feats.count(p, "trades:trunks", 1);
             Hooks.signal(p, "kill:trades:lost_trunk");
         }
     }
@@ -303,7 +298,7 @@ public final class Finder {
     private static boolean label(ServerPlayer p, ItemStack s) {
         boolean main = p.getMainHandItem() == s;
         ItemStack what = main ? p.getOffhandItem() : p.getMainHandItem();
-        if (what.isEmpty() || what.is(s.getItem())) TradesSystem.tell(p, "Take in your other hand what it is for.");
+        if (what.isEmpty() || what.is(s.getItem())) TradesSystem.tell(p, "Hold what it is for in your other hand.");
         else if (labelled(what)) TradesSystem.tell(p, "It has one already.");
         else {
             CustomData.update(DataComponents.CUSTOM_DATA, what, t -> t.putString(LABEL, p.getUUID().toString()));
@@ -319,7 +314,7 @@ public final class Finder {
     private static boolean twig(ServerPlayer p, ItemStack s) {
         ItemStack like = p.getMainHandItem() == s ? p.getOffhandItem() : p.getMainHandItem();
         if (like.isEmpty() || like.is(s.getItem())) {
-            TradesSystem.tell(p, "Show it something. Take one of it in your other hand.");
+            TradesSystem.tell(p, "Show it something. Hold one in your other hand.");
             return true;
         }
         if (p.getCooldowns().isOnCooldown(s.getItem())) return true;
@@ -330,7 +325,7 @@ public final class Finder {
             String where = Forge.where(id);
             // The answer comes last, or the count would stand in front of it.
             if (!where.isEmpty()) TradesSystem.deed(p, "finder", 3, id);
-            TradesSystem.tell(p, where.isEmpty() ? "The twig hangs down. None of that near here. Show it something else." : "None near here. The twig thinks: " + where + ".");
+            TradesSystem.tell(p, where.isEmpty() ? "The twig hangs down. None of that near here. Show it something else." : "None near here. " + where);
             return true;
         }
         Vec3 way = to.subtract(eye);

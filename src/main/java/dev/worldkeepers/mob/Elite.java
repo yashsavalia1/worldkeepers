@@ -47,9 +47,9 @@ final class Elite {
                 atk("kind", "slam", "radius", 3.5, "rings", 1, "power", 1.5, "windup", 26, "cooldown", 90, "tell", "THUD", "color", "#c89050")),
         RESTLESS("Restless", 0xF0A030, "hardly ever pauses", null),
         LIGHT_FINGERED("Light-Fingered", 0x90D050, "steals and runs", null),
-        CHILLY("Chilly", 0xA0E8FF, "do not stand close to it for long", null),
+        CHILLY("Chilly", 0xA0E8FF, "don't stand close to it for long", null),
         DROWSY("Drowsy", 0x8C7AD8, "close to it your legs fall asleep", null),
-        RELUCTANT("Reluctant", 0xB0A0C0, "does not accept the first time", null),
+        RELUCTANT("Reluctant", 0xB0A0C0, "doesn't accept the first time", null),
         /** Not drawn by lot: the treasure thief. */
         LOADED("Loaded", 0xFFD030, "carries what fell through a blank place, and runs. Catch it", null);
 
@@ -296,7 +296,7 @@ final class Elite {
     void hurt(ServerLevel level, @Nullable Entity by) {
         if (has(Affix.LOADED) && by instanceof LivingEntity && left < 8) {
             left++;
-            ItemStack s = stack(family(mob, "metal"), 1);
+            ItemStack s = stack(metal(mob), 1);
             if (!s.isEmpty()) toss(mob, s);
             Fx.popup(level, mob.getEyePosition(), List.of("CLINK", "MY COIN!", "HEY", "CAREFUL", "OOPS").get(level.random.nextInt(5)), 0xFFD030, .9f);
         }
@@ -347,8 +347,6 @@ final class Elite {
             shower(mob, 3, 1.5);
             Fx.popup(level, mid().add(0, .6, 0), "WELL, THAT'S THAT", first().color, 1.2f);
         }
-        ServerPlayer by = mob.getLastHurtByMob() instanceof ServerPlayer p ? p : mob.getKillCredit() instanceof ServerPlayer p ? p : null;
-        if (by != null && !mob.guest && !mob.minion && (has(Affix.LOADED) || affixes.size() > 1 || level.random.nextFloat() < .35f * mob.hard().loot)) toss(mob, dev.worldkeepers.combat.Quirks.find(by, Worldkeepers.ns(level), mob.def().act, 0));
         Fx.sound(level, mid(), Sounds.get("sfx.burst"), 1, 1.3f);
         Fx.sphere(level, ParticleTypes.FIREWORK, mid(), .6, 30);
     }
@@ -385,12 +383,9 @@ final class Elite {
 
     // --- what it leaves -----------------------------------------------------------------------------------------------
 
-    /** Material of the weapons of the world it stands in. key: metal, boss or puzzle. */
-    static String family(WkMob mob, String key) {
-        for (String ns : List.of(Worldkeepers.ns(mob.level()), mob.def().ns)) for (JsonObject f : Content.objects(Content.file(ns), "families")) {
-            String id = Content.str(f, key, "");
-            if (!id.isEmpty()) return id;
-        }
+    /** The metal of the world it stands in, the first thing the plan puts into its dungeons. */
+    static String metal(WkMob mob) {
+        for (var dungeon : Content.obj(Design.section("spoils"), Worldkeepers.ns(mob.level())).entrySet()) for (String id : dungeon.getValue().getAsJsonArray().get(0).getAsJsonObject().keySet()) return id;
         return "";
     }
 
@@ -403,7 +398,7 @@ final class Elite {
         if (e != null) e.setDeltaMovement((mob.getRandom().nextDouble() - .5) * .35, .3 + mob.getRandom().nextDouble() * .25, (mob.getRandom().nextDouble() - .5) * .35);
     }
 
-    /** Its own drops several times over, metal for sure and with luck something rarer. */
+    /** Its own drops several times over and metal. */
     private static void shower(WkMob mob, int rolls, double rich) {
         if (mob.guest || mob.minion) return;
         double luck = mob.hard().loot * rich;
@@ -412,9 +407,7 @@ final class Elite {
             ItemStack s = MobDef.stack(e, random, luck);
             if (!s.isEmpty()) toss(mob, s);
         }
-        for (int i = 0; i < rolls; i++) toss(mob, stack(family(mob, "metal"), 1 + (int) (random.nextInt(2) * luck)));
-        if (random.nextDouble() < .1 * luck) toss(mob, stack(family(mob, "boss"), 1));
-        if (random.nextDouble() < .08 * luck) toss(mob, stack(family(mob, "puzzle"), 1));
+        for (int i = 0; i < rolls; i++) toss(mob, stack(metal(mob), 1 + (int) (random.nextInt(2) * luck)));
         List<JsonObject> rings = Content.objects(Content.file(Worldkeepers.ns(mob.level())), "accessories");
         if (!rings.isEmpty() && random.nextDouble() < .06 * luck) toss(mob, stack(Content.str(rings.get(random.nextInt(rings.size())), "id", ""), 1));
     }

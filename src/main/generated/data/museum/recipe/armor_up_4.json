@@ -1,0 +1,1 @@
+{"type":"minecraft:crafting_shaped","category":"misc","key":{"P":{"item":"museum:hard_paper"},"G":{"item":"museum:gold_frame"},"C":{"item":"museum:velvet_drape"}},"pattern":["PGP","CGC","P P"],"result":{"id":"museum:armor_up_4","count":1}}

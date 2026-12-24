@@ -1,0 +1,1 @@
+{"type":"minecraft:crafting_shaped","category":"misc","key":{"G":{"item":"empty_throne:gilt_lead"},"H":{"item":"empty_throne:coach_handle"},"R":{"item":"empty_throne:red_ribbon"},"T":{"item":"empty_throne:state_timber"}},"pattern":[" G ","HGH","RT "],"result":{"id":"empty_throne:set_weapon","count":1}}

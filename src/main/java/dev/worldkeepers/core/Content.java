@@ -32,7 +32,7 @@ public final class Content {
         Worldkeepers.LOG.info("Content: {} worlds, {}", FILES.size(), INDEX.entrySet().stream().map(e -> e.getValue().size() + " " + e.getKey()).sorted().toList());
     }
 
-    private static JsonElement read(String path) {
+    public static JsonElement read(String path) {
         try (InputStream in = Content.class.getResourceAsStream(path)) {
             if (in == null) throw new IllegalStateException("Missing " + path + ", run tools/gen.py");
             return JsonParser.parseReader(new InputStreamReader(in, StandardCharsets.UTF_8));

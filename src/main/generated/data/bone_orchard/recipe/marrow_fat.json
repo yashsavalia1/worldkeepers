@@ -1,0 +1,1 @@
+{"fabric:load_conditions":[{"condition":"fabric:all_mods_loaded","values":["farmersdelight"]}],"type":"farmersdelight:cooking","ingredients":[{"item":"bone_orchard:long_bone"}],"recipe_book_tab":"misc","result":{"id":"bone_orchard:marrow_fat","count":2},"experience":0.35,"cookingtime":200}

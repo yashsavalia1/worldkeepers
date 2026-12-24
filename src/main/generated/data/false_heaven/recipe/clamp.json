@@ -1,0 +1,1 @@
+{"type":"minecraft:crafting_shaped","category":"misc","key":{"Q":{"item":"false_heaven:frame_arm"},"A":{"item":"bone_orchard:giantiron_ingot"},"B":{"item":"borrowed_moon:staple_iron"},"W":{"item":"seventh_expedition:proofsteel"}},"pattern":["QA","BW"],"result":{"id":"false_heaven:clamp","count":4}}

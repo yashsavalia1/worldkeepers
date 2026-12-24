@@ -74,83 +74,6 @@ public final class TradesTests implements FabricGameTest {
         p.setItemInHand(InteractionHand.MAIN_HAND, s);
     }
 
-    @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 400, batch = "trades_smith")
-    public void smithToTheEnd(GameTestHelper t) {
-        ServerPlayer p = player(t);
-        Keeper.of(p).tag().putInt("forged", 1);
-        t.runAfterDelay(30, () -> {
-            learn(t, p, "smith", 1);
-            // Apart, together, apart: nothing is lost by a wrong decision.
-            ItemStack good = new ItemStack(weapon("buried_sun", 0));
-            good.set(CombatSystem.TIER, 3);
-            good.set(CombatSystem.QUIRKS, List.of("burst"));
-            hold(p, good.copy());
-            t.assertTrue(Smith.make(p, "apart") && p.getInventory().countItem(good.getItem()) == 0 && has(p, "buried_sun:embersteel") == 5, "apart: " + p.getInventory().items.stream().filter(i -> !i.isEmpty()).toList());
-            t.assertTrue(Smith.make(p, "again") && ItemStack.isSameItemSameComponents(p.getInventory().getItem(0), good) && has(p, "buried_sun:embersteel") == 0 && has(p, "worldkeepers:coin") == 0, "as it was: " + p.getInventory().getItem(0));
-            hold(p, new ItemStack(weapon("buried_sun", 1)));
-            t.assertTrue(Smith.make(p, "apart"), "apart 2");
-            learn(t, p, "smith", 2);
-            p.getInventory().clearContent();
-            // Every weapon into every sibling, and what does not fit wakes up again.
-            int turns = 0;
-            for (Weapon a : CombatSystem.WEAPONS.values()) {
-                if (a.family instanceof Relic) continue;
-                for (Map.Entry<String, Weapon> b : CombatSystem.WEAPONS.entrySet()) {
-                    if (b.getValue().family != a.family || b.getValue() == a) continue;
-                    ItemStack s = new ItemStack(a);
-                    s.set(CombatSystem.TIER, 4);
-                    s.set(DataComponents.CUSTOM_NAME, net.minecraft.network.chat.Component.literal("Bess"));
-                    s.set(CombatSystem.QUIRKS, List.of("burst"));
-                    hold(p, s);
-                    Smith.Work w = Smith.list(p, mine(p)).stream().filter(x -> x.key().equals("turn:" + b.getKey())).findFirst().orElse(null);
-                    t.assertTrue(w != null && w.result().is(b.getValue()) && CombatSystem.tier(w.result()) == 4 && w.result().getHoverName().getString().contains("Bess") && w.result().getOrDefault(CombatSystem.QUIRKS, List.of()).contains("burst"), "turn into " + b.getKey());
-                    turns++;
-                }
-            }
-            t.assertTrue(turns > 100, "only " + turns + " turns");
-            Weapon blade = CombatSystem.WEAPONS.values().stream().filter(w -> w.type == Type.SWORD && w.family.id.startsWith("buried_sun:")).findFirst().orElseThrow();
-            String bow = CombatSystem.WEAPONS.entrySet().stream().filter(e -> e.getValue().family == blade.family && !(Set.of(Type.SWORD, Type.GREATSWORD, Type.DAGGERS, Type.SPEAR, Type.SHIELD, Type.SCYTHE, Type.GAUNTLETS, Type.FLAIL).contains(e.getValue().type))).map(Map.Entry::getKey).findFirst().orElseThrow();
-            ItemStack s = new ItemStack(blade);
-            s.set(CombatSystem.QUIRKS, List.of("bounce", "burst"));
-            hold(p, s);
-            p.getInventory().add(stack("buried_sun:embersteel*64"));
-            t.assertTrue(Smith.make(p, "turn:" + bow) && Smith.asleep(p.getMainHandItem()).equals(List.of("bounce")), "asleep: " + Smith.asleep(p.getMainHandItem()));
-            t.assertTrue(Smith.make(p, "turn:" + BuiltInRegistries.ITEM.getKey(blade)) && p.getMainHandItem().get(CombatSystem.QUIRKS).size() == 2 && Smith.asleep(p.getMainHandItem()).isEmpty(), "awake again");
-            p.setItemInHand(InteractionHand.OFF_HAND, stack("buried_sun:embersteel*2"));
-            p.getInventory().items.replaceAll(i -> BuiltInRegistries.ITEM.getKey(i.getItem()).toString().equals("buried_sun:embersteel") ? ItemStack.EMPTY : i);
-            t.assertTrue(Smith.make(p, "turn:" + bow) && p.getOffhandItem().isEmpty(), "metal in the other hand counts, and is spent");
-            learn(t, p, "smith", 3);
-            t.assertTrue(has(p, "trades:folding_forge") == 1, "no folding forge");
-            Hooks.signal(p, "craft:" + BuiltInRegistries.ITEM.getKey(weapon("museum", 0)));
-            Hooks.signal(p, "worldkeepers:upgraded");
-            t.assertTrue(!Keeper.of(p).flag("trades:smith_ready"), "one upgrade is the metal of two worlds");
-            Hooks.signal(p, "craft:" + BuiltInRegistries.ITEM.getKey(weapon("workshop", 0)));
-            learn(t, p, "smith", 4);
-            p.getInventory().clearContent();
-            hold(p, new ItemStack(blade));
-            ItemStack old = new ItemStack(weapon("museum", 0));
-            old.set(CombatSystem.QUIRKS, List.of("ember"));
-            p.getInventory().setItem(5, old);
-            t.assertTrue(Smith.make(p, "habit:5:ember") && p.getMainHandItem().get(CombatSystem.QUIRKS).equals(List.of("ember")) && p.getInventory().getItem(5).getItem() != old.getItem(), "habit");
-            Hooks.signal(p, "kill:trades:lost_trunk");
-            learn(t, p, "smith", 5);
-            p.getInventory().clearContent();
-            hold(p, new ItemStack(blade));
-            p.getInventory().setItem(5, new ItemStack(weapon("museum", 0)));
-            p.getInventory().setItem(6, stack("buried_sun:embersteel*4"));
-            t.assertTrue(Smith.make(p, "two:5"), "two on one handle");
-            ItemStack both = p.getMainHandItem().copy();
-            Smith.flip(p);
-            t.assertTrue(p.getMainHandItem().is(weapon("museum", 0)), "it did not turn over");
-            p.getCooldowns().tick();
-            Smith.flip(p);
-            t.assertTrue(ItemStack.isSameItemSameComponents(p.getMainHandItem(), both), "it is not the same after two turns");
-            t.assertTrue(Smith.make(p, "split") && p.getMainHandItem().is(blade) && p.getInventory().countItem(weapon("museum", 0)) == 1, "split");
-            CombatTests.leave(p);
-            t.succeed();
-        });
-    }
-
     @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 600, batch = "trades_cook")
     public void cookToTheEnd(GameTestHelper t) {
         ServerPlayer p = player(t);
@@ -210,7 +133,6 @@ public final class TradesTests implements FabricGameTest {
             for (int i = 0; i < 6; i++) use.use(p, t.getLevel(), pot, ItemStack.EMPTY);
             var fire = p.getEffect(net.minecraft.world.effect.MobEffects.FIRE_RESISTANCE);
             t.assertTrue(fire != null && fire.getDuration() > 4700 && p.hasEffect(net.minecraft.world.effect.MobEffects.LUCK) && p.hasEffect(net.minecraft.world.effect.MobEffects.MOVEMENT_SPEED), "three bowls, three effects: " + p.getActiveEffects());
-            t.assertTrue(dev.worldkeepers.ui.Feats.has(p, "trades:full_table"), "six bowls did not empty it");
             // Two dishes in, and then somebody breaks it.
             use.use(p, t.getLevel(), pot, stack("trades:penny_fry"));
             use.use(p, t.getLevel(), pot, stack("trades:carp_boil"));
@@ -264,12 +186,9 @@ public final class TradesTests implements FabricGameTest {
         t.runAfterDelay(20, () -> {
             t.assertTrue(has(p, "minecraft:diamond") == 7, "burned, and it did not come back");
             t.assertTrue(p.getInventory().items.stream().noneMatch(Finder::labelled), "the label is not tired");
-            for (Fishing.Fish f : Fishing.fish().get("museum").subList(0, 3)) {
+            for (String f : List.of("museum:early_herring", "trades:tomorrow_sole", "trades:quarter_fish")) {
                 Hooks.signal(p, "trades:rod");
-                Fishing.Cast c = Fishing.start(p, Fishing.water("museum"), p.position().add(0, 0, 5), new ItemStack(Items.FISHING_ROD));
-                c.take(f);
-                c.caught();
-                c.end();
+                Catch.caught(p, List.of(stack(f)));
             }
             t.assertTrue(has(p, "minecraft:fishing_rod") == 1, "one rod, not " + has(p, "minecraft:fishing_rod"));
             learn(t, p, "finder", 3);
@@ -302,7 +221,7 @@ public final class TradesTests implements FabricGameTest {
             var all = t.getLevel().getEntitiesOfClass(WkMob.class, p.getBoundingBox().inflate(20), m -> m.contentId().equals("trades:lost_trunk"));
             t.assertTrue(all.size() == 1 || t.getLevel().getDifficulty() == net.minecraft.world.Difficulty.PEACEFUL, "no trunk");
             all.forEach(m -> m.hurt(t.getLevel().damageSources().genericKill(), 1e6f));
-            t.assertTrue(all.isEmpty() || mine(p).getCompound("big").size() == 1 && p.getInventory().items.stream().anyMatch(s -> Quirks.rarity(s) > 0), "the trunk was empty: " + mine(p).getCompound("big"));
+            t.assertTrue(all.isEmpty() || mine(p).getCompound("big").size() == 1 && has(p, "worldkeepers:coin") >= 20, "the trunk was empty: " + mine(p).getCompound("big"));
             t.assertTrue(all.isEmpty() || t.getLevel().getEntitiesOfClass(WkMob.class, p.getBoundingBox().inflate(20), m -> m.isAlive() && m.contentId().equals("trades:lost_trunk")).isEmpty(), "it is still there");
             // Death: the labelled thing is there again, everything else is where it always goes.
             p.getInventory().clearContent();
@@ -366,18 +285,12 @@ public final class TradesTests implements FabricGameTest {
     @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 100, batch = "trades_talk")
     public void theThreeTeach(GameTestHelper t) {
         ServerPlayer p = player(t);
-        Map.of("tools", "marta", "fed", "bram", "tagged", "nettie").forEach((flag, who) -> {
-            Keeper.of(p).flag("firstmark:" + flag, false);
+        for (String who : List.of("bram", "tolly")) {
             JsonObject page = Talks.open(p, "firstmark:" + who, -1);
-            t.assertTrue(page != null && !page.toString().contains("Teach me something"), who + " offers a trade before the first gift: " + page);
-            Keeper.of(p).flag("firstmark:" + flag, true);
-            page = Talks.open(p, "firstmark:" + who, -1);
             t.assertTrue(page != null && !page.toString().contains("Teach me something"), who + " offers a trade before the first boss: " + page);
-        });
+        }
         Keeper.of(p).flag("trades:open", true);
-        // Marta hands out the coat first, once.
-        Keeper.of(p).flag("firstmark:coat", true);
-        Map.of("smith", "marta", "cook", "bram", "finder", "nettie").forEach((trade, who) -> {
+        Map.of("cook", "bram", "finder", "tolly").forEach((trade, who) -> {
             for (int step = 0; step <= 5; step++) for (boolean ready : new boolean[]{false, true}) {
                 if (step == 5 && ready) continue;
                 mine(p).putInt(trade, step);
@@ -385,7 +298,7 @@ public final class TradesTests implements FabricGameTest {
                 Keeper.of(p).flag("trades:" + trade + "_ready", ready);
                 JsonObject npc = Content.get("npcs", "firstmark:" + who);
                 JsonObject page = Talks.open(p, "firstmark:" + who, -1);
-                List<String> want = ready ? List.of("I did what you said.", "It is cooked.", "I found it.") : List.of("Teach me something about iron.", "Teach me something about cooking.", "Teach me something about finding.");
+                List<String> want = ready ? List.of("It is cooked.", "I found it.") : List.of("Teach me something about cooking.", "Teach me something about finding.");
                 t.assertTrue(page != null && want.stream().anyMatch(page.toString()::contains), who + " at step " + step + (ready ? " ready" : "") + " says: " + page);
                 String node = step == 5 ? trade + "_end" : trade + (ready ? "_lesson_" : "_errand_") + (step + 1);
                 t.assertTrue(Content.objects(npc, "talk").stream().anyMatch(n -> Content.str(n, "name", "").equals(node)), who + " has no " + node);
@@ -402,57 +315,7 @@ public final class TradesTests implements FabricGameTest {
 
     // ---- fishing
 
-    /** Plays the line as a person would who looks at it. */
-    private static String play(ServerPlayer p, Fishing.Cast c) {
-        for (int i = 0; i < 9000; i++) {
-            p.setHealth(p.getMaxHealth());
-            Fishing.hold(p, c.state == Fishing.State.MOVE || c.state == Fishing.State.TUG && c.run == 0 && c.tension < .8);
-            if (c.state == Fishing.State.LAND && c.body != null && i % 8 == 0) c.body.hurt(p.damageSources().playerAttack(p), 2);
-            if (!c.tick()) {
-                c.end();
-                return "";
-            }
-        }
-        c.end();
-        return "still on the line after 9000 ticks: " + c.state + " " + c.dist;
-    }
-
-    @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 800, batch = "trades_fish")
-    public void everyFishInItsWorld(GameTestHelper t) {
-        ServerPlayer p = player(t);
-        t.assertTrue(Fishing.fish().size() == 11, "eleven worlds, not " + Fishing.fish().size());
-        List<String> bad = new ArrayList<>();
-        Vec3 at = p.position().add(0, 0, 10);
-        int[] n = {0};
-        List<Runnable> all = new ArrayList<>();
-        Fishing.fish().forEach((ns, fish) -> {
-            Fishing.Water w = Fishing.water(ns);
-            JsonObject g = Content.get("gear", "trades:" + ns);
-            if (fish.size() < 5 || fish.size() > 8 || fish.stream().filter(Fishing.Fish::big).count() != 1 || !fish.getLast().big()) bad.add(ns + " has a strange list");
-            if (!w.ns().equals(ns) || w.on().size() != Content.strings(g, "on").size() || Content.get("records", w.record()) == null) bad.add(ns + " has no water");
-            for (Fishing.Fish f : fish) all.add(() -> {
-                p.getInventory().clearContent();
-                hold(p, new ItemStack(Items.FISHING_ROD));
-                Fishing.Cast c = Fishing.start(p, w, at, p.getMainHandItem());
-                c.take(f);
-                c.hooked();
-                String wrong = play(p, c);
-                if (!wrong.isEmpty() || has(p, f.id()) < 1 || !mine(p).getCompound("book").contains(f.id())) bad.add(f.id() + " " + wrong);
-                if (f.big() && p.getInventory().items.stream().noneMatch(s -> Fishing.size(s) >= f.lo())) bad.add(f.id() + " has no size");
-                n[0]++;
-            });
-        });
-        for (int i = 0; i < all.size(); i++) t.runAfterDelay(1 + i * 3L, all.get(i));
-        t.runAfterDelay(all.size() * 3L + 10, () -> {
-            t.assertTrue(bad.isEmpty(), bad.toString());
-            t.assertTrue(n[0] == Fishing.all() && Fishing.notches(mine(p)) == 5, "caught " + n[0] + " of " + Fishing.all());
-            t.assertTrue(t.getLevel().getEntitiesOfClass(WkMob.class, p.getBoundingBox().inflate(40), m -> m.getTags().contains("trades_fish")).isEmpty(), "a big one stayed behind");
-            CombatTests.leave(p);
-            t.succeed();
-        });
-    }
-
-    /** Two at one pond, one table and one trunk. */
+    /** Two at one table and one trunk. */
     @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 200, batch = "trades_two")
     public void twoTogether(GameTestHelper t) {
         ServerPlayer p = player(t), o = t.makeMockServerPlayerInLevel();
@@ -460,20 +323,6 @@ public final class TradesTests implements FabricGameTest {
         o.getInventory().clearContent();
         o.moveTo(p.getX() + 2, p.getY(), p.getZ());
         TradesSystem.flags(o);
-        hold(p, new ItemStack(Items.FISHING_ROD));
-        hold(o, new ItemStack(Items.FISHING_ROD));
-        Fishing.Fish noon = Fishing.fish().get("buried_sun").getLast(), smelt = Fishing.fish().get("buried_sun").getFirst();
-        Fishing.Cast a = Fishing.start(p, Fishing.water("buried_sun"), p.position().add(0, 0, 9), p.getMainHandItem()), b = Fishing.start(o, Fishing.water("buried_sun"), o.position().add(0, 0, 9), o.getMainHandItem());
-        a.take(noon);
-        a.hooked();
-        b.take(smelt);
-        b.hooked();
-        t.assertTrue(play(o, b).isEmpty() && has(o, smelt.id()) > 0 && has(p, smelt.id()) == 0 && Fishing.CASTS.containsKey(p.getUUID()), "one line took the other with it");
-        a.moved = 9;
-        a.dist = .01;
-        for (int i = 0; i < 80 && a.tick(); i++) if (i > 20 && i % 8 == 0 && a.body != null) a.body.hurt(o.damageSources().playerAttack(o), 2);
-        a.end();
-        t.assertTrue(has(p, noon.id()) == 1 && has(o, noon.id()) == 0, "the friend hit it, whoever hooked it has it");
         BlockPos pot = t.absolutePos(new BlockPos(6, 1, 1));
         t.getLevel().setBlockAndUpdate(pot, BuiltInRegistries.BLOCK.get(net.minecraft.resources.ResourceLocation.parse("trades:long_pot")).defaultBlockState());
         Hooks.Use use = Hooks.USES.get("trades:long_pot");
@@ -510,78 +359,12 @@ public final class TradesTests implements FabricGameTest {
         });
     }
 
-    /** Every fish bites by itself, bait helps, and the big one comes after a while. */
-    @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 200, batch = "trades_bite")
-    public void everythingBites(GameTestHelper t) {
-        ServerPlayer p = player(t);
-        Fishing.fish().forEach((ns, fish) -> {
-            Set<String> seen = new HashSet<>();
-            hold(p, new ItemStack(Items.FISHING_ROD));
-            Fishing.Cast c = Fishing.start(p, Fishing.water(ns), p.position().add(0, 0, 8), p.getMainHandItem());
-            for (int i = 0; i < 3000; i++) {
-                c.choose();
-                seen.add(c.fish.id());
-            }
-            t.assertTrue(seen.size() == fish.size() - 1, ns + ": only " + seen);
-            CompoundTag book = new CompoundTag(), dry = new CompoundTag();
-            for (int i = 0; i < 3; i++) book.put(fish.get(i).id(), new CompoundTag());
-            dry.putInt(ns, 10);
-            mine(p).put("book", book);
-            mine(p).put("dry", dry);
-            c.choose();
-            t.assertTrue(c.fish.big(), ns + ": the big one does not come");
-            mine(p).remove("book");
-            mine(p).remove("dry");
-            int[] with = {0};
-            Fishing.Fish f = fish.get(1);
-            p.setItemInHand(InteractionHand.OFF_HAND, stack(f.likes()));
-            t.assertTrue(!p.getOffhandItem().isEmpty(), "no bait " + f.likes());
-            for (int i = 0; i < 300; i++) {
-                c.choose();
-                if (c.fish == f) with[0]++;
-            }
-            t.assertTrue(with[0] > 100, ns + ": bait does nothing, " + with[0]);
-            p.setItemInHand(InteractionHand.OFF_HAND, ItemStack.EMPTY);
-            c.end();
-        });
-        CombatTests.leave(p);
-        t.succeed();
-    }
-
-    /** With the real key, the real pond and the real clock. */
-    @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 2400, batch = "trades_pond")
-    public void aRealPond(GameTestHelper t) {
-        ServerPlayer p = player(t);
-        for (int x = 0; x < 8; x++) for (int z = 4; z < 12; z++) {
-            t.setBlock(new BlockPos(x, 0, z), Blocks.WATER);
-            for (int y = 1; y < 5; y++) t.setBlock(new BlockPos(x, y, z), Blocks.AIR);
-        }
-        hold(p, new ItemStack(Items.FISHING_ROD));
-        p.setXRot(20);
-        t.assertTrue(Fishing.land(p) != null, "the cork does not find the pond");
-        var used = net.fabricmc.fabric.api.event.player.UseItemCallback.EVENT.invoker().interact(p, t.getLevel(), InteractionHand.MAIN_HAND);
-        t.assertTrue(used.getResult().consumesAction() && Fishing.CASTS.containsKey(p.getUUID()), "no line in the water");
-        Fishing.hold(p, false);
-        boolean[] hooked = {false};
-        t.onEachTick(() -> {
-            Fishing.Cast c = Fishing.CASTS.get(p.getUUID());
-            if (c == null) return;
-            hooked[0] |= c.state == Fishing.State.TUG;
-            Fishing.hold(p, c.state == Fishing.State.BITE || c.state == Fishing.State.TUG && c.run == 0);
-        });
-        t.succeedWhen(() -> {
-            t.assertTrue(hooked[0] && mine(p).getCompound("book").size() == 1, "nothing caught yet");
-            CombatTests.leave(p);
-        });
-    }
-
     @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 200, batch = "trades_wall")
     public void theBigOneOnTheWall(GameTestHelper t) {
         ServerPlayer p = player(t);
         for (int x = 0; x < 8; x++) for (int y = 1; y < 5; y++) t.setBlock(new BlockPos(x, y, 5), Blocks.STONE);
         ItemStack s = stack("trades:noon");
         CustomData.update(DataComponents.CUSTOM_DATA, s, c -> {
-            c.putDouble("trades_size", 81.5);
             c.putString("trades_by", "Harl");
         });
         ItemStack was = s.copy();
@@ -606,89 +389,6 @@ public final class TradesTests implements FabricGameTest {
 
     private static net.minecraft.world.level.block.Block block(String id) {
         return BuiltInRegistries.BLOCK.get(net.minecraft.resources.ResourceLocation.parse(id));
-    }
-
-    /** Through the real click: a crouching one belongs to the smith, on a forge too, and every other one to the forge. */
-    @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 100, batch = "trades_click")
-    public void aForgeKnowsWhoCrouches(GameTestHelper t) {
-        ServerPlayer p = player(t);
-        UUID me = p.getUUID();
-        int[] forge = {0};
-        Hooks.onSignal((who, id, n) -> {
-            if (who.getUUID().equals(me) && id.equals("worldkeepers:forge")) forge[0]++;
-        });
-        BlockPos at = t.absolutePos(new BlockPos(4, 1, 4));
-        t.getLevel().setBlockAndUpdate(at, block("trades:folding_forge").defaultBlockState());
-        mine(p).putInt("smith", 1);
-        ItemStack blade = new ItemStack(weapon("museum", 0));
-        hold(p, blade.copy());
-        click(t, p, at);
-        t.assertTrue(forge[0] == 1, "a plain click does not open the forge");
-        p.setShiftKeyDown(true);
-        t.assertTrue(click(t, p, at).consumesAction() && forge[0] == 1, "a crouching click opens the forge, not the smith's page");
-        hold(p, new ItemStack(Items.IRON_SWORD));
-        t.assertTrue(click(t, p, at).consumesAction() && forge[0] == 1, "no answer for a plain sword");
-        // Taken apart, the hand is empty, and it has to go back together.
-        hold(p, blade.copy());
-        t.assertTrue(Smith.make(p, "apart"), "apart");
-        hold(p, ItemStack.EMPTY);
-        t.assertTrue(click(t, p, at).consumesAction() && forge[0] == 1, "an empty hand does not get to the last one");
-        t.getLevel().setBlockAndUpdate(at, Blocks.AIR.defaultBlockState());
-        CombatTests.leave(p);
-        t.succeed();
-    }
-
-    /** At an edge one crouches the whole time. That is not pulling. */
-    @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 100, batch = "trades_crouch")
-    public void whoeverCrouchesCanFish(GameTestHelper t) {
-        ServerPlayer p = player(t);
-        hold(p, new ItemStack(Items.FISHING_ROD));
-        p.setShiftKeyDown(true);
-        Fishing.Cast c = Fishing.start(p, Fishing.water("workshop"), p.position().add(0, 0, 8), p.getMainHandItem());
-        Fishing.hold(p, false);
-        int nibbled = 0;
-        for (int i = 0; i < 2000 && c.state != Fishing.State.BITE; i++) {
-            Fishing.State was = c.state;
-            c.tick();
-            if (was == Fishing.State.WAIT && c.state == Fishing.State.NIBBLE) nibbled++;
-        }
-        t.assertTrue(c.state == Fishing.State.BITE && nibbled == 1, "too early " + nibbled + " times, now " + c.state);
-        c.tick();
-        t.assertTrue(c.state == Fishing.State.BITE, "it hooked by itself");
-        p.setShiftKeyDown(false);
-        c.tick();
-        p.setShiftKeyDown(true);
-        c.tick();
-        t.assertTrue(c.state == Fishing.State.TUG, "crouching anew does not hook it: " + c.state);
-        c.end();
-        CombatTests.leave(p);
-        t.succeed();
-    }
-
-    /** What one fishes in must not answer the click itself, or the rod is never thrown. */
-    @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 100, batch = "trades_water")
-    public void noWaterTalksOverTheRod(GameTestHelper t) {
-        ServerPlayer p = player(t);
-        hold(p, new ItemStack(Items.FISHING_ROD));
-        // The Sunstream has a text, and a click on it reads that. The test has one level, so its water learns the block for a moment.
-        var stream = block("buried_sun:sunstream");
-        Set<net.minecraft.world.level.block.Block> on = Fishing.water("firstmark").on();
-        for (int x = 0; x < 8; x++) for (int z = 4; z < 12; z++) {
-            t.getLevel().setBlockAndUpdate(t.absolutePos(new BlockPos(x, 0, z)), stream.defaultBlockState());
-            for (int y = 1; y < 5; y++) t.setBlock(new BlockPos(x, y, z), Blocks.AIR);
-        }
-        p.setXRot(20);
-        on.add(stream);
-        try {
-            Vec3 to = Fishing.land(p);
-            t.assertTrue(to != null, "the cork does not find the stream");
-            t.assertTrue(click(t, p, BlockPos.containing(to.add(0, -.5, 0))).consumesAction() && Fishing.CASTS.containsKey(p.getUUID()), "the stream answers, and the rod is not thrown");
-        } finally {
-            on.remove(stream);
-            if (Fishing.CASTS.get(p.getUUID()) != null) Fishing.CASTS.get(p.getUUID()).end();
-        }
-        CombatTests.leave(p);
-        t.succeed();
     }
 
     /** A dish offered to somebody who does not take it stays in the hand, and the big fish needs its wall. */

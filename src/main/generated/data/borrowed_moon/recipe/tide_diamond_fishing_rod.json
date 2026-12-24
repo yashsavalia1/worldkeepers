@@ -1,0 +1,1 @@
+{"fabric:load_conditions":[{"condition":"fabric:all_mods_loaded","values":["tide"]}],"type":"minecraft:crafting_shaped","category":"misc","key":{"D":{"item":"minecraft:diamond"},"I":{"item":"borrowed_moon:staple_iron"},"R":{"item":"borrowed_moon:hawser"}},"pattern":["  D"," DR","I R"],"result":{"id":"tide:diamond_fishing_rod","count":1}}

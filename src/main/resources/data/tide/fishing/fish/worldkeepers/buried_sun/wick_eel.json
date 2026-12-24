@@ -1,0 +1,22 @@
+{
+ "fish": "buried_sun:wick_eel",
+ "conditions": [
+  {
+   "type": "worldkeepers:bites",
+   "world": "buried_sun",
+   "fish": "buried_sun:wick_eel",
+   "in": "ground"
+  }
+ ],
+ "selection_weight": 60.0,
+ "selection_quality": 0.0,
+ "strength": 0.45,
+ "speed": 0.9,
+ "behavior": "sine",
+ "journal_profile": {
+  "description": "Burns at both ends and calls it a career.",
+  "location": "The Buried Sun: The Light River",
+  "rarity": "uncommon",
+  "group": "freshwater"
+ }
+}

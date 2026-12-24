@@ -1,0 +1,1 @@
+{"fabric:load_conditions":[{"condition":"fabric:all_mods_loaded","values":["toms_storage"]}],"type":"minecraft:crafting_shapeless","category":"misc","ingredients":[{"item":"toms_storage:item_filter"},{"item":"museum:clock_gear"},{"item":"minecraft:paper"}],"result":{"id":"toms_storage:tag_item_filter","count":1}}

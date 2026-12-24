@@ -1,0 +1,1 @@
+{"fabric:load_conditions":[{"condition":"fabric:all_mods_loaded","values":["farmersdelight"]}],"type":"farmersdelight:cooking","ingredients":[{"item":"seventh_expedition:waitwheat"},{"item":"seventh_expedition:waitwheat"},{"item":"minecraft:honey_bottle"}],"recipe_book_tab":"meals","result":{"id":"seventh_expedition:fort_biscuit","count":2},"experience":0.35,"cookingtime":200}

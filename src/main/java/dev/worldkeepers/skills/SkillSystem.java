@@ -60,8 +60,6 @@ public final class SkillSystem {
 
     public static final EntityType<Knife> KNIFE = EntityType.Builder.<Knife>of(Knife::new, MobCategory.MISC).sized(.3f, .3f).clientTrackingRange(6).updateInterval(2).noSave().build("knife");
     public static final EntityType<Helper> HELPER = EntityType.Builder.<Helper>of(Helper::new, MobCategory.MISC).sized(.7f, .95f).clientTrackingRange(8).noSave().build("helper");
-    /** Whether a player wears light armour, which brings techniques back a quarter faster. */
-    public static java.util.function.Predicate<ServerPlayer> light = p -> false;
     static final Map<String, Extra> EXTRAS = new HashMap<>();
     private static final Map<UUID, Place> PRACTICE = new HashMap<>();
     private static final int DAY = 24000;
@@ -99,8 +97,12 @@ public final class SkillSystem {
             practice(p, pos == null ? p.blockPosition() : pos);
             return true;
         });
+        Trials.init();
         Hooks.onSignal((p, id, n) -> {
             if (id.startsWith("kill:") && !id.startsWith("kill:minecraft:")) killed(p, id.substring(5));
+            else if (id.startsWith("won:")) won(p, id.substring(4));
+            else if (id.startsWith("place:")) visited(p, id.substring(6));
+            else if (id.startsWith("made:") || id.startsWith("craft:")) made(p, id.substring(id.indexOf(':') + 1));
         });
 
         ServerLivingEntityEvents.ALLOW_DAMAGE.register(Fight::allow);
@@ -114,8 +116,10 @@ public final class SkillSystem {
         ServerLivingEntityEvents.AFTER_DEATH.register((e, src) -> {
             Abilities.died(e, src.getEntity() instanceof LivingEntity l ? l : null);
             if (!(src.getEntity() instanceof ServerPlayer p) || e == p) return;
+            Trials.killed(p, e);
             Fight.killed(p, e);
-            if (e instanceof Enemy && !(e instanceof WkMob)) addXp(p, worth(p, BuiltInRegistries.ENTITY_TYPE.getKey(e.getType()).toString(), 2 + e.getMaxHealth() / 5));
+            String ns = Worldkeepers.ns(p.level());
+            if (e instanceof Enemy && !(e instanceof WkMob)) addXp(p, worth(p, BuiltInRegistries.ENTITY_TYPE.getKey(e.getType()).toString(), FIGHT * rest(ns.isEmpty() ? "firstmark" : ns)));
         });
         ServerEntityEvents.ENTITY_LOAD.register((e, level) -> {
             if (e instanceof Projectile shot && !(e instanceof Knife) && shot.tickCount == 0 && shot.getOwner() instanceof ServerPlayer p && shot.distanceTo(p) < 6 && Kit.of(p) != null) Kit.of(p).shot(p, Fight.state(p), shot);
@@ -239,36 +243,97 @@ public final class SkillSystem {
 
     // Experience
 
-    /** First visits: a world, a zone, a landmark. */
+    /** Shares of what the quests of a world leave over: all its places, all it lets one make by hand (most people make about 60 percent of it), one ordinary enemy, one miniboss or boss. */
+    private static final double PLACES = .25, RECIPES = .35 / .6, FIGHT = .005, BIG = .025;
+    /** Ways of making things that are done by hand. Nobody knows who made what in a machine. */
+    private static final Set<String> HAND = Set.of("craft", "loose", "smelt", "blast", "smoke", "cook");
+    /** Everything made by hand to the first world whose plan has it. */
+    private static final Map<String, String> MAKES = new HashMap<>();
+
+    /** The experience a world gives beside its quests, so that both together are what the plan says. */
+    private static double rest(String ns) {
+        double all = Content.num(Content.obj(Design.section("numbers"), "xp"), ns, 0);
+        return Math.max(0, all - Content.objects(Design.world(ns), "quests").stream().mapToDouble(q -> Content.num(q, "xp", 0)).sum());
+    }
+
+    private static boolean first(ServerPlayer p, String key) {
+        CompoundTag seen = Keeper.of(p).sub("seen");
+        if (seen.getBoolean(key)) return false;
+        seen.putBoolean(key, true);
+        return true;
+    }
+
+    /** The end of a quest of the plan for one player: its experience, and the point of a class trial. Gives nothing the second time. */
+    public static void quest(ServerPlayer p, String ns, String id) {
+        JsonObject q = Content.objects(Design.world(ns), "quests").stream().filter(o -> Content.str(o, "id", "").equals(id)).findFirst().orElse(null);
+        if (q == null) {
+            Worldkeepers.LOG.error("The plan has no quest {}:{}", ns, id);
+            return;
+        }
+        if (!first(p, "quest:" + ns + ":" + id)) return;
+        addXp(p, Content.num(q, "xp", 0));
+        if (!Content.str(q, "kind", "").equals("class")) return;
+        addPoint(p, "class", ns);
+        Tree.ABILITIES.values().stream().filter(a -> a.world().equals(ns)).forEach(a -> learn(p, a));
+        if (Tree.points(Keeper.of(p).tag(), "class") == Tree.SOURCES.get("class") - Tree.ALL_TRIALS) for (int i = 1; i <= Tree.ALL_TRIALS; i++) addPoint(p, "class", "all" + i);
+    }
+
+    /** Every class trial teaches the ability of its world. The first one is chosen at once. */
+    private static void learn(ServerPlayer p, Tree.Ability a) {
+        Keeper k = Keeper.of(p);
+        if (k.flag("ability_" + a.id())) return;
+        k.flag("ability_" + a.id(), true);
+        if (k.tag().getString("ability").isEmpty()) k.tag().putString("ability", a.id());
+        k.sync();
+        p.sendSystemMessage(Component.literal("You learned " + a.name() + ". " + a.text()).withColor(Fight.GOLD));
+    }
+
+    /** place is "world/id", as in the plan. */
+    private static JsonObject place(String place) {
+        int cut = place.indexOf('/');
+        return cut < 0 ? null : Content.objects(Design.world(place.substring(0, cut)), "places").stream().filter(o -> Content.str(o, "id", "").equals(place.substring(cut + 1))).findFirst().orElse(null);
+    }
+
+    private static void won(ServerPlayer p, String at) {
+        JsonObject place = place(at);
+        if (place == null) return;
+        addPoint(p, Content.str(place, "kind", "").equals("boss") ? "final" : "dungeon", at);
+        addXp(p, worth(p, "won:" + at, BIG * rest(at.substring(0, at.indexOf('/')))));
+    }
+
+    /** Zones and buildings that stand at one place. Whatever is spread over a world says "place:" itself. */
     private static void look(ServerPlayer p) {
         String ns = Worldkeepers.ns(p.level());
         if (ns.isEmpty()) return;
-        first(p, "world:" + ns, 100);
         JsonObject zone = WorldSystem.zone(p.serverLevel(), p.blockPosition());
-        if (zone != null) first(p, "zone:" + ns + ":" + Content.str(zone, "id", ""), 25);
-        for (WorldSystem.Site site : WorldSystem.sites(p.server, ns)) if (site.box() != null && site.box().inflatedBy(4).isInside(p.blockPosition())) first(p, "site:" + site.id(), 40);
+        if (zone != null) visited(p, ns + "/" + Content.str(zone, "id", ""));
+        for (WorldSystem.Site site : WorldSystem.sites(p.server, ns)) if (site.box() != null && site.box().inflatedBy(4).isInside(p.blockPosition())) {
+            first(p, "site:" + site.id());
+            visited(p, site.id().replace(':', '/'));
+        }
     }
 
-    private static void first(ServerPlayer p, String key, int xp) {
-        CompoundTag seen = Keeper.of(p).sub("seen");
-        if (seen.getBoolean(key)) return;
-        seen.putBoolean(key, true);
-        addXp(p, xp);
+    private static void visited(ServerPlayer p, String at) {
+        if (place(at) == null || !first(p, "place:" + at)) return;
+        String ns = at.substring(0, at.indexOf('/'));
+        addXp(p, PLACES * rest(ns) / Content.objects(Design.world(ns), "places").size());
     }
 
+    private static void made(ServerPlayer p, String item) {
+        if (MAKES.isEmpty()) for (String w : Content.obj(Design.section("numbers"), "xp").keySet())
+            for (JsonObject r : Content.objects(Design.world(w), "recipes")) if (HAND.contains(Content.str(r, "how", ""))) MAKES.putIfAbsent(Content.str(r, "out", ""), w);
+        String ns = MAKES.get(item);
+        if (ns != null && first(p, "made:" + item)) addXp(p, RECIPES * rest(ns) / Collections.frequency(MAKES.values(), ns));
+    }
+
+    /** Minibosses and bosses pay through {@link #won}. */
     private static void killed(ServerPlayer p, String id) {
         JsonObject mob = Content.get("mobs", id);
-        if (mob == null) return;
-        double act = 1 + Content.num(mob, "act", 0) * .35;
-        addXp(p, switch (Content.str(mob, "kind", "mob")) {
-            case "boss" -> worth(p, id, 90 * act);
-            case "miniboss" -> worth(p, id, 35 * act);
-            default -> worth(p, id, (3 + Content.num(mob, "hits", 5) * 2) * act);
-        });
+        if (mob != null && Content.str(mob, "kind", "mob").equals("mob")) addXp(p, worth(p, id, FIGHT * rest(id.substring(0, id.indexOf(':')))));
     }
 
     /** Three times as much for the first, a tenth less for each repeat, back to normal after a day. */
-    private static int worth(ServerPlayer p, String id, double base) {
+    private static double worth(ServerPlayer p, String id, double base) {
         CompoundTag kills = Keeper.of(p).sub("kills");
         long time = p.server.overworld().getGameTime();
         boolean fresh = !kills.contains(id);
@@ -277,17 +342,19 @@ public final class SkillSystem {
         if (n == 0) k.putLong("t", time);
         k.putInt("n", n + 1);
         kills.put(id, k);
-        return (int) Math.max(1, Math.round(base * (fresh ? 3 : Math.max(.15, Math.pow(.9, n)))));
+        return base * (fresh ? 3 : Math.max(.15, Math.pow(.9, n)));
     }
 
-    public static void addXp(ServerPlayer player, int amount) {
+    public static void addXp(ServerPlayer player, double amount) {
         CompoundTag tag = Keeper.of(player).tag();
         int level = Keeper.of(player).level();
         if (amount <= 0 || level >= Tree.MAX_LEVEL) return;
         int highest = player.server.getPlayerList().getPlayers().stream().mapToInt(o -> Keeper.of(o).level()).max().orElse(level);
-        int xp = tag.getInt("xp") + (level < highest - 5 ? amount * 2 : amount), before = level;
+        int before = level;
+        // Rounded, or a hundred small shares end a hair below the level they add up to.
+        double xp = Math.round((tag.getDouble("xp") + (level < highest - 5 ? amount * 2 : amount)) * 1000) / 1000.0;
         while (level < Tree.MAX_LEVEL && xp >= Tree.xpFor(level)) xp -= Tree.xpFor(level++);
-        tag.putInt("xp", level >= Tree.MAX_LEVEL ? 0 : xp);
+        tag.putDouble("xp", level >= Tree.MAX_LEVEL ? 0 : xp);
         tag.putInt("level", level);
         if (level > before) up(player, before, level);
         Keeper.of(player).sync();
@@ -318,7 +385,7 @@ public final class SkillSystem {
         p.getAttribute(Attributes.MAX_HEALTH).addOrReplacePermanentModifier(new AttributeModifier(Worldkeepers.id("level"), Keeper.of(p).level() / 2, AttributeModifier.Operation.ADD_VALUE));
     }
 
-    /** One skill point from a source: boss, collect, class, story. The key makes sure it is given once. */
+    /** One skill point from a source: dungeon, final, class. The key makes sure it is given once. Any other source gives nothing. */
     public static void addPoint(ServerPlayer player, String source, String key) {
         Integer most = Tree.SOURCES.get(source);
         CompoundTag keys = Keeper.of(player).sub("pointkeys"), points = Keeper.of(player).sub("points");
@@ -328,7 +395,7 @@ public final class SkillSystem {
         Keeper.of(player).sync();
         Fight.word(player, player, "+1 POINT", Fight.GOLD, 1.3f);
         Fight.sound(player.level(), player.position(), SoundEvents.UI_TOAST_CHALLENGE_COMPLETE, .5f, 1.6f);
-        Fight.say(player, "A skill point. Spend it in your construction plan, key K.");
+        Fight.say(player, "One more skill point. Press K to spend it.");
     }
 
     // What the client asks for
@@ -341,7 +408,7 @@ public final class SkillSystem {
             case "slot" -> {
                 String id = tag.getCompound("bar").getString("" + (a.n() & 3));
                 if (!id.isEmpty()) cast(p, id, a.arg().equals("down"), false);
-                else if (a.arg().equals("down")) Fight.say(p, Tree.of(tag) == null ? "No class yet. Marta, the smith in Firstmark, has the book." : "Nothing on this key yet. K opens your plan.");
+                else if (a.arg().equals("down")) Fight.say(p, Tree.of(tag) == null ? "No class yet. Marta, the smith, has the book." : "No skill on this key yet. Press K to choose one.");
                 return;
             }
             case "ability" -> {
@@ -450,14 +517,18 @@ public final class SkillSystem {
                 return false;
             }
         }
+        String before = s.skill;
+        s.skill = id;
+        s.skilled = Fight.now;
         int cd = kit.cast(p, s, id, down);
         if (cd == Kit.FAIL) {
+            s.skill = before;
             Fight.sound(p.level(), p.position(), SoundEvents.DISPENSER_FAIL, .5f, 1.3f);
             return false;
         }
         if (cd == Kit.HELD) return true;
         if (cd == Kit.OK) cd = n.cd();
-        Fight.cool(p, id, light.test(p) ? cd * 4 / 5 : cd);
+        Fight.cool(p, id, cd);
         Nodes.fire(p, "cast", s.target());
         Nodes.fire(p, "cast." + id, s.target());
         return true;

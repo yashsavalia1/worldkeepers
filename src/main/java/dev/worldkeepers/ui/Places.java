@@ -4,17 +4,23 @@ import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import dev.worldkeepers.Worldkeepers;
+import dev.worldkeepers.boss.Bosses;
 import dev.worldkeepers.core.Content;
+import dev.worldkeepers.core.Design;
 import dev.worldkeepers.core.Facts;
 import dev.worldkeepers.core.Hooks;
 import dev.worldkeepers.core.Keeper;
 import dev.worldkeepers.mob.WkMob;
 import dev.worldkeepers.mob.WkNpc;
+import dev.worldkeepers.story.Quests;
+import dev.worldkeepers.story.StorySystem;
 import dev.worldkeepers.world.WorldSystem;
+import dev.worldkeepers.worlds.LastMigration;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.GlobalPos;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.MinecraftServer;
@@ -34,13 +40,14 @@ import java.util.zip.GZIPInputStream;
 final class Places {
     /** What a player was last told, so nothing is sent twice. */
     private static final class Told {
-        String map = "", site = "", zone = "", ns = "", lead = "";
+        String map = "", site = "", zone = "", ns = "", world = "";
         final Map<String, Long> names = new HashMap<>();
     }
 
     private record Points(long made, Map<String, BlockPos> at) {}
 
     static final int RUMOUR = 56;
+    private static final Map<String, String> ICONS = Map.of("town", "city", "dungeon", "door", "boss", "crown");
     private static final Map<UUID, Told> TOLD = new HashMap<>();
     private static final Map<String, List<String>> MARKS = new HashMap<>();
     private static final Map<String, Points> POINTS = new HashMap<>();
@@ -54,8 +61,8 @@ final class Places {
                 if ((p.tickCount + p.getId()) % 20 == 0) look(p);
                 if ((p.tickCount + p.getId()) % 40 == 7) {
                     tellMap(p);
-                    tellLead(p);
                 }
+                if ((p.tickCount + p.getId()) % 100 == 31) tellWorld(p);
             }
             if (players.size() > 1 && server.getTickCount() % 10 == 0) tellOthers(players);
         });
@@ -195,49 +202,46 @@ final class Places {
         return at;
     }
 
-    /** The main quest a world begins with, when somebody has to be asked for it. */
-    static String head(String ns) {
-        Set<String> later = new HashSet<>();
-        Content.all("quests").forEach((id, q) -> Content.strings(q, "then").forEach(t -> later.add(full(id.substring(0, id.indexOf(':')), t))));
-        for (JsonObject q : Content.objects(Content.file(ns), "quests")) {
-            String id = Content.str(q, "id", "");
-            if (Content.str(q, "cat", "").equals("main") && !later.contains(id) && !Content.str(q, "giver", "").isEmpty()) return id;
+    /** The places of the plan in this world: where the next one of each kind is, and how many are done. */
+    static JsonObject world(ServerPlayer p) {
+        String ns = ns(p);
+        JsonObject out = new JsonObject();
+        JsonArray all = new JsonArray();
+        CompoundTag cleared = Keeper.of(p).sub("dungeons");
+        for (JsonObject place : Content.objects(Design.world(ns), "places")) {
+            String id = Content.str(place, "id", ""), full = ns + "/" + id;
+            JsonObject o = new JsonObject();
+            for (String k : List.of("id", "name", "kind")) o.addProperty(k, Content.str(place, k, ""));
+            o.addProperty("level", Content.integer(place, "level", 0));
+            Bosses.Boss boss = Bosses.of(full);
+            o.addProperty("done", boss != null && boss.last() && Bosses.wins(p, full) > 0);
+            o.addProperty("count", (int) cleared.getAllKeys().stream().filter(k -> (k + "@").startsWith("done:" + full + "@") && cleared.getBoolean(k)).count());
+            // The Walking Town walks.
+            var town = full.equals("last_migration/yonder") ? LastMigration.here(p.server) : null;
+            GlobalPos at = town == null ? Quests.where(p, full) : GlobalPos.of(p.level().dimension(), town.center());
+            if (at != null && at.dimension() == p.level().dimension()) {
+                o.addProperty("x", at.pos().getX());
+                o.addProperty("y", at.pos().getY());
+                o.addProperty("z", at.pos().getZ());
+            }
+            all.add(o);
         }
-        return "";
+        out.addProperty("ns", ns);
+        // Whoever has made it once knows the way, wherever the paper is now.
+        CompoundTag maps = Keeper.of(p).sub("ui_maps");
+        if (!maps.getBoolean(ns) && StorySystem.count(p, ns + ":world_map") > 0) maps.putBoolean(ns, true);
+        out.addProperty("map", maps.getBoolean(ns));
+        out.add("places", all);
+        return out;
     }
 
-    /** As long as the story of this world has not begun, the way to the one who begins it. */
-    private static void tellLead(ServerPlayer p) {
-        String ns = ns(p), quest = head(ns);
-        JsonObject out = new JsonObject();
-        if (!quest.isEmpty() && Facts.questState.apply(p, quest).equals("new")) {
-            String giver = Content.str(Content.get("quests", quest), "giver", "");
-            BlockPos at = WorldSystem.find(p.server, giver);
-            JsonObject who = Content.get("npcs", giver);
-            if (at != null && who != null) {
-                JsonArray pos = new JsonArray(), steps = new JsonArray();
-                pos.add(at.getX());
-                pos.add(at.getY());
-                pos.add(at.getZ());
-                JsonObject step = new JsonObject();
-                step.addProperty("id", "lead");
-                step.addProperty("text", "Talk to " + Content.str(who, "name", "") + (Content.str(who, "job", "").isEmpty() ? "" : " (" + Content.str(who, "job", "") + ")") + ", who knows what is wrong here");
-                step.addProperty("open", true);
-                step.addProperty("pin", giver);
-                step.add("at", pos);
-                steps.add(step);
-                out.addProperty("id", "lead");
-                out.addProperty("name", Content.str(Content.world(ns), "name", ns));
-                out.addProperty("cat", "main");
-                out.addProperty("ns", ns);
-                out.addProperty("state", "active");
-                out.add("steps", steps);
-            }
-        }
+    private static void tellWorld(ServerPlayer p) {
+        if (Design.world(ns(p)).isEmpty()) return;
+        String json = world(p).toString();
         Told told = TOLD.computeIfAbsent(p.getUUID(), k -> new Told());
-        if (told.lead.equals(out.toString())) return;
-        told.lead = out.toString();
-        UiSystem.send(p, "lead", out);
+        if (json.equals(told.world)) return;
+        told.world = json;
+        UiSystem.send(p, "world", JsonParser.parseString(json).getAsJsonObject());
     }
 
     // ---------------------------------------------------------------- the map
@@ -275,15 +279,19 @@ final class Places {
             BlockPos start = arrival(server, ns);
             m.addProperty("x", start.getX());
             m.addProperty("z", start.getZ());
+            boolean drawn = keeper.sub("ui_maps").getBoolean(ns);
+            Map<String, String> planned = new HashMap<>();
+            for (JsonObject o : Content.objects(Design.world(ns), "places")) planned.put(ns + ":" + Content.str(o, "id", ""), ICONS.getOrDefault(Content.str(o, "kind", ""), "eye"));
             JsonArray sites = new JsonArray();
             for (WorldSystem.Site site : WorldSystem.sites(server, ns)) {
-                boolean known = found.contains(site.id());
+                // The crafted map of a world shows its places as if one had been there.
+                boolean known = found.contains(site.id()) || drawn && planned.containsKey(site.id());
                 if (!known && !Content.flag(site.json(), "known", false) && !wanted.contains(site.id())) continue;
                 JsonObject s = new JsonObject();
                 BlockPos c = known ? site.center() : rumour(site.id(), site.center());
                 s.addProperty("id", site.id());
                 s.addProperty("name", Content.str(site.json(), "name", ""));
-                s.addProperty("icon", Content.str(site.json(), "icon", "tower"));
+                s.addProperty("icon", planned.getOrDefault(site.id(), Content.str(site.json(), "icon", "tower")));
                 s.addProperty("hint", Content.str(site.json(), "hint", ""));
                 s.addProperty("found", known);
                 s.addProperty("safe", Content.flag(site.json(), "safe", false));

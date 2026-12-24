@@ -1,0 +1,1 @@
+{"fabric:load_conditions":[{"condition":"fabric:all_mods_loaded","values":["farmersdelight"]}],"type":"farmersdelight:cooking","ingredients":[{"item":"museum:winter_pear"},{"item":"museum:late_thyme"},{"item":"minecraft:potato"}],"recipe_book_tab":"meals","result":{"id":"museum:wednesday_soup","count":1},"experience":0.35,"cookingtime":200}

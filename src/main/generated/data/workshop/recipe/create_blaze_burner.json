@@ -1,0 +1,1 @@
+{"fabric:load_conditions":[{"condition":"fabric:all_mods_loaded","values":["create"]}],"type":"minecraft:crafting_shaped","category":"misc","key":{"S":{"item":"create:iron_sheet"},"H":{"item":"workshop:kiln_heart"}},"pattern":["S S","SHS"],"result":{"id":"create:blaze_burner","count":1}}

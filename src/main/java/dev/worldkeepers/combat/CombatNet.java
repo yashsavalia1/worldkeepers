@@ -4,6 +4,7 @@ import dev.worldkeepers.Worldkeepers;
 import net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.minecraft.network.RegistryFriendlyByteBuf;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.world.phys.Vec3;
@@ -29,6 +30,17 @@ public final class CombatNet {
 
         @Override
         public Type<Skill> type() {
+            return TYPE;
+        }
+    }
+
+    /** A jump in the air, see client/combat/Jumps. */
+    public record AirJump() implements CustomPacketPayload {
+        public static final Type<AirJump> TYPE = new Type<>(Worldkeepers.id("air_jump"));
+        public static final StreamCodec<RegistryFriendlyByteBuf, AirJump> CODEC = StreamCodec.unit(new AirJump());
+
+        @Override
+        public Type<AirJump> type() {
             return TYPE;
         }
     }
@@ -135,6 +147,13 @@ public final class CombatNet {
         PayloadTypeRegistry.playC2S().register(Make.TYPE, Make.CODEC);
         PayloadTypeRegistry.playC2S().register(Skill.TYPE, Skill.CODEC);
         PayloadTypeRegistry.playS2C().register(Cool.TYPE, Cool.CODEC);
+        PayloadTypeRegistry.playC2S().register(AirJump.TYPE, AirJump.CODEC);
+        ServerPlayNetworking.registerGlobalReceiver(AirJump.TYPE, (j, ctx) -> {
+            ServerPlayer p = ctx.player();
+            if (!Sets.wears(p, "workshop", 1) && !Sets.wears(p, "borrowed_moon", 4)) return;
+            p.fallDistance = 0;
+            Strike.puff(p, p.position(), net.minecraft.core.particles.ParticleTypes.CLOUD, 6, .2, .02);
+        });
         ServerPlayNetworking.registerGlobalReceiver(Skill.TYPE, (p, ctx) -> Relic.use(ctx.player()));
         PayloadTypeRegistry.playC2S().register(Wear.TYPE, Wear.CODEC);
         PayloadTypeRegistry.playS2C().register(OpenForge.TYPE, OpenForge.CODEC);

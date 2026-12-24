@@ -1,0 +1,1 @@
+{"type":"minecraft:crafting_shaped","category":"misc","key":{"S":{"item":"firstmark:firstmark_steel"},"T":{"item":"firstmark:twine"}},"pattern":[" S "," S "," T "],"result":{"id":"firstmark:set_weapon","count":1}}

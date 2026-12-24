@@ -1,0 +1,1 @@
+{"type":"minecraft:crafting_shaped","category":"misc","key":{"P":{"item":"borrowed_moon:moon_iron_sheet"},"S":{"item":"borrowed_moon:ship_plate"},"B":{"item":"borrowed_moon:bag_silk"},"D":{"item":"sleeping_kingdom:dreamweave"}},"pattern":["P P","SBS"," D "],"result":{"id":"borrowed_moon:set_chest","count":1}}

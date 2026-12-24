@@ -1,0 +1,1 @@
+{"fabric:load_conditions":[{"condition":"fabric:all_mods_loaded","values":["create"]}],"type":"create:mixing","ingredients":[{"item":"workshop:ladder_beans"},{"item":"workshop:ladder_beans"},{"item":"workshop:glue"}],"results":[{"id":"workshop:bean_rope","count":2}]}

@@ -1,0 +1,226 @@
+package dev.worldkeepers.combat;
+
+import com.google.gson.JsonObject;
+import dev.worldkeepers.Worldkeepers;
+import dev.worldkeepers.core.*;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.effect.MobEffects;
+import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.block.state.BlockState;
+
+import java.util.*;
+
+/** The weapon and armor set of every world and its levels 1 to 5. The level belongs to player and set, not to the item. Owner: sets. */
+public final class Sets {
+    public static final int MOST = 5;
+    static final EquipmentSlot[] WORN = {EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET};
+    /** Until when somebody is frozen, in game time of its world. */
+    private static final Map<LivingEntity, Long> FROZEN = new WeakHashMap<>(), WEAK = new WeakHashMap<>(), CRACKED = new WeakHashMap<>(), SILENT = new WeakHashMap<>();
+
+    private Sets() {}
+
+    public static void init() {
+        SetPower.register();
+    }
+
+    // ---- levels
+
+    /** track: "weapon" or "armor". 0 when the player has no piece of it yet, else 1 to 5. */
+    public static int level(ServerPlayer p, String ns, String track) {
+        return level(Keeper.of(p).tag(), ns, track);
+    }
+
+    /** The same from the data the client has: Keeper.local. */
+    public static int level(CompoundTag keeper, String ns, String track) {
+        return keeper.getCompound("sets").getInt(ns + ":" + track);
+    }
+
+    /** Sets the level, on all pieces the player carries. */
+    static void level(ServerPlayer p, String ns, String track, int level) {
+        Keeper.of(p).sub("sets").putInt(ns + ":" + track, Math.clamp(level, 1, MOST));
+        Keeper.of(p).sync();
+        look(p);
+        Hooks.signal(p, "set:" + ns + ":" + track + ":" + level);
+    }
+
+    /** The world whose set this item belongs to, or "". */
+    public static String worldOf(ItemStack stack) {
+        return worldOf(stack.getItem());
+    }
+
+    static String worldOf(Item item) {
+        return switch (item) {
+            case Weapon w when w.family instanceof SetFamily f -> f.ns;
+            case Armour.Piece a -> a.world;
+            default -> "";
+        };
+    }
+
+    /** "weapon", "armor", or "" for anything that is no set piece. */
+    public static String trackOf(ItemStack stack) {
+        return worldOf(stack).isEmpty() ? "" : stack.getItem() instanceof Weapon ? "weapon" : "armor";
+    }
+
+    /** For both sides, from what is written on the pieces: two or more are worn, at this level or higher. */
+    public static boolean worn(Player p, String ns, int level) {
+        if (worn(p, ns) < 2) return false;
+        for (EquipmentSlot slot : WORN) if (worldOf(p.getItemBySlot(slot)).equals(ns)) return level(p.getItemBySlot(slot)) >= level;
+        return false;
+    }
+
+    static int worn(Player p, String ns) {
+        int n = 0;
+        for (EquipmentSlot slot : WORN) if (p.getItemBySlot(slot).getItem() instanceof Armour.Piece a && a.world.equals(ns)) n++;
+        return n;
+    }
+
+    /** At least two pieces of that armor are worn, at this level or higher. */
+    public static boolean wears(ServerPlayer p, String ns, int level) {
+        return worn(p, ns) >= 2 && level(p, ns, "armor") >= level;
+    }
+
+    /** A weapon of that set is in the main hand, at this level or higher. */
+    public static boolean holds(ServerPlayer p, String ns, int level) {
+        return worldOf(p.getMainHandItem()).equals(ns) && level(p, ns, "weapon") >= level;
+    }
+
+    /** Writes the player's level and whether this is the set's own world on everything they carry. The first piece begins the set. */
+    static void look(ServerPlayer p) {
+        CompoundTag sets = Keeper.of(p).tag().getCompound("sets");
+        String here = Worldkeepers.ns(p.level());
+        Set<String> fresh = new LinkedHashSet<>();
+        for (int i = 0; i < p.getInventory().getContainerSize(); i++) {
+            ItemStack s = p.getInventory().getItem(i);
+            String ns = s.isEmpty() ? "" : worldOf(s);
+            if (ns.isEmpty()) continue;
+            String track = trackOf(s);
+            int level = sets.getInt(ns + ":" + track);
+            if (level == 0) fresh.add(ns + ":" + track);
+            level = Math.max(1, level);
+            boolean home = ns.equals(here);
+            if (level(s) != level) s.set(CombatSystem.LEVEL, level);
+            if (home(s) != home) s.set(CombatSystem.HOME, home);
+        }
+        for (String set : fresh) level(p, set.substring(0, set.indexOf(':')), set.substring(set.indexOf(':') + 1), 1);
+    }
+
+    /** As written on the item, 1 to 5. */
+    public static int level(ItemStack s) {
+        return s.getOrDefault(CombatSystem.LEVEL, 1);
+    }
+
+    static boolean home(ItemStack s) {
+        return s.getOrDefault(CombatSystem.HOME, false);
+    }
+
+    // ---- the plan
+
+    /** What the set of this world is called, "Steel". */
+    public static String name(String ns) {
+        return Content.str(Content.obj(Design.world(ns), "gearset"), "name", "");
+    }
+
+    /** The step of the plan that leads to this level, or an empty object. */
+    static JsonObject step(String ns, String track, int level) {
+        for (JsonObject u : Content.objects(Design.world(ns), "upgrades")) if (Content.str(u, "track", "").equals(track) && Content.integer(u, "step", 0) == level) return u;
+        return new JsonObject();
+    }
+
+    /** The item that leads to this level. */
+    public static String needs(String ns, String track, int level) {
+        return Content.str(step(ns, track, level), "id", "");
+    }
+
+    /** What this level can do, in the words of the plan. */
+    public static String gives(String ns, String track, int level) {
+        return level <= 1 ? Content.str(Content.obj(Design.world(ns), "gearset"), track, "") : Content.str(step(ns, track, level), "gives", "");
+    }
+
+    static Item item(String id) {
+        return BuiltInRegistries.ITEM.get(ResourceLocation.parse(id));
+    }
+
+    // ---- for the gadgets of the worlds
+
+    /** Stops somebody. Bosses only get slower. The Stop Watch calls this: whoever is frozen takes double damage from the Clock weapon at level 4. */
+    public static void freeze(LivingEntity e, int ticks) {
+        mark(FROZEN, e, ticks);
+        if (big(e)) Strike.effect(e, MobEffects.MOVEMENT_SLOWDOWN, ticks * 2, 2);
+        else {
+            Strike.stun(e, ticks);
+            Strike.effect(e, MobEffects.MOVEMENT_SLOWDOWN, ticks, 9);
+        }
+    }
+
+    /** How long roots, nets and jaws hold somebody who is caught for so many ticks. */
+    public static int held(LivingEntity e, int ticks) {
+        if (!(e instanceof ServerPlayer p)) return ticks;
+        if (wears(p, "bone_orchard", 1) && SetPower.home(p, "bone_orchard")) return 0;
+        return !wears(p, "firstmark", 1) ? ticks : SetPower.home(p, "firstmark") ? 0 : ticks / 2;
+    }
+
+    private static void mark(Map<LivingEntity, Long> all, LivingEntity e, int ticks) {
+        all.put(e, e.level().getGameTime() + ticks);
+    }
+
+    private static boolean marked(Map<LivingEntity, Long> all, LivingEntity e) {
+        return all.getOrDefault(e, 0L) > e.level().getGameTime();
+    }
+
+    static boolean frozen(LivingEntity e) {
+        return marked(FROZEN, e);
+    }
+
+    /** Hits weaker for a while. */
+    static void weaken(LivingEntity e, int ticks) {
+        mark(WEAK, e, ticks);
+    }
+
+    static boolean weak(LivingEntity e) {
+        return marked(WEAK, e);
+    }
+
+    static void crack(LivingEntity e, int ticks) {
+        mark(CRACKED, e, ticks);
+    }
+
+    static boolean cracked(LivingEntity e) {
+        return marked(CRACKED, e);
+    }
+
+    static void silence(LivingEntity e, int ticks) {
+        mark(SILENT, e, ticks);
+    }
+
+    /** Cannot shoot at the moment. For mob/Striker, when it picks an attack: shoot, rain and beam are out then. */
+    public static boolean silent(LivingEntity e) {
+        return marked(SILENT, e);
+    }
+
+    /** The Bone armor climbs bones and vines, on both sides. */
+    public static boolean climbs(Player p) {
+        if (!worn(p, "bone_orchard", 2) || p.isSpectator() || p.onGround() && !p.horizontalCollision) return false;
+        double reach = p.getBbWidth() / 2 + .1;
+        for (Direction d : Direction.Plane.HORIZONTAL) if (hold(p.level().getBlockState(BlockPos.containing(p.position().add(d.getStepX() * reach, .1, d.getStepZ() * reach))))) return true;
+        return hold(p.getInBlockState());
+    }
+
+    private static boolean hold(BlockState s) {
+        String id = BuiltInRegistries.BLOCK.getKey(s.getBlock()).getPath();
+        return !s.isAir() && (id.contains("bone") || id.contains("rib") || id.contains("vine") || id.contains("root"));
+    }
+
+    /** Every boss and miniboss, and whoever is as big as one. */
+    static boolean big(LivingEntity e) {
+        return e instanceof dev.worldkeepers.mob.WkMob m ? !m.kind().equals("mob") : e.getMaxHealth() >= 100;
+    }
+}

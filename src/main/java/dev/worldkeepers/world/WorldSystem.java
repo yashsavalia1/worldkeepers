@@ -91,12 +91,14 @@ public final class WorldSystem {
         Registry.register(BuiltInRegistries.FEATURE, Worldkeepers.id("sites"), new SiteFeature());
         BiomeModifications.addFeature(BiomeSelectors.foundInOverworld(), GenerationStep.Decoration.TOP_LAYER_MODIFICATION, ResourceKey.create(Registries.PLACED_FEATURE, Worldkeepers.id("sites")));
 
-        onMark("chest", (level, arg, pos, site) -> BlockSystem.chest(level, pos, open(level, pos, site), arg));
+        // A bare chest gets what the plan says, see dungeon/Finds.
+        onMark("chest", (level, arg, pos, site) -> {
+            if (!arg.isEmpty()) BlockSystem.chest(level, pos, open(level, pos, site), arg);
+            else if (level.getBlockState(pos).canBeReplaced()) level.setBlockAndUpdate(pos, net.minecraft.world.level.block.Blocks.CHEST.defaultBlockState().setValue(net.minecraft.world.level.block.ChestBlock.FACING, open(level, pos, site)));
+        });
         onMark("gate", (level, arg, pos, site) -> Gate.open(level, pos, arg, site.rotation()));
         onMark("spawn", (level, arg, pos, site) -> {});
         Hooks.doer("warp", WorldSystem::warp);
-        Hooks.use("worldkeepers:gateway", (player, level, pos, stack) -> pos != null && Travel.touch(player, level, pos));
-        Hooks.use("worldkeepers:return_stone", (player, level, pos, stack) -> Travel.stone(player, stack));
 
         ServerWorldEvents.LOAD.register((server, level) -> Plan.load(level));
         ServerLifecycleEvents.SERVER_STARTED.register(Changes::refresh);
@@ -112,7 +114,7 @@ public final class WorldSystem {
             Changes.tick(plan);
             RoadLamps.tick(plan);
             Ladders.tick(plan);
-            if (level.getGameTime() % 10 == 0 && !plan.flat) marks(plan);
+            if (level.getGameTime() % 10 == 0 && (!plan.flat || plan.spread != null && plan.spread.tests)) marks(plan);
         });
         PlayerBlockBreakEvents.AFTER.register((level, player, pos, state, entity) -> {
             Plan plan = Plan.of(level);
@@ -181,7 +183,7 @@ public final class WorldSystem {
         Map<String, List<Plan.Step>> logs = plan.logs;
         for (ServerPlayer player : level.players()) {
             BlockPos me = player.blockPosition();
-            for (Place p : plan.places) {
+            if (!plan.flat) for (Place p : plan.places) {
                 int off = Math.max(0, mirror(plan.ns));
                 if (p.site().box().inflatedBy(110).isInside(me)) {
                     fire(plan, p.site(), p.build(), me);
@@ -190,6 +192,16 @@ public final class WorldSystem {
                 if (p.mirror() != null && p.site().box().moved(off, 0, 0).inflatedBy(110).isInside(me)) {
                     Site s = p.site();
                     fire(plan, new Site(s.id(), s.ns(), s.json(), s.center().east(off), s.rotation(), s.box().moved(off, 0, 0)), p.mirror(), me);
+                }
+            }
+            if (plan.spread != null) for (Spread.Spot s : Spread.around(level, me, 64)) {
+                if (s.places().size() == 1 && plan.places.contains(s.places().getFirst())) continue;
+                Site site = s.places().getLast().site();
+                for (Spread.Mark m : s.marks()) {
+                    if (plan.done.contains(m.key() + "@" + m.at().asLong()) || !level.isLoaded(m.at()) || !m.at().closerThan(me, m.key().startsWith("foe:") ? 30 : 64)) continue;
+                    // Enemies come one room ahead of a player, not through the rock from above.
+                    if (m.key().startsWith("foe:") && m.room() >= 0 && !s.rooms().get(m.room()).box().inflatedBy(17, 3, 17).isInside(Spread.awake(level, me))) continue;
+                    fire(plan, m.key(), m.at(), site);
                 }
             }
             if (!plan.loose.isEmpty()) plan.loose.entrySet().removeIf(e -> {

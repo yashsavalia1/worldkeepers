@@ -2,9 +2,8 @@ package dev.worldkeepers.client.gear;
 
 import dev.worldkeepers.client.Scenes;
 import dev.worldkeepers.combat.CombatSystem;
-import dev.worldkeepers.core.Sched;
-import dev.worldkeepers.gear.GearSystem;
-import dev.worldkeepers.gear.ToolItem;
+import dev.worldkeepers.core.Design;
+import dev.worldkeepers.gear.ToolSteps;
 import net.minecraft.client.CameraType;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.inventory.InventoryScreen;
@@ -16,6 +15,8 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Blocks;
 
+import java.util.ArrayList;
+import java.util.List;
 import java.util.function.Consumer;
 
 /** Pictures of tools and jewellery, for `check shots`. */
@@ -31,9 +32,15 @@ final class GearScenes {
         return new ItemStack(BuiltInRegistries.ITEM.get(ResourceLocation.parse(id.contains(":") ? id : "toolbox:" + id)));
     }
 
-    private static ItemStack tool(String id, int tier) {
-        ItemStack s = stack(id);
-        s.set(CombatSystem.TIER, tier);
+    /** With every upgrade up to that world. */
+    private static ItemStack tool(String kind, String last) {
+        ItemStack s = stack("minecraft:stone_" + kind);
+        List<String> steps = new ArrayList<>();
+        for (String ns : Design.section("worlds").keySet()) {
+            for (int i = 1; i <= 3; i++) steps.add(ns + ":" + i);
+            if (ns.equals(last)) break;
+        }
+        s.set(ToolSteps.STEPS, steps);
         return s;
     }
 
@@ -74,10 +81,12 @@ final class GearScenes {
             mc.options.guiScale().set(Math.max(1, mc.getWindow().getHeight() / 200));
             mc.resizeDisplay();
             server(mc, p -> {
+                p.setGameMode(GameType.SURVIVAL);
                 p.getInventory().clearContent();
                 dress.accept(p);
+                // Not before the client knows that it is no longer creative, or that screen keeps the bag from it.
+                dev.worldkeepers.core.Sched.in(10, () -> mc.execute(() -> mc.setScreen(new InventoryScreen(mc.player))));
             });
-            mc.tell(() -> mc.setScreen(new InventoryScreen(mc.player)));
         }, 40);
     }
 
@@ -95,17 +104,15 @@ final class GearScenes {
         inventory("gear_slots", p -> {
             wear(p, "echo_locket", "tack_ring", "root_ring", "tool_belt", "good_stone", "loose_spring", "tiny_trumpet");
             int i = 0;
-            for (ToolItem t : ToolItem.ALL.values()) if (i < 9 && t.kind == ToolItem.Kind.PICKAXE) p.getInventory().setItem(i++, new ItemStack(t));
+            for (String ns : Design.section("worlds").keySet()) for (String kind : List.of("pickaxe", "axe", "shovel", "hoe")) if (i < 36) p.getInventory().setItem(i++, tool(kind, ns));
         });
         inventory("gear_slots_empty", GearScenes::wear);
         inventory("gear_tip_ring", p -> {
             wear(p, "tack_ring");
-            ItemStack s = stack("glass_ring");
-            s.set(GearSystem.LEVEL, 2);
-            for (int i = 9; i < 36; i++) p.getInventory().setItem(i, s.copy());
+            for (int i = 9; i < 36; i++) p.getInventory().setItem(i, stack("glass_ring"));
         });
         inventory("gear_tip_tool", p -> {
-            for (int i = 9; i < 36; i++) p.getInventory().setItem(i, tool("staple_iron_pickaxe", 3));
+            for (int i = 9; i < 36; i++) p.getInventory().setItem(i, tool(i % 2 == 0 ? "pickaxe" : "shovel", "false_heaven"));
         });
         Scenes.add("gear_outline", mc -> {
             mc.setScreen(null);
@@ -113,46 +120,22 @@ final class GearScenes {
             server(mc, p -> {
                 wall(p);
                 wear(p);
-                hold(p, tool("tacksteel_pickaxe", 4));
+                hold(p, tool("pickaxe", "workshop"));
             });
         }, 50);
         Scenes.add("gear_cracks", mc -> mine(mc, true), 9);
-        Scenes.add("gear_treasure", mc -> {
+        Scenes.add("gear_light", mc -> {
             mine(mc, false);
             server(mc, p -> {
                 wall(p);
-                hold(p, tool("bell_metal_pickaxe", 4));
-                Sched.in(30, () -> p.gameMode.useItem(p, p.level(), p.getMainHandItem(), net.minecraft.world.InteractionHand.MAIN_HAND));
+                p.serverLevel().setDayTime(18000);
+                hold(p, tool("pickaxe", "buried_sun"));
             });
-        }, 50);
-        Scenes.add("gear_lift", mc -> {
-            mc.options.fov().set(70);
-            server(mc, p -> {
-                wall(p);
-                p.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, tool("staple_iron_pickaxe", 3));
-                Sched.in(20, () -> p.gameMode.useItem(p, p.level(), p.getMainHandItem(), net.minecraft.world.InteractionHand.MAIN_HAND));
-            });
-            mc.options.setCameraType(CameraType.THIRD_PERSON_BACK);
         }, 60);
-        Scenes.add("gear_clerks", mc -> {
-            mc.options.setCameraType(CameraType.FIRST_PERSON);
-            server(mc, p -> {
-                BlockPos at = wall(p);
-                p.teleportTo(p.serverLevel(), at.getX() + .5, at.getY(), at.getZ() - 1.5, 0, 6);
-                ItemStack s = tool("gilt_lead_pickaxe", 5);
-                hold(p, s);
-                Sched.in(15, () -> s.useOn(new net.minecraft.world.item.context.UseOnContext(p, net.minecraft.world.InteractionHand.MAIN_HAND, new net.minecraft.world.phys.BlockHitResult(at.offset(0, 1, 4).getCenter(), net.minecraft.core.Direction.NORTH, at.offset(0, 1, 4), false))));
-            });
-        }, 75);
-        Scenes.add("gear_dream", mc -> {
-            mc.options.fov().set(70);
-            mc.options.setCameraType(CameraType.FIRST_PERSON);
-            server(mc, p -> {
-                BlockPos at = wall(p);
-                ItemStack s = tool("dreamweave_pickaxe", 2);
-                hold(p, s);
-                Sched.in(15, () -> s.useOn(new net.minecraft.world.item.context.UseOnContext(p, net.minecraft.world.InteractionHand.MAIN_HAND, new net.minecraft.world.phys.BlockHitResult(at.offset(0, 1, 4).getCenter(), net.minecraft.core.Direction.NORTH, at.offset(0, 1, 4), false))));
-            });
-        }, 45);
+        Scenes.add("gear_landing", mc -> server(mc, p -> {
+            BlockPos at = wall(p);
+            hold(p, tool("pickaxe", "borrowed_moon"));
+            p.teleportTo(p.serverLevel(), at.getX() + .5, at.getY() + 30, at.getZ() - 4, 0, 90);
+        }), 20);
     }
 }

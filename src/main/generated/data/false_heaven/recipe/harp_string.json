@@ -1,0 +1,1 @@
+{"fabric:load_conditions":[{"condition":"fabric:all_mods_loaded","values":["farmersdelight"]}],"type":"farmersdelight:cutting","ingredients":[{"item":"false_heaven:harp_ray"}],"result":[{"item":{"id":"false_heaven:harp_string","count":2}}],"tool":{"tag":"c:tools/knife"}}

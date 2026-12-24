@@ -1,7 +1,12 @@
 package dev.worldkeepers.events;
 
+import com.google.gson.JsonObject;
 import dev.worldkeepers.combat.*;
 import dev.worldkeepers.core.*;
+import dev.worldkeepers.economy.Income;
+import dev.worldkeepers.economy.Marks;
+import dev.worldkeepers.story.StorySystem;
+import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
 import net.minecraft.core.particles.ParticleTypes;
@@ -23,18 +28,35 @@ import java.util.*;
 /** What the things from raids, hunts and the fair do. */
 final class Goods {
     private static final int BOON = 20 * 60 * 10;
-    private static final Map<String, Holder<MobEffect>> TROPHY = Map.of("old_jingle", MobEffects.LUCK, "cold_albert", MobEffects.FIRE_RESISTANCE, "shortest_way", MobEffects.MOVEMENT_SPEED, "uncle_button", MobEffects.ABSORPTION,
-            "lady_mine", MobEffects.NIGHT_VISION, "twelfth_sea", MobEffects.JUMP, "corporal_both", MobEffects.DAMAGE_RESISTANCE, "the_evergreen", MobEffects.REGENERATION);
+    private static final Map<String, Holder<MobEffect>> TROPHY = Map.of("rutback", MobEffects.LUCK, "stoker", MobEffects.FIRE_RESISTANCE, "trunk_crab", MobEffects.MOVEMENT_SPEED, "big_teddy", MobEffects.ABSORPTION,
+            "pickbone", MobEffects.NIGHT_VISION, "slosh", MobEffects.JUMP, "tryhound", MobEffects.DAMAGE_RESISTANCE, "topiary_lion", MobEffects.REGENERATION);
 
     private Goods() {}
 
+    /** What the plan gives for beating a miniboss of this world once more: marks and materials. share: 0 to 1. */
+    static void pay(ServerPlayer p, String ns, double share) {
+        long marks = Math.round(Income.of(ns, "mini_again") * share);
+        Marks.give(p, marks);
+        StringBuilder all = new StringBuilder("You get ").append(Marks.text(marks));
+        for (var e : spoils(ns).entrySet()) {
+            ItemStack s = Stage.item(e.getKey()).copyWithCount(Math.max(1, (int) Math.round(e.getValue().getAsInt() * share)));
+            all.append(", ").append(s.getCount()).append(' ').append(s.getHoverName().getString());
+            StorySystem.give(p, s);
+        }
+        p.sendSystemMessage(Component.literal(all.append('.').toString()).withStyle(ChatFormatting.GOLD));
+    }
+
+    /** The first one is the metal of the world. */
+    static JsonObject spoils(String ns) {
+        for (var dungeon : Content.obj(Design.section("spoils"), ns).entrySet()) return dungeon.getValue().getAsJsonArray().get(1).getAsJsonObject();
+        return new JsonObject();
+    }
+
+    static String metalName(String ns) {
+        return spoils(ns).keySet().stream().findFirst().map(id -> Stage.item(id).getHoverName().getString()).orElse("materials");
+    }
+
     static void init() {
-        Hooks.use("events:slip", (p, level, pos, s) -> {
-            s.shrink(1);
-            Fx.sound(level, p.position(), Sounds.get("sfx.paper"), 1, 1);
-            EventsSystem.paper(p, "events:board");
-            return true;
-        });
         Hooks.use("events:trophy", (p, level, pos, s) -> pos != null && trophy(p, level, pos));
         Relic.add("events:tenth_sack", new Power() {
             @Override
@@ -88,7 +110,7 @@ final class Goods {
             return true;
         }
         used.putLong(what, day);
-        p.addEffect(new MobEffectInstance(gives, BOON, what.equals("uncle_button") ? 1 : 0, true, false, true));
+        p.addEffect(new MobEffectInstance(gives, BOON, what.equals("big_teddy") ? 1 : 0, true, false, true));
         level.sendParticles(ParticleTypes.HAPPY_VILLAGER, pos.getX() + .5, pos.getY() + .9, pos.getZ() + .5, 16, .4, .4, .4, 0);
         Fx.sound(level, Vec3.atCenterOf(pos), Sounds.get("sfx.collect"), 1, 1);
         return true;

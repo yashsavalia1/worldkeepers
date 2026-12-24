@@ -1,13 +1,18 @@
 package dev.worldkeepers.combat;
 
+import dev.worldkeepers.Worldkeepers;
 import dev.worldkeepers.core.Fx;
 import dev.worldkeepers.core.Hooks;
 import dev.worldkeepers.core.Keeper;
+import net.minecraft.core.Holder;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.Mth;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.ai.attributes.Attribute;
+import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
@@ -27,10 +32,10 @@ final class Fighter {
 
     ServerPlayer player;
     int step;
-    long ready, now, hitAt = -999, combatAt = -9999, dashUntil, riposteUntil, behindUntil, stillSince, quietSince;
+    long ready, now, hitAt = -999, combatAt = -9999, dashUntil, rollUntil, riposteUntil, behindUntil, stillSince, quietSince;
     /** Blocks per tick, smoothed. */
     double speed;
-    boolean struck, landing, freeSkill, inEffect, saved;
+    boolean struck, landing, inEffect, saved;
     LivingEntity target;
     /** The block a weapon is being swung at, and how often. */
     net.minecraft.core.BlockPos digs;
@@ -52,6 +57,9 @@ final class Fighter {
     Reserve reserve;
     List<LivingEntity> giants = List.of();
     long askGiants;
+    static final ResourceLocation BOOST = Worldkeepers.id("set");
+    private final Map<Holder<Attribute>, AttributeModifier> boosts = new HashMap<>();
+    private Set<Holder<Attribute>> boosted = Set.of();
     private Vec3 lastPos = Vec3.ZERO;
     private Level lastLevel;
 
@@ -144,14 +152,29 @@ final class Fighter {
         if (target != null && (!target.isAlive() || target.level() != player.level() || target.distanceTo(player) > 32)) target = null;
         helpers.removeIf(h -> h.isRemoved() || !h.isAlive());
         if (now % 5 == 0) look();
-        if (now % 10 == 0) Relic.look(player);
+        if (now % 10 == 0) Sets.look(player);
         Reserve.tick(this);
-        Quirks.tick(player, this);
         worn.forEach(e -> e.tick(player));
-        Effects.steady(this);
         land();
         ItemStack held = player.getMainHandItem();
         if (held.getItem() instanceof Weapon w) w.family.tick(this, player, held, w.type);
+        Effects.steady(this);
+        boosts();
+    }
+
+    /** Has to be asked for again every tick. The biggest of the same kind counts. */
+    void boost(Holder<Attribute> what, double much, AttributeModifier.Operation how) {
+        boosts.merge(what, new AttributeModifier(BOOST, much, how), (a, b) -> Math.abs(a.amount()) > Math.abs(b.amount()) ? a : b);
+    }
+
+    private void boosts() {
+        for (Holder<Attribute> a : boosted) if (!boosts.containsKey(a)) player.getAttribute(a).removeModifier(BOOST);
+        boosts.forEach((a, now) -> {
+            var on = player.getAttribute(a);
+            if (on != null && !now.equals(on.getModifier(BOOST))) on.addOrUpdateTransientModifier(now);
+        });
+        boosted = Set.copyOf(boosts.keySet());
+        boosts.clear();
     }
 
     boolean still(int ticks) {

@@ -1,0 +1,1 @@
+{"fabric:load_conditions":[{"condition":"fabric:all_mods_loaded","values":["create"]}],"type":"create:filling","ingredients":[{"item":"false_heaven:bell_mold"},{"type":"neoforge:single","fluid":"false_heaven:molten_bell_metal","amount":1000}],"results":[{"id":"false_heaven:bell_body"}]}

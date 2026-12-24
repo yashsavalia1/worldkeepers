@@ -47,7 +47,7 @@ final class MountRenderer extends EntityRenderer<Mount> {
             amount = 1;
             swing = age * 1.4f;
         }
-        String id = "worldkeepers:mount_" + k.id;
+        String id = k == Kind.WALKER ? "last_migration:walker" : "worldkeepers:mount_" + k.id;
         int tint = 0xFF000000 | m.tint();
         if (k == Kind.SEVEN && act) {
             pose.pushPose();
@@ -58,9 +58,8 @@ final class MountRenderer extends EntityRenderer<Mount> {
             pose.popPose();
         } else {
             MobClient.draw(k == Kind.GOOSE && air ? id + "_air" : id, pose, buffers, light, age, swing, amount, 0, -1);
-            MobClient.draw(id + "_cloth", pose, buffers, light, age, swing, amount, 0, tint);
+            if (k != Kind.WALKER) MobClient.draw(id + "_cloth", pose, buffers, light, age, swing, amount, 0, tint);
         }
-        if (k == Kind.SNAIL && act) MobClient.draw(id + "_sail", pose, buffers, light, age, 0, 0, 0, tint);
         pose.popPose();
         super.render(m, yaw, partial, pose, buffers, light);
     }

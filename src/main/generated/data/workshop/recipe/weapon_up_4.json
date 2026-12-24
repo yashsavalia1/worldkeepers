@@ -1,0 +1,1 @@
+{"type":"minecraft:crafting_shaped","category":"misc","key":{"S":{"item":"workshop:toy_spring"},"B":{"item":"workshop:black_steel"},"M":{"item":"workshop:toy_motor"},"L":{"item":"workshop:pencil_lead"}},"pattern":["BLB","MSM","SBS"],"result":{"id":"workshop:weapon_up_4","count":1}}

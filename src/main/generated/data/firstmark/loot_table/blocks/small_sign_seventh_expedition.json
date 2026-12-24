@@ -1,1 +1,0 @@
-{"type":"minecraft:block","pools":[{"rolls":1,"entries":[{"type":"minecraft:item","name":"firstmark:small_sign_seventh_expedition"}],"conditions":[{"condition":"minecraft:survives_explosion"}]}]}

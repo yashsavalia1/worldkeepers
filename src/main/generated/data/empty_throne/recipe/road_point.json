@@ -1,0 +1,1 @@
+{"type":"minecraft:crafting_shaped","category":"misc","key":{"J":{"item":"empty_throne:road_jewel"},"S":{"item":"empty_throne:palace_silver"},"C":{"item":"empty_throne:palace_clockwork"},"F":{"item":"firstmark:firstmark_steel"},"W":{"item":"seventh_expedition:proofsteel"}},"pattern":[" J ","SCS","F W"],"result":{"id":"empty_throne:road_point","count":1}}

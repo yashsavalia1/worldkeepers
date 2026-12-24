@@ -1,0 +1,1 @@
+{"fabric:load_conditions":[{"condition":"fabric:all_mods_loaded","values":["create"]}],"type":"create:mixing","ingredients":[{"item":"bone_orchard:giantiron_ingot"},{"item":"bone_orchard:giantiron_ingot"},{"item":"bone_orchard:giant_meal"}],"results":[{"id":"bone_orchard:bone_steel","count":2}],"heat_requirement":"heated"}

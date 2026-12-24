@@ -1,0 +1,20 @@
+{
+ "fish": "trades:proof_perch",
+ "conditions": [
+  {
+   "type": "worldkeepers:bites",
+   "world": "seventh_expedition"
+  }
+ ],
+ "selection_weight": 11.0,
+ "selection_quality": 0.0,
+ "strength": 0.35,
+ "speed": 0.9,
+ "behavior": "sine",
+ "journal_profile": {
+  "description": "Tested, passed, tested again. It is getting tired of you.",
+  "location": "The Battlefield: In the grey slag of the Spoil",
+  "rarity": "common",
+  "group": "void"
+ }
+}

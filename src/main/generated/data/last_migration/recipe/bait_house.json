@@ -1,0 +1,1 @@
+{"fabric:load_conditions":[{"condition":"fabric:all_mods_loaded","values":["create"]}],"type":"create:deploying","ingredients":[{"item":"last_migration:little_cart"},{"item":"last_migration:little_house"}],"results":[{"id":"last_migration:bait_house"}]}

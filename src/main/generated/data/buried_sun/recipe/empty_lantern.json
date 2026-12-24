@@ -1,0 +1,1 @@
+{"type":"minecraft:crafting_shaped","category":"misc","key":{"T":{"item":"workshop:tacksteel"},"G":{"item":"buried_sun:slag_glass"},"L":{"item":"buried_sun:reading_lamp"},"E":{"item":"buried_sun:embersteel"}},"pattern":[" T ","GLG"," E "],"result":{"id":"buried_sun:empty_lantern","count":1}}

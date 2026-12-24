@@ -1,0 +1,1 @@
+{"type":"minecraft:crafting_shaped","category":"misc","key":{"H":{"item":"bone_orchard:hook_blade"},"V":{"item":"bone_orchard:cord_fibre"},"B":{"item":"bone_orchard:long_bone"}},"pattern":[" V ","BHB"," V "],"result":{"id":"bone_orchard:set_catalyst","count":1}}

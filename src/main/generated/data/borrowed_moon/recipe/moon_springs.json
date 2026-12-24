@@ -1,0 +1,1 @@
+{"type":"minecraft:crafting_shaped","category":"misc","key":{"W":{"item":"last_migration:treadwool"},"M":{"item":"borrowed_moon:polished_moonstone"},"B":{"item":"borrowed_moon:weighted_boots"},"S":{"item":"borrowed_moon:big_spring"}},"pattern":["W W","MBM","S S"],"result":{"id":"borrowed_moon:moon_springs","count":1}}

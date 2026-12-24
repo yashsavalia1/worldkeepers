@@ -16,7 +16,7 @@ import net.minecraft.server.level.ServerPlayer;
 public final class StoryNet {
     private StoryNet() {}
 
-    /** talk, talkend, shop, vote, voted, toast, say, journal, marks, spots. */
+    /** talk, talkend, toast, say, journal, marks, spots. */
     public record Out(String kind, String json) implements CustomPacketPayload {
         public static final Type<Out> TYPE = new Type<>(Worldkeepers.id("story"));
         public static final StreamCodec<RegistryFriendlyByteBuf, Out> CODEC = StreamCodec.of((buf, p) -> {
@@ -30,7 +30,7 @@ public final class StoryNet {
         }
     }
 
-    /** answer {i}, close, buy {i,n}, pick {key}, track {id}, stuck. */
+    /** answer {i}, close, track {id}, stuck. */
     public record In(String kind, String json) implements CustomPacketPayload {
         public static final Type<In> TYPE = new Type<>(Worldkeepers.id("story_in"));
         public static final StreamCodec<RegistryFriendlyByteBuf, In> CODEC = StreamCodec.of((buf, p) -> {
@@ -51,19 +51,17 @@ public final class StoryNet {
             JsonObject o;
             try {
                 o = JsonParser.parseString(msg.json).getAsJsonObject();
-                receive(ctx.player(), msg.kind, Content.integer(o, "i", -1), Content.integer(o, "n", 1), Content.str(o, "id", ""));
+                receive(ctx.player(), msg.kind, Content.integer(o, "i", -1), Content.str(o, "id", ""));
             } catch (RuntimeException e) {
                 Worldkeepers.LOG.warn("Bad story message {} from {}", msg, ctx.player().getScoreboardName(), e);
             }
         });
     }
 
-    private static void receive(ServerPlayer p, String kind, int i, int n, String id) {
+    private static void receive(ServerPlayer p, String kind, int i, String id) {
         switch (kind) {
             case "answer" -> Talks.answer(p, i);
             case "close" -> Talks.close(p);
-            case "buy" -> Talks.buy(p, i, n);
-            case "pick" -> Votes.pick(p, id);
             case "track" -> Quests.track(p, id);
             case "stuck" -> Rescue.stuck(p);
             default -> {}

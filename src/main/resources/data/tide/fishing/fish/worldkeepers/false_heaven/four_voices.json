@@ -1,0 +1,25 @@
+{
+ "fish": "trades:four_voices",
+ "conditions": [
+  {
+   "type": "worldkeepers:bites",
+   "world": "false_heaven"
+  }
+ ],
+ "selection_weight": 2.0,
+ "selection_quality": 1.0,
+ "strength": 0.8,
+ "speed": 1.5,
+ "behavior": "jitter",
+ "journal_profile": {
+  "description": "It sings bass. And tenor. And both of the others, and they do not get on.",
+  "location": "The Sky City: Over the Rim, or in a fountain",
+  "rarity": "legendary",
+  "group": "void"
+ },
+ "size": {
+  "typical_low_cm": 1334,
+  "typical_high_cm": 1848,
+  "record_high_cm": 2024
+ }
+}

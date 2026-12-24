@@ -1,0 +1,22 @@
+{
+ "fish": "bone_orchard:rib_fish",
+ "conditions": [
+  {
+   "type": "worldkeepers:bites",
+   "world": "bone_orchard",
+   "fish": "bone_orchard:rib_fish",
+   "in": "water"
+  }
+ ],
+ "selection_weight": 60.0,
+ "selection_quality": 0.0,
+ "strength": 0.35,
+ "speed": 0.9,
+ "behavior": "sine",
+ "journal_profile": {
+  "description": "There is nothing on it. There never was. It is very proud of its figure.",
+  "location": "The Giant's Bones: The Footprint Pond",
+  "rarity": "common",
+  "group": "freshwater"
+ }
+}

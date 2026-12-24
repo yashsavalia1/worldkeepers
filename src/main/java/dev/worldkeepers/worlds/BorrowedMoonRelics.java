@@ -3,7 +3,6 @@ package dev.worldkeepers.worlds;
 import dev.worldkeepers.combat.*;
 import dev.worldkeepers.core.Fx;
 import dev.worldkeepers.core.Sounds;
-import dev.worldkeepers.ui.Feats;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
@@ -162,7 +161,6 @@ final class BorrowedMoonRelics {
             Blows.say(p, from.add(0, 1.6, 0), "KA-CHUNK", IRON, 1.7f);
             Fx.sound(p.level(), from, SoundEvents.PISTON_EXTEND, 1.6f, .5f);
             Blows.feel(p, from, 2, true);
-            if (r.in.size() == 5) Feats.earn(p, NS + "ka_chunk");
             return true;
         }
 

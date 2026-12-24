@@ -1,0 +1,1 @@
+{"fabric:load_conditions":[{"condition":"fabric:all_mods_loaded","values":["create"]}],"type":"create:pressing","ingredients":[{"item":"last_migration:wheel_iron"}],"results":[{"id":"last_migration:wheel_iron_sheet"}]}

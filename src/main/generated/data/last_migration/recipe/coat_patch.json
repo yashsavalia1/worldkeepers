@@ -1,0 +1,1 @@
+{"fabric:load_conditions":[{"condition":"fabric:all_mods_loaded","values":["farmersdelight"]}],"type":"farmersdelight:cutting","ingredients":[{"item":"last_migration:old_coat"}],"result":[{"item":{"id":"last_migration:coat_patch","count":2}}],"tool":{"tag":"c:tools/knife"}}

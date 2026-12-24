@@ -1,11 +1,11 @@
 package dev.worldkeepers.pantry;
 
+import dev.worldkeepers.economy.Marks;
 import dev.worldkeepers.Worldkeepers;
 import dev.worldkeepers.block.BlockSystem;
 import dev.worldkeepers.combat.*;
 import dev.worldkeepers.core.*;
 import dev.worldkeepers.mob.WkMob;
-import dev.worldkeepers.ui.Feats;
 import net.fabricmc.fabric.api.entity.event.v1.ServerPlayerEvents;
 import net.fabricmc.fabric.api.entity.event.v1.ServerEntityWorldChangeEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerEntityEvents;
@@ -181,11 +181,6 @@ public final class PantrySystem {
         for (var f : REST) rest *= f.applyAsDouble(p);
         rest = Math.max(rest, LEAST.getOrDefault(k.id, 0));
         if (rest >= 1) p.getCooldowns().addCooldown(item, (int) rest);
-        CompoundTag used = mine(p, "used");
-        if (!used.getBoolean(k.id)) {
-            used.putBoolean(k.id, true);
-            Feats.reach(p, "pantry:full_pantry", used.size());
-        }
         Hooks.signal(p, "pantry:used");
         return true;
     }
@@ -206,16 +201,15 @@ public final class PantrySystem {
     private static void finish(ServerPlayer p) {
         ItemStack s = p.getMainHandItem();
         Kind k = Quick.ours(s) ? ALL.get(BuiltInRegistries.ITEM.getKey(s.getItem()).getPath()) : null;
-        Item coin = stack("worldkeepers:coin", 1).getItem();
         String why = k == null || finished(s) || !k.spent && !Set.of("zipline_kit", "recall_chalk").contains(k.id) ? "Quickly looks at your hand. \"Hold the thing you want finished.\""
                 : NEVER.contains(k.id) ? "\"Not that one. I have a family to feed.\"" : s.has(DataComponents.CUSTOM_DATA) ? "\"There is somebody in there.\"" : s.getCount() < 3 ? "\"Three of them, please. The Workshop uses the best parts.\""
-                : p.getInventory().countItem(coin) < 12 ? "\"Twelve marks. The Workshop has to eat. Some of it does.\"" : null;
+                : Marks.has(p) < 12 ? "\"Twelve marks. The Workshop has to eat. Some of it does.\"" : null;
         if (why != null) {
             no(p, why);
             return;
         }
         s.shrink(3);
-        p.getInventory().clearOrCountMatchingItems(x -> x.is(coin), 12, p.inventoryMenu.getCraftSlots());
+        Marks.pay(p, 12);
         give(p, whole(k.id));
         sound(p, "sfx.forge_done", 1, 1.2f);
         word(p.serverLevel(), top(p), "FINISHED!", GOLD, 1.8f);

@@ -1,0 +1,1 @@
+{"variants":{"facing=north":{"model":"sleeping_kingdom:block/old_loom","y":0},"facing=east":{"model":"sleeping_kingdom:block/old_loom","y":90},"facing=south":{"model":"sleeping_kingdom:block/old_loom","y":180},"facing=west":{"model":"sleeping_kingdom:block/old_loom","y":270}}}

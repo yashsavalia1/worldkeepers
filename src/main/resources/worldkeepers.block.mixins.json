@@ -5,7 +5,8 @@
   "mixins": [
     "BounceMixin",
     "ClimbMixin",
-    "JsonScanMixin"
+    "JsonScanMixin",
+    "SoilMixin"
   ],
   "client": [],
   "injectors": {

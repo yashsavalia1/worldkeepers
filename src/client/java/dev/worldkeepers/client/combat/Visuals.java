@@ -110,7 +110,7 @@ final class Visuals {
 
     private static final java.util.Set<Integer> HEARD = new java.util.HashSet<>();
 
-    /** A light over weapons and armour worth picking up, and a sound the first time it is seen. */
+    /** A light over extra weapons that lie there, and a sound the first time it is seen. */
     private static void loot(WorldRenderContext ctx, PoseStack pose) {
         var mc = Minecraft.getInstance();
         if (mc.player == null) return;
@@ -118,19 +118,18 @@ final class Visuals {
         float partial = ctx.tickCounter().getGameTimeDeltaPartialTick(false);
         var buffers = mc.renderBuffers().bufferSource();
         for (var e : mc.level.getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, mc.player.getBoundingBox().inflate(48))) {
-            int rarity = dev.worldkeepers.combat.Quirks.rarity(e.getItem());
-            if (rarity == 0) continue;
+            if (!(e.getItem().getItem() instanceof dev.worldkeepers.combat.Weapon w) || !(w.family instanceof dev.worldkeepers.combat.Relic)) continue;
             if (HEARD.size() > 500) HEARD.clear();
-            if (HEARD.add(e.getId())) mc.level.playLocalSound(e.getX(), e.getY(), e.getZ(), dev.worldkeepers.core.Sounds.get(rarity > 2 ? "sfx.chest_rare" : "sfx.chest"), net.minecraft.sounds.SoundSource.PLAYERS, .8f, .9f + rarity * .1f, false);
+            if (HEARD.add(e.getId())) mc.level.playLocalSound(e.getX(), e.getY(), e.getZ(), dev.worldkeepers.core.Sounds.get("sfx.chest_rare"), net.minecraft.sounds.SoundSource.PLAYERS, .8f, 1.3f, false);
             Vec3 at = e.getPosition(partial).subtract(cam);
-            int c = dev.worldkeepers.combat.Quirks.COLORS[rarity];
-            float breath = .8f + .2f * Mth.sin((e.tickCount + partial) * .12f), h = 1.5f + rarity * 1.6f;
+            int c = dev.worldkeepers.combat.Relic.COLOR;
+            float breath = .8f + .2f * Mth.sin((e.tickCount + partial) * .12f), h = 7.9f;
             pose.pushPose();
             pose.translate(at.x, at.y, at.z);
             Matrix4f m = pose.last().pose();
             VertexConsumer vc = buffers.getBuffer(RenderType.debugQuads());
-            band(vc, m, .07f + .03f * rarity, .03f, .1f, h, a(c, .6f * breath), a(c, 0));
-            band(vc, m, 0, .5f + .1f * rarity, .03f, .03f, a(c, .5f * breath), a(c, 0));
+            band(vc, m, .19f, .03f, .1f, h, a(c, .6f * breath), a(c, 0));
+            band(vc, m, 0, .9f, .03f, .03f, a(c, .5f * breath), a(c, 0));
             pose.popPose();
         }
         buffers.endBatch(RenderType.debugQuads());

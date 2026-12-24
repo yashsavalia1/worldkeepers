@@ -1,5 +1,8 @@
 package dev.worldkeepers.test;
 
+import dev.worldkeepers.core.Content;
+import dev.worldkeepers.core.Design;
+import dev.worldkeepers.core.Hooks;
 import dev.worldkeepers.core.Keeper;
 import dev.worldkeepers.skills.Helper;
 import dev.worldkeepers.skills.SkillProbe;
@@ -53,7 +56,7 @@ public final class SkillTests implements FabricGameTest {
 
     @GameTest(template = EMPTY_STRUCTURE)
     public void budget(GameTestHelper t) {
-        t.assertTrue(Tree.SOURCES.values().stream().mapToInt(i -> i).sum() == 100, "sources give 100");
+        t.assertTrue(Tree.START + Tree.SOURCES.values().stream().mapToInt(i -> i).sum() == 100, "100 points in all, are " + Tree.SOURCES);
         t.assertTrue(Tree.CLASSES.size() == 6, "six classes");
         for (Tree.Clazz c : Tree.CLASSES.values()) {
             t.assertTrue(c.all().stream().mapToInt(Tree.Node::cost).sum() == 160, c.id() + " costs 160");
@@ -62,11 +65,9 @@ public final class SkillTests implements FabricGameTest {
                 CompoundTag k = new CompoundTag();
                 k.putString("class", c.id());
                 k.putInt("level", 40);
-                CompoundTag points = new CompoundTag(), flags = new CompoundTag();
+                CompoundTag points = new CompoundTag();
                 Tree.SOURCES.forEach(points::putInt);
-                flags.putBoolean("final_technique", true);
                 k.put("points", points);
-                k.put("flags", flags);
                 k.put("tree", new CompoundTag());
                 for (Tree.Node n : c.all()) {
                     if (!n.id().equals("basic") && !n.branch().equals(b.id())) continue;
@@ -85,10 +86,12 @@ public final class SkillTests implements FabricGameTest {
     public void pointsAndClassChange(GameTestHelper t) {
         ServerPlayer p = player(t, "swordsman");
         CompoundTag k = Keeper.of(p).tag();
-        SkillSystem.addPoint(p, "boss", "a");
-        SkillSystem.addPoint(p, "boss", "a");
-        for (int i = 0; i < 30; i++) SkillSystem.addPoint(p, "story", "s" + i);
-        t.assertTrue(Tree.points(k, "boss") == 1 && Tree.points(k, "story") == 10, "each key once, never above the limit");
+        for (int i = 0; i < 2; i++) {
+            Hooks.signal(p, "won:firstmark/cellar");
+            Hooks.signal(p, "won:firstmark/giants_rest");
+            SkillSystem.addPoint(p, "story", "old");
+        }
+        t.assertTrue(Tree.points(k, "dungeon") == 1 && Tree.points(k, "final") == 1 && Tree.points(k, "story") == 0, "a dungeon and a final boss give one point each, once");
         SkillSystem.addXp(p, 1_000_000);
         t.assertTrue(Keeper.of(p).level() == 40 && p.getMaxHealth() == 40, "level 40 has 20 hearts, is " + p.getMaxHealth());
         int before = Tree.free(k);
@@ -98,6 +101,130 @@ public final class SkillTests implements FabricGameTest {
         t.assertTrue(Tree.free(Keeper.of(p).tag()) == before && Tree.spent(Keeper.of(p).tag()) == 0, "points come back");
         SkillProbe.leave(p);
         t.succeed();
+    }
+
+    /** Somebody who does all quests and gets the little rest of each world has the levels and points of docs/progression.md. */
+    @GameTest(template = EMPTY_STRUCTURE, batch = "points")
+    public void wayThroughTheWorlds(GameTestHelper t) {
+        ServerPlayer p = player(t, "swordsman");
+        CompoundTag k = Keeper.of(p).tag();
+        int[] level = {5, 9, 13, 16, 19, 22, 25, 28, 31, 35, 40}, points = {12, 21, 30, 38, 46, 54, 62, 70, 78, 87, 100};
+        var order = List.copyOf(Content.obj(Design.section("numbers"), "xp").keySet());
+        t.assertTrue(order.size() == 11, "eleven worlds");
+        for (int i = 0; i < 11; i++) {
+            String ns = order.get(i);
+            var world = Design.world(ns);
+            double had = 0;
+            for (var q : Content.objects(world, "quests")) {
+                had += Content.num(q, "xp", 0);
+                for (int twice = 0; twice < 2; twice++) SkillSystem.quest(p, ns, Content.str(q, "id", ""));
+            }
+            CompoundTag before = k.copy();
+            for (var o : Content.objects(world, "places")) {
+                Hooks.signal(p, "place:" + ns + "/" + Content.str(o, "id", ""));
+                if (!Content.str(o, "boss", "").isEmpty()) Hooks.signal(p, "won:" + ns + "/" + Content.str(o, "id", ""));
+            }
+            double rest = Content.num(Content.obj(Design.section("numbers"), "xp"), ns, 0) - had, got = xp(k) - xp(before);
+            t.assertTrue(got > rest * .3 && got < rest, ns + ": places and bosses give a part of the rest, " + got + " of " + rest);
+            SkillSystem.addXp(p, rest - got);
+            t.assertTrue(Keeper.of(p).level() == level[i] && Tree.total(k) == points[i], ns + ": level " + Keeper.of(p).level() + " with " + Tree.total(k) + " points");
+        }
+        t.assertTrue(Tree.left(k) == 0, "nothing left to get");
+        t.assertTrue(Tree.ABILITIES.keySet().stream().allMatch(a -> Keeper.of(p).flag("ability_" + a)), "the class trials teach every ability");
+        SkillProbe.leave(p);
+        t.succeed();
+    }
+
+    private static int trial(ServerPlayer p, String ns) {
+        return Keeper.of(p).sub("trials").getInt(ns);
+    }
+
+    /** What counts in the class trials, with a real slam of the Guardian. */
+    @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 200, batch = "points")
+    public void classTrials(GameTestHelper t) {
+        Map<Integer, String> words = Map.of(5, "five", 8, "eight", 10, "ten", 12, "twelve");
+        dev.worldkeepers.skills.Trials.NEED.forEach((ns, n) -> {
+            String id = dev.worldkeepers.skills.Trials.quest(ns);
+            var q = Content.objects(Design.world(ns), "quests").stream().filter(o -> id.equals(ns + ":" + Content.str(o, "id", ""))).findFirst().orElseThrow();
+            t.assertTrue(q.toString().toLowerCase().contains(words.get(n)), id + " asks for " + words.get(n));
+        });
+        ServerPlayer p = player(t, "guardian");
+        SkillProbe.give(p, "basic", "stagger", "charge");
+        List<String> heard = new java.util.ArrayList<>();
+        Hooks.onSignal((who, id, n) -> {
+            if (who == p && id.startsWith("trial:")) heard.add(id);
+        });
+        t.runAfterDelay(SAFE, () -> {
+            Runnable slam = () -> t.assertTrue(SkillProbe.cast(p, "stagger", true), "slam");
+            List<Mob> ten = new java.util.ArrayList<>();
+            for (int i = 0; i < 10; i++) ten.add(husk(t, 4, 4));
+            ten.forEach(m -> {
+                m.getAttribute(Attributes.MAX_HEALTH).setBaseValue(100);
+                m.setHealth(100);
+            });
+            SkillProbe.trial(p, "firstmark");
+            slam.run();
+            t.assertTrue(trial(p, "firstmark") == 10 && heard.equals(List.of("trial:firstmark")), "ten enemies met the first skill: " + trial(p, "firstmark") + " " + heard);
+            SkillProbe.trial(p, "bone_orchard");
+            ten.getFirst().setHealth(20);
+            ten.getFirst().invulnerableTime = 0;
+            ten.getFirst().hurt(p.damageSources().playerAttack(p), 1);
+            ten.subList(0, 3).forEach(m -> m.setHealth(1));
+            slam.run();
+            t.assertTrue(trial(p, "bone_orchard") == 2, "a plain blow spoils one of three: " + trial(p, "bone_orchard"));
+            SkillProbe.trial(p, "empty_throne");
+            ten.subList(3, 6).forEach(m -> m.setHealth(1));
+            slam.run();
+            t.assertTrue(trial(p, "empty_throne") == 1, "the same skill twice counts once: " + trial(p, "empty_throne"));
+            SkillProbe.trial(p, "false_heaven");
+            Keeper.of(p).sub("trials").putInt("false_heaven", 4);
+            p.invulnerableTime = 0;
+            // The slam made the others stagger, and whoever staggers cannot hurt.
+            p.hurt(p.damageSources().mobAttack(husk(t, 1, 1)), 3);
+            t.assertTrue(trial(p, "false_heaven") == 0, "being hit starts it again: " + trial(p, "false_heaven"));
+            ten.forEach(net.minecraft.world.entity.Entity::discard);
+            SkillProbe.leave(p);
+            t.succeed();
+        });
+    }
+
+    /** The whole way: the quest is taken, the skill counts, the quest ends and pays the point and the ability. */
+    @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 260, batch = "trial")
+    public void trialFromQuestToPoint(GameTestHelper t) {
+        ServerPlayer p = player(t, "guardian");
+        SkillProbe.give(p, "basic", "stagger");
+        String id = dev.worldkeepers.skills.Trials.quest("firstmark");
+        var quest = Content.get("quests", id);
+        // Nothing has to come first, and nobody else is asked.
+        var after = quest.remove("after");
+        var own = quest.get("own");
+        quest.addProperty("own", true);
+        dev.worldkeepers.story.Quests.start(p, id);
+        String open = dev.worldkeepers.story.Quests.state(p, id);
+        List<Mob> ten = new java.util.ArrayList<>();
+        t.runAfterDelay(SAFE, () -> {
+            for (int i = 0; i < 10; i++) ten.add(husk(t, 4, 4));
+            t.assertTrue(SkillProbe.cast(p, "stagger", true), "slam");
+        });
+        t.runAfterDelay(SAFE + 40, () -> {
+            String now = dev.worldkeepers.story.Quests.state(p, id);
+            CompoundTag k = Keeper.of(p).tag();
+            int got = Tree.points(k, "class");
+            if (after != null) quest.add("after", after);
+            if (own == null) quest.remove("own");
+            else quest.add("own", own);
+            ten.forEach(net.minecraft.world.entity.Entity::discard);
+            SkillProbe.leave(p);
+            t.assertTrue(open.equals("step:1") && now.equals("done"), "the quest went from " + open + " to " + now + ", counted " + trial(p, "firstmark"));
+            t.assertTrue(got == 1 && Keeper.of(p).flag("ability_ask_the_way"), "one point and the ability, got " + got);
+            t.succeed();
+        });
+    }
+
+    private static double xp(CompoundTag k) {
+        double all = k.getDouble("xp");
+        for (int l = 1; l < k.getInt("level"); l++) all += Tree.xpFor(l);
+        return all;
     }
 
     /** The first 60 ticks a new player cannot be hurt at all. */
@@ -199,27 +326,22 @@ public final class SkillTests implements FabricGameTest {
         t.setBlock(wheat.below(), Blocks.FARMLAND);
         t.setBlock(wheat, Blocks.WHEAT);
         t.setBlock(6, 1, 6, Blocks.BONE_BLOCK);
-        t.setBlock(3, 1, 1, Blocks.MAGMA_BLOCK);
         t.spawnWithNoFreeWill(EntityType.VILLAGER, new BlockPos(7, 2, 3));
         Tree.ABILITIES.keySet().forEach(id -> k.flag("ability_" + id, true));
-        // The magma warms only somebody who has chosen to vent.
-        k.tag().putString("ability", "vent");
         var said = new java.util.ArrayList<String>();
         Mob[] m = new Mob[1];
         Map<String, java.util.function.BooleanSupplier> changed = new java.util.LinkedHashMap<>();
         changed.put("nap", () -> SkillProbe.on(p, "nap") && p.hasEffect(MobEffects.INVISIBILITY) && !t.getLevel().getEntitiesOfClass(Helper.class, p.getBoundingBox().inflate(2), h -> p.getUUID().equals(h.getOwnerUUID())).isEmpty());
         changed.put("ask_the_way", () -> !k.sub("search").getString("id").isEmpty());
         changed.put("finish", () -> t.getBlockState(wheat).getValue(CropBlock.AGE) == 7);
-        changed.put("vent", () -> SkillProbe.count(p, "heat") == 0 && m[0].isOnFire());
         changed.put("roadmaking", () -> SkillProbe.count(p, "noroad") == 1);
         changed.put("ear_to_the_ground", () -> said.stream().anyMatch(x -> x.matches("You feel [1-9]\\d* buried things\\.")));
         changed.put("shift", () -> m[0].getAttributeValue(Attributes.GRAVITY) < .05 && SkillProbe.count(p, "stone") == 1);
         changed.put("size_up", () -> SkillProbe.on(p, "sized") && SkillProbe.count(p, "sizedwho") == m[0].getId());
         changed.put("ring_out", () -> !m[0].hasEffect(MobEffects.GLOWING) && !m[0].isOnFire());
         changed.put("go_halves", () -> SkillProbe.on(p, "halves"));
-        changed.put("again", () -> !t.getLevel().getEntitiesOfClass(dev.worldkeepers.mob.WkMob.class, p.getBoundingBox().inflate(20), e -> e.getTags().contains("museum_echo")).isEmpty());
         t.assertTrue(changed.keySet().equals(Tree.ABILITIES.keySet()), "abilities without a line here, or lines without one: " + changed.keySet() + " " + Tree.ABILITIES.keySet());
-        t.startSequence().thenWaitUntil(() -> t.assertTrue(SkillProbe.count(p, "heat") >= 25, "the magma does not warm: " + SkillProbe.count(p, "heat"))).thenExecute(() -> {
+        t.startSequence().thenIdle(20).thenExecute(() -> {
             p.setOnGround(true);
             changed.forEach((id, there) -> {
                 // Nobody sleeps next to a foe.
@@ -281,7 +403,7 @@ public final class SkillTests implements FabricGameTest {
         });
         var bosses = new dev.worldkeepers.mob.WkMob[1];
         t.runAfterDelay(201, () -> {
-            bosses[0] = dev.worldkeepers.mob.MobSystem.spawn(t.getLevel(), "buried_sun:mother_soot", t.absolutePos(new BlockPos(4, 2, 14)));
+            bosses[0] = dev.worldkeepers.mob.MobSystem.spawn(t.getLevel(), "buried_sun:old_grist", t.absolutePos(new BlockPos(4, 2, 14)));
             bosses[0].setNoAi(true);
         });
         t.runAfterDelay(215, () -> {

@@ -603,21 +603,114 @@ def b_crystal(g, c):
     return tex(t, ramps(c, .85), (g.random(8) < .3)[i])
 
 
-def b_ore(g, c):
+def b_ore(g, c, spots=((2, 3), (4, 11), (8, 6), (11, 13), (13, 3)), forms=(((0, 0), (0, 1), (1, 0), (1, 1), (1, 2)), ((0, 1), (1, 0), (1, 1), (2, 1), (2, 0)), ((0, 0), (0, 1), (1, 1)), ((0, 1), (0, 2), (1, 0), (1, 1), (1, 2), (2, 1)))):
+    """The third colour is the glint on every piece."""
     c = cols(c, "#e0a040")
     t, m = rock(g), 0 * XX
-    spots = [(2, 3), (4, 11), (8, 6), (11, 13), (13, 3)]
-    forms = [((0, 0), (0, 1), (1, 0), (1, 1), (1, 2)), ((0, 1), (1, 0), (1, 1), (2, 1), (2, 0)), ((0, 0), (0, 1), (1, 1)), ((0, 1), (0, 2), (1, 0), (1, 1), (1, 2), (2, 1))]
     for y, x in spots:
         y, x = y + int(g.integers(-1, 2)), x + int(g.integers(-1, 2))
-        f = forms[int(g.integers(4))]
+        f = forms[int(g.integers(len(forms)))]
         for j, i in f:
             for q in ((1, 0), (0, 1), (1, 1)):
                 if not m[(y + j + q[0]) % 16, (x + i + q[1]) % 16]: t[(y + j + q[0]) % 16, (x + i + q[1]) % 16] = 1
-        for n, (j, i) in enumerate(f): m[(y + j) % 16, (x + i) % 16], t[(y + j) % 16, (x + i) % 16] = 1, 5 if n == 0 else 2 if n == len(f) - 1 else 3.6
+        for n, (j, i) in enumerate(f): m[(y + j) % 16, (x + i) % 16], t[(y + j) % 16, (x + i) % 16] = 1 + (n == 0 and len(c) > 2), 5 if n == 0 else 2 if n == len(f) - 1 else 3.6
     R = ramps(c, .55)
-    R[1] = ramp(c[1], .95)
+    R[1:] = [ramp(x, .95) for x in c[1:]]
     return tex(t, R, m)
+
+
+PIECES4 = ((1, 2), (3, 10), (9, 5), (11, 12))
+def b_ore_gem(g, c): return b_ore(g, c, PIECES4, (((1, 1), (0, 1), (0, 2), (1, 0), (1, 2), (2, 1), (2, 0), (3, 1)), ((1, 1), (0, 1), (1, 0), (2, 0), (2, 1), (3, 0)), ((1, 1), (0, 2), (1, 2), (1, 3), (2, 1), (2, 2), (3, 2))))
+def b_ore_round(g, c): return b_ore(g, c, PIECES4, (((1, 1), (0, 1), (0, 2), (1, 0), (1, 2), (1, 3), (2, 0), (2, 1), (2, 2), (3, 1), (3, 2), (2, 3)), ((1, 1), (0, 1), (1, 0), (1, 2), (2, 0), (2, 1), (2, 2))))
+
+
+def b_pumpkin(g, c):
+    c = cols(c, "#5f7a34")
+    t = np.array([4, 4.6, 4, 3, 2, 3.6, 4.4, 4, 3, 2, 3.6, 4.4, 3.6, 3, 2, 3])[XX] - (YY > 12) * .8 + (noise(g, 2, 4) > .7) * .5
+    d = np.hypot(XX - 7.5, YY - 7.5)
+    top = 3 + np.cos(np.arctan2(YY - 7.5, XX - 7.5) * 8) * 1.1 - (d > 7) * .6
+    return {"side": tex(t, ramps(c, .85)), "top": tex(np.where(d < 2.4, 3 + (XX < 8), top), ramps(c, .85), d < 2.4), "bottom": tex(top - .8, ramps(c, .85))}
+
+
+def carved(name):
+    """A framed stone with one sign let into it: all stones of the portals."""
+    def f(g, c):
+        c = cols(c, "#e0c060")
+        t, m = rock(g) + .4, 0 * XX
+        t[(XX == 0) | (YY == 0)], t[(XX == 15) | (YY == 15)] = 4.6, 1
+        inner = (XX > 1) & (XX < 14) & (YY > 1) & (YY < 14)
+        t[inner] -= .9
+        t[inner & ((XX == 2) | (YY == 2))], t[inner & ((XX == 13) | (YY == 13))] = .6, 4.4
+        for y, x in ((1, 1), (1, 14), (14, 1), (14, 14)): m[y, x], t[y, x] = 1, 4
+        for j, row in enumerate(EMBLEMS[name]):
+            for i, ch in enumerate(row):
+                if ch == "#": m[j + 4, i + 4], t[j + 4, i + 4] = 1, 4 + (i + j < 5) - (i + j > 8); t[j + 5, i + 5] = t[j + 5, i + 5] if m[j + 5, i + 5] else .8
+        R = ramps(c, .7)
+        R[1] = ramp(c[1], .95)
+        return tex(t, R, m)
+    return f
+
+
+def b_bone_soil(g, c):
+    c = cols(c, "#e6dcc3")
+    return b_ore(g, c + [mix(c[1], "#ffffff", .5)], ((1, 2), (4, 10), (9, 4), (12, 11)), (((0, 0), (1, 1), (2, 2), (2, 3), (3, 2), (0, 1), (1, 0)), ((1, 0), (1, 1), (1, 2), (0, 3), (2, 3), (0, 0)), ((0, 1), (1, 1), (2, 1), (3, 0), (3, 2))))
+
+
+def b_harvester(g, c):
+    """Side: a frame with a row of blades below a vent. Top: a grate."""
+    c = cols(c, -.45, "#e8c458")
+    t, m = np.full((16, 16), 3.), 0 * XX
+    frame(t, 4.6, 1)
+    top = t.copy(); hole = (XX > 2) & (XX < 13) & (YY > 2) & (YY < 13)
+    top[hole] = np.where((XX % 3 == 0) | (YY % 3 == 0), 3.6, .6)[hole]
+    vent = (XX > 3) & (XX < 12) & (YY > 1) & (YY < 6)
+    t[vent] = np.where(YY % 2 == 0, .8, 3.8)[vent]
+    belt = (YY > 6) & (YY < 15) & (XX > 0) & (XX < 15)
+    m[belt], t[belt] = 1, 1
+    for x in (1, 5, 9, 13):
+        for k in range(6):
+            for w in range(3 - k // 2):
+                if x + w + k // 3 < 15: m[8 + k, x + w + k // 3], t[8 + k, x + w + k // 3] = 0, 5 - w * 1.2
+    m[7, 1:15], t[7, 1:15] = 2, 3.4
+    for y, x in ((1, 1), (1, 14), (14, 1), (14, 14)): m[y, x], t[y, x] = 2, 4
+    return {"side": tex(t, ramps(c, .8), m), "top": tex(top, ramps(c, .8)), "bottom": tex(top, ramps(c, .8))}
+
+
+def b_clock(g, c):
+    c = cols(c, "#b08d4c", "#2b2a2e")
+    d = np.hypot(XX - 7.5, YY - 7.5)
+    m, t = np.where(d < 7.6, np.where(d < 5.8, 0, 1), 0), np.where(d < 5.8, 4.4, np.where(d < 7.6, 3.4 + (XX + YY < 13) - (XX + YY > 17), 2.4))
+    for q in range(12):
+        y, x = int(round(7.5 + 4.7 * math.sin(q * math.pi / 6))), int(round(7.5 + 4.7 * math.cos(q * math.pi / 6)))
+        m[y, x], t[y, x] = 2, 3
+    for y, x in ((7, 7), (6, 7), (5, 7), (4, 7), (8, 8), (9, 9), (8, 9)): m[y, x], t[y, x] = 2, 2
+    return tex(t, ramps(c, .8), m)
+
+
+def b_cog(g, c):
+    c = cols(c, "#c9a04e", "#ffb347")
+    t, m = 2.6 - bands(noise(g, 8, 4), .7) * .6, 0 * XX
+    frame(t, 4, 1)
+    d, ang = np.hypot(XX - 7.5, YY - 7.5), np.arctan2(YY - 7.5, XX - 7.5)
+    k = d <= 5.4 + (np.cos(ang * 8) > .1) * 1.5
+    m[k], t[k] = 1, (3.2 + wrim(k.astype(int)) * 1.2)[k]
+    t[(d > 3.2) & (d < 4.2)] = 1.6
+    m[d < 2.6] = 2
+    t = np.where(d < 2.6, 4 + (d < 1.4), t)
+    return tex(t, ramps(c, .8), m)
+
+
+def b_keystone(g, c):
+    c = cols(c, "#c9a04e", "#5ab4e8")
+    t, m = rock(g) + .4, 0 * XX
+    d = np.hypot(XX - 7.5, YY - 7.5)
+    r = (d < 6.6) & (d > 4.4)
+    m[r], t[r] = 1, np.where(XX + YY < 15, 4.4, 2.6)[r]
+    t[d <= 4.4] = 1.6
+    h = (np.hypot(XX - 7.5, YY - 6.2) < 1.9) | ((abs(XX - 7.5) < 1) & (YY > 6) & (YY < 11))
+    t[h] = 0
+    for y, x in ((1, 1), (1, 13), (13, 1), (13, 13)): m[y:y + 2, x:x + 2], t[y:y + 2, x:x + 2] = 2, [[5, 4], [4, 2]]
+    return tex(t, ramps(c, .8), m)
 
 
 def b_rust(g, c):
@@ -890,9 +983,12 @@ def p_plant(a, g, c, name):
     c = cols(c, "#c8a86a")
     L, Q = ramp(c[0], .85), ramp(c[1], .85)
     kinds = ("tuft", "fern", "reed", "bush", "sprout", "mushroom")
-    k = next((v for p, v in ((r"cap|shroom|fung", "mushroom"), (r"reed|rush|cat", "reed"), (r"fern", "fern"), (r"bush|berr|thyme|mint|hedge", "bush"), (r"grass|wort|sedge", "tuft"), (r"sprout|cress|sorrel", "sprout")) if re.search(p, name)), kinds[int(g.integers(5))])
+    k = next((v for p, v in ((r"_fire$", "fire"), (r"cap|shroom|fung", "mushroom"), (r"reed|rush|cat", "reed"), (r"fern", "fern"), (r"bush|berr|thyme|mint|hedge", "bush"), (r"grass|wort|sedge", "tuft"), (r"sprout|cress|sorrel", "sprout")) if re.search(p, name)), kinds[int(g.integers(5))])
     H = a.h
-    if k == "tuft":
+    if k == "fire":
+        L, Q = glow(c[0]), glow(c[1])
+        for x, h in ((3.4, 9), (12, 10), (7.5, 14.4)): flame(a, x, H - 1, h, L, Q)
+    elif k == "tuft":
         for i, x1 in enumerate(g.permutation([1, 3, 5, 7, 9, 11, 13, 14])):
             top = H - g.integers(7, 14) * H / 16 + abs(x1 - 7.5) * .5
             pts = bez((5.5 + x1 / 4, H - 1), (6 + x1 / 5, (H + top) / 2 - 1), (x1, top), 50)
@@ -1011,7 +1107,7 @@ def p_web(a, g, c, name):
 PLANTS = {"plant": p_plant, "flower": p_flower, "crop": p_crop, "vine": p_vine, "web": p_web}
 BLOCKS = {n[2:]: f for n, f in globals().items() if n.startswith("b_")}
 BLOCKS["roof_tiles"] = BLOCKS.pop("roof")
-LOOKS = "stone bricks tiles planks log metal plate grate cloth quilt carpet glass ice dirt sand gravel grass moss paper chalk blueprint letters bone crystal ore rust baize parquet marble plaster roof_tiles leaves lamp lantern plant flower crop vine web smooth stripes checker circuit scales wax gold".split()
+LOOKS = "stone bricks tiles planks log metal plate grate cloth quilt carpet glass ice dirt sand gravel grass moss paper chalk blueprint letters bone crystal ore rust baize parquet marble plaster roof_tiles leaves lamp lantern plant flower crop vine web smooth stripes checker circuit scales wax gold".split() + "ore_gem ore_round pumpkin bone_soil harvester clock cog keystone".split()
 
 
 def door(look, colors, seed, name):
@@ -1111,9 +1207,6 @@ DEFAULT2 = {"cloth": ("#c9a24a",), "thread": ("#9a6b3f",), "feather": ("#f3ead2"
             "tool": ("#8a5a34",), "boots": (-.3,), "egg": (-.3,), "compass": ("#f3e8cc", "#d0402f"), "horn": ("#d9b45a",)}
 
 
-SHAPES = list(ITEMS) + ["gear", "compass", "horn", "cord"]
-
-
 def sprite(rows, c, size=16):
     a = Art(size)
     R = [ramp(x) for x in c] + [ramp(c[-1])] * 3
@@ -1152,9 +1245,991 @@ def cord(a, x, y, r, R, w=1.5, knot=1.0):
     a.put(m, R, 5 if w < 3 else 4.4)
 
 
+def fish_art(kind, mark=''):
+    """A fish from the side, looking left. kind: how it is built. mark: what is drawn on it with the third colour."""
+    w, h = 15, 13; g = [['.'] * w for _ in range(h)]
+    long, tall = dict(slim=(11, 4), fish=(10, 6), round=(9, 9), flat=(11, 7), stout=(10, 8), ray=(11, 11), eel=(14, 3), crab=(9, 6), two=(10, 6))[kind]
+    mid = 6
+    def put(x, y, c):
+        if 0 <= x < w and 0 <= y < h: g[y][x] = c
+    if kind == 'eel':
+        for x in range(w):
+            y = 6 + 3.2 * math.sin(x / 2.1); t = 1.6 if x < 11 else 1.1 if x < 13 else .6
+            for d in (-1, 0, 1):
+                if abs(d) <= t: put(x, round(y + d), '542'[d + 1] if d < 1 else 'c')
+            if mark == 'stripes' and x % 3 == 1: put(x, round(y), 'E')
+            if mark == 'dots' and x % 4 == 2: put(x, round(y), 'F')
+        y = round(6 + 3.2 * math.sin(0)); put(0, y, '5'); put(1, y - 1, 'F' if mark == 'lamp' else '0')
+        if mark == 'lamp': put(14, round(6 + 3.2 * math.sin(14 / 2.1)), 'F'); put(13, round(6 + 3.2 * math.sin(13 / 2.1)) - 1, 'F')
+        return [''.join(r) for r in g]
+    if kind == 'ray':
+        for y in range(h):
+            for x in range(w):
+                d = abs(x - 6) / 6.2 + abs(y - 5) / 5.4
+                if d <= 1: put(x, y, '5' if d > .86 and y < 5 else '4' if y < 4 else '3' if y < 7 else '2')
+        for i in range(5): put(8 + i, 8 + i, 'd' if i < 4 else 'e')
+        put(4, 3, 'F'); put(7, 2, 'F')
+    else:
+        cx = long / 2
+        for y in range(h):
+            for x in range(w):
+                nx, ny = (x + .5 - cx) / (long / 2), (y + .5 - mid - .5) / (tall / 2)
+                if nx * nx + abs(ny) ** 1.8 <= 1: put(x, y, 'e' if ny > .45 else '5' if ny < -.6 else '4' if ny < -.1 else '3')
+        x0 = long - 1
+        for i in range(4):
+            for y in range(-i, i + 1): put(x0 + i, mid + y, 'd' if abs(y) == i else 'c')
+        for i in range(max(2, long // 3)): put(long // 3 + i, mid - tall // 2 - (i % 2 == 0), 'd'); put(long // 3 + i, mid - tall // 2, 'c')
+        put(long // 2, mid + tall // 2 + 1, 'c'); put(long // 2 + 1, mid + tall // 2 + 1, 'd')
+        put(2, mid - 1, 'F'); put(2, mid, '0'); put(3, mid + 1, '2'); put(4, mid, '2'); put(4, mid - 1, '2')
+        if kind == 'two':
+            for y in range(h):
+                for x in range(w):
+                    if (x - 2.5) ** 2 / 7 + (y - 10) ** 2 / 4.6 <= 1 and g[y][x] == '.': put(x, y, '4' if y < 10 else 'e')
+            put(1, 10, 'F'); put(1, 11, '0')
+        if kind == 'crab':
+            g = [['.'] * w for _ in range(h)]
+            for y in range(h):
+                for x in range(w):
+                    if ((x - 7) / 5.4) ** 2 + ((y - 6.5) / 3.6) ** 2 <= 1: put(x, y, '5' if y < 5 else '4' if y < 7 else '2')
+            for s in (-1, 1):
+                for i in range(3): put(7 + s * (4 + i), 10 + i % 2, 'd')
+                for a, b in ((6, 3), (7, 2), (6, 1), (7, 4)): put(7 + s * a, b, 'e')
+                put(7 + s * 2, 2, 'F'); put(7 + s * 2, 3, 'c')
+    body = [(x, y) for y in range(h) for x in range(w) if g[y][x] in '345']
+    for x, y in body:
+        if mark == 'stripes' and x % 3 == 2 and x > 3: g[y][x] = 'D'
+        if mark == 'dots' and (x * 2 + y * 3) % 7 == 0 and x > 3: g[y][x] = 'E'
+        if mark == 'scales' and (x + y) % 2 == 0 and x > 3: g[y][x] = '2'
+        if mark == 'band' and x in (6, 7): g[y][x] = 'E'
+        if mark == 'letters' and y % 2 == 0 and x > 4 and (x * y) % 5: g[y][x] = 'B'
+        if mark == 'clock' and (x - 5.5) ** 2 + (y - 6) ** 2 < 7: g[y][x] = 'F'
+        if mark == 'seal' and (x - 7) ** 2 + (y - 6) ** 2 < 4: g[y][x] = 'E' if (x + y) % 3 else 'C'
+    if mark == 'clock':
+        for q in ((5, 6), (5, 5), (6, 6), (7, 6)): put(*q, 'A')
+    if mark == 'halo':
+        for x in range(1, 6): put(x, 1, 'F')
+        put(0, 2, 'E'); put(6, 2, 'E')
+    if mark == 'crown':
+        for x in range(1, 6): put(x, 3, 'E')
+        for x in (1, 3, 5): put(x, 2, 'F')
+    if mark == 'lamp':
+        for q in ((1, 2), (2, 1), (0, 3)): put(*q, 'E')
+        put(0, 4, 'F'); put(1, 4, 'F')
+    return [''.join(r) for r in g]
+
+
+for k in "rope_eel=eel stripes,early_herring=slim,tack_pike=slim stripes,wick_eel=eel lamp,boiler_carp=stout stripes,road_eel=eel stripes,pillow_puffer=round dots,rib_fish=fish stripes,ballast_cod=stout,kite_herring=slim stripes,trench_eel=eel,harp_ray=ray,tape_eel=eel,sealing_perch=fish seal".split(","):
+    n, k = k.split("=")
+    ITEMS["fish_" + n] = fish_art(*k.split())
+
+
+# --- the things of the plan: i_<shape>(a, A, B, C), A B C are the ramps of the three colours
+
+def bx(a, x0, y0, x1, y1): return (a.X >= x0) & (a.X <= x1) & (a.Y >= y0) & (a.Y <= y1)
+def bar(a, p, q, w, w1=None): return a.stroke([p, q], w, w1)[0]
+def ell(a, x, y, rx, ry): return ((a.X - x) / rx) ** 2 + ((a.Y - y) / ry) ** 2 <= 1
+def ringm(a, x, y, r, w): d = a.dist(x, y); return (d <= r) & (d > r - w)
+def soft(name): return noise(rng(name), 2, 2)
+def heart(a, x=7.5, y=5): return a.disc(x - 2.8, y, 3.5) | a.disc(x + 2.8, y, 3.5) | a.poly([(x - 6, y + 1.2), (x + 6, y + 1.2), (x + .4, y + 8.6), (x - .4, y + 8.6)])
+def shine(a, x, y, R, n=2):
+    for i in range(n): a.dot(x + i, y - i, R, 5)
+def spark(a, x, y, R):
+    a.dot(x, y, R, 5, True)
+    for i, j in ((1, 0), (-1, 0), (0, 1), (0, -1)): a.dot(x + i, y + j, R, 4, True)
+def flame(a, x, y, h, B, C):
+    """A flame that stands on (x, y), h high."""
+    m = a.poly([(x - h * .34, y - h * .25), (x - h * .22, y - h * .6), (x - h * .08, y - h * .5), (x + h * .12, y - h - .5), (x + h * .36, y - h * .42), (x + h * .3, y - h * .1), (x + h * .1, y + .6), (x - h * .15, y + .6)])
+    a.fill(m, B, 3)
+    a.put(m & ell(a, x + .1, y - h * .2, max(h * .2, .8), max(h * .3, 1)), C, 5)
+
+
+def lined(a):
+    """The outline now, so that sparks drawn later get none."""
+    a.outline()
+    a.bare |= a.a > 0
+
+
+EMBLEMS = {
+    "sun": ("#..#..#", ".#.#.#.", "..###..", "#######", "..###..", ".#.#.#.", "#..#..#"),
+    "wheel": ("..###..", ".#.#.#.", "#..#..#", "#######", "#..#..#", ".#.#.#.", "..###.."),
+    "dream": ("..##...", ".##..#.", "##..###", "##...#.", "##.....", ".##..#.", "..####."),
+    "bone": (".#####.", "#######", "#..#..#", "#######", ".##.##.", ".#####.", ".#.#.#."),
+    "moon": ("..###..", ".###...", "###....", "###....", "###....", ".###..#", "..####."),
+    "war": ("#.....#", ".#...#.", "..#.#..", "...#...", "#.#.#.#", ".#...#.", "#.#.#.#"),
+    "sky": ("#.....#", "##...##", "###.###", "#######", ".#####.", "..###..", "...#..."),
+    "crown": (".......", "#..#..#", "#..#..#", "##.#.##", "#######", "#######", "......."),
+    "clock": ("..###..", ".#...#.", "#..#..#", "#..##.#", "#.....#", ".#...#.", "..###.."),
+    "gear": (".#.#.#.", "#######", ".##.##.", "##...##", ".##.##.", "#######", ".#.#.#."),
+    "leaf": ("....###", "..#####", ".###.##", ".##.##.", "###.##.", ".###...", "#......"),
+    "book": (".......", "###.###", "#..#..#", "#..#..#", "#..#..#", "###.###", "...#..."),
+    "bell": ("...#...", "..###..", "..###..", ".#####.", ".#####.", "#######", "...#..."),
+    "frame": ("#######", "#.....#", "#.#...#", "#...#.#", "#..####", "#.#####", "#######"),
+    "vault": ("#######", "#.....#", "#.###.#", "#.#.#.#", "#.###.#", "#.....#", "#######"),
+    "cloud": (".......", "..##...", ".####..", ".#####.", "#######", "#######", "......."),
+    "path": ("...#...", "..#.#..", "..#.#..", ".#...#.", ".#.#.#.", "#..#..#", "#..#..#"),
+    "star": ("...#...", "...#...", "..###..", "#######", "..###..", "...#...", "...#..."),
+    "hammer": (".#####.", ".#####.", ".#####.", "...#...", "...#...", "...#...", "...#..."),
+}
+
+
+def emblem7(a, x, y, name, R, t=4):
+    """One sign, 7 by 7, with its top left corner on (x, y)."""
+    for j, row in enumerate(EMBLEMS[name]):
+        for i, ch in enumerate(row):
+            if ch == "#": a.dot(x + i, y + j, R, t + (i + j < 5) - (i + j > 8))
+
+
+def keyed(name):
+    def f(a, A, B, C):
+        m = bar(a, (8, 7.5), (2.5, 13), .8)
+        a.fill(m, A, 3)
+        for x, y in ((4, 14), (5, 14), (2, 12), (1, 11), (6, 12), (7, 12)): a.dot(x, y, A, 3 - (x > 4))
+        a.fill(a.disc(10, 5, 4.9), A, 3)
+        a.put(a.disc(10, 5, 3.9), C, 1)
+        emblem7(a, 7, 2, name, B)
+    return f
+
+
+def sealed(name):
+    def f(a, A, B, C):
+        d = a.dist(7.5, 7.5)
+        ang = np.arctan2(a.Y - 7.5, a.X - 7.5)
+        a.fill(d <= 6.7 + (np.cos(ang * 8) > .3) * .7, A, 3)
+        a.put((d <= 5.4), C, 1.4 + (a.X + a.Y > 18))
+        emblem7(a, 4, 4, name, B)
+    return f
+
+
+def marked(name):
+    def f(a, A, B, C):
+        a.fill(a.disc(7.5, 7.5, 6.4), A, 3)
+        a.put(ringm(a, 7.5, 7.5, 5.4, 1), A, np.where(a.X + a.Y < 15, 2, 4))
+        emblem7(a, 4, 4, name, B, 3)
+    return f
+
+
+def pips(a, A, C, n, of):
+    a.put(bx(a, 0, 11, 15, 15), A, 0, True)
+    w = 2 if of == 5 else 4
+    for i in range(of):
+        m = bx(a, 1 + i * (w + 1), 12, w + i * (w + 1), 14)
+        a.put(m, C if i < n else A, np.where(a.Y == 12, 5, np.where(a.Y == 14, 3, 4)) if i < n else 1, True)
+
+
+def weapon_up(n):
+    def f(a, A, B, C):
+        m, t, s = a.stroke([(5.5, 6.5), (12.6, .4)], 1.5, .8)
+        a.put(m, A, np.where(s < -.3, 5, np.where(s > .6, 2, 3)))
+        a.fill(bar(a, (3.4, 4.8), (7.4, 8.8), .8), B, 3)
+        a.fill(bar(a, (4.4, 7.6), (2.4, 9.4), .7), B, 2)
+        if n > 2: a.dot(5.4, 6.8, C, 5)
+        if n > 3: a.line((7, 5), (11, 2), C, 4, False)
+        pips(a, A, C, n, 5)
+        lined(a)
+        if n == 5: spark(a, 2, 2, C), spark(a, 13, 7, C)
+    return f
+
+
+def armor_up(n):
+    def f(a, A, B, C):
+        m = a.poly([(2.5, .5), (5.5, .5), (6.5, 2), (9, 2), (10, .5), (13, .5), (14, 3.6), (11.6, 5), (11.6, 9.6), (3.6, 9.6), (3.6, 5), (1.5, 3.6)])
+        a.fill(m, A, 3)
+        a.put(m & (a.Y == 7), B, 3), a.put(m & (abs(a.X - 7.5) < 1) & (a.Y > 2), B, np.where(a.X < 8, 4, 2))
+        if n > 2: a.put(m & (a.Y < 3) & (abs(a.X - 7.5) > 3), B, 4)
+        if n > 3: a.put(abs(a.X - 7.5) + abs(a.Y - 4.5) < 2, C, 4 + (a.X < 8))
+        pips(a, A, C, n, 5)
+        lined(a)
+        if n == 5: spark(a, 1, 8, C), spark(a, 14, 8, C)
+    return f
+
+
+def tools_up(n):
+    def f(a, A, B, C):
+        a.fill(bar(a, (7.5, 2), (7.5, 9.4), .9), B, 3)
+        m, t, s = a.stroke(bez((1.4, 5.4), (7.5, -2.4), (13.6, 5.4)), 1.25)
+        a.fill(m, A, 3)
+        if n > 1: a.put(m & (abs(t - .5) < .1), C, 4)
+        if n > 2: a.put(m & ((t < .16) | (t > .84)), C, 4)
+        pips(a, A, C, n, 3)
+        lined(a)
+        if n == 3: spark(a, 2, 8, C), spark(a, 13, 8, C)
+    return f
+
+
+def prism(a, x, y0, y1, w, lean, R):
+    m = a.poly([(x + lean, y0), (x + lean * .7 + w, y0 + w), (x + w * .8, y1), (x - w * .8, y1), (x + lean * .7 - w, y0 + w)])
+    mid = x + lean * (y1 - a.Y) / max(y1 - y0, 1)
+    a.put(m, R, np.where(a.X < mid - w * .3, 4.4, np.where(a.X < mid + w * .3, 3.2, 2)) + (a.Y < y0 + w * .9) * .8)
+
+
+def i_crystals(a, A, B, C):
+    prism(a, 4.5, 5, 13, 1.9, -2, A), prism(a, 11, 4, 13, 1.9, 2, A), prism(a, 7.6, 1, 13, 2.5, 0, A)
+    a.fill(ell(a, 7.5, 13, 6, 1.8), B, 2)
+
+
+def i_rough(a, A, B, C):
+    a.fill(a.poly([(1.5, 8), (3, 12.5), (7, 14.5), (12, 13.5), (14.5, 9), (12, 6), (3, 5.5)]), B, 2.4)
+    m = a.poly([(3.6, 9), (4.6, 3.4), (8.6, 1), (12.4, 4), (12.4, 9), (8, 12)])
+    a.fill(m, A, np.where(a.Y < 5 - (a.X - 8) * .2, 4.6, np.where(a.X < 7, 4, np.where(a.X + a.Y * .4 < 13, 3, 2))))
+    a.dot(6, 5, C, 5), a.dot(7, 4, C, 5), a.dot(10, 8, A, 4)
+
+
+def i_raw(a, A, B, C):
+    m = a.disc(5, 6, 3.6) | a.disc(10, 5, 3.4) | a.disc(7.5, 10, 4) | a.disc(12, 10, 2.6) | a.disc(3.4, 10.4, 2.2)
+    n = soft("raw")
+    a.fill(m, A, 2.3 + (n > .35) + (n > .7) + (a.X + a.Y < 12) * .5)
+    a.put(m & (n < .2), B, 2), a.put(m & (n > .84), C, 4)
+
+
+def i_gears(a, A, B, C):
+    for x, y, r, R in ((10.6, 10.6, 5, B), (5.4, 5.2, 5.8, A)):
+        gear(a, x, y, r, R, 7)
+        d = a.dist(x, y)
+        a.put((d > 1.6) & (d < 2.6), R, np.where(a.X + a.Y < x + y, 1.6, 4))
+        a.put(d <= 1.3, A, 0)
+
+
+def i_cog(a, A, B, C):
+    m = gear(a, 7.5, 7.5, 7.3, A, 6)
+    d = a.dist(7.5, 7.5)
+    a.cut((d < 4.4) & (d > 2.4) & (abs(a.X - 7.5) > 1) & (abs(a.Y - 7.5) > 1)), a.fill(d <= 2, B, 3)
+
+
+def i_keys(a, A, B, C):
+    for x, y, R in ((3.4, 13.6, B), (8, 14, A), (12.4, 11.6, C)):
+        a.fill(bar(a, (6, 5), (x, y), .7), R, 3)
+        a.dot(x + 1, y - .6, R, 2), a.dot(x + 1.2, y - 2.4, R, 2)
+    a.fill(ringm(a, 6, 4.4, 3.9, 1.5), A, 4)
+
+
+def i_root_heart(a, A, B, C):
+    m = heart(a)
+    a.fill(m, A, 3), a.put(m & (a.dist(7, 6.4) < 2.6), C, 3 + (a.dist(6.6, 6) < 1.3) * 2)
+    for p in (((7, 13), (2, 9), (4, 2)), ((8, 13), (12.5, 9), (11, 2)), ((7.5, 12), (9, 7), (6.5, 1))):
+        q, t, _ = a.stroke(bez(*p), .75, .4)
+        a.put(q, B, 3 - (a.X > 9))
+
+
+def i_rubble(a, A, B, C):
+    n = soft("rubble")
+    for x, y, r, s in ((10, 5, 3.9, 3.4), (4.6, 8, 3.7, 3.2), (9.6, 11.4, 4.4, 3)): a.fill(ell(a, x, y, r, s), A, 2.6 + (n > .55))
+    a.line((8, 3), (10, 6), B, 1, False), a.line((3, 7), (5, 9), B, 1, False), a.line((10, 10), (12, 12), B, 1, False)
+
+
+def i_worldmap(a, A, B, C):
+    m = bx(a, 2, 2, 13, 13)
+    a.put(m, A, 4)
+    n = noise(rng("map", *B[3]), 4, 4)
+    land = m & (a.X < 13) & (n + (7.5 - a.X) * .04 > .5)
+    a.put(land, B, 3 + (n > .75)), a.put((a.X == 13) & m, A, 2)
+    for x, y in ((3, 11), (5, 10), (6, 8), (8, 7), (9, 5)): a.dot(x, y, A, 0)
+    for x, y in ((10, 3), (12, 3), (11, 4), (10, 5), (12, 5)): a.dot(x, y, C, 3)
+    for y in (1, 13): a.fill(bx(a, 1, y, 14, y + 1), A, 3.4), a.put(bx(a, 1, y, 1, y + 1) | bx(a, 14, y, 14, y + 1), B, 2)
+
+
+def pile(a): return a.poly([(1, 13.5), (3, 10), (5, 8.6), (7, 5), (8.6, 5), (10.6, 8.6), (12.6, 10), (14.6, 13.5)])
+def i_mixdust(a, A, B, C):
+    m, n = pile(a), rng("mix").random((16, 16))
+    a.fill(m, A, 2.6 + n * 1.4), a.put(m & (n < .3), B, 3 + n * 4), a.put(m & (n > .86), C, 4)
+    for x, y, R in ((3, 6, A), (12, 5, B), (9, 3, A)): a.dot(x, y, R, 4)
+
+
+def i_crushed(a, A, B, C):
+    for x, y, r in ((7.6, 5, 2.3), (4.6, 8.4, 2.5), (10.4, 8.4, 2.6), (3, 12, 2.2), (7.6, 12, 2.6), (12, 12, 2.3)):
+        a.fill(a.poly([(x - r, y), (x - r * .4, y - r), (x + r * .7, y - r * .8), (x + r, y + r * .4), (x + r * .1, y + r), (x - r * .8, y + r * .7)]), A if int(x * 7) % 3 else B, 3)
+
+
+def i_nuggets(a, A, B, C):
+    for x, y, r in ((9.6, 4.4, 3), (4.8, 9, 3.4), (11, 11, 3.2)):
+        a.fill(ell(a, x, y, r, r * .82), A, 3), a.dot(x - 1, y - 1, A, 5), a.dot(x, y - 1, C, 5)
+
+
+def i_rope(a, A, B, C):
+    d, ang = a.dist(7.5, 7), np.arctan2(a.Y - 7, a.X - 7.5)
+    m = (d <= 6.4) & (d > 2.2)
+    ring = np.floor(d / 1.45)
+    a.put(m, A, 3 + ((np.floor(ang * 3.4 + d * 1.1)) % 2) * 1.2 - (ring % 2 == 0) * .7 - (a.X + a.Y > 18) * .8)
+    a.fill(bar(a, (10, 12), (13.6, 14), .9), A, 3), a.fill(bx(a, 6, 9, 9, 14), B, 3)
+
+
+def i_twine(a, A, B, C):
+    m = ell(a, 4.6, 7.5, 3.4, 6.4) | ell(a, 10.4, 7.5, 3.4, 6.4)
+    a.fill(m, A, 3 + ((a.X + np.floor(a.Y / 3)) % 2) * 1 - .4), a.cut(ell(a, 4.6, 7.5, .8, 2.6) | ell(a, 10.4, 7.5, .8, 2.6))
+    a.fill(bx(a, 5, 6, 10, 9), B, 3)
+
+
+def i_ropes(a, A, B, C):
+    for x, d in ((4.5, 1), (10.5, -1)):
+        m, t, s = a.stroke(bez((x, 1.5), (x + 4 * d, 6), (x, 11), 60), 1.25)
+        a.fill(m, A, 2.6 + (np.floor(t * 11) % 2) * 1.4)
+        a.fill(ringm(a, x, 12.6, 2.3, 1.2), B, 3), a.fill(bx(a, x - 1.5, 1, x + 1.5, 2), B, 3)
+
+
+def i_hide(a, A, B, C):
+    m = a.poly([(4.6, 1), (10.6, 1), (11, 3), (14.4, 2.4), (14.6, 5), (12.4, 6.4), (12.4, 9.6), (14.6, 11.6), (13, 14.4), (10, 12.6), (7.5, 14.6), (5, 12.6), (2, 14.4), (.6, 11.6), (2.8, 9.6), (2.8, 6.4), (.6, 5), (.8, 2.4), (4.2, 3)])
+    a.fill(m, A, 3 - (soft("hide") > .7)), a.put(ell(a, 7.5, 7.4, 3, 4), B, 3 + (a.X + a.Y < 14))
+    shine(a, 5, 5, C)
+
+
+def i_strip(a, A, B, C):
+    m, t, s = a.stroke(np.vstack([bez((3, 2), (15, 2.5), (8, 7.5), 40), bez((8, 7.5), (1, 12), (12.4, 13), 40)]), 1.9, 1.5)
+    a.fill(m, A, 3 + (s < -.6)), a.put(m & (np.floor(t * 13) % 3 == 0) & (abs(s) < 1), B, 2), a.put(m & (abs(s) < .5) & (np.floor(t * 13) % 3 == 1), C, 4)
+
+
+def sword(a, A, B, C, p=(12.8, 1.8), w=1.5):
+    m, t, s = a.stroke([(5, 10), p], w, w * .6)
+    a.put(m, A, np.where(s < -.3, 5, np.where(s > .5, 2, 3)))
+    a.fill(bar(a, (2.8, 8.2), (7, 12.4), .9), B, 3), a.fill(bar(a, (3.6, 11.4), (2, 13), .8), C, 2), a.fill(a.disc(1.8, 13.4, 1.1), B, 4)
+def i_sword(a, A, B, C): sword(a, A, B, C)
+def i_brokensword(a, A, B, C):
+    sword(a, A, B, C, (9.4, 5.4)), a.cut(a.disc(10, 6.4, 1.1))
+    a.fill(a.poly([(11, 3.8), (13.6, .8), (14.4, 1), (13.6, 4), (11.8, 5.6)]), A, 3), a.dot(6, 9, B, 2), a.dot(8, 6, C, 2)
+def i_iceblade(a, A, B, C):
+    a.fill(a.poly([(5, 6), (9, 1.4), (14.4, 1), (14.4, 6), (9.4, 11)]), C, 3), sword(a, A, B, B)
+    a.dot(13, 5, C, 5), a.dot(10, 8, C, 5), a.dot(7, 5, C, 5), a.dot(4, 6, C, 4), a.dot(8, 11, C, 4)
+def i_weldedblade(a, A, B, C):
+    m, t, s = a.stroke([(2.6, 12.6), (12.8, 1.8)], 1.9, 1.1)
+    a.put(m, A, np.where(s < -.5, 5, np.where(s > .7, 2, 3)))
+    for u in (.3, .62): a.put(m & (abs(t - u) < .06), C, 4)
+    a.fill(bar(a, (1.6, 13.6), (3, 12.2), .7), B, 2)
+def i_hookblade(a, A, B, C):
+    m, t, s = a.stroke(bez((3, 13), (5, 6), (13, 2)), 1.7, .7)
+    a.put(m, A, np.where(s < -.4, 5, np.where(s > .6, 2, 3)))
+    a.fill(a.poly([(11, 3), (13.6, 2), (12.4, 8), (10.6, 5)]), A, 2), a.fill(ringm(a, 2.8, 12.8, 2, 1.2), B, 3)
+def i_knife(a, A, B, C):
+    m = a.poly([(6, 7.6), (12, 1.4), (14.2, 1), (13.8, 5), (9.4, 10.6)])
+    a.fill(m, A, 3 + (a.X + a.Y < 13) * 1.2), a.put(m & (soft("knife") > .72), C, 3)
+    a.fill(bar(a, (6.6, 9.4), (2.4, 13.2), 1.4), B, 3), a.dot(5, 11, A, 4), a.dot(3, 13, A, 4)
+
+
+def i_purse(a, A, B, C):
+    a.fill(a.poly([(4, 1.4), (7.5, 2.6), (11, 1.4), (10, 5), (5, 5)]), A, 3), a.fill(ell(a, 7.5, 9.6, 6.2, 4.9), A, 3)
+    a.fill(bx(a, 4, 5, 11, 5), B, 4), a.fill(bar(a, (10, 5), (12.6, 8), .6), B, 3)
+    a.fill(a.disc(7.5, 10, 2.7), C, 3), a.put((abs(a.X - 7.5) < 1) & (abs(a.Y - 10) < 1.6), C, 5)
+def i_amulet(a, A, B, C):
+    m, t, _ = a.stroke(bez((2, 1), (3, 8), (7.5, 8)), .6); n, u, _ = a.stroke(bez((13, 1), (12, 8), (7.5, 8)), .6)
+    a.put(m, B, 3 + np.floor(t * 9) % 2), a.put(n, B, 2 + np.floor(u * 9) % 2)
+    a.fill(a.disc(7.5, 10, 4), A, 3), a.put(ringm(a, 7.5, 10, 3, .9), A, 2), a.fill(a.disc(7.5, 10, 1.9), C, 4)
+def i_coins(a, A, B, C):
+    for x, y, R in ((5, 11, A), (10.4, 11.4, B), (8, 6, A)):
+        a.fill(ell(a, x, y + 1.2, 3.9, 2.6), R, 2), a.fill(ell(a, x, y, 3.9, 2.6), R, 3), a.put(ell(a, x, y, 1.6, 1), R, 5)
+def stone_sign(a, A): a.fill(ell(a, 7.5, 7.8, 6.2, 6.6), A, 3 - (soft("rune") > .72))
+def i_rune(a, A, B, C):
+    stone_sign(a, A)
+    q = np.linspace(0, 3.7 * math.pi, 90)
+    m, _, _ = a.stroke(np.c_[7.5 + (.4 + q * .36) * np.cos(q), 7.8 + (.4 + q * .36) * np.sin(q)], .62)
+    a.put(m, B, 4 + (a.X + a.Y < 14))
+def i_rune_star(a, A, B, C):
+    stone_sign(a, A)
+    dx, dy = abs(a.X - 7.5), abs(a.Y - 7.8)
+    a.put((dx * 2.6 + dy < 5.4) | (dx + dy * 2.6 < 5.4), B, 3 + (dx + dy < 2) * 2), a.put(a.dist(7.5, 7.8) < 1.1, C, 5)
+def i_windstone(a, A, B, C):
+    stone_sign(a, A)
+    for p in (((3, 6), (9, 7), (10, 4.6)), ((2.6, 8.6), (9, 9), (12, 7)), ((4, 11), (8, 11.6), (10, 10))): a.put(a.stroke(bez(*p), .6)[0], B, 4)
+def i_waylamp(a, A, B, C):
+    a.fill(bx(a, 3, 13, 12, 14), A, 2), a.fill(bx(a, 5, 11, 10, 12), A, 3), a.fill(bx(a, 7, 8, 8, 10), A, 3)
+    a.fill(a.poly([(2.6, 3.6), (7.5, -.4), (12.4, 3.6)]), B, 3), a.fill(bx(a, 4, 4, 11, 8), B, 2), a.put(bx(a, 5, 4, 10, 7), C, 3 + (a.dist(7.5, 5.6) < 2) * 2)
+def i_backpack(a, A, B, C):
+    a.fill(ringm(a, 7.5, 2.6, 2.4, 1.1), A, 2), a.fill(bx(a, 1, 8, 3, 13) | bx(a, 12, 8, 14, 13), A, 2), a.fill(bx(a, 3, 3, 12, 14) | bx(a, 4, 2, 11, 3), A, 3)
+    a.put(bx(a, 3, 7, 12, 7), A, 1), a.fill(bx(a, 5, 9, 10, 13), A, 3.6), a.fill(bx(a, 3, 5, 12, 6), B, 3.4)
+    for x in (5, 10): a.fill(bx(a, x, 4, x, 8), B, 4)
+    a.put(bx(a, 7, 10, 8, 11), C, 4)
+def i_chest(a, A, B, C):
+    a.fill(bx(a, 1, 3, 14, 7) & ~(bx(a, 1, 3, 1, 3) | bx(a, 14, 3, 14, 3)), A, 3.4), a.fill(bx(a, 1, 8, 14, 13), A, 3), a.put(bx(a, 1, 8, 14, 8), A, 0)
+    for x in (1, 13): a.fill(bx(a, x, 3, x + 1, 13), B, 3)
+    a.put(bx(a, 1, 13, 14, 13), B, 2), a.fill(bx(a, 6, 6, 9, 10), C, 3.4), a.put(bx(a, 7, 8, 8, 9), C, 0)
+
+
+def i_watering_can(a, A, B, C):
+    a.fill(ringm(a, 11, 7.6, 4, 1.2) & (a.X > 9.6), B, 3), a.fill(bar(a, (5.6, 10.6), (2, 5), .8), A, 3), a.fill(bar(a, (.6, 5.4), (3.6, 3.4), .9), B, 4)
+    a.fill(bx(a, 5, 6, 11, 14), A, 3), a.put(bx(a, 5, 8, 11, 8) | bx(a, 5, 13, 11, 13), B, 3), a.fill(ell(a, 8, 6, 3.6, 1.2), C, 3)
+def i_sprinkler(a, A, B, C):
+    a.fill(bx(a, 4, 12, 11, 14), A, 3), a.fill(bx(a, 7, 6, 8, 12), B, 3), a.fill(bx(a, 2, 6, 13, 7), A, 3.4), a.fill(a.disc(7.5, 6, 1.9), B, 4)
+    for x, y in ((2, 4), (13, 4), (1, 2), (14, 2), (4, 2), (11, 2), (1, 9), (14, 9)): a.dot(x, y, C, 4)
+def i_tiller(a, A, B, C):
+    a.fill(bar(a, (13, 1.6), (6.6, 8), .9), B, 3), a.fill(bar(a, (3, 6.4), (8.4, 11.4), 1.1), A, 3.4)
+    for x, y in ((3, 6.6), (5.6, 9), (8.2, 11.4)): a.fill(a.stroke(bez((x, y), (x - 2.4, y + .6), (x - 2, y + 3.2)), .8, .4)[0], A, 3)
+def i_sickle(a, A, B, C):
+    m, t, s = a.stroke(np.c_[7 + 5.6 * np.cos(q := np.linspace(.6 * math.pi, -.75 * math.pi, 60)), 6.4 + 5 * np.sin(q)], 1.8, .4)
+    a.put(m, A, np.where(s < -.2, 3, 5) - (a.X > 11)), a.fill(bar(a, (5.6, 10.6), (2, 14), 1.1), B, 3), a.dot(5, 11, C, 4)
+def i_harvester(a, A, B, C):
+    a.fill(bx(a, 3, 1, 12, 7), A, 3), a.put(bx(a, 4, 3, 11, 3) | bx(a, 4, 5, 11, 5), A, 1.4), a.fill(bx(a, 6, 2, 9, 6), C, 3), a.fill(bx(a, 1, 8, 14, 9), B, 3)
+    for x in (3, 7.5, 12): gear(a, x, 12, 3, A, 6), a.put(a.dist(x, 12) < 1, A, 0)
+
+
+def i_horn_body(a, A, B, C):
+    m, t, s = a.stroke(bez((3, 3), (3, 13), (12, 10.5)), .8, 3.2)
+    a.fill(m, A, 3), a.put(m & (np.floor(t * 9) % 3 == 0), B, 3), a.put(a.disc(13, 10, 1.4), A, 0)
+def i_reed(a, A, B, C):
+    a.fill(a.poly([(10, .8), (14.6, 5.4), (11, 8), (7.4, 4.4)]), A, 3), a.put(bar(a, (11.4, 1.8), (13.6, 4), .7), A, 0)
+    a.fill(bar(a, (9, 6.4), (2.6, 12.8), 1.2), A, 3), a.fill(bar(a, (7, 6), (9.6, 8.6), .9), C, 3), a.fill(bar(a, (4.4, 8.8), (6.6, 11), .8), B, 3), a.put(bar(a, (2, 12), (3.4, 13.4), .8), B, 2)
+
+
+def i_scrap(a, A, B, C):
+    a.fill(a.poly([(1, 5), (6, 1), (9.6, 4), (6.6, 6), (4, 9.6)]), A, 3), a.fill(a.poly([(8, 7), (13, 3), (14.6, 7), (11.6, 11)]), A, 2.6), a.fill(a.poly([(2, 12), (6, 8.4), (11, 11), (9.6, 14.4), (4, 14.4)]), A, 3.4)
+    for x, y in ((5, 4), (12, 6), (6, 12)): a.dot(x, y, B, 1), a.dot(x + 1, y, B, 3)
+    a.dot(8, 13, C, 3), a.dot(3, 6, C, 3), a.dot(11, 9, C, 3)
+def i_hull(a, A, B, C):
+    a.fill(a.poly([(1, 3), (7, 1), (12, 2.4), (14.6, 1.6), (13.4, 7), (14.4, 11), (10, 13), (7.6, 11.6), (4, 14.4), (2.4, 9)]), A, 3 + (a.X + a.Y < 11) * .8), a.line((3, 9), (13, 5), A, 1, False), a.line((3, 10), (13, 6), A, 4, False)
+    for x, y in ((3, 5), (6, 3), (10, 4), (4, 12), (11, 10), (8, 9)): a.dot(x, y, B, 4), a.dot(x + 1, y + 1, A, 1)
+def i_clockhand(a, A, B, C):
+    a.fill(bar(a, (4, 11.6), (10, 5), .9), A, 3), a.fill(a.poly([(8, 3.6), (14.6, .4), (11.6, 7)]), A, 3.4), a.fill(ringm(a, 3.8, 11.6, 3, 1.4), A, 3), a.fill(ringm(a, 8, 7.4, 2, 1), B, 3), a.dot(12, 3, B, 1)
+def lens(a, A, B, C):
+    a.fill(a.disc(7.5, 7.5, 6.9), B, 3), a.put(a.disc(7.5, 7.5, 5.2), A, 3.4 + (a.X + a.Y < 13) - (a.X + a.Y > 18) * .8)
+    shine(a, 4, 7, A, 4), shine(a, 5, 8, A, 2)
+def i_lens(a, A, B, C): lens(a, A, B, C), a.dot(10, 11, C, 5), a.dot(11, 10, C, 5)
+def i_dirty_lens(a, A, B, C):
+    lens(a, A, B, C), a.put(a.disc(7.5, 7.5, 5.2) & (soft("dirt") > .52), C, 2 + (soft("dirt2") > .5)), a.line((9, 4), (7, 8), A, 0, False), a.line((7, 8), (10, 11), A, 0, False)
+def i_pane(a, A, B, C):
+    m = ell(a, 7.5, 7.5, 6.6, 6.6)
+    a.fill(m, A, 3), a.put(m & (abs(a.X + a.Y - 12) < 2), A, 4.6), a.put(m & (a.X + a.Y == 17), A, 4.6)
+def i_glass(a, A, B, C):
+    m = bx(a, 2, 2, 13, 13)
+    a.fill(m, A, 3), a.put(m & (abs(a.X + a.Y - 11) < 1.6) & erode(m), A, 5), a.put(m & (a.X + a.Y == 17) & erode(m), A, 4.6), a.put(m & (a.Y == 13), B, 3)
+def i_fireglass(a, A, B, C):
+    a.fill(bx(a, 2, 1, 13, 14), A, 2.4), a.put(bx(a, 4, 3, 11, 12), A, 1), flame(a, 7.4, 11.6, 8.4, B, C), shine(a, 3, 5, C)
+def i_frame(a, A, B, C):
+    a.fill(bx(a, 1, 1, 14, 14), A, 3), a.put(bx(a, 3, 3, 12, 12), A, np.where((a.X == 3) | (a.Y == 3), 1, 4.6)), a.put(bx(a, 4, 4, 11, 11), B, 2 + (a.Y > 8) - (soft("pic") > .7))
+    for x in (1, 13):
+        for y in (1, 13): a.put(bx(a, x, y, x + 1, y + 1), A, 5 - (x + y) / 9)
+    a.dot(9, 6, C, 5), a.dot(6, 9, C, 3), a.dot(7, 8, C, 3)
+
+
+def i_sheet(a, A, B, C):
+    m = a.poly([(.8, 8.8), (8.6, 1.4), (14.8, 5.6), (7, 13)]); low = np.roll(m, 1, 0) & ~m
+    a.put(low, A, 1), a.fill(m, A, 3), a.put(erode(m) & (abs(a.X - a.Y * .1 - 6.6) < 1.1), A, 4.8), a.put(erode(m) & (abs(a.X - 10) < .6), A, 4)
+def i_plate(a, A, B, C):
+    m = bx(a, 1, 2, 14, 13)
+    a.fill(m, A, 3), a.put(bx(a, 3, 4, 12, 11), A, np.where((a.X == 3) | (a.Y == 4), 1.6, np.where((a.X == 12) | (a.Y == 11), 4.4, 3.2))), a.line((5, 9), (8, 6), A, 5, False)
+    for x in (2, 13):
+        for y in (3, 12): a.dot(x, y, B, 5)
+def i_layers(a, A, B, C):
+    for y, R in ((11.4, A), (8, B), (4.6, A)):
+        m = a.poly([(.6, y), (7.5, y - 3.4), (14.8, y), (7.5, y + 3.4)])
+        a.put(np.roll(m, 2, 0), R, 0), a.put(np.roll(m, 1, 0), R, 1.6), a.fill(m, R, 3)
+    for x, y in ((3, 5), (7, 3), (12, 5), (7, 7)): a.dot(x, y, C, 5)
+def i_slab(a, A, B, C):
+    m = a.poly([(.8, 6), (7.5, 2), (14.6, 6), (7.5, 10)])
+    for k in range(4): a.put(np.roll(m, k + 1, 0), A, np.where(a.X < 7.5, 2.4, 1.4))
+    a.fill(m, A, 4)
+    for p, q in (((4, 6), (8, 4)), ((8, 8), (11, 6)), ((7, 6), (8, 8))): a.line(p, q, B, 3, False)
+def i_gemplate(a, A, B, C):
+    i_plate(a, A, A, C)
+    m = abs(a.X - 7.5) + abs(a.Y - 7.5) < 4.4
+    a.put(m, B, np.where(a.X + a.Y < 13, 5, np.where(a.X + a.Y < 17, 3.4, 2)))
+def i_oilcan(a, A, B, C):
+    a.fill(a.poly([(1.6, 14.4), (3, 8), (8, 6.4), (9.6, 14.4)]), A, 3), a.fill(bar(a, (7, 7.6), (13.4, 1.6), .7), A, 3.6), a.fill(bx(a, 4, 5, 7, 7), B, 3), a.put(bx(a, 3, 11, 8, 12), C, 4), a.dot(14, 4, C, 4), a.dot(14, 5, C, 3)
+def i_tin(a, A, B, C):
+    a.fill(bx(a, 1, 7, 14, 13), B, 3), a.fill(ell(a, 7.5, 7, 7, 3), B, 4), a.fill(ell(a, 7.5, 7, 5.6, 2), A, 3.4), a.put(a.stroke(bez((4, 7), (7, 4.8), (10, 7)), .6)[0], A, 5), a.put(bx(a, 3, 10, 12, 11), C, 3)
+def i_pot(a, A, B, C):
+    a.fill(bar(a, (9, 5), (13, .6), .8), C, 3), a.fill(bx(a, 2, 6, 12, 14) & ~(bx(a, 2, 14, 2, 14) | bx(a, 12, 14, 12, 14)), B, 3), a.fill(ell(a, 7, 6, 5.6, 1.9), A, 4)
+    for x, n in ((4, 4), (5, 2), (9, 3)): a.put(bx(a, x, 7, x, 7 + n), A, 3.4)
+def i_paper(a, A, B, C):
+    m = a.poly([(2, 3), (11, 1), (14, 11), (5, 14.4)])
+    a.fill(m, A, 3.4), a.put(m & (soft("wet") > .6), B, 3), a.fill(a.poly([(11, 1), (14, 11), (11, 9)]), A, 2), a.dot(4, 14, C, 4), a.dot(8, 14, C, 4)
+def board(a, A, B, y=8.5):
+    m = a.poly([(.6, y), (9.4, y - 6), (14.8, y - 3), (6, y + 3.4)])
+    for k in range(3): a.put(np.roll(m, k + 1, 0), A, np.where(a.X < 6, 2, 1))
+    a.fill(m, A, 3)
+    for k in (0, 2.4): a.line((3 + k, y + k * .5), (10 + k, y - 4.4 + k * .5), A, 2, False)
+def i_board(a, A, B, C): board(a, A, B), a.dot(5, 8, B, 4), a.dot(9, 7, B, 4), a.dot(8, 5, B, 4)
+def i_cornerboard(a, A, B, C):
+    board(a, A, B)
+    for p in (((.8, 8.4), (3.4, 6.6), (3.6, 9.8)), ((9.4, 2.4), (12, 4), (8, 4)), ((14.6, 5.6), (12, 4.2), (12.4, 7)), ((6, 11.8), (4, 10.4), (7.6, 10.2))): a.fill(a.poly(list(p)), B, 4)
+
+
+def hands(a, x, y, r, B, C, t=4):
+    a.put(a.disc(x, y, r), B, t)
+    for i, j in ((0, -1), (1, 0), (0, 1), (-1, 0)): a.dot(x + i * (r - 1), y + j * (r - 1), B, 0)
+    a.line((x, y), (x, y - r + 1.6), C, 1, False), a.line((x, y), (x + r * .5, y + r * .3), C, 1, False)
+def i_stopwatch(a, A, B, C):
+    a.fill(bx(a, 6, 0, 9, 1), A, 4), a.fill(bx(a, 7, 1, 8, 3), A, 3), a.fill(bar(a, (12, 3), (13, 4), .9), A, 4), a.fill(a.disc(7.5, 8.6, 6), A, 3), hands(a, 7.5, 8.6, 4.5, B, C)
+    a.put(a.disc(7.5, 8.6, 4.4) & (a.X > 7.5) & (a.Y < 8.6), C, 4)
+def i_alarm(a, A, B, C):
+    a.fill(bar(a, (4, 12), (2.4, 14.2), .8) | bar(a, (11, 12), (12.6, 14.2), .8), A, 2)
+    for x in (3.6, 11.4): a.fill(a.disc(x, 3.4, 2.6), A, 4)
+    a.fill(bx(a, 7, 0, 8, 2), A, 3), a.fill(a.disc(7.5, 8.4, 5.6), C, 3), hands(a, 7.5, 8.4, 4.2, B, A, 4)
+def i_clockface(a, A, B, C):
+    a.fill(a.disc(7.5, 7.5, 6.8), B, 3), a.put(a.disc(7.5, 7.5, 5.8), A, 4)
+    for q in range(12): a.dot(7.5 + 4.6 * math.cos(q * math.pi / 6), 7.5 + 4.6 * math.sin(q * math.pi / 6), B, 1)
+    a.line((7.5, 7.5), (7.5, 4), C, 2, False), a.line((7.5, 7.5), (10, 9), C, 2, False)
+def i_clockcase(a, A, B, C):
+    for x in (3.6, 11.4): a.fill(a.disc(x, 3, 2.4), A, 4)
+    a.fill(bar(a, (4, 12), (2.4, 14.2), .8) | bar(a, (11, 12), (12.6, 14.2), .8), A, 2), a.fill(a.disc(7.5, 8.2, 5.9), A, 3), a.put(a.disc(7.5, 8.2, 4.2), B, np.where(a.X + a.Y < 15, 0, 1.4))
+def i_works(a, A, B, C):
+    a.fill(a.disc(7.5, 7.5, 6.9), B, 2)
+    for x, y, r in ((5.4, 5.6, 4), (10.4, 9.6, 3.8)): gear(a, x, y, r, A, 7), a.put(a.dist(x, y) < 1.2, B, 0)
+    a.fill(a.disc(10.6, 4, 1.2), C, 4), a.fill(a.disc(4.6, 11, 1.2), C, 4)
+def i_toy(a, A, B, C):
+    a.fill(bx(a, 4, 1, 10, 5), A, 3.4), a.dot(5.6, 3, C, 5), a.dot(8.6, 3, C, 1), a.line((6, 6), (8, 6), B, 4, False), a.line((6, 7), (8, 7), B, 2, False)
+    a.fill(bx(a, 3, 8, 11, 12), A, 3), a.fill(bx(a, 6, 9, 8, 11), C, 3), a.fill(bx(a, 1, 8, 2, 11), B, 3), a.fill(bx(a, 4, 13, 5, 14), B, 3), a.fill(bar(a, (10.4, 14), (13.6, 13), .8), B, 3), a.fill(ringm(a, 13.4, 9, 1.9, 1), C, 3), a.line((11, 9), (12, 9), C, 2, False)
+def i_fireheart(a, A, B, C):
+    for x, y, h in ((3.4, 7, 6), (11.6, 7, 6), (7.4, 6, 6.4)): flame(a, x, y, h, B, C)
+    m = heart(a, 7.5, 7)
+    a.fill(m, A, 3), a.put(m & (a.dist(7, 8.4) < 3), B, 3.6), a.put(m & (a.dist(6.8, 8) < 1.7), C, 5)
+def i_motor(a, A, B, C):
+    a.fill(bx(a, 12, 7, 14, 8), B, 4), a.fill(bx(a, 2, 4, 11, 11), A, 3)
+    for x in (4, 6, 8): a.put(bx(a, x, 5, x, 10), A, 1.4), a.put(bx(a, x + 1, 5, x + 1, 10), A, 4.4)
+    a.fill(bx(a, 10, 3, 11, 12), B, 3), a.fill(bx(a, 3, 12, 9, 13), B, 2), a.fill(a.stroke(bez((3, 4), (3, .6), (7, 1.4)), .6)[0], C, 3)
+def i_engine(a, A, B, C):
+    for x in (2, 5, 8): a.fill(bx(a, x, 2, x + 1, 6), B, 3.4)
+    a.fill(bx(a, 1, 6, 11, 12), A, 3), a.put(bx(a, 2, 9, 9, 9), A, 1.4), a.fill(bx(a, 3, 13, 9, 14), B, 2), a.fill(bx(a, 2, 7, 4, 8), C, 4)
+    gear(a, 11, 9, 4.4, B, 7), a.put(a.dist(11, 9) < 1.3, A, 0), a.fill(bx(a, 11, 1, 12, 4), A, 2.4)
+
+
+def paintpot(a, A, B):
+    a.put(a.stroke(bez((2.6, 7), (7.5, -2.6), (12.4, 7)), .5)[0], B, 3), a.fill(bx(a, 2, 6, 13, 14), B, 3), a.fill(ell(a, 7.5, 6, 6, 2), A, 4)
+    for x, n in ((3, 3), (4, 5), (5, 2), (9, 4), (10, 6), (11, 2)): a.put(bx(a, x, 7, x, 7 + n), A, 3.6 - (x > 9) * .6)
+def i_paint(a, A, B, C): paintpot(a, A, B), a.put(ell(a, 9, 6, 2, .9), C, 4)
+def i_livingpaint(a, A, B, C):
+    paintpot(a, A, B), a.fill(a.disc(6, 4.4, 3.4) | a.disc(10, 5, 2.4), A, 3.4), a.put(a.disc(12.6, 1.6, 1.1), A, 4)
+    for x in (4.6, 7.6): a.put(a.disc(x, 4, 1.1), C, 5), a.dot(x + .4, 4.4, C, 0)
+def i_bucket(a, A, B, C):
+    a.put(a.stroke(bez((2, 5), (7.5, -3), (13, 5)), .6)[0], B, 3), a.fill(a.poly([(1.4, 5), (13.8, 5), (11.8, 14.6), (3.4, 14.6)]), B, 3), a.fill(ell(a, 7.5, 5, 6, 1.9), A, 4), a.put(bx(a, 3, 11, 12, 11), B, 1.8)
+def i_facebucket(a, A, B, C):
+    a.fill(a.poly([(3.6, 2), (11.6, 2), (13.6, 13.4), (1.6, 13.4)]), A, 3), a.fill(bx(a, 1, 13, 14, 14), A, 4), a.put(bx(a, 4, 4, 11, 4), A, 1.8)
+    for x in (4, 10): a.put(bx(a, x, 6, x + 1, 8), B, 1)
+    a.line((5, 11), (10, 11), B, 1, False), a.dot(4, 10, B, 1), a.dot(11, 10, B, 1), a.dot(12, 7, C, 3), a.dot(12, 8, C, 2), a.dot(3, 12, C, 3)
+def i_tacks(a, A, B, C):
+    for x, y, d in ((4, 3, 1), (11, 2.6, -1), (3.4, 9, 1), (10.6, 9.4, 1)): a.fill(bar(a, (x, y), (x + d * 1.6, y + 4.6), .6, .3), A, 3), a.fill(ell(a, x, y, 2.4, 1.2), A, 4)
+def i_wheel(a, A, B, C):
+    for q in range(4): m = bar(a, (7.5 - 6 * math.cos(q * math.pi / 4), 7.5 - 6 * math.sin(q * math.pi / 4)), (7.5 + 6 * math.cos(q * math.pi / 4), 7.5 + 6 * math.sin(q * math.pi / 4)), .55); a.put(m, A, 3)
+    a.fill(ringm(a, 7.5, 7.5, 7, 1.9), A, 3), a.put(ringm(a, 7.5, 7.5, 7.1, .9), B, 3 + (a.X + a.Y < 13) - (a.X + a.Y > 18)), a.fill(a.disc(7.5, 7.5, 1.9), B, 3)
+def i_pulley(a, A, B, C):
+    a.fill(bx(a, 6, 0, 9, 3), B, 3), a.put(a.stroke([(2, 14.6), (2, 8)], .8)[0] | a.stroke([(13, 14.6), (13, 8)], .8)[0], C, 3 + (a.Y % 2)), a.fill(a.disc(7.5, 8, 5.8), A, 3)
+    a.put(ringm(a, 7.5, 8, 5, .9), A, 1.6), a.fill(bx(a, 7, 2, 8, 9), B, 3), a.fill(a.disc(7.5, 8, 1.6), B, 4)
+
+
+def coilup(a, R, x, y0, y1, w0, w1, n, t=.8):
+    for i in range(n):
+        y = y1 - (y1 - y0) * i / (n - 1); w = w1 + (w0 - w1) * i / (n - 1); s = (y1 - y0) / (n - 1)
+        if i < n - 1: a.put(bar(a, (x + w, y), (x - w, y - s * .6), t * .6), R, 1.6)
+    for i in range(n):
+        y = y1 - (y1 - y0) * i / (n - 1); w = w1 + (w0 - w1) * i / (n - 1)
+        a.put(bar(a, (x - w, y), (x + w, y - 1), t), R, np.where(a.X < x, 4.6, 3))
+def i_spring(a, A, B, C): coilup(a, A, 7.5, 2.6, 13, 3.8, 3.8, 4, .75)
+def i_bigspring(a, A, B, C): coilup(a, A, 7.5, 3.6, 11.6, 5.2, 5.2, 3, 1), a.fill(bx(a, 1, 13, 14, 14), B, 3), a.fill(bx(a, 1, 0, 14, 1), B, 4)
+def i_bedspring(a, A, B, C): coilup(a, A, 7.5, 2, 13.4, 5.8, 2, 5, .55)
+def i_leafspring(a, A, B, C):
+    for k, (y, w) in enumerate(((3.4, 6.4), (6.2, 5), (9, 3.6))): a.fill(a.stroke(bez((7.5 - w, y), (7.5, y + 5.6), (7.5 + w, y)), .95)[0], A, 3.4 - k * .3)
+    a.fill(bx(a, 6, 5, 9, 13), B, 3), a.fill(a.disc(1.6, 3, 1.4) | a.disc(13.4, 3, 1.4), B, 4)
+def i_springs(a, A, B, C):
+    for x in (3.8, 11.2): coilup(a, A, x, 5.6, 11.6, 2, 2, 3, .6), a.fill(bx(a, x - 2.8, 1, x + 2.8, 3), B, 3), a.fill(bx(a, x - 2.8, 13, x + 2.8, 14), C, 3)
+def i_rubber(a, A, B, C):
+    m = bx(a, 2, 3, 13, 12) | bx(a, 3, 2, 12, 13)
+    a.fill(m, A, 3), a.put(bx(a, 4, 4, 8, 5) | bx(a, 4, 6, 4, 7), A, 5), a.put(bx(a, 5, 11, 11, 11) | bx(a, 11, 8, 11, 10), A, 2)
+def i_teeth(a, A, B, C):
+    a.fill(a.stroke(bez((1.4, 6), (7.5, 1), (13.6, 6)), 1.9)[0], B, 3)
+    for x, y, h in ((2, 8, 5), (4.8, 6.4, 6.4), (7.6, 5.8, 7.6), (10.4, 6.4, 6.4), (13, 8, 5)): a.fill(a.poly([(x - 1.4, y - 1), (x + 1.4, y - 1), (x + .2, y + h)]), A, 4)
+def fang(a, A, B, C, pts, w, ring=True):
+    m, t, s = a.stroke(bez(*pts), w, .4)
+    a.put(m, A, np.where(s < -w * .3, 4.8, np.where(s > w * .4, 2.2, 3.4)))
+    if ring: a.put(m & (t < .12), B, np.where(s < 0, 4, 3)), a.put(m & (t < .02) & (a.dist(*pts[0]) > w * .4), B, 2)
+def i_fang(a, A, B, C): fang(a, A, B, C, ((5.4, 3.4), (11.6, 5), (9, 14.6)), 2.6)
+def i_bigfang(a, A, B, C): fang(a, A, B, C, ((5, 3.4), (14, 6), (11, 14.4)), 4.4), a.line((6, 6), (9, 4), C, 2, False), a.line((8, 8), (11, 7), C, 2, False)
+def i_tusk(a, A, B, C): fang(a, A, B, C, ((3, 12), (13.6, 14), (12.6, 1.4)), 2.5)
+def i_claw(a, A, B, C):
+    for p in (((6, 5), (2, 8), (2.4, 13.6)), ((8, 5), (8, 10), (7, 14.4)), ((10, 5), (14.4, 8), (12.4, 13.6))): fang(a, A, B, C, p, 1.7, False)
+    a.fill(a.disc(8, 4, 3.4), B, 3), a.put(bx(a, 6, 3, 10, 3) | bx(a, 6, 5, 10, 5), B, 2)
+def i_rod(a, A, B, C):
+    m, t, s = a.stroke([(2.6, 12.4), (12.4, 2.6)], 1.7)
+    a.put(m, A, np.where(s < -.4, 5, np.where(s > .7, 2, 3))), a.put(m & ((t < .1) | (t > .9)), B, np.where(s < 0, 4, 2))
+def i_frostrod(a, A, B, C): i_rod(a, A, B, C), spark(a, 4, 4, C), spark(a, 12, 11, C)
+def i_grapple(a, A, B, C):
+    a.put(a.stroke(bez((1, 14), (8, 14.4), (7, 7)), .9)[0], B, 3 + (a.X + a.Y) % 2), a.fill(bar(a, (7, 8), (10, 4.4), 1), A, 3)
+    for p in (((10, 4.4), (9, -.6), (4.4, 3)), ((10, 4.4), (15.6, 6), (12, 10.4)), ((10, 4.4), (14, 1), (14.2, 1))): a.fill(a.stroke(bez(*p), .9, .6)[0], A, 3.4)
+def i_armplate(a, A, B, C):
+    for k, (w, y) in enumerate(((5.6, 1.6), (5, 5.8), (4.4, 10))): m = a.poly([(7.5 - w, y), (7.5 + w, y), (7.5 + w - 1, y + 4.4), (7.5 - w + 1, y + 4.4)]); a.fill(m, A, 3.4 - k * .2), a.put(m & (abs(a.Y - y - 3) < .6), A, 1.8), a.dot(7.5 - w + 2, y + 1, B, 4), a.dot(7.5 + w - 2, y + 1, B, 3)
+def i_arm(a, A, B, C):
+    a.fill(bar(a, (4, 13.4), (8.4, 7), 2.1), A, 3), a.fill(bar(a, (3.4, 9), (8, 12), .8), B, 3), a.fill(a.disc(10, 5, 3.9), A, 3.2)
+    for k in range(4): a.fill(bar(a, (7.2 + k * 1.7, 1.6 + k * .5), (8.4 + k * 1.6, 4.4 + k * .3), .7), A, 4)
+    a.fill(bar(a, (6.4, 5.4), (10, 7.4), .8), A, 4), a.fill(a.disc(6.8, 9.4, 1.2), C, 4)
+
+
+def chestm(a): return a.poly([(2.6, 1.6), (5.6, 1.6), (6.6, 3.4), (9, 3.4), (10, 1.6), (13, 1.6), (14.6, 5), (12.2, 7), (12, 13.6), (3.6, 13.6), (3.4, 7), (.8, 5)])
+def i_oldarmor(a, A, B, C):
+    m = chestm(a)
+    a.fill(m, A, 3 - (soft("dent") > .7)), a.put(m & (soft("rusty") > .58), B, 3), a.cut(a.poly([(11, 9), (13, 8), (13, 14.6), (10, 14.6)])), a.put(a.disc(6, 8, 1.4), A, np.where(a.X + a.Y < 14, 0, 4)), a.line((8, 5), (9, 9), A, 0, False)
+def i_breastplate(a, A, B, C):
+    m = chestm(a)
+    a.fill(m, A, 3), a.put(m & (abs(a.X - 7.5) < 1), A, np.where(a.X < 8, 5, 2)), a.fill(a.poly([(8, 8), (12, 7), (12, 12), (9, 12.4)]), B, 3.4), a.fill(bx(a, 3, 12, 12, 13), B, 3)
+    for x, y in ((9, 9), (11, 8), (11, 11), (4, 5), (11, 4)): a.dot(x, y, C, 5)
+def i_drill(a, A, B, C):
+    m = a.poly([(1.6, 4), (13.4, 4), (8.2, 15), (6.8, 15)])
+    a.fill(bx(a, 5, 0, 10, 3), B, 3), a.put(m, A, np.where((a.Y * 2 + a.X) % 6 < 2, 1.4, np.where(a.X < 6, 4.6, np.where(a.X < 9, 3.4, 2.4)))), a.fill(bx(a, 2, 3, 13, 4), C, 3)
+def i_desklamp(a, A, B, C):
+    a.fill(ell(a, 6, 13.4, 4.6, 1.4), A, 3), a.fill(bar(a, (6, 13), (3, 7.6), .7) | bar(a, (3, 7.6), (8, 3.6), .7), A, 3), a.fill(a.disc(3, 7.6, 1.1), B, 4), a.fill(a.poly([(7, 1), (10.4, .8), (14.8, 6), (7.6, 8.4)]), B, 3), a.fill(ell(a, 11.4, 7.4, 2.4, 1.2), C, 3)
+def i_houselamp(a, A, B, C):
+    a.fill(ringm(a, 7.5, 1.6, 1.8, .9), A, 3), a.fill(a.poly([(1.6, 6), (7.5, 1.6), (13.4, 6)]), B, 3), a.fill(bx(a, 3, 6, 12, 12), A, 2), a.put(bx(a, 4, 7, 11, 11), C, 3 + (a.dist(7.5, 9) < 2.4) + (a.dist(7.5, 9) < 1.4)), a.put(bx(a, 7, 7, 8, 11) & (a.X == 8) | bx(a, 4, 9, 11, 9), A, 2), a.fill(bx(a, 2, 13, 13, 14), B, 3)
+def i_sunlamp(a, A, B, C):
+    a.fill(ringm(a, 7.5, 2, 2.2, 1), A, 3), a.fill(bx(a, 5, 3, 10, 4), A, 4), a.fill(a.disc(7.5, 8.6, 5.2), B, 3), a.put(a.disc(7.5, 8.6, 3.4), C, 3 + (a.dist(7, 8) < 2.2) * 2)
+    for x in (3, 12): a.fill(bx(a, x, 5, x, 12), A, 3)
+    a.fill(bx(a, 4, 13, 11, 14), A, 3), shine(a, 5, 7, C)
+def i_blueprint(a, A, B, C):
+    m = bx(a, 1, 2, 14, 13)
+    a.fill(m, A, 2.6), a.put(m & ((a.X % 4 == 2) | (a.Y % 4 == 1)), A, 3.4), a.fill(bx(a, 0, 1, 1, 14), A, 4)
+    for x, y in ((8, 3), (7, 4), (9, 4), (6, 5), (10, 5), (6, 6), (10, 6), (6, 7), (10, 7), (5, 8), (11, 8), (4, 9), (12, 9), (4, 10), (5, 10), (6, 10), (7, 10), (8, 10), (9, 10), (10, 10), (11, 10), (12, 10), (8, 11), (8, 12)): a.dot(x, y, B, 5)
+def i_strings(a, A, B, C):
+    for r in (6.2, 4.6, 3): a.put(ringm(a, 7.5, 7, r, .8), A, np.where(a.X + a.Y < 14, 5, 3))
+    a.put(bar(a, (10, 11), (14, 14), .5), A, 4), a.fill(bx(a, 6, 11, 9, 14), B, 3), a.fill(bx(a, 6, 0, 9, 2), B, 3)
+def i_cocoon(a, A, B, C):
+    m, t, s = a.stroke([(3.6, 11.4), (11.4, 3.6)], np.r_[np.linspace(1.6, 4, 12), np.linspace(4, 1.6, 13)])
+    a.fill(m, A, 3 + (np.floor(t * 12 + s * .6) % 2) * 1), a.put(a.stroke(bez((3, 12), (1, 14), (5, 14)), .5)[0], B, 3)
+def i_padding(a, A, B, C):
+    m = bx(a, 2, 2, 13, 13)
+    for i in range(1, 15, 2): a.line((i, 0 + i % 3), (i, 2), B, 3, False), a.line((i, 13), (i + 1, 15 - i % 2), B, 3, False)
+    a.fill(m, A, 3), a.put(m & (((a.X + a.Y) % 5 == 0) | ((a.X - a.Y) % 5 == 0)), A, 1.8), a.put(m & ((a.X + a.Y) % 5 == 2) & ((a.X - a.Y) % 5 == 2), A, 5)
+
+
+def i_wick(a, A, B, C):
+    m, t, s = a.stroke(bez((5, 14), (11.6, 11), (7.4, 6)), 1.25)
+    a.fill(m, A, 2.8 + (np.floor(t * 10) % 2) * 1.4), a.fill(bx(a, 3, 13, 8, 14), A, 3), flame(a, 7.4, 6.4, 6, B, C)
+def i_candle(a, A, B, C):
+    a.fill(ell(a, 7.5, 13, 6, 1.6), B, 3), a.fill(bx(a, 5, 6, 10, 12), A, 3.6), a.put(bx(a, 5, 6, 5, 9) | bx(a, 8, 6, 8, 8), A, 5), a.put(bx(a, 5, 10, 10, 10), B, 3), a.dot(7.5, 5, A, 0), flame(a, 7.4, 5, 5.4, C, C)
+def bellm(a, x, y0, y1, w):
+    h = y1 - y0; pts = [(x - w * .3, y0), (x + w * .3, y0), (x + w * .56, y0 + h * .22), (x + w * .64, y0 + h * .6), (x + w, y1), (x - w, y1), (x - w * .64, y0 + h * .6), (x - w * .56, y0 + h * .22)]
+    return a.poly(pts)
+def bell(a, A, B, C, x, y0, y1, w, clap=True):
+    if clap: a.fill(a.disc(x, y1 + .8, 1.5), C, 3)
+    m = bellm(a, x, y0, y1, w)
+    a.fill(m, A, 3 + (a.X < x - w * .2) * .8 - (a.X > x + w * .3) * .8), a.fill(bx(a, x - w + .4, y1 - 1.4, x + w - .4, y1), A, 3.6), a.put(m & (a.Y == round(y0 + (y1 - y0) * .55)), B, 3)
+def i_bellshell(a, A, B, C): bell(a, A, B, C, 7.5, 1.6, 12.6, 6.6, False), a.put(ell(a, 7.5, 13, 5.4, 1.4), A, 0)
+def i_noonbell(a, A, B, C):
+    a.fill(ringm(a, 7.5, 1.8, 2.2, 1.1), B, 3), bell(a, A, B, C, 7.5, 2.8, 12.6, 6.8), a.put(a.disc(7.5, 7.4, 2.1), C, 4 + (a.dist(7, 7) < 1.2))
+    for x, y in ((7, 4), (8, 4), (4, 7), (11, 7), (5, 5), (10, 5), (5, 10), (10, 10)): a.dot(x, y, C, 5)
+def i_grandbell(a, A, B, C):
+    a.fill(bx(a, 0, 1, 15, 2), B, 3), a.fill(bx(a, 6, 2, 9, 4), B, 4), bell(a, A, C, C, 7.5, 3.6, 12.8, 6.8)
+    for x, y in ((5, 7), (6, 6), (7, 7), (8, 7), (9, 6), (10, 7), (7, 8), (8, 8)): a.dot(x, y, C, 5)
+def i_handbell(a, A, B, C): a.fill(bx(a, 6, 0, 9, 5), B, 3), a.put(bx(a, 6, 2, 9, 2), B, 1), bell(a, A, C, C, 7.5, 5.4, 12.6, 5.4)
+def i_cowbell(a, A, B, C):
+    a.fill(ringm(a, 7.5, 4, 3.6, 1.4) & (a.Y < 5), B, 3), a.fill(a.disc(7.5, 13, 1.6), C, 3), a.fill(a.poly([(4.4, 4.4), (10.6, 4.4), (13.4, 12.6), (1.6, 12.6)]), A, 3), a.put(bx(a, 2, 11, 13, 11), A, 1.8), shine(a, 5, 8, A, 3)
+def i_clapper(a, A, B, C): a.fill(ringm(a, 7.5, 2.2, 2.2, 1.1), B, 3), a.fill(bx(a, 7, 4, 8, 9), A, 3), a.fill(a.disc(7.5, 11, 3.7), A, 3), shine(a, 5, 11, A), a.put(bx(a, 5, 13, 10, 13), B, 3)
+def i_clapper_lit(a, A, B, C):
+    flame(a, 7.5, 14, 11, B, C), a.fill(ringm(a, 7.5, 1.8, 1.8, 1), A, 3), a.fill(bx(a, 7, 3, 8, 8), A, 3), a.fill(a.disc(7.5, 10.8, 2.7), A, 2.4), a.put(a.dist(7.5, 10.8) < 1.6, C, 4)
+def i_mallet(a, A, B, C):
+    a.fill(bar(a, (3, 13), (9.6, 5.6), .9), B, 3), a.fill(a.poly([(5.4, 3.8), (9, .4), (14.6, 6), (11, 9.6)]), A, 3), a.put(bar(a, (7.4, 1.8), (13, 7.4), .5), A, 4.8), gear(a, 4, 11.6, 3.6, C, 6), a.put(a.dist(4, 11.6) < 1, C, 0)
+def i_handle(a, A, B, C):
+    m, t, _ = a.stroke(bez((2.4, 13), (7.5, -7), (12.6, 13), 60), 1.5)
+    a.fill(m, A, 3), a.put(m & (abs(t - .5) < .2), B, 3 + np.floor(t * 40) % 2), a.fill(bx(a, 0, 12, 4, 14) | bx(a, 11, 12, 15, 14), C, 3)
+def i_mold(a, A, B, C):
+    a.fill(bx(a, 1, 1, 14, 14), A, 3), a.put(bx(a, 1, 1, 14, 14) & ~bx(a, 2, 2, 13, 13), A, np.where(a.X + a.Y < 15, 5, 2)), a.put(bellm(a, 7.5, 2.6, 12.6, 5.6), B, 3), a.put(bellm(a, 7.7, 3.8, 11.8, 4.2), A, 0)
+def i_beam(a, A, B, C):
+    a.fill(bx(a, 0, 4, 15, 8), A, 3), a.put(bx(a, 0, 6, 15, 6), A, 2.2)
+    for x in (2, 12): a.fill(bx(a, x, 3, x + 1, 9), B, 3.4)
+    a.fill(bx(a, 6, 3, 9, 9), C, 3.4), a.fill(ringm(a, 7.5, 11.6, 2.8, 1.2), C, 3)
+def i_bellrope(a, A, B, C):
+    a.fill(ringm(a, 7.5, 1.8, 1.9, 1), B, 3), a.fill(bx(a, 6, 3, 9, 9), A, 2.6 + ((a.X + a.Y) % 3 == 0) * 1.6), a.fill(bx(a, 5, 9, 10, 10), B, 3.6)
+    a.fill(a.poly([(5, 11), (10, 11), (12, 15), (3, 15)]), C, 3 + (a.X % 2) * .9)
+def i_wool(a, A, B, C):
+    m = a.disc(5, 5.4, 3.6) | a.disc(10, 5, 3.6) | a.disc(4, 10, 3.2) | a.disc(8, 10.4, 4) | a.disc(12, 9.6, 2.8)
+    n = soft("wool")
+    a.fill(m, A, 3 + (n > .5) * .9 - (n < .25)), a.put(m & (n < .13), B, 3)
+    for x, y in ((5, 5), (10, 5), (8, 10), (4, 10)): a.dot(x, y, A, 1.6), a.dot(x + 1, y - 1, A, 2), a.dot(x - 1, y - 1, A, 5)
+def i_fur(a, A, B, C):
+    m, t, s = a.stroke(bez((2.4, 5), (8, 12), (13, 4.6)), 3.2)
+    a.fill(m | (a.disc(3, 10, 1.6) & (a.X % 2 == 0)), A, 3.6 + (soft("fur") > .5) * .8)
+    for i in range(3, 14, 2): a.dot(i, 12 - abs(i - 8) * .5, A, 3)
+    for x, y in ((4, 6), (7, 8), (10, 7), (12, 5), (8, 11)): a.dot(x, y, B, 1), a.dot(x, y + 1, B, 0)
+
+
+def coat(a, A, B, C):
+    a.fill(a.poly([(4.6, 1), (10.6, 1), (14.8, 5), (13.4, 9), (11.4, 8), (12, 14.6), (3, 14.6), (3.6, 8), (1.6, 9), (.4, 5)]), A, 3)
+    a.fill(a.poly([(4.6, 1), (7.5, 5), (10.6, 1), (9, .4), (6, .4)]), B, 3), a.put(bx(a, 7, 5, 7, 14), A, 1)
+    for y in (7, 9, 11): a.dot(9, y, C, 4)
+def i_coat(a, A, B, C): coat(a, A, B, C), a.put(bx(a, 3, 14, 12, 14), B, 3)
+def i_halfcoat(a, A, B, C):
+    coat(a, A, B, C), a.cut((a.X > 10.5) & (a.Y > 2) & (a.X + a.Y > 15) & (a.Y < 10)), a.line((3, 12), (12, 12), C, 5, False, 1), a.line((9, 7), (14, 2), B, 5, False), a.dot(14, 1, B, 3), a.line((10, 7), (12, 10), C, 4, False)
+def i_patch(a, A, B, C):
+    m = a.poly([(1.6, 3), (12.6, 1.4), (14.4, 12), (3, 14.4)])
+    a.fill(m, A, 3 + ((a.X + a.Y) % 4 == 0) * .8)
+    for k in range(4): a.dot(3 + k * 3, 4 - k * .5, C, 5), a.dot(4 + k * 3, 12.4 - k * .5, C, 5), a.dot(3 + k * .4, 5 + k * 2.4, C, 5), a.dot(12 + k * .3, 3 + k * 2.4, C, 5)
+    a.put(a.poly([(5, 6), (10, 5.4), (10.6, 9.6), (5.6, 10.4)]), B, 3)
+def i_shears(a, A, B, C):
+    for x, d in ((4, 1), (11, -1)): a.fill(a.stroke(bez((x + d * 4.4, .8), (x + d * 1.4, 6), (x + d * 3, 9)), 1.5, .8)[0], A, 3.6), a.fill(ringm(a, x, 11.6, 2.9, 1.2), B, 3)
+    a.fill(a.disc(7.5, 8, 1.1), C, 4)
+def i_leash(a, A, B, C):
+    a.put(a.stroke(bez((8, 9), (15.6, 11), (13, 2)), .95)[0], A, 3 + (a.Y % 3 == 0)), a.fill(ringm(a, 13, 2.6, 2, 1), A, 3), a.fill(ringm(a, 5.6, 9, 5.2, 1.9), A, 3)
+    for x, y in ((1.4, 9), (3, 5.4), (6, 4.2), (3, 12.8), (6, 13.6), (9, 12)): a.dot(x, y, B, 5)
+    a.fill(bx(a, 8, 7, 11, 9), B, 3.4)
+def i_folded(a, A, B, C):
+    for k, y in enumerate((10, 6.6, 3.2)): a.fill(bx(a, 1 + k % 2, y, 14 - k % 2, y + 3), A, 3.2 + k * .3), a.put(bx(a, 13, y + 1, 13, y + 2), A, 1.6), a.put(bx(a, 2, y + 3, 14, y + 3), A, 1.4)
+    a.put(bx(a, 4, 3, 5, 13), B, 3), a.dot(9, 4, C, 5), a.dot(11, 8, C, 5)
+def i_bolt(a, A, B, C):
+    a.fill(bx(a, 4, 6, 13, 13), A, 2.6 + (a.X % 3 == 0) * .9), a.put(bx(a, 4, 13, 13, 13), B, 4)
+    a.fill(bx(a, 3, 2, 14, 7), A, 3.4), a.fill(ell(a, 3.4, 4.6, 2.4, 3), A, 2.4), a.put(ell(a, 3.4, 4.6, 1.5, 2) & ~ell(a, 3.4, 4.6, .8, 1.2), A, 4.4), a.dot(3.4, 4.6, C, 3), a.put(bx(a, 6, 3, 13, 3), A, 5)
+def i_strap(a, A, B, C):
+    m, t, s = a.stroke(bez((2, 12.6), (4, 1), (13, 5)), 1.9)
+    a.fill(m, A, 3), a.put(m & (abs(s) < .8) & (np.floor(t * 22) % 2 == 0), B, 3), a.fill(ringm(a, 12.4, 5.4, 2.6, 1.3), C, 3)
+def i_winch(a, A, B, C):
+    a.fill(bx(a, 1, 3, 2, 14) | bx(a, 11, 3, 12, 14), A, 3), a.fill(bx(a, 3, 5, 10, 11), B, 3 + (a.X % 2)), a.fill(bx(a, 5, 11, 5, 14), B, 3), a.fill(bx(a, 0, 13, 13, 14), A, 2), a.fill(bx(a, 13, 7, 14, 8), C, 3), a.fill(bx(a, 14, 3, 14, 8), C, 3), a.fill(bx(a, 13, 2, 15, 3), C, 4)
+def i_saddle(a, A, B, C):
+    a.fill(a.poly([(1, 3), (4, 5.6), (10, 5.6), (12.6, 1.4), (14.6, 3), (13.4, 8), (12, 13), (4, 13), (2.4, 8)]), A, 3), a.put(bx(a, 3, 11, 12, 11), B, 3), a.fill(bx(a, 7, 8, 8, 13), B, 3), a.fill(ringm(a, 7.5, 13, 2, 1), C, 4), a.put(a.stroke(bez((2, 4), (7, 7.4), (13, 3)), .5)[0], A, 5)
+
+
+def wheels(a, B, C, y=12.4, r=2.6):
+    for x in (3.8, 11.2): a.fill(a.disc(x, y, r), B, 2.4), a.put(a.disc(x, y, 1.1), C, 4)
+def i_cart(a, A, B, C): a.fill(bx(a, 1, 5, 14, 10), A, 3), a.put(bx(a, 1, 7, 14, 7), A, 1.8), a.fill(bx(a, 1, 3, 2, 10) | bx(a, 13, 3, 14, 10), A, 3.6), wheels(a, B, C)
+def roof(a, A, y0, y1, w): m = a.poly([(7.5 - w, y1), (7.5 - w * .55, y0), (7.5 + w * .55, y0), (7.5 + w, y1)]); a.fill(m, A, 3), a.put(m & ((a.Y - y0) % 3 == 2), A, 1.8); return m
+def i_roof(a, A, B, C): roof(a, A, 3, 13, 7.4), a.fill(bx(a, 3, 2, 12, 3), B, 3), a.fill(bx(a, 0, 13, 15, 14), B, 3)
+def hut(a, A, B, C, y):
+    a.fill(bx(a, 3, y + 5, 12, y + 10), A, 3), a.put(bx(a, 6, y + 7, 9, y + 10), A, 1), a.put(bx(a, 4, y + 6, 5, y + 7) | bx(a, 10, y + 6, 11, y + 7), C, 5), a.fill(bx(a, 10, y - 1, 11, y + 3), A, 2), a.fill(a.poly([(.4, y + 5.4), (7.5, y - 1.4), (14.8, y + 5.4)]), B, 3)
+def i_house(a, A, B, C): hut(a, A, B, C, 3.6), a.put(bx(a, 6, 11, 9, 13), A, 1)
+def i_wheelhouse(a, A, B, C): hut(a, A, B, C, 1), a.fill(bx(a, 0, 10, 15, 11), A, 2.4), wheels(a, B, C, 12.8, 2.2)
+def i_needle(a, A, B, C):
+    a.fill(bar(a, (2, 13.6), (12.4, 3.2), .5, 1.2), A, 4), a.dot(11.6, 4, A, 0), a.dot(12.4, 3, A, 0)
+    a.put(a.stroke(bez((12, 3.6), (15, 9), (9, 9)), .5)[0] | a.stroke(bez((9, 9), (5, 9), (8.6, 14)), .5)[0], B, 3)
+def i_crest(a, A, B, C):
+    m = a.poly([(1.6, 1.6), (13.6, 1.6), (13.4, 8), (10.6, 12), (7.5, 14.8), (4.4, 12), (1.8, 8)])
+    a.fill(m, A, 3), a.put(erode(m, 2), B, 2.4 + (a.X < 8)), emblem7(a, 4, 3, "crown", C, 4)
+def i_mirror(a, A, B, C):
+    a.fill(bx(a, 6, 10, 9, 14), B, 3), a.fill(ell(a, 7.5, 5.8, 5.6, 5.6), B, 3), a.put(ell(a, 7.5, 5.8, 4, 4.1), A, 3.4 + (a.X + a.Y < 11)), shine(a, 5, 7, C, 4), a.dot(9, 7, C, 5)
+def i_puffbag(a, A, B, C):
+    for q in range(10): a.fill(bar(a, (7.5, 9), (7.5 + 6.8 * math.cos(q * .628), 9 + 5.8 * math.sin(q * .628)), 1, .3), B, 3)
+    a.fill(ell(a, 7.5, 9, 5.2, 4.6), A, 3), a.fill(a.poly([(5, .6), (10, .6), (8.6, 4.6), (6.4, 4.6)]), A, 3.4), a.fill(bx(a, 6, 4, 9, 4), C, 3), shine(a, 5, 8, A, 3)
+def i_stuffing(a, A, B, C):
+    i_wool(a, A, A, C)
+    for p, q, R in (((3, 13), (6, 8), B), ((9, 12), (12, 7), C), ((8, 6), (11, 2), B)): a.line(p, q, R, 3, False), a.dot(q[0] - 1, q[1] + 1, R, 5), a.dot(q[0], q[1] + 1, R, 4)
+def pillow(a): return a.poly([(1, 3.4), (4, 4), (11, 4), (14, 3.4), (13.4, 7.5), (14, 12.6), (11, 12), (4, 12), (1, 12.6), (1.6, 7.5)])
+def i_pillowcase(a, A, B, C): a.fill(pillow(a), A, 3), a.put(bx(a, 11, 4, 12, 12), A, np.where(a.X == 11, 1, 2)), a.put(bx(a, 9, 4, 10, 12), B, 3), a.dot(5, 7, C, 4), a.dot(6, 9, C, 4), a.dot(4, 10, C, 4)
+def i_border(a, A, B, C):
+    m = bx(a, 2, 2, 13, 13) & ~bx(a, 4, 4, 11, 11)
+    a.fill(m, A, 3 + (a.X + a.Y) % 2)
+    for x in (2, 13):
+        for y in (2, 13): a.fill(a.disc(x, y, 1.8), B, 4)
+def i_pillow(a, A, B, C):
+    m = pillow(a)
+    a.fill(m, A, 3), a.put(m & ~erode(m), B, np.where(a.X + a.Y < 15, 4, 3))
+    for x, y in ((1.4, 3.4), (13.6, 3.4), (1.4, 12.6), (13.6, 12.6)): a.fill(a.disc(x, y, 1.4), B, 4)
+    emblem7(a, 4, 4, "crown", C, 4)
+def i_cushion(a, A, B, C):
+    m = pillow(a)
+    a.fill(m, A, 3), a.put(m & (abs(a.X - a.Y * .87 - .6) < .5) | m & (abs(a.X + a.Y * .87 - 14.4) < .5), A, 1.8), a.put(ell(a, 5.6, 5.6, 2, .7), A, 5), a.fill(a.disc(7.5, 8, 1.5), B, 4)
+    for x, y in ((1.6, 5), (13.4, 5), (1.6, 11.6), (13.4, 11.6)): a.fill(a.disc(x, y, 1.2), B, 4)
+
+
+def i_pumpkin(a, A, B, C):
+    a.fill(a.stroke(bez((7.4, 5), (7, 1), (10, 1)), 1)[0], B, 3)
+    for x, r in ((2.8, 2.6), (12.2, 2.6), (5.2, 3), (9.8, 3), (7.5, 3)): a.fill(ell(a, x, 9, r, 5.4 - abs(x - 7.5) * .16), A, 3.4 - (x > 9) * .7 + (x < 6) * .4)
+def i_shell(a, A, B, C):
+    m = ell(a, 7.5, 8, 6.4, 6.6)
+    a.fill(m, A, 3), a.put(m & (a.Y < 4), A, 1.8), a.put(m & ((abs(a.X - 7.5) < .6) | (a.Y == 4)), A, 0)
+    for x in (4, 11):
+        for y in (7, 10): a.put(a.disc(x, y, 1), B, 4 - (x > 8))
+    shine(a, 3, 8, C, 3)
+def i_peel(a, A, B, C):
+    m, t, s = a.stroke(bez((2.4, 4), (5, 15), (13.4, 10.6)), 2.6)
+    a.put(m, A, 3), a.put(m & (s > .4), B, np.where(s > 1.6, 5, 4)), a.put(m & (s < 0) & (np.floor(t * 14) % 3 == 0), A, 2), a.put(m & (s > -.5) & (s < .4), A, 2), a.put(m & (s < -1.8), A, 4.6)
+def i_bunch(a, A, B, C):
+    for x1, y1 in ((2, 13), (5, 14.4), (8, 14.6), (11, 14), (13.6, 12)):
+        for x, y in bez((7.5, 4), (7.5 + (x1 - 7.5) * .5, 8), (x1, y1), 9)[2:]: a.dot(x, y, A, 3 - (x1 > 8)), a.dot(x + 1, y - .6, A, 4)
+        a.dot(x1, y1, C, 4), a.dot(x1, y1 - 2, C, 3)
+    for x in (6, 7.5, 9): a.fill(bar(a, (7.5, 5), (x, .8), .5), A, 2)
+    a.fill(bx(a, 5, 4, 10, 5), B, 3)
+def i_grower(a, A, B, C):
+    a.fill(bar(a, (3.4, 12.4), (9.4, 6.4), 1.3), A, 4)
+    for x, y in ((2.2, 11.6), (4, 13.8), (8.4, 5), (10.6, 7.4)): a.fill(a.disc(x, y, 1.7), A, 4)
+    a.put(a.stroke(bez((10, 6), (10.4, 3), (13, 2)), .6)[0], B, 3), a.fill(ell(a, 13, 3.6, 1.8, 1.1) | ell(a, 10.4, 2, 1.9, 1.2), B, 4), a.dot(6, 9, C, 5), a.dot(7, 8, C, 5)
+def i_beakmask(a, A, B, C):
+    a.fill(a.poly([(1, 4), (4, 1), (9, 1.4), (10.4, 5), (14.8, 11.6), (13.6, 12.4), (7, 11), (3, 13.4), (1.4, 9)]), A, 3), a.fill(a.disc(6, 5.4, 2.3), B, 3), a.put(a.disc(6, 5.4, 1.3), C, 4), a.line((8, 9), (12, 11), A, 1, False), a.line((1, 5), (3, 6), B, 3, False), a.dot(10, 8, B, 5), a.dot(4, 11, B, 3)
+def i_dish(a, A, B, C): a.fill(ell(a, 7.5, 7.5, 7, 6.6), A, 3.4), a.put(ell(a, 7.5, 7.5, 4.6, 4.2), A, np.where(a.X + a.Y < 13, 2, 4)), a.put(ell(a, 7.5, 7.5, 3.6, 3.2), A, 4), a.put((abs(np.hypot((a.X - 7.5) / 7, (a.Y - 7.5) / 6.6) - .8) < .06) & ((a.X + a.Y) % 3 == 0), B, 3)
+def i_fork(a, A, B, C):
+    a.fill(bar(a, (2.6, 13), (8, 7.4), 1), B, 3), a.fill(a.poly([(6.4, 6), (9, 3.6), (12, 6.4), (9.4, 9)]), A, 3)
+    for x, y in ((7, 5.4), (8.7, 7), (10.4, 8.6)): a.fill(bar(a, (x + .6, y - .6), (x + 4, y - 4.4), .75, .5), A, 4)
+def i_spoon(a, A, B, C): a.fill(bar(a, (2, 13.6), (9, 6.4), .8), A, 3), a.fill(a.disc(2.4, 13, 1.2), B, 4), a.fill(a.stroke([(9.6, 5.8), (11.6, 3.6)], 2.7)[0], A, 3), a.put(a.stroke([(9.9, 5.4), (11.3, 3.9)], 1.5)[0], A, np.where(a.X + a.Y < 15, 2, 4.8))
+def i_stewpot(a, A, B, C):
+    a.fill(a.disc(1.6, 8, 1.4) | a.disc(13.4, 8, 1.4), B, 2.4), a.fill(bx(a, 2, 6, 13, 12) | bx(a, 3, 13, 12, 14), B, 3), a.fill(ell(a, 7.5, 6, 6.2, 2.4), B, 4), a.fill(ell(a, 7.5, 6, 5, 1.7), A, 3), a.dot(5, 6, C, 4), a.dot(9, 5, C, 4), a.dot(8, 7, C, 3)
+    for x in (5, 10): a.dot(x, 2, A, 5, True), a.dot(x + 1, 1, A, 5, True), a.dot(x, 0, A, 5, True)
+def i_pie(a, A, B, C):
+    a.fill(a.poly([(2, 9), (13, 9), (11.4, 13.6), (3.6, 13.6)]), C, 3), a.fill(ell(a, 7.5, 7.6, 7, 4), A, 3), a.put(ell(a, 7.5, 7, 5, 2.6), B, 3)
+    for k in (-3, 0, 3): a.put(ell(a, 7.5, 7, 5, 2.6) & (abs(a.X - 7.5 - k) < .6), A, 4)
+    a.put(ell(a, 7.5, 7, 5, 2.6) & (a.Y == 7), A, 4)
+def i_feast(a, A, B, C):
+    a.fill(ell(a, 7.5, 11, 7.2, 3.4), A, 3.4), a.put(ell(a, 7.5, 10.4, 5.4, 2.2), A, 2.4), a.fill(ell(a, 5.6, 8, 3.8, 3), B, 3), a.fill(ell(a, 5.6, 6.6, 2.4, 1), B, 4.6), a.fill(ell(a, 10.8, 8.6, 2.6, 2.2), C, 3), a.fill(bar(a, (13.4, 9), (13.4, 2), .6), A, 3), a.fill(bx(a, 12, 1, 14, 3) & (a.X != 13), A, 4)
+    for x, y in ((4, 3), (5, 2), (4, 1), (9, 5), (10, 4), (9, 3)): a.dot(x, y, A, 5, True)
+
+
+def i_orb(a, A, B, C): a.fill(a.disc(7.5, 7.5, 5.9), A, 3 + (a.dist(5.6, 5.6) < 3.4) - (a.dist(5.6, 5.6) > 7)), a.put(a.dist(5.4, 5.2) < 1.5, C, 5), a.put(ringm(a, 7.5, 7.5, 5, .9) & (a.X + a.Y > 18), C, 4)
+def link(a, p, q, w, R, t=3):
+    m, n = bar(a, p, q, w), bar(a, p, q, w - 1.4)
+    a.fill(m & ~n, R, t)
+def i_link(a, A, B, C): link(a, (5, 10), (10, 5), 4.2, A, 3.2), link(a, (5, 10), (10, 5), 3.4, A, 3.6), a.dot(3, 8, C, 3), a.dot(11, 10, C, 3)
+def i_chain(a, A, B, C): link(a, (2.8, 12.2), (4.6, 10.4), 2.3, A), link(a, (10.4, 4.6), (12.2, 2.8), 2.3, A), link(a, (6.4, 8.6), (8.6, 6.4), 2.3, B, 3.6)
+def i_staple(a, A, B, C):
+    a.fill(bx(a, 1, 2, 14, 5), A, 3.4), a.fill(a.poly([(1, 5), (4.4, 5), (4.4, 11), (2.6, 14.8), (1, 11)]) | a.poly([(11, 5), (14.6, 5), (14.6, 11), (13, 14.8), (11, 11)]), A, 3), a.put(bx(a, 2, 3, 12, 3), A, 5)
+    for x, y in ((3, 8), (12, 6), (8, 4), (13, 9)): a.dot(x, y, B, 3)
+def i_staples(a, A, B, C):
+    for k in range(3): x, y = 1 + k * 2, 8 - k * 3; a.fill(bx(a, x, y, x + 8, y + 1), A, 3.6), a.fill(bx(a, x, y, x + 1, y + 6) | bx(a, x + 7, y, x + 8, y + 6), A, 3)
+def cube(a, T, L, x=7.5, y=1, w=7, h=7):
+    top = a.poly([(x - w, y + w * .5), (x, y), (x + w, y + w * .5), (x, y + w)])
+    side = (abs(a.X - x) <= w) & (a.Y >= y + w * .5) & (a.Y <= y + w + h - abs(a.X - x) * .5) & ~top
+    a.put(side, L, np.where(a.X < x, 3, 2)), a.fill(top, T, 4); return top, side
+def i_seacube(a, A, B, C): top, side = cube(a, A, A, h=6.6); a.put(top & ((a.X + a.Y * 2) % 5 < 1), C, 5), a.fill(ell(a, 5, 9.4, 2, 1.1), B, 4), a.dot(2.6, 9, B, 3), a.dot(10, 8, C, 5), a.dot(12, 9, C, 4), a.dot(10, 11, C, 4)
+def i_farmslab(a, A, B, C):
+    top, _ = cube(a, A, B, y=4.6, h=3)
+    for x, y in ((4, 7), (7, 6), (10, 7), (7, 9)): a.put(bx(a, x, y - 3, x, y), A, 5), a.dot(x + 1, y - 3, C, 4), a.dot(x - 1, y - 2, C, 4)
+def i_seaslab(a, A, B, C):
+    top, _ = cube(a, A, B, y=4.6, h=3); a.put(top & ((a.X + a.Y * 2) % 6 < 1), A, 5), a.fill(ell(a, 8, 6, 2.6, 1.6), C, 3.6), a.fill(a.poly([(4, 3.6), (6.4, 6), (4, 8)]), C, 3), a.dot(9.4, 5.4, A, 0)
+def i_globe(a, A, B, C):
+    m = a.disc(7.5, 7, 5.8)
+    a.fill(m, A, 3), a.put(m & (noise(rng("globe"), 4, 4) > .54), B, 3 + (a.X + a.Y < 13)), a.put(m & (a.dist(5.6, 5) > 7.6), A, 1.4), a.dot(5, 4, C, 5), a.fill(bx(a, 5, 13, 10, 14), C, 3)
+    a.put(ringm(a, 7.5, 7, 7.4, .9) & (a.X + a.Y > 15) & (a.X - a.Y < 9), C, 3)
+def i_pebble(a, A, B, C): a.fill(ell(a, 7.5, 8.6, 5.6, 4.8), A, 3), a.put(ell(a, 5.8, 6.8, 2, 1.2), A, 5), a.put(a.stroke(bez((4, 11), (8, 9), (12, 10)), .5)[0], B, 3)
+def i_anchor(a, A, B, C):
+    a.fill(ringm(a, 7.5, 2.4, 2.4, 1.2), A, 3.4), a.fill(bx(a, 7, 4, 8, 13), A, 3), a.fill(bx(a, 5, 5, 10, 5), B, 3.4), a.fill(a.stroke(bez((2, 10), (3, 14.6), (7.5, 13.6)), 1)[0] | a.stroke(bez((13, 10), (12, 14.6), (7.5, 13.6)), 1)[0], A, 3)
+    a.fill(a.poly([(.4, 11.6), (1.4, 8), (4.4, 10.6)]) | a.poly([(14.8, 11.6), (13.8, 8), (10.8, 10.6)]), A, 4), a.dot(7, 9, B, 3), a.dot(5, 13, B, 3), a.dot(12, 12, B, 3)
+def i_fin(a, A, B, C):
+    m = a.poly([(1.6, 13.4), (4, 5), (13.4, 1), (11.4, 7), (12.4, 13.4)])
+    a.fill(m, A, 3)
+    for x, y in ((12, 3), (10, 7), (11, 12)): a.line((3, 12), (x, y), B, 4, False)
+    a.fill(bx(a, 1, 13, 12, 14), C, 3)
+def i_dough(a, A, B, C): a.fill(ell(a, 7.5, 8.4, 6.4, 5), A, 3.4), a.put(ell(a, 7.5, 7.4, 2.6, 1.6), B, 2), a.put(ell(a, 7.5, 7.8, 1.8, 1), C, 3), a.dot(4, 6, A, 5), a.dot(11, 10, B, 3), a.dot(4, 10, B, 3), a.dot(12, 7, B, 3)
+def i_puller(a, A, B, C):
+    a.fill(bar(a, (2.6, 13.4), (8.6, 7), 1) | bar(a, (6, 14.4), (9.6, 7), 1), B, 3), a.fill(a.disc(9.4, 6.4, 1.9), A, 3.4)
+    a.fill(a.stroke(bez((8.4, 6), (5.6, 1), (11, 1)), 1.1, .7)[0] | a.stroke(bez((10.4, 6.6), (15.6, 6.6), (14.2, 2)), 1.1, .7)[0], A, 3), a.dot(9.4, 6.4, C, 5)
+
+
+def i_cannon(a, A, B, C):
+    m, t, s = a.stroke([(3, 11.6), (12.6, 3.4)], 3.4, 2.5)
+    a.put(m, A, np.where(s < -1, 4.6, np.where(s > 1.2, 1.8, 3))), a.put(m & ((abs(t - .28) < .05) | (abs(t - .62) < .05) | (t > .93)), B, np.where(s < 0, 4, 2)), a.put(ell(a, 13, 3, 1.4, 1.6), A, 0), a.fill(a.disc(2, 13, 1.3), B, 3)
+def i_flare(a, A, B, C):
+    a.fill(bar(a, (3, 13), (8, 7.4), 1.7), A, 3), a.put(bar(a, (4, 10), (6.6, 12.4), .7), B, 4)
+    for x, y in ((9, 2), (13, 2), (14, 6), (12, 10), (7, 3), (11, 0)): a.line((10.4, 5), (x, y), C, 4)
+    a.put(a.disc(10.4, 5, 2.3), C, 4), a.put(a.disc(10.4, 5, 1.2), C, 5)
+def i_drumsticks(a, A, B, C):
+    for p, q in (((3, 13), (12, 3)), ((12, 13), (3, 3))): a.fill(bar(a, p, q, .9, .7), A, 3), a.fill(a.disc(*q, 1.9), B, 4), a.put(bar(a, p, (p[0] + (q[0] - p[0]) * .2, p[1] - 2), .9), C, 3)
+def i_gearbox(a, A, B, C): a.fill(bx(a, 1, 3, 14, 13), A, 3), a.put(bx(a, 3, 5, 12, 11), A, 0), gear(a, 5.8, 8, 3.2, B, 6), gear(a, 10, 8.4, 2.8, C, 6), a.dot(6, 8, A, 0), a.dot(10, 8, A, 0), a.fill(bx(a, 6, 1, 9, 2), A, 3.4)
+def keg(a, A, B): m = a.poly([(3, 1.4), (12, 1.4), (13.6, 8), (12, 14.6), (3, 14.6), (1.6, 8)]); a.fill(m, A, 3 - (a.X % 3 == 1) * .8), a.put(m & ((a.Y == 4) | (a.Y == 12)), B, 3 + (a.X < 6)); return m
+def i_keg(a, A, B, C):
+    keg(a, A, B), a.fill(a.disc(7.5, 8, 2.8), B, 1), emblem7(a, 4, 5, "bone", C, 4), a.put(a.stroke(bez((8, 2), (9, -1), (12, .6)), .5)[0], C, 4)
+def i_banner(a, A, B, C):
+    a.fill(bx(a, 2, 1, 3, 15), B, 3), a.fill(bx(a, 1, 1, 14, 2), B, 3.4), a.fill(a.poly([(4, 3), (13.6, 3), (13.6, 13.4), (8.8, 11), (4, 13.4)]), A, 3), a.fill(a.poly([(6, 4.4), (11.4, 4.4), (11, 8), (8.7, 10), (6.4, 8)]), C, 3.4), a.put(bx(a, 8, 5, 9, 9), C, 2)
+def i_drumshell(a, A, B, C):
+    a.fill(bx(a, 1, 4, 14, 13), A, 3), a.fill(ell(a, 7.5, 4, 7, 2.4), B, 4), a.put(ell(a, 7.5, 4, 5.6, 1.6), A, 0), a.fill(bx(a, 1, 12, 14, 13), B, 3)
+    for x in (3, 7, 11): a.dot(x, 8, B, 5), a.dot(x + 1, 9, A, 1)
+def i_drumhead(a, A, B, C): a.fill(ell(a, 7.5, 7.5, 7, 6), B, 3), a.put(ell(a, 7.5, 7.5, 5.6, 4.6), A, 3.4 + (a.X + a.Y < 13)), a.put(ell(a, 7.5, 7.5, 2, 1.6), A, 2.4), [a.dot(7.5 + 6.2 * math.cos(q * .785), 7.5 + 5.3 * math.sin(q * .785), C, 5) for q in range(8)]
+def i_drum(a, A, B, C):
+    a.fill(bx(a, 1, 5, 14, 13), A, 3), a.fill(bx(a, 1, 12, 14, 13), B, 3)
+    for x in (1, 5, 9): a.line((x, 7), (x + 2, 12), C, 4, False), a.line((x + 2, 12), (x + 4, 7), C, 3, False)
+    a.fill(ell(a, 7.5, 5, 7.2, 2.6), B, 3), a.put(ell(a, 7.5, 4.8, 5.8, 1.8), C, 5), a.fill(bar(a, (3, 0), (7, 4), .6) | bar(a, (13, 0), (9, 4), .6), B, 3)
+def i_brokenkey(a, A, B, C):
+    a.fill(ringm(a, 10.6, 4.4, 3.9, 1.6), A, 3), a.fill(bar(a, (8, 7), (6.6, 8.4), .8), A, 3), a.fill(bar(a, (4.4, 9.4), (2, 12.4), .8), A, 3), a.dot(4, 13, A, 3), a.dot(5, 12, A, 3), a.dot(6, 11, C, 3, True), a.dot(7, 10, C, 4, True), a.dot(4, 8, C, 4, True), a.dot(10.6, 4.4, B, 4)
+def i_wings(a, A, B, C):
+    for d in (-1, 1):
+        for k, (x, y) in enumerate(((7, 1.6), (7.2, 5), (6.4, 8.4), (4.8, 11.4), (3, 13.6))): a.fill(a.stroke(bez((7.5 + d, 4 + k * .5), (7.5 + d * x * .8, y - 1), (7.5 + d * x, y)), 1.2, .6)[0], A, 4 - k * .3)
+        a.put(a.stroke(bez((7.5 + d * .6, 4), (7.5 + d * 4, .4), (7.5 + d * 6.6, 1.4)), .7)[0], B, 4)
+    a.fill(bx(a, 6, 3, 9, 8), B, 3), a.put(bx(a, 7, 4, 8, 5), C, 5)
+def i_doorhandle(a, A, B, C): a.fill(ell(a, 3.6, 7.5, 2.6, 5.8), A, 3), a.fill(a.stroke(bez((4, 6), (9, 2), (13.6, 6.6)), 1.4, 1.1)[0], A, 3.4), a.fill(a.disc(13, 7.4, 1.7), A, 4), a.put(a.disc(3.6, 6, 1.2), B, 3), a.dot(3.6, 10.6, C, 1), a.dot(3.6, 11.6, C, 1)
+
+
+def facets(a, m, R, x, y): a.fill(m, R, np.where(a.X - x + a.Y - y < -3, 4.6, np.where(a.X - x + a.Y - y > 3, 2, np.where(a.X - x > a.Y - y, 3, 3.6)))); shine(a, x - 2, y - 1, R)
+def i_jewel_round(a, A, B, C): a.fill(a.disc(7.5, 7.5, 7), B, 3), facets(a, a.disc(7.5, 7.5, 5), A, 7.5, 7.5), spark(a, 10, 10, C)
+def i_jewel_square(a, A, B, C): a.fill(bx(a, 1, 1, 14, 14), B, 3), facets(a, bx(a, 3, 3, 12, 12) & (abs(a.X - 7.5) + abs(a.Y - 7.5) < 8), A, 7.5, 7.5), a.put(bx(a, 6, 6, 9, 9), A, 4), a.dot(6, 6, C, 5)
+def i_jewel_drop(a, A, B, C): a.fill(a.disc(7.5, 9.4, 5.6) | a.poly([(3.6, 6), (7.5, -.4), (11.4, 6)]), B, 3), facets(a, a.disc(7.5, 9.4, 3.8) | a.poly([(5, 7), (7.5, 2.4), (10, 7)]), A, 7.5, 9), a.dot(9, 11, C, 5)
+def i_ruby(a, A, B, C):
+    m = a.poly([(4, 1.6), (11, 1.6), (14.4, 5.6), (7.7, 14.6), (7.3, 14.6), (.8, 5.6)])
+    a.fill(m, A, 3), a.put(m & (a.Y < 6), A, np.where(a.X < 5, 4, np.where(a.X < 10, 5, 3.4))), a.put(m & (a.Y >= 6), A, np.where(a.X < 6 - (a.Y - 6) * .1, 3.4, np.where(a.X < 9, 4, 2))), a.put(m & (a.Y == 6), A, 2), shine(a, 5, 4, C)
+def i_chalk(a, A, B, C): a.fill(bar(a, (3, 9.6), (9, 2.6), 1.7), A, 3.4), a.fill(bar(a, (6.4, 13), (12.6, 5.6), 1.7), A, 3.4), a.fill(a.disc(9.2, 2.4, 1.3), A, 4.8), a.put(bar(a, (5.4, 11), (8.4, 14), .6) | bar(a, (2.4, 8), (5, 10.4), .6), B, 3), a.dot(3, 13, A, 4), a.dot(13, 12, A, 4)
+def i_fish(a, A, B, C):
+    m = ell(a, 6.6, 8, 5.4, 3.6)
+    a.fill(a.poly([(10.6, 8), (14.8, 4), (14, 8), (14.8, 12.4)]), B, 3), a.fill(a.poly([(5, 5), (8, 2), (9.6, 5.4)]), B, 3), a.fill(m, A, 3), a.put(m & (a.Y > 9), C, 3.6), a.put(m & (a.X > 5) & ((a.X + a.Y % 2 * 2) % 4 == 0) & (a.Y < 10), A, 1.8), a.dot(3, 7, A, 0), a.dot(4, 9, A, 1)
+def crownp(a, A, C, x, w, y0, y1): a.fill(a.poly([(x - w, y1), (x - w * .7, y0 + 4), (x, y0), (x + w * .7, y0 + 4), (x + w, y1)]), A, 3), a.fill(a.disc(x, y0 + 1, 1.5), C, 4)
+def i_crownpoint(a, A, B, C): crownp(a, A, B, 7.5, 5, 2, 12), a.fill(bx(a, 2, 12, 13, 14), A, 3.4), a.fill(abs(a.X - 7.5) + abs(a.Y - 8.6) < 3, B, np.where(a.X + a.Y < 16, 5, 3)), a.put(bx(a, 3, 13, 12, 13) & (a.X % 3 == 0), C, 4)
+def i_crownring(a, A, B, C): a.fill(ell(a, 7.5, 7.5, 7, 4.4), A, 3), a.cut(ell(a, 7.5, 6.6, 4.8, 2.4)), a.put(ell(a, 7.5, 7.5, 7, 4.4) & (a.Y == 10), B, 4), a.dot(7, 10, C, 5), a.dot(8, 10, C, 4), a.dot(3, 9, C, 4), a.dot(12, 9, C, 3)
+def i_crown(a, A, B, C):
+    a.fill(bx(a, 4, 5, 11, 9), B, 2.4), a.fill(bx(a, 1, 10, 14, 13), A, 3)
+    for x, y in ((1.8, 4), (7.5, 1), (13.2, 4)): a.fill(a.poly([(x - 2.6, 10.4), (x, y), (x + 2.6, 10.4)]) & (a.X > .5) & (a.X < 14.5), A, 3.4), a.fill(a.disc(x, y, 1.2), C, 4)
+    a.put(bx(a, 1, 13, 14, 13), A, 2)
+    for x, R in ((4, B), (7.5, C), (11, B)): a.put(abs(a.X - x) + abs(a.Y - 11.4) < 1.2, R, 4)
+def i_throne(a, A, B, C):
+    a.fill(bx(a, 4, 1, 11, 9), A, 3), a.put(bx(a, 5, 3, 10, 8), B, 3), a.fill(bx(a, 2, 7, 3, 14) | bx(a, 12, 7, 13, 14), A, 3), a.fill(bx(a, 4, 9, 11, 11), B, 3.6), a.fill(bx(a, 4, 12, 11, 13), A, 2.4)
+    for x in (4, 7.5, 11): a.fill(a.disc(x, 1 - (x == 7.5) * .4, 1.1), C, 4)
+    for x in (2.5, 12.5): a.fill(a.disc(x, 6.6, 1.1), C, 4)
+def i_ribbon(a, A, B, C):
+    m, t, s = a.stroke(np.vstack([bez((2, 13), (13, 12), (8, 7), 30), bez((8, 7), (2, 2), (13.4, 2.4), 30)]), 1.6)
+    a.fill(m, A, 3 + (np.floor(t * 5) % 2)), a.put(m & (abs(s) < .5), B, 4)
+def i_sack(a, A, B, C):
+    a.fill(a.poly([(5, 4), (10, 4), (13.6, 8), (13, 14.4), (2, 14.4), (1.4, 8)]), B, 3), a.fill(ell(a, 7.5, 3.4, 4, 2), A, 4), a.put(ell(a, 7.5, 2.6, 2.6, 1.2), A, 5), a.put(bx(a, 4, 5, 11, 5), C, 3), a.put(ell(a, 7.5, 10, 2.6, 2.4), A, 4), a.dot(13, 14, A, 5), a.dot(14, 14, A, 4)
+def i_flame(a, A, B, C): flame(a, 7.5, 13.6, 13, A, C), a.put(ell(a, 7.5, 9.6, 2.4, 3.6) & ~ell(a, 7.5, 11, 1.6, 2.4), B, 4)
+def i_starfish(a, A, B, C):
+    ang = np.arctan2(a.Y - 8, a.X - 7.5)
+    m = a.dist(7.5, 8) <= 4.7 - 2.9 * np.cos((ang + math.pi / 2) * 5 + math.pi)
+    a.fill(m, A, 3 + (a.dist(7.5, 8) < 2.4)), a.put(a.dist(7.5, 8) < 1.2, B, 5)
+    for q in range(5): a.dot(7.5 + 4 * math.cos(q * 1.2566 - math.pi / 2), 8 + 4 * math.sin(q * 1.2566 - math.pi / 2), B, 5)
+def i_capsule(a, A, B, C):
+    """Colours: lid, lower half, glint."""
+    m = a.disc(7.5, 7.5, 6.6)
+    a.fill(m, A, 3), a.put(m & (a.Y > 7), B, 3.4 - (a.X + a.Y > 19)), a.put(m & (a.Y == 7), A, 1), a.fill(bx(a, 6, 6, 9, 8), C, 4), shine(a, 4, 5, C, 2)
+def cored(name):
+    """The heart of a boss: a glowing ball in four claws. Colours: claws, sign, ball."""
+    def f(a, A, B, C):
+        for x, y in ((1.6, 1.6), (13.4, 1.6), (1.6, 13.4), (13.4, 13.4)): a.fill(bar(a, (x, y), (7.5 + (x - 7.5) * .55, 7.5 + (y - 7.5) * .55), 1.7, .8), A, 3 + (y < 7) - (x > 7) * .5)
+        a.fill(a.disc(7.5, 7.5, 5.7), C, 2.4 + (a.X + a.Y < 13) * .8 - (a.X + a.Y > 19) * .8)
+        emblem7(a, 4, 4, name, B)
+        lined(a)
+        for x, y in ((7.5, 0), (15, 7.5), (0, 7.5)): a.dot(x, y, B, 5, True)
+    return f
+
+
+def i_glove(a, A, B, C):
+    a.fill(bx(a, 4, 6, 11, 11), A, 3)
+    for x, y in ((4, 3), (6, 1), (8, 1), (10, 2)): a.fill(bx(a, x, y, x + 1, 7), A, 3.6)
+    a.fill(bar(a, (3.4, 9), (1.6, 6.4), 1), A, 3), a.fill(bx(a, 4, 12, 11, 14), B, 3), a.dot(10, 13, C, 5)
+def i_windkey(a, A, B, C):
+    for d in (-1, 1): a.fill(ell(a, 7.5 + d * 3.7, 4.4, 3.4, 3.6), A, 3 - (d > 0) * .5), a.cut(ell(a, 7.5 + d * 3.9, 4.4, 1.3, 1.5))
+    a.fill(bx(a, 6, 4, 9, 14), A, 3.4), a.put(bx(a, 7, 11, 8, 14), B, 1), a.fill(bx(a, 5, 8, 10, 9), B, 3), a.dot(7, 5, C, 5)
+def i_grain(a, A, B, C):
+    for x1, y1 in ((3, 3), (7.5, 1), (12, 3)):
+        for n, (x, y) in enumerate(bez((7.5, 14), (7.5, 8), (x1, y1), 22)): a.dot(x, y, B if n < 11 else A, 3)
+        for k in range(4): y = y1 + k * 1.9; x = x1 + (7.5 - x1) * k * .13; a.dot(x - 1, y, A, 4), a.dot(x + 1, y + .6, A, 2.6), a.dot(x, y, A, 5 - k % 2)
+    a.fill(bx(a, 5, 10, 10, 11), C, 3), a.fill(a.poly([(5, 12), (10, 12), (11.6, 14.8), (3.4, 14.8)]), B, 3)
+def i_corner(a, A, B, C):
+    m = a.poly([(1.6, 1.6), (13.6, 1.6), (13.6, 5), (8.6, 6), (6, 8.6), (5, 13.6), (1.6, 13.6)])
+    a.fill(m, A, 3.2)
+    for x, y in ((3, 3), (11, 3), (3, 11)): a.put(a.disc(x, y, 1), B, 2), a.dot(x - .4, y - .4, C, 5)
+def i_nail(a, A, B, C): a.fill(bar(a, (10.4, 4.6), (2.4, 13), 1.3, .4), A, 3.2), a.fill(bar(a, (8, 1.4), (13.6, 7), 1.4), A, 3.8), a.put(bar(a, (9, 7), (6, 10), .4), B, 5)
+def i_tent(a, A, B, C):
+    a.fill(a.poly([(.4, 13.6), (6.4, 2), (8.6, 2), (14.8, 13.6)]), A, 3 + (a.X < 6) - (a.X > 10)), a.put(a.poly([(4.4, 13.8), (7.5, 5.6), (10.8, 13.8)]), B, 0), a.fill(a.poly([(7.5, 5.6), (10.8, 13.8), (8.6, 13.8)]), A, 4.4)
+    a.fill(bx(a, 7, 0, 8, 2), B, 3), a.fill(bx(a, 0, 13, 15, 14) & ((a.X < 4) | (a.X > 11)), B, 3), a.dot(9, 1, C, 4), a.dot(10, 1, C, 4), a.dot(9, 0, C, 5)
+def i_peas(a, A, B, C):
+    a.fill(a.stroke(bez((2.4, 4), (4, 13.4), (13.4, 12)), np.r_[np.linspace(1, 3.4, 24), np.linspace(3.4, 1, 24)])[0], A, 2.4)
+    for x, y in ((4, 7), (6.4, 9.6), (9.6, 11)): a.fill(a.disc(x, y, 1.9), B, 3.4), a.dot(x - .6, y - .8, C, 5)
+    a.put(bar(a, (2.4, 4), (3.4, 1), .6), A, 2)
+def i_seeds(a, A, B, C):
+    for x, y, q in ((4.4, 4.6, .5), (10.8, 4.4, -.6), (7.4, 10.8, .1)):
+        dx, dy = a.X - x, a.Y - y; u, v = dx * math.cos(q) + dy * math.sin(q), dy * math.cos(q) - dx * math.sin(q)
+        m = (u / (2.3 + v * .22)) ** 2 + (v / 3.6) ** 2 <= 1
+        a.fill(m, A, 3.4), a.put(m & ~erode(m), B, 3), a.dot(x - .6, y, C, 5)
+def i_spade(a, A, B, C):
+    a.fill(bar(a, (12.4, 2.6), (6.4, 8.6), .8), B, 3), a.fill(bar(a, (10.8, 1.4), (13.8, 4.4), .9), B, 3.4), a.fill(a.poly([(5, 6), (9, 10), (6, 14), (1.4, 14.4), (1.4, 9.6)]), A, 3 + (a.X + a.Y < 15)), a.put(a.disc(3, 12, 1), C, 2), a.dot(6, 11, C, 2)
+def i_robin(a, A, B, C):
+    a.fill(a.poly([(9, 8), (14.8, 5), (14.4, 8), (10, 12)]), B, 2.4), a.fill(ell(a, 7.4, 8.4, 5, 4.4), B, 3), a.fill(a.disc(5.4, 4.6, 3.4), B, 3.4), a.put(ell(a, 5, 8.6, 3, 3.6), A, 3.4), a.put(ell(a, 7, 11, 3, 1.4), C, 4), a.dot(4.6, 4, B, 0), a.fill(a.poly([(2.6, 4), (.2, 5.4), (2.6, 6)]), C, 2)
+    a.line((6, 13), (6, 15), C, 2, False), a.line((9, 13), (9, 15), C, 2, False)
+def i_ear(a, A, B, C): a.fill(a.poly([(2, 13.6), (3, 5), (8.6, .8), (10.6, 5), (13.4, 13.6), (8, 14.8)]), A, 3), a.put(a.poly([(4.6, 12.6), (5.6, 6), (8, 3.4), (9, 7), (10.4, 12.6)]), B, 2.6 + (a.X < 7)), a.put(bx(a, 3, 13, 12, 14), A, 2)
+def i_hat(a, A, B, C): a.fill(ell(a, 7.5, 11.4, 7.2, 2.6), A, 3), a.fill(a.poly([(3.6, 11), (4.4, 2.6), (7.5, 3.6), (10.6, 2.6), (11.4, 11)]), A, 3.2), a.fill(bx(a, 4, 8, 11, 9), B, 3.4), a.dot(5, 5, C, 4)
+def i_plume(a, A, B, C):
+    m, t, s = a.stroke(bez((4, 12), (5, 4), (13, 2)), np.r_[np.linspace(1, 3.2, 30), np.linspace(3, .6, 18)])
+    a.fill(m, A, 3.4 + (np.floor(t * 16 + abs(s)) % 3 == 0) * -1), a.put(m & (abs(s) < .5), B, 5), a.put(bar(a, (1.6, 14), (4, 11), .5), B, 4), spark(a, 12, 10, C), a.dot(3, 4, C, 5, True)
+
+
+BLOCKS |= {f"gate_{e}": carved(e) for e in EMBLEMS}
+LOOKS += [f"gate_{e}" for e in EMBLEMS]
+DRAW = {n[2:]: f for n, f in list(globals().items()) if n.startswith("i_")}
+DRAW |= {k + e: f(e) for e in EMBLEMS for k, f in (("key_", keyed), ("seal_", sealed), ("mark_", marked), ("core_", cored))}
+DRAW |= {f"weapon_up_{n}": weapon_up(n) for n in range(2, 6)} | {f"armor_up_{n}": armor_up(n) for n in range(2, 6)} | {f"tools_up_{n}": tools_up(n) for n in range(1, 4)}
+WORN = {"helmet": "helmet", "chestplate": "chestplate", "leggings": "leggings", "greaves": "boots"}
+
+
+SHAPES = list(ITEMS) + ["gear", "compass", "horn", "cord"] + list(DRAW) + list(WORN)
+
+
 def item(shape, colors, seed=0):
     c = cols(colors, *DEFAULT2.get(shape, (-.2,)))
     if shape in ITEMS: return sprite(ITEMS[shape], c).img()
+    if shape in WORN: return sprite(ICONS["heavy", WORN[shape]], cols(colors, -.35, "#d9b45a")).img()
+    if shape in DRAW:
+        a = Art(16)
+        DRAW[shape](a, *(ramp(x) for x in cols(colors, -.35, "#f3e2a0")[:3]))
+        return a.outline().img()
     a, R = Art(16), [ramp(x) for x in c]
     if shape == "gear":
         gear(a, 7.5, 7.5, 6.4, R[0], 8)
@@ -2468,9 +3543,9 @@ def sheet(path=None, parts=()):
 
     if on("blocks"):
         for l in LOOKS:
-            b = block(l, SAMPLE[l], 1)
+            b = block(l, SAMPLE.get(l, ["#a49a88", "#d9a441", "#7fd0e8"]), 1)
             if l in PLANTS:
-                for s in range(1, 6): put(block(l, SAMPLE[l], s)["all"], 5, l if s == 1 else "")
+                for s in range(1, 6): put(block(l, SAMPLE.get(l, ["#a49a88", "#d9a441", "#7fd0e8"]), s)["all"], 5, l if s == 1 else "")
                 continue
             for key in ("all",) if "side" not in b else ("side", "top"):
                 i = Image.new("RGBA", (32, 32))
@@ -2478,11 +3553,11 @@ def sheet(path=None, parts=()):
                     for x in (0, 16): i.paste(b[key], (x, y))
                 put(i, 5, f"{l} {key}" if key != "all" else l)
         for l in ("planks", "plate"):
-            b = block("door:" + l, SAMPLE[l], 1)
+            b = block("door:" + l, SAMPLE.get(l, ["#a49a88", "#d9a441", "#7fd0e8"]), 1)
             i = Image.new("RGBA", (16, 32))
             i.paste(b["top"], (0, 0)), i.paste(b["bottom"], (0, 16)), put(i, 5, "door")
         for l in ("plant", "flower", "crop"):
-            b = block("tall:" + l, SAMPLE[l], 3)
+            b = block("tall:" + l, SAMPLE.get(l, ["#a49a88", "#d9a441", "#7fd0e8"]), 3)
             i = Image.new("RGBA", (16, 32))
             i.paste(b["top"], (0, 0)), i.paste(b["bottom"], (0, 16)), put(i, 5, "tall")
         row()

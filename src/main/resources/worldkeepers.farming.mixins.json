@@ -1,0 +1,10 @@
+{
+  "required": true,
+  "package": "dev.worldkeepers.mixin.farming",
+  "compatibilityLevel": "JAVA_21",
+  "mixins": ["CaughtMixin", "PumpkinMixin", "RodSpeedMixin", "TillerMixin"],
+  "client": [],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}

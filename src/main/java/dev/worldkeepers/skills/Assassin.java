@@ -60,6 +60,7 @@ final class Assassin extends Kit {
                     move(p, its);
                     stepped(p, mine);
                 }
+                Trials.touch(p, t, id);
                 daze(t, (int) tune(p, "swap.daze", 20));
                 Fx.line(level, ParticleTypes.WITCH, mine.add(0, 1, 0), its.add(0, 1, 0), .4);
                 word(p, t, "HUH?", 0xC3B2F2, 1.1f);
@@ -87,10 +88,10 @@ final class Assassin extends Kit {
                     word(p, t, List.of("HERE", "AND HERE", "THERE", "HERE TOO", "HELLO", "AGAIN", "BYE").get(i % 7), 0xC3B2F2, 1);
                 });
             }
-            case "pin" -> toss(p, s, p.getLookAngle(), tune(p, "pin.power", 1), (int) tune(p, "pin.hold", 40));
+            case "pin" -> toss(p, s, p.getLookAngle(), tune(p, "pin.power", .8), (int) tune(p, "pin.hold", 40));
             case "fan" -> {
                 int n = (int) tune(p, "fan.count", 5);
-                for (int i = 0; i < n; i++) toss(p, s, p.getLookAngle().yRot((i - (n - 1) / 2f) * .2f), .8, 0);
+                for (int i = 0; i < n; i++) toss(p, s, p.getLookAngle().yRot((i - (n - 1) / 2f) * .2f), .42, 0);
             }
             case "come_back" -> {
                 if (s.knives.isEmpty()) {
@@ -137,9 +138,10 @@ final class Assassin extends Kit {
         s.set("seen", 40);
         if (!s.on("hidden")) return 1;
         s.set("ambush", 10);
+        for (String id : List.of("fade", "from_behind", "loose_end")) if (has(p, id)) Trials.touch(p, t, id);
         if (!quiet && !s.on("group")) show(p);
         if (!has(p, "from_behind") || s.on("struck")) return 1;
-        s.set("struck", 20);
+        s.set("struck", 12);
         word(p, t, "BEHIND YOU", 0xC3B2F2, 1.4f);
         p.serverLevel().sendParticles(ParticleTypes.DAMAGE_INDICATOR, t.getX(), mid(t).y, t.getZ(), 14, .3, .3, .3, .3);
         sound(p.level(), t.position(), SoundEvents.PLAYER_ATTACK_CRIT, 1, .6f);
@@ -149,7 +151,8 @@ final class Assassin extends Kit {
 
     @Override
     float strikes(ServerPlayer p, State s, Hit h) {
-        return ambush(p, s, h.target(), h.shot() != null && has(p, "quiet_knives"));
+        boolean back = has(p, "from_behind") && flat(h.target().getLookAngle()).dot(flat(h.target().position().subtract(p.position()))) > .35;
+        return ambush(p, s, h.target(), h.shot() != null && has(p, "quiet_knives")) * (back ? 1.35f : 1);
     }
 
     @Override
@@ -176,7 +179,7 @@ final class Assassin extends Kit {
             Fx.ring(level, ParticleTypes.WITCH, p.position().add(0, .8, 0), 2.6, 36);
             level.sendParticles(ParticleTypes.SWEEP_ATTACK, p.getX(), p.getY() + 1, p.getZ(), 8, 1.4, .2, 1.4, 0);
             sound(level, p.position(), SoundEvents.PLAYER_ATTACK_SWEEP, 1, 1.4f);
-            foes(p, p.position().add(0, 1, 0), 3.2).forEach(e -> hit(p, e, tune(p, "step_over.power", .9)));
+            as("step_over", () -> foes(p, p.position().add(0, 1, 0), 3.2).forEach(e -> hit(p, e, tune(p, "step_over.power", .3))));
         });
     }
 
@@ -193,10 +196,10 @@ final class Assassin extends Kit {
         slowMotion(p, 120);
         Fx.sphere(level, ParticleTypes.WITCH, mid(p), 2.4, 60);
         sound(level, p.position(), SoundEvents.GENERIC_EXPLODE.value(), .6f, 1.7f);
-        later(p, 1, () -> burst(p, p.position().add(0, 1, 0), 3.6, tune(p, "afterwards.power", 1.2)).forEach(e -> {
+        later(p, 1, () -> as("afterwards", () -> burst(p, p.position().add(0, 1, 0), 3.6, tune(p, "afterwards.power", 1.2)).forEach(e -> {
             daze(e, 30);
             away(e, p.position(), .5);
-        }));
+        })));
         return true;
     }
 }

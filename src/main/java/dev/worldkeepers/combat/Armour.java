@@ -3,6 +3,7 @@ package dev.worldkeepers.combat;
 import com.google.gson.JsonObject;
 import dev.worldkeepers.core.Balance;
 import dev.worldkeepers.core.Content;
+import dev.worldkeepers.core.Design;
 import dev.worldkeepers.mob.WkMob;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.Holder;
@@ -22,34 +23,17 @@ import net.minecraft.world.item.crafting.Ingredient;
 
 import java.util.*;
 
-/** One set per world in three weights. The game's own armour points only fill the bar on the screen, the numbers are ours. */
+/** The armor of every set and of the beginning. The game's own armor points only fill the bar on the screen, the numbers are ours. */
 public final class Armour {
-    /** taken: share of a hit that gets through, with gear of the attacker's own tier. */
-    public enum Weight {
-        HEAVY(.5f, Map.of(ArmorItem.Type.HELMET, 3, ArmorItem.Type.CHESTPLATE, 8, ArmorItem.Type.LEGGINGS, 6, ArmorItem.Type.BOOTS, 3)),
-        MEDIUM(.62f, Map.of(ArmorItem.Type.HELMET, 2, ArmorItem.Type.CHESTPLATE, 6, ArmorItem.Type.LEGGINGS, 5, ArmorItem.Type.BOOTS, 2)),
-        LIGHT(.75f, Map.of(ArmorItem.Type.HELMET, 1, ArmorItem.Type.CHESTPLATE, 4, ArmorItem.Type.LEGGINGS, 3, ArmorItem.Type.BOOTS, 1));
-
-        final float taken;
-        final Map<ArmorItem.Type, Integer> bar;
-
-        Weight(float taken, Map<ArmorItem.Type, Integer> bar) {
-            this.taken = taken;
-            this.bar = bar;
-        }
-
-        String id() {
-            return name().toLowerCase(Locale.ROOT);
-        }
-
-        String text() {
-            return switch (this) {
-                case HEAVY -> "Heavy: takes the most off a hit. Your dash is shorter.";
-                case MEDIUM -> "Medium: takes off less, and nothing slows down.";
-                case LIGHT -> "Light: takes off the least. Techniques come back a quarter faster.";
-            };
-        }
-    }
+    /** Only a look and how much of the bar it fills. */
+    private static final Map<String, Map<ArmorItem.Type, Integer>> BARS = Map.of(
+            "heavy", Map.of(ArmorItem.Type.HELMET, 3, ArmorItem.Type.CHESTPLATE, 8, ArmorItem.Type.LEGGINGS, 6, ArmorItem.Type.BOOTS, 3),
+            "medium", Map.of(ArmorItem.Type.HELMET, 2, ArmorItem.Type.CHESTPLATE, 6, ArmorItem.Type.LEGGINGS, 5, ArmorItem.Type.BOOTS, 2),
+            "light", Map.of(ArmorItem.Type.HELMET, 1, ArmorItem.Type.CHESTPLATE, 4, ArmorItem.Type.LEGGINGS, 3, ArmorItem.Type.BOOTS, 1));
+    /** Armor of the plan that lets three quarters of a hit of the first world through. */
+    private static final double SCALE = 7.44;
+    /** All four pieces of what one begins with. */
+    private static final double FIRST = 9;
 
     public static final Map<String, Piece> ALL = new LinkedHashMap<>();
     private static final EquipmentSlot[] SLOTS = {EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET};
@@ -57,96 +41,79 @@ public final class Armour {
 
     private Armour() {}
 
-    public static final class Piece extends ArmorItem implements Tiered {
+    public static final class Piece extends ArmorItem {
         public final JsonObject json;
-        public final Weight weight;
-        public final String set, name;
+        /** The world whose set it belongs to, or "". */
+        public final String world;
+        final int step;
 
-        Piece(Holder<ArmorMaterial> material, Type type, JsonObject json, Weight weight, int home) {
-            super(material, type, new Properties().stacksTo(1).fireResistant().component(CombatSystem.TIER, home));
+        Piece(Holder<ArmorMaterial> material, Type type, JsonObject json, String ns) {
+            super(material, type, new Properties().stacksTo(1).fireResistant());
             this.json = json;
-            this.weight = weight;
-            set = Content.str(json, "id", "");
-            name = Content.str(json, weight.id(), "");
+            world = json.has("set") ? ns : "";
+            step = Balance.step(ns);
+        }
+
+        /** All four pieces like this one. */
+        double strength(ItemStack s) {
+            return world.isEmpty() ? FIRST : Balance.grown(Balance.armor(step), Sets.level(s), Sets.home(s));
         }
 
         @Override
         public Component getName(ItemStack stack) {
-            return Component.empty().append(super.getName(stack)).append(Quirks.note(stack)).withStyle(s -> s.withColor(COLORS[CombatSystem.tier(stack)]).withItalic(false));
+            if (world.isEmpty()) return super.getName(stack);
+            return Component.literal(Design.name(BuiltInRegistries.ITEM.getKey(this).toString()) + ", Level " + Sets.level(stack)).withStyle(s -> s.withItalic(false));
         }
 
         @Override
         public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> out, TooltipFlag flag) {
-            int tier = CombatSystem.tier(stack);
-            out.add(Component.literal(Balance.TIERS[tier] + " armour").withStyle(ChatFormatting.GRAY));
-            Quirks.lines(stack, out);
-            Tiered.wrap(out, weight.text(), 0xA8A8A8);
-            Tiered.wrap(out, "All four: " + stops(weight, tier) + " off every hit of our creatures.", 0xA8A8A8);
-            String text = Content.str(json, "text", "");
-            if (!text.isEmpty()) Tiered.wrap(out, "Three pieces: " + text, 0xFFE08A);
-            if (type == Type.CHESTPLATE && Effects.id(Content.str(json, "effect", "")).equals("workshop:extra_seat")) {
-                List<String> seats = stack.getOrDefault(CombatSystem.SEATS, List.of());
-                Tiered.wrap(out, "Seat: " + (seats.isEmpty() ? "empty, fill it at the forge" : Forge.itemName(seats.getFirst())), 0xFFE08A);
-            }
-            Tiered.next(out, tier, tier < 6 ? "All four: " + stops(weight, tier + 1) + "." : "");
+            out.add(Component.literal("All four pieces: " + Math.round(strength(stack)) + " armor").withStyle(ChatFormatting.GRAY));
+            if (!world.isEmpty()) Tips.set(out, world, "armor", stack);
         }
     }
 
     static void register() {
         Content.each("armours", (ns, json) -> {
-            int home = Balance.tier(Content.integer(json, "act", 0)) - (ns.equals("firstmark") || ns.equals("worldkeepers") ? 1 : 0);
             JsonObject items = Content.obj(json, "items");
             String path = Content.str(json, "id", "").substring(ns.length() + 1);
-            for (Weight w : Weight.values()) {
-                ResourceLocation id = ResourceLocation.fromNamespaceAndPath(ns, path + "_" + w.id());
-                Holder<ArmorMaterial> material = Registry.registerForHolder(BuiltInRegistries.ARMOR_MATERIAL, id, new ArmorMaterial(w.bar, 12,
-                        w == Weight.HEAVY ? SoundEvents.ARMOR_EQUIP_IRON : w == Weight.MEDIUM ? SoundEvents.ARMOR_EQUIP_CHAIN : SoundEvents.ARMOR_EQUIP_LEATHER, () -> Ingredient.EMPTY, List.of(new ArmorMaterial.Layer(id)), 0, 0));
-                JsonObject row = Content.obj(items, w.id());
+            for (String cut : items.keySet()) {
+                ResourceLocation id = ResourceLocation.fromNamespaceAndPath(ns, path + "_" + cut);
+                Holder<ArmorMaterial> material = Registry.registerForHolder(BuiltInRegistries.ARMOR_MATERIAL, id, new ArmorMaterial(BARS.get(cut), 12,
+                        cut.equals("heavy") ? SoundEvents.ARMOR_EQUIP_IRON : cut.equals("medium") ? SoundEvents.ARMOR_EQUIP_CHAIN : SoundEvents.ARMOR_EQUIP_LEATHER, () -> Ingredient.EMPTY, List.of(new ArmorMaterial.Layer(id)), 0, 0));
+                JsonObject row = Content.obj(items, cut);
                 for (ArmorItem.Type t : new ArmorItem.Type[]{ArmorItem.Type.HELMET, ArmorItem.Type.CHESTPLATE, ArmorItem.Type.LEGGINGS, ArmorItem.Type.BOOTS}) {
                     String item = Content.str(row, t.getName(), id + "_" + t.getName());
-                    ALL.put(item, CombatSystem.item(item, new Piece(material, t, json, w, home)));
+                    ALL.put(item, CombatSystem.item(item, new Piece(material, t, json, ns)));
                 }
             }
         });
     }
 
-    private static List<ItemStack> worn(Player p) {
-        List<ItemStack> out = new ArrayList<>();
-        for (EquipmentSlot slot : SLOTS) if (p.getItemBySlot(slot).getItem() instanceof Piece) out.add(p.getItemBySlot(slot));
-        return out;
+    /** The effect ids of all armor worn with at least two pieces. */
+    static List<String> effects(Player p) {
+        Map<String, Integer> count = new LinkedHashMap<>();
+        for (EquipmentSlot slot : SLOTS) if (p.getItemBySlot(slot).getItem() instanceof Piece a) count.merge(Content.str(a.json, "effect", ""), 1, Integer::sum);
+        return count.entrySet().stream().filter(e -> e.getValue() >= 2 && !e.getKey().isEmpty()).map(Map.Entry::getKey).toList();
     }
 
-    private static String most(Player p, java.util.function.Function<Piece, String> of) {
-        Map<String, Integer> count = new HashMap<>();
-        for (ItemStack s : worn(p)) if (count.merge(of.apply((Piece) s.getItem()), 1, Integer::sum) >= 3) return of.apply((Piece) s.getItem());
-        return "";
+    /** Points of the plan, the four pieces added up. The game's own armor counts by its points: all of iron is a little weaker than what one begins with, netherite as strong as the set of world 2. */
+    static double worn(Player p) {
+        double all = 0;
+        for (int i = 0; i < 4; i++) {
+            ItemStack s = p.getItemBySlot(SLOTS[i]);
+            if (s.getItem() instanceof Piece a) all += SHARE[i] * a.strength(s);
+            else if (s.getItem() instanceof ArmorItem a) all += foreign(a.getDefense(), a.getToughness());
+        }
+        return all;
     }
 
-    static String weight(Player p) {
-        return most(p, a -> a.weight.id());
+    private static double foreign(float points, float toughness) {
+        return (points + toughness) * .58;
     }
 
-    /** The effect id of the set worn with at least three pieces, or "". */
-    static String set(Player p) {
-        return most(p, a -> Content.str(a.json, "effect", ""));
-    }
-
-    /** The chest piece whose seat is filled, for the Apron. */
-    static String seat(Player p) {
-        List<String> seats = p.getItemBySlot(EquipmentSlot.CHEST).getOrDefault(CombatSystem.SEATS, List.of());
-        return seats.isEmpty() ? "" : seats.getFirst();
-    }
-
-    /** What gets through one piece's share of the body. */
-    public static float taken(Weight weight, int tier, boolean ourCreature) {
-        if (!ourCreature) return weight.taken * (float) Math.pow(.93, tier);
-        float threat = tier == 0 ? .9f : (float) Balance.threat(tier - 1);
-        return Math.min(1, weight.taken * 1.2f / threat);
-    }
-
-    /** Against our creatures the game's own armour counts by its points: iron like a Basic medium set, diamond and netherite a little below an Enhanced and a Rare one. */
-    static float stopped(float points, float toughness) {
-        return (1 - taken(Weight.MEDIUM, 0, true)) * (points + toughness / 4) / 15;
+    /** What our creatures get through that much armor, 1 is everything. */
+    public static float taken(double armor) {
+        return armor <= 0 ? 1 : (float) Math.min(1, SCALE / armor);
     }
 
     /** The line for armour that is not ours, or null. */
@@ -154,13 +121,8 @@ public final class Armour {
         if (!(item instanceof ArmorItem a) || a instanceof Piece || a.getType() == ArmorItem.Type.BODY) return null;
         ArmorMaterial m = a.getMaterial().value();
         int points = 0;
-        for (ArmorItem.Type t : Weight.MEDIUM.bar.keySet()) points += m.getDefense(t);
-        return points == 0 ? null : "All four: " + Math.round(100 * stopped(points, 4 * m.toughness())) + "% off every hit of the Worldkeepers creatures.";
-    }
-
-    /** In the words of the tooltip and the forge. */
-    public static String stops(Weight weight, int tier) {
-        return Math.round(100 - 100 * taken(weight, tier, true)) + "%";
+        for (ArmorItem.Type t : BARS.get("medium").keySet()) points += m.getDefense(t);
+        return points == 0 ? null : "All four pieces: " + Math.round(foreign(points, 4 * m.toughness())) + " armor against the creatures of the Worldkeepers.";
     }
 
     /** What armour will let through. For whoever has to know before its turn comes. */
@@ -170,19 +132,8 @@ public final class Armour {
         return ours != null ? ours : CombatRules.getDamageAfterAbsorb(p, amount, source, p.getArmorValue(), (float) p.getAttributeValue(Attributes.ARMOR_TOUGHNESS));
     }
 
-    /** Null when the game shall do its own sum: nothing of ours is worn, and it was none of our creatures. */
+    /** Null when the game shall do its own sum: it was none of our creatures. */
     public static Float absorb(Player p, DamageSource source, float amount) {
-        if (source.is(DamageTypeTags.BYPASSES_ARMOR)) return null;
-        float keep = 1, rest = p.getArmorValue();
-        boolean ours = source.getEntity() instanceof WkMob, any = false;
-        for (int i = 0; i < 4; i++) {
-            ItemStack s = p.getItemBySlot(SLOTS[i]);
-            if (!(s.getItem() instanceof ArmorItem worn) || !ours && !(worn instanceof Piece)) continue;
-            any = true;
-            rest -= worn.getDefense();
-            keep -= worn instanceof Piece a ? SHARE[i] * (1 - taken(a.weight, CombatSystem.tier(s), ours)) : stopped(worn.getDefense(), worn.getToughness());
-        }
-        if (!any) return null;
-        return CombatRules.getDamageAfterAbsorb(p, amount, source, Math.max(0, rest), (float) p.getAttributeValue(Attributes.ARMOR_TOUGHNESS)) * keep;
+        return source.is(DamageTypeTags.BYPASSES_ARMOR) || !(source.getEntity() instanceof WkMob) ? null : (Float) (amount * taken(worn(p)));
     }
 }

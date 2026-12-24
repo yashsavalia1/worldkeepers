@@ -1,0 +1,1 @@
+{"fabric:load_conditions":[{"condition":"fabric:all_mods_loaded","values":["create"]}],"type":"minecraft:crafting_shaped","category":"misc","key":{"E":{"item":"buried_sun:embersteel"},"I":{"item":"minecraft:iron_bars"},"C":{"item":"create:copper_casing"}},"pattern":["EIE"," C "],"result":{"id":"create:item_drain","count":1}}

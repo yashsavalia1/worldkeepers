@@ -1,0 +1,1 @@
+{"type":"minecraft:crafting_shaped","category":"misc","key":{"L":{"item":"minecraft:lapis_lazuli"},"S":{"item":"minecraft:smooth_stone"},"C":{"item":"firstmark:signal_crystal"}},"pattern":[" L ","LSL"," C "],"result":{"id":"firstmark:return_stone","count":1}}

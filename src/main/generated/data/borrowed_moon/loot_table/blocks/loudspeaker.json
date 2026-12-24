@@ -1,1 +1,0 @@
-{"type":"minecraft:block","pools":[{"rolls":1,"entries":[{"type":"minecraft:item","name":"borrowed_moon:loudspeaker"}],"conditions":[{"condition":"minecraft:survives_explosion"}]}]}

@@ -4,14 +4,12 @@ import com.google.gson.JsonObject;
 import dev.worldkeepers.combat.Blows;
 import dev.worldkeepers.combat.CombatSystem;
 import dev.worldkeepers.combat.Power;
-import dev.worldkeepers.combat.Quirks;
 import dev.worldkeepers.combat.Relic;
 import dev.worldkeepers.combat.Shot;
 import dev.worldkeepers.combat.Vis;
 import dev.worldkeepers.core.*;
 import dev.worldkeepers.mob.MobDef;
 import dev.worldkeepers.mob.WkMob;
-import dev.worldkeepers.ui.Feats;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
 import net.minecraft.core.component.DataComponents;
@@ -43,7 +41,7 @@ import java.util.*;
 
 import static dev.worldkeepers.worlds.NightShift.*;
 
-/** The five relics and the small gear of the Night Shift. Below: notes, stands, the puzzle and the Blank Page. */
+/** Five extra weapons and the small gear of the Night Shift. Below: notes, stands, the puzzle and the Blank Page. */
 final class NightShiftRelics {
     private static final int WARM = 0xFFD98A, INK = 0x2A2438;
     private static final Map<UUID, Map<UUID, Integer>> HOURS = new HashMap<>();
@@ -94,7 +92,7 @@ final class NightShiftRelics {
             @Override
             public void landed(ServerPlayer p, ItemStack s, LivingEntity t, float damage, boolean heavy) {
                 int n = HOURS.computeIfAbsent(p.getUUID(), u -> new HashMap<>()).merge(t.getUUID(), heavy ? 2 : 1, Integer::sum);
-                Blows.say(p, t.getEyePosition().add(0, .5, 0), Math.min(12, n) + " O'CLOCK", WARM, .8f);
+                Blows.say(p, t.getEyePosition().add(0, .5, 0), Math.min(12, n) + " OF 12", WARM, .8f);
                 if (n < 12) return;
                 HOURS.get(p.getUUID()).remove(t.getUUID());
                 sound(p.serverLevel(), t.position(), "sfx.clock_strike", 1);
@@ -243,13 +241,6 @@ final class NightShiftRelics {
                 return damage;
             }
         });
-        Hooks.effect(NS + "uniform", new Hooks.Effect() {
-            @Override
-            public void kill(ServerPlayer p, LivingEntity t) {
-                MobEffectInstance old = p.getEffect(MobEffects.MOVEMENT_SPEED);
-                p.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SPEED, 120, old == null ? 0 : Math.min(4, old.getAmplifier() + 1), false, false));
-            }
-        });
     }
 
     private static void strike(ServerPlayer p, LivingEntity e, float damage) {
@@ -316,7 +307,7 @@ final class NightNotes implements Hooks.Effect {
     private final Map<LivingEntity, Integer> stained = new HashMap<>();
     boolean out;
     long leaving;
-    int hurts, rewrites, picked, health;
+    int rewrites, picked, health;
     double shrunk;
     private final Deque<double[]> before = new ArrayDeque<>();
     private final Map<Vec3, Integer> moat = new HashMap<>();
@@ -325,7 +316,7 @@ final class NightNotes implements Hooks.Effect {
     private int still;
     private boolean letter, busy, air, plunge, rewound;
     private int hits, calm;
-    private double peak, best;
+    private double peak;
     private float last;
 
     NightNotes(NightShift.Run run, ServerPlayer p) {
@@ -397,7 +388,6 @@ final class NightNotes implements Hooks.Effect {
         set(p, Attributes.MOVEMENT_SPEED, "notes", Math.min(1, quick), true);
         set(p, Attributes.ATTACK_SPEED, "notes", Math.min(1.5, quick), true);
         if (p.getHealth() > p.getMaxHealth()) p.setHealth(p.getMaxHealth());
-        if (size > 2) Feats.earn(p, NS + "giant");
     }
 
     void add(ServerPlayer p, Note n, int level) {
@@ -406,8 +396,6 @@ final class NightNotes implements Hooks.Effect {
         refresh(p);
         if (n == Note.BISCUIT) p.setHealth(p.getMaxHealth());
         if (n == Note.DOUBLE) call(p);
-        if (n.theme == Theme.STAPLED) Feats.earn(p, NS + "stapled");
-        if (lv(n.theme) >= 10) Feats.earn(p, NS + "one_theme");
         p.sendSystemMessage(words(n.title + (lv(n) > 1 ? " " + lv(n) : "") + ": ", n.theme.color).append(words(n.text, 0xE8E0D0)));
         sound(p.serverLevel(), p.position(), "sfx.pickup", 1);
     }
@@ -433,7 +421,6 @@ final class NightNotes implements Hooks.Effect {
     private static final int WARM = 0xFFD98A;
 
     void room() {
-        hurts = 0;
         signed.clear();
         stained.clear();
         moat.clear();
@@ -448,7 +435,6 @@ final class NightNotes implements Hooks.Effect {
 
     void done(NightShift.Room room) {
         if (lv(Note.INTEREST) > 0 && run.tips > 4) room.tip(Math.min(60, run.tips * lv(Note.INTEREST) / 5), room.first("prize").add(0, 2, 0));
-        for (ServerPlayer p : run.players()) if (run.notes(p) == this && p.getScale() < .5) Feats.earn(p, NS + "mouse");
     }
 
     boolean again(ServerPlayer p) {
@@ -570,7 +556,6 @@ final class NightNotes implements Hooks.Effect {
         if (busy || run.room == null) return;
         hits++;
         last = d;
-        if (d > best) Feats.record(p, NS + "biggest_hit", Math.round(best = d));
         ServerLevel level = p.serverLevel();
         if (lv(Note.SPARK) > 0) {
             Vec3 from = t.getBoundingBox().getCenter();
@@ -627,7 +612,6 @@ final class NightNotes implements Hooks.Effect {
 
     @Override
     public float hurt(ServerPlayer p, DamageSource source, float damage) {
-        hurts++;
         calm = 0;
         if (!doubles.isEmpty() && run.random.nextDouble() < Math.min(.5, .125 * lv(Note.SWAP))) {
             Blows.say(p, p.getEyePosition(), "IT WAS HIM", 0xB0A0F0, 1);
@@ -858,34 +842,21 @@ final class NightDesk {
         }
         room.stand(at.get(2), words("A Bowl of Soup\n", 0xFFB48A).append(words("Heals everything.", 0xE8E0D0)), price(run, 10), 0, true, p -> {
             if (p.getHealth() >= p.getMaxHealth()) {
-                p.displayClientMessage(Component.literal("You are not hurt. Keep your tips."), true);
+                p.displayClientMessage(Component.literal("You aren't hurt. Keep your tips."), true);
                 return false;
             }
             p.setHealth(p.getMaxHealth());
             return true;
         });
         room.stand(at.get(3), words("A Bigger Coat\n", 0x9AE07A).append(words("Two more hearts for tonight.", 0xE8E0D0)), price(run, 22), 0, false, p -> hearts(run, p));
-        room.stand(at.get(4).add(0, 0, 4), words("The Polishing Cloth\n", 0x7AD0FF).append(words("New quirks for the thing in your hand. The old ones go.", 0xE8E0D0)), price(run, 30), 0, true, p -> {
-            ItemStack old = p.getMainHandItem().copy();
-            Quirks.roll(p.getMainHandItem(), p.getRandom(), Math.min(2, run.round / 12f));
-            if (!ItemStack.matches(old, p.getMainHandItem())) return true;
-            p.displayClientMessage(Component.literal("Hold the weapon or armour you want polished in your hand."), true);
-            return false;
-        });
         room.stand(at.get(4), words("A Locker Key\n", 0xFFD040).append(words("Yours to keep, after the shift.", 0xE8E0D0)), price(run, 45), 0, false, p -> {
             give(p, item(NS + "night_locker_key", 1));
             return true;
         });
     }
 
-    /** A finished find, no better than the worlds this save has already opened. */
     static ItemStack find(ServerPlayer p, int quality) {
-        List<String> open = new ArrayList<>(List.of("firstmark"));
-        for (MobDef d : MobDef.ALL.values()) if (!open.contains(d.ns) && Facts.get(p.server, d.ns + ":gate").equals("open") && !d.ns.equals("night_shift")) open.add(d.ns);
-        String ns = open.get(p.getRandom().nextInt(open.size()));
-        int act = MobDef.ALL.values().stream().filter(d -> d.ns.equals(ns)).mapToInt(d -> d.act).findFirst().orElse(0);
-        ItemStack s = Quirks.find(p, ns, act, quality);
-        return s == null || s.isEmpty() ? item(NS + "night_locker_key", 1) : s;
+        return item(NS + "night_locker_key", 1);
     }
 
     private static boolean hearts(NightShift.Run run, ServerPlayer p) {
@@ -956,13 +927,12 @@ final class NightDesk {
         });
         room.stand(at.get(1), words("All of It\n", 0xFF4040).append(words("Every tip in the till. Double, or none.", 0xE8E0D0)), 0, 0, true, p -> {
             if (run.tips < 5) {
-                p.displayClientMessage(Component.literal("It does not get up for less than five tips."), true);
+                p.displayClientMessage(Component.literal("It doesn't get up for less than five tips."), true);
                 return false;
             }
             if (run.random.nextInt(100) < 48) room.tip(run.tips, p.getEyePosition());
             else {
                 room.tip(-run.tips, p.getEyePosition());
-                Feats.earn(p, NS + "broke");
             }
             return true;
         });
@@ -995,12 +965,12 @@ final class NightDesk {
         };
         boolean coin = run.random.nextBoolean();
         List<Knock> all = List.of(
-                new Knock("A speaking tube whistles", "It is not joined to anything.", new Way("Answer it", "\"Wrong future. Keep the note.\"", note), new Way("Let it whistle", "It stops, offended, and spits out ten tips.", tips(room, 10)), new Way("Answer as somebody else", coin ? "They believe you. They always hated him." : "It is him.", coin ? big : ouch)),
+                new Knock("A speaking tube whistles", "It isn't joined to anything.", new Way("Answer it", "\"Wrong future. Keep the note.\"", note), new Way("Let it whistle", "It stops, offended, and spits out ten tips.", tips(room, 10)), new Way("Answer as somebody else", coin ? "They believe you. They always hated him." : "It is him.", coin ? big : ouch)),
                 new Knock("A portrait asks if it looks fat", "The frame creaks.", new Way("\"Yes.\"", "It cries. Then it gives you something it was saving.", p -> ouch.run(p) && big.run(p)), new Way("\"No.\"", "It tips you.", tips(room, 20)), new Way("\"In which light?\"", "It has never been so happy. You feel better too.", heal)),
                 new Knock("A man in a long coat", "\"Psst. Tomorrow. Fell off a calendar.\"", new Way("Buy it (25 tips)", "It is a Wednesday, but a good one.", pay(room, 25, big)), new Way("\"Is it stolen?\"", "He runs. He drops things as he runs.", tips(room, 14)), new Way("Take his coat", "It is a very warm coat.", p -> hearts(run, p))),
                 new Knock("A cat sleeps on a note", "It is an important note. It is a more important cat.", new Way("Wait", "You both have a nice rest.", heal), new Way("Move the cat", "You have the note. The cat has your sleeve.", p -> ouch.run(p) && big.run(p)), new Way("Stroke the cat", "It moves over by itself.", p -> better(run, p))),
                 new Knock("A suitcase, ticking", "The label says: DO NOT. The rest is torn off.", new Way("Open it", coin ? "Forty alarm clocks, and somebody's savings." : "Forty alarm clocks.", coin ? tips(room, 45) : ouch), new Way("Shake it", "It apologises and pays you to stop.", tips(room, 12)), new Way("Leave it", "Sensible. You feel oddly refreshed.", heal)),
-                new Knock("Yourself, a little older", "\"Lend me twenty. You will be glad you did.\"", new Way("Lend it (20 tips)", "\"I was glad I did,\" you say, and hand it back with interest.", pay(room, 20, p -> big.run(p) && note.run(p))), new Way("\"You owe me already.\"", "You did not think of that. You will.", tips(room, 15)), new Way("\"What happens to us?\"", "\"Eat better.\"", p -> hearts(run, p))),
+                new Knock("Yourself, a little older", "\"Lend me twenty. You will be glad you did.\"", new Way("Lend it (20 tips)", "\"I was glad I did,\" you say, and hand it back with interest.", pay(room, 20, p -> big.run(p) && note.run(p))), new Way("\"You owe me already.\"", "You didn't think of that. You will.", tips(room, 15)), new Way("\"What happens to us?\"", "\"Eat better.\"", p -> hearts(run, p))),
                 new Knock("The scales", "A sign: ONE SIZE ONLY. The size is up to you.", new Way("Bigger", "Mind your head.", p -> {
                     for (ServerPlayer q : run.up()) run.notes(q).add(q, NightNotes.Note.GROW, 1);
                     return true;
@@ -1041,7 +1011,7 @@ final class NightDesk {
     private static NightShift.Act pay(NightShift.Room room, int n, NightShift.Act then) {
         return p -> {
             if (room.run.tips < n) {
-                p.displayClientMessage(Component.literal("You have " + room.run.tips + " tips. That is not " + n + "."), true);
+                p.displayClientMessage(Component.literal("You have " + room.run.tips + " tips. That isn't " + n + "."), true);
                 return false;
             }
             room.tip(-n, p.getEyePosition());
@@ -1201,7 +1171,6 @@ final class NightBlank {
             if (room.done) return;
             room.done = true;
             for (ServerPlayer p : room.run.players()) {
-                Feats.earn(p, NS + "blank_page");
                 Keeper.of(p).flag(NS + "night_blank", true);
                 Fx.title(p, words("First Words", 0xFFFFFF), words("Somebody drew first, and it was you", 0xE8E0D0), 10, 80, 30);
                 sound(room.level, p.position(), "sfx.victory", 1);

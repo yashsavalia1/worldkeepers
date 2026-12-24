@@ -1,0 +1,25 @@
+{
+ "fish": "trades:noon",
+ "conditions": [
+  {
+   "type": "worldkeepers:bites",
+   "world": "buried_sun"
+  }
+ ],
+ "selection_weight": 2.0,
+ "selection_quality": 1.0,
+ "strength": 0.8,
+ "speed": 1.5,
+ "behavior": "jitter",
+ "journal_profile": {
+  "description": "When it turns over, the whole of Fourth Street draws the curtains.",
+  "location": "The Buried Sun: In the Sunstream, where the light runs in a bed",
+  "rarity": "legendary",
+  "group": "freshwater"
+ },
+ "size": {
+  "typical_low_cm": 1610,
+  "typical_high_cm": 2079,
+  "record_high_cm": 2277
+ }
+}

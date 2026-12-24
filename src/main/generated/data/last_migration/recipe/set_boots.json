@@ -1,0 +1,1 @@
+{"type":"minecraft:crafting_shaped","category":"misc","key":{"F":{"item":"last_migration:felt_sheet"},"N":{"item":"last_migration:hobnail"}},"pattern":["F F","N N"],"result":{"id":"last_migration:set_boots","count":1}}

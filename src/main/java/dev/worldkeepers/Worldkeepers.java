@@ -45,6 +45,17 @@ public final class Worldkeepers implements ModInitializer {
         return id.getPath().equals("world") ? id.getNamespace() : level.dimension() == Level.OVERWORLD ? "firstmark" : "";
     }
 
+    /** Calls init() of a system by name, so that this file compiles before its author has handed it in. */
+    private static void start(String name) {
+        try {
+            Class.forName("dev.worldkeepers." + name).getMethod("init").invoke(null);
+        } catch (ClassNotFoundException e) {
+            LOG.warn("{} is not built yet", name);
+        } catch (ReflectiveOperationException e) {
+            throw new IllegalStateException(name, e);
+        }
+    }
+
     @Override
     public void onInitialize() {
         Content.load();
@@ -54,6 +65,7 @@ public final class Worldkeepers implements ModInitializer {
         Facts.init();
         Keeper.init();
         Hooks.init();
+        start("core.ListNames");
         BlockSystem.init();
         CombatSystem.init();
         SkillSystem.init();
@@ -61,8 +73,14 @@ public final class Worldkeepers implements ModInitializer {
         dev.worldkeepers.pantry.PantrySystem.init();
         dev.worldkeepers.trades.TradesSystem.init();
         dev.worldkeepers.events.EventsSystem.init();
+        dev.worldkeepers.economy.Marks.init();
+        dev.worldkeepers.combat.Sets.init();
+        dev.worldkeepers.gear.ToolSteps.init();
         MobSystem.init();
         WorldSystem.init();
+        dev.worldkeepers.dungeon.Dungeons.init();
+        dev.worldkeepers.travel.Waystations.init();
+        for (String c : new String[]{"enchanting.Enchanting", "storage.Storage", "farming.Farming", "portal.Portals", "boss.Bosses", "economy.gacha.Gacha"}) start(c);
         StorySystem.init();
         UiSystem.init();
         Worlds.init();

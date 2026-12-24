@@ -5,6 +5,8 @@ import com.google.gson.JsonObject;
 import dev.worldkeepers.core.Facts;
 import dev.worldkeepers.core.Hooks;
 import dev.worldkeepers.core.Keeper;
+import dev.worldkeepers.economy.Shops;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Player;
@@ -13,26 +15,22 @@ import java.util.*;
 
 import static dev.worldkeepers.core.Content.*;
 
-/** Conversations and shops. Each player talks alone, the world goes on. */
+/** Conversations. Each player talks alone, the world goes on. People of the plan say what their quests say, everybody else has written pages. */
 public final class Talks {
-    /** waiting: quest steps that this talk finishes when it ends. */
     private static final class Session {
         final String npc;
         final int entity;
-        final List<String[]> waiting;
         List<JsonObject> shown = List.of();
         /** The conditions under which this page was reached. */
         List<JsonObject> needs = List.of();
-        final Set<String> read = new HashSet<>();
 
-        Session(String npc, int entity, List<String[]> waiting) {
+        Session(String npc, int entity) {
             this.npc = npc;
             this.entity = entity;
-            this.waiting = waiting;
         }
     }
 
-    private static final Map<UUID, Session> TALK = new HashMap<>(), SHOP = new HashMap<>();
+    private static final Map<UUID, Session> TALK = new HashMap<>();
     private static final int MAX_ANSWERS = 4;
 
     private Talks() {}
@@ -43,70 +41,111 @@ public final class Talks {
         if (npc == null) return null;
         close(p);
         Keeper.of(p).sub("met").putBoolean(npcId, true);
-        // A page about something the player brings comes before the hands are empty.
-        JsonObject brought = first(p, npc);
-        if (brought != null && !obj(brought, "when").toString().contains("\"item:")) brought = null;
-        Quests.deliver(p, npcId);
-        Session s = new Session(npcId, entity, Quests.waiting(p.server, npcId));
+        Session s = new Session(npcId, entity);
         TALK.put(p.getUUID(), s);
         StorySystem.dirty();
-        JsonObject node = brought == null ? first(p, npc) : brought;
+        JsonObject node = npc.has("plan") ? page(p, npc) : first(p, npc);
         s.needs = node == null || !Facts.test(obj(node, "when"), p) ? List.of() : List.of(obj(node, "when"));
         return show(p, s, npc, node);
     }
 
-    /** The first unnamed node whose condition holds. Only talk about how a world or the story ended, or about a quest that is over, gives way to a later node that offers something or that an open quest waits for. */
-    static JsonObject first(ServerPlayer p, JsonObject npc) {
-        for (var e : Save.of(p.server).quests.entrySet()) for (JsonObject s : Quests.open(get("quests", e.getKey()), e.getValue())) {
-            var g = Quests.goal(s);
-            String who = str(npc, "id", "");
-            boolean brings = g.kind().equals("bring") && g.extra().equals(who) && StorySystem.count(p, g.id()) >= g.n();
-            if (!s.has("words") || !brings && !g.signal().equals("talk:" + who)) continue;
-            JsonObject own = new JsonObject(), has = new JsonObject();
-            if (brings) has.addProperty("item:" + g.id(), g.n());
-            own.add("when", has);
-            own.add("text", s.get("words"));
-            return own;
-        }
-        JsonObject found = null;
-        for (JsonObject n : objects(npc, "talk")) {
-            if (!str(n, "name", "").isEmpty() || !Facts.test(obj(n, "when"), p)) continue;
-            if (found == null && !obj(n, "when").isEmpty() && !ended(n)) return n;
-            if (!Quests.offer(p, npc, n).isEmpty() || Quests.waits(p, npc, n) || obj(n, "when").toString().contains("\"step:")) return n;
-            if (found == null) found = n;
-        }
-        // Behind talk about the end may be the only way to a thing an open step needs.
-        if (found != null && ended(found) && giftNeeded(p, npc)) {
-            for (JsonObject n : objects(npc, "talk")) {
-                if (!str(n, "name", "").isEmpty() || !Facts.test(obj(n, "when"), p) || ended(n)) continue;
-                return n;
-            }
-        }
-        return found;
+    // ------------------------------------------------------------ people of the plan
+
+    /** "ns/person", as in the plan. */
+    private static String person(JsonObject npc) {
+        String id = str(npc, "id", "");
+        return npc.has("plan") ? id.substring(0, id.indexOf(':')) + "/" + str(npc, "plan", "") : id;
     }
 
-    private static boolean ended(JsonObject node) {
-        return obj(node, "when").toString().matches("\\{\"([a-z_]+:(resolution|ending)\":(\\[[^]]*]|[^,{]*)|quest:[a-z0-9_:]+\":\"done\")}");
+    /** The open task that this person has words or gifts of its own for, or null. */
+    static JsonObject words(ServerPlayer p, String npc) {
+        for (JsonObject q : Quests.open(p)) if (str(q, "giver", "").equals(npc)) {
+            List<JsonObject> left = Quests.left(q, Quests.get(p, q));
+            if (!left.isEmpty() && left.getFirst().has("say")) return left.getFirst();
+        }
+        return null;
     }
 
-    /** True when an open have or bring still wants an item this person can hand over. */
-    private static boolean giftNeeded(ServerPlayer p, JsonObject npc) {
-        Set<String> gifts = new HashSet<>();
-        for (JsonObject n : objects(npc, "talk")) for (JsonObject o : objects(n, "ask")) {
-            if (!Facts.test(obj(o, "when"), p)) continue;
-            for (String a : strings(o, "do")) if (a.startsWith("give:")) gifts.add(StorySystem.id(a.substring(5)));
-        }
-        if (gifts.isEmpty()) return false;
-        for (var e : Save.of(p.server).quests.entrySet()) {
-            for (JsonObject s : Quests.open(get("quests", e.getKey()), e.getValue())) {
-                Quests.Goal g = Quests.goal(s);
-                if ((g.kind().equals("have") || g.kind().equals("bring")) && gifts.contains(g.id()) && StorySystem.count(p, g.id()) < g.n()) return true;
-            }
-        }
-        return false;
+    private static List<JsonObject> by(List<JsonObject> quests, String npc) {
+        return quests.stream().filter(q -> str(q, "giver", "").equals(npc)).toList();
     }
 
-    static JsonObject named(JsonObject npc, String name) {
+    /** Thanks for what is done, then the first of: a gift for an open task, a new quest, what is still to do, a word about the day. */
+    private static JsonObject page(ServerPlayer p, JsonObject npc) {
+        String id = str(npc, "id", "");
+        List<String> text = new ArrayList<>();
+        List<JsonObject> ask = new ArrayList<>();
+        CompoundTag thanked = Keeper.of(p).sub("thanked");
+        String thanks = "";
+        for (JsonObject q : all("quests").values()) if (str(q, "giver", "").equals(id) && Quests.done(p, str(q, "id", ""))) {
+            if (!thanked.getBoolean(str(q, "id", ""))) thanks = str(q, "thanks", "");
+            thanked.putBoolean(str(q, "id", ""), true);
+            JsonObject ever = obj(q, "ever");
+            if (!ever.isEmpty()) ask.add(answer(str(ever, "text", ""), "ever:" + str(q, "id", "")));
+        }
+        if (!thanks.isEmpty()) text.add(thanks);
+        JsonObject words = words(p, id);
+        List<JsonObject> news = by(Quests.offers(p), id), open = by(Quests.open(p), id);
+        if (words != null) {
+            text.add(str(words, "say", ""));
+            ask.addAll(0, objects(words, "ask"));
+        } else if (!news.isEmpty()) {
+            JsonObject q = news.getFirst();
+            text.add(str(q, "why", "") + "\n" + tasks(objects(q, "steps")) + gives(q));
+            ask.add(0, answer("I will do it.", "start:" + str(q, "id", "")));
+            ask.add(1, answer("Not now."));
+        } else if (!open.isEmpty()) {
+            JsonObject q = open.getFirst();
+            text.add((thanks.isEmpty() ? str(q, "why", "") + "\n" : "") + tasks(Quests.left(q, Quests.get(p, q))));
+        } else if (thanks.isEmpty()) text.add(strings(npc, "idle").isEmpty() ? "Hello!" : strings(npc, "idle").getFirst());
+        if (Shops.has(p, person(npc))) ask.add(answer("What do you have for sale?", "shop"));
+        // Lessons of the trades, see TradesSystem.lines().
+        for (JsonObject n : objects(npc, "talk")) if (str(n, "name", "").isEmpty()) for (JsonObject a : objects(n, "ask")) if (Facts.test(obj(a, "when"), p)) ask.add(a);
+        if (words == null && news.isEmpty()) ask.add(answer("Bye."));
+        JsonObject node = new JsonObject();
+        JsonArray t = new JsonArray(), a = new JsonArray();
+        t.add(String.join("\n", text));
+        ask.forEach(a::add);
+        node.add("text", t);
+        node.add("ask", a);
+        return node;
+    }
+
+    private static String tasks(List<JsonObject> steps) {
+        return String.join("\n", steps.stream().map(s -> "- " + str(s, "text", "")).toList());
+    }
+
+    private static String gives(JsonObject quest) {
+        String more = String.join(" and ", Quests.extras(quest).stream().map(x -> x.name()).toList()), gives = str(quest, "gives", "");
+        if (gives.isEmpty() && more.isEmpty()) return "";
+        return "\nFor you: " + (gives.isEmpty() || more.isEmpty() ? gives + more : gives + ", and " + more) + (gives.endsWith(".") ? "" : ".");
+    }
+
+    /** What somebody has for you since their quest is done: once a day, or for something in return. */
+    static void ever(ServerPlayer p, String quest) {
+        JsonObject ever = obj(get("quests", quest), "ever");
+        if (ever.isEmpty() || !Quests.done(p, quest)) return;
+        String cost = str(ever, "cost", ""), item = str(ever, "item", ""), name = Quests.speaker;
+        long day = p.server.overworld().getDayTime() / 24000 + 1;
+        CompoundTag given = Keeper.of(p).sub("ever");
+        String no = !cost.isEmpty() ? StorySystem.count(p, cost) > 0 ? "" : "You have no " + Quests.low(StorySystem.stack(cost).getHoverName().getString()) + " with you."
+                : given.getLong(quest) != day ? "" : "You had yours today. Come back tomorrow.";
+        if (no.isEmpty()) {
+            if (cost.isEmpty()) given.putLong(quest, day);
+            else StorySystem.take(p, cost, 1);
+            Quests.reward(p, List.of(item));
+        }
+        Hooks.run(p, List.of("say:" + (no.isEmpty() ? "Here you are!" : no)));
+    }
+
+    // ------------------------------------------------------------ written pages
+
+    /** The first unnamed node whose condition holds. */
+    private static JsonObject first(ServerPlayer p, JsonObject npc) {
+        return objects(npc, "talk").stream().filter(n -> str(n, "name", "").isEmpty() && Facts.test(obj(n, "when"), p)).findFirst().orElse(null);
+    }
+
+    private static JsonObject named(JsonObject npc, String name) {
         if (!name.isEmpty()) for (JsonObject n : objects(npc, "talk")) if (str(n, "name", "").equals(name)) return n;
         return null;
     }
@@ -116,21 +155,24 @@ public final class Talks {
         if (node == null) text = List.of(text.isEmpty() ? "..." : text.get(p.getRandom().nextInt(text.size())));
         List<JsonObject> shown = new ArrayList<>();
         if (node != null) for (JsonObject o : objects(node, "ask")) if (shown.size() < MAX_ANSWERS && Facts.test(obj(o, "when"), p)) shown.add(o);
-        boolean opening = node == null || str(node, "name", "").isEmpty();
-        if (opening && shown.size() < MAX_ANSWERS && !list(npc, "shop").isEmpty() && !list(npc, "talk").toString().contains("\"shop\"")) {
+        if (!npc.has("plan") && (node == null || str(node, "name", "").isEmpty()) && shown.size() < MAX_ANSWERS && Shops.has(p, person(npc)) && !list(npc, "talk").toString().contains("\"shop\"")) {
             shown.add(answer("What do you have for sale?", "shop"));
             if (shown.size() == 1) shown.add(answer("Goodbye."));
         }
         s.shown = shown;
-        if (!opening) s.read.add(str(node, "name", ""));
-        JsonObject page = person(s, npc);
+        JsonObject page = new JsonObject();
+        page.addProperty("npc", s.npc);
+        page.addProperty("entity", s.entity);
+        page.addProperty("name", str(npc, "name", ""));
+        page.addProperty("job", str(npc, "job", ""));
+        page.addProperty("voice", num(npc, "voice", 1));
         page.addProperty("text", String.join(" ", text));
         JsonArray ask = new JsonArray();
         for (JsonObject o : shown) {
             JsonObject a = new JsonObject();
             a.addProperty("text", str(o, "text", ""));
             String icon = "";
-            for (String d : strings(o, "do")) icon = d.startsWith("start:") ? "!" : d.equals("shop") ? "$" : d.startsWith("vote:") ? "?" : icon;
+            for (String d : strings(o, "do")) icon = d.startsWith("start:") ? "!" : d.equals("shop") ? "$" : icon;
             a.addProperty("icon", icon);
             ask.add(a);
         }
@@ -145,16 +187,6 @@ public final class Talks {
         JsonArray run = new JsonArray();
         for (String a : actions) run.add(a);
         o.add("do", run);
-        return o;
-    }
-
-    private static JsonObject person(Session s, JsonObject npc) {
-        JsonObject o = new JsonObject();
-        o.addProperty("npc", s.npc);
-        o.addProperty("entity", s.entity);
-        o.addProperty("name", str(npc, "name", ""));
-        o.addProperty("job", str(npc, "job", ""));
-        o.addProperty("voice", num(npc, "voice", 1));
         return o;
     }
 
@@ -179,6 +211,8 @@ public final class Talks {
         Quests.speaker = str(npc, "name", "");
         Hooks.run(p, actions);
         Quests.speaker = old;
+        // Whoever has two things to ask for asks for the second one right away.
+        if (actions.stream().anyMatch(a -> a.startsWith("start:")) && npc.has("plan") && !by(Quests.offers(p), s.npc).isEmpty()) return show(p, s, npc, page(p, npc));
         JsonObject next = named(npc, str(o, "goto", ""));
         // What an action was paid with is gone on purpose, so only a plain step on carries its condition along.
         if (next != null) {
@@ -189,9 +223,8 @@ public final class Talks {
         return null;
     }
 
-    /** Talking or voting. */
     public static boolean busy(ServerPlayer p) {
-        return TALK.containsKey(p.getUUID()) || Votes.voting(p);
+        return TALK.containsKey(p.getUUID());
     }
 
     /** Whoever gets something for it pays all of it. A plain hand-in may be shared between friends. */
@@ -202,46 +235,16 @@ public final class Talks {
         return costs.entrySet().stream().allMatch(c -> StorySystem.count(p, c.getKey()) >= c.getValue());
     }
 
-    /** A talk counts for the story when it came to its end. Whoever leaves in the middle can have it again. */
     public static void close(ServerPlayer p) {
-        Session s = TALK.remove(p.getUUID());
-        if (s == null) return;
-        StoryNet.send(p, "talkend", new JsonObject());
-        if (s.shown.stream().noneMatch(o -> matters(s, o, new HashSet<>(s.read)))) Quests.talked(p, s.waiting);
-    }
-
-    /** An answer that does something, or leads to an unread page where one does. Questions that only bring more words may stay unasked. */
-    private static boolean matters(Session s, JsonObject answer, Set<String> seen) {
-        if (strings(answer, "do").stream().anyMatch(a -> !a.equals("shop"))) return true;
-        String next = str(answer, "goto", "");
-        if (next.isEmpty() || !seen.add(next)) return false;
-        return objects(get("npcs", s.npc), "talk").stream().filter(n -> str(n, "name", "").equals(next)).flatMap(n -> objects(n, "ask").stream()).anyMatch(o -> matters(s, o, seen));
+        if (TALK.remove(p.getUUID()) != null) StoryNet.send(p, "talkend", new JsonObject());
     }
 
     static void shop(ServerPlayer p) {
         Session s = TALK.get(p.getUUID());
-        JsonObject npc = s == null ? null : get("npcs", s.npc);
-        if (npc == null || list(npc, "shop").isEmpty()) return;
-        SHOP.put(p.getUUID(), s);
-        JsonObject o = person(s, npc);
-        o.add("trades", list(npc, "shop"));
-        StoryNet.send(p, "shop", o);
-    }
-
-    /** Returns how often the trade was made. */
-    public static int buy(ServerPlayer p, int i, int times) {
-        Session s = SHOP.get(p.getUUID());
-        if (s == null || far(p, s)) return 0;
-        JsonArray trades = list(get("npcs", s.npc), "shop");
-        if (i < 0 || i >= trades.size()) return 0;
-        String pay = trades.get(i).getAsJsonArray().get(0).getAsString(), get = trades.get(i).getAsJsonArray().get(1).getAsString();
-        String id = StorySystem.id(pay);
-        int price = StorySystem.amount(pay), done = Math.min(Math.clamp(times, 0, 64), StorySystem.count(p, id) / price);
-        if (done == 0) return 0;
-        StorySystem.take(p, id, price * done);
-        for (int k = 0; k < done; k++) StorySystem.give(p, StorySystem.stack(get));
-        StorySystem.sound(p, "sfx.coin", 1);
-        return done;
+        if (s == null) return;
+        String who = person(get("npcs", s.npc));
+        close(p);
+        Shops.open(p, who);
     }
 
     private static boolean far(ServerPlayer p, Session s) {
@@ -249,18 +252,17 @@ public final class Talks {
         return e == null || e.distanceToSqr(p) > 144;
     }
 
-    /** Whether this player has the talk or the shop of this person open. */
+    /** Whether this player is talking to this person. */
     public static boolean with(Player p, Entity who) {
-        return java.util.stream.Stream.of(TALK, SHOP).map(m -> m.get(p.getUUID())).anyMatch(s -> s != null && s.entity == who.getId());
+        Session s = TALK.get(p.getUUID());
+        return s != null && s.entity == who.getId();
     }
 
     static void forget(UUID player) {
         TALK.remove(player);
-        SHOP.remove(player);
     }
 
     static void clear() {
         TALK.clear();
-        SHOP.clear();
     }
 }

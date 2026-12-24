@@ -1,0 +1,20 @@
+{
+ "fish": "trades:moon_sole",
+ "conditions": [
+  {
+   "type": "worldkeepers:bites",
+   "world": "borrowed_moon"
+  }
+ ],
+ "selection_weight": 10.0,
+ "selection_quality": 0.0,
+ "strength": 0.35,
+ "speed": 0.9,
+ "behavior": "plateau",
+ "journal_profile": {
+  "description": "Shows everybody the same side and will not discuss the other.",
+  "location": "The Moon: Up",
+  "rarity": "common",
+  "group": "freshwater"
+ }
+}

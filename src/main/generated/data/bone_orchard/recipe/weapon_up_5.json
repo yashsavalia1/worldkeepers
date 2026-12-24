@@ -1,0 +1,1 @@
+{"type":"minecraft:crafting_shaped","category":"misc","key":{"A":{"item":"bone_orchard:bone_amber"},"T":{"item":"bone_orchard:milk_tooth"},"Q":{"item":"bone_orchard:queen_tusk"},"S":{"item":"bone_orchard:bone_steel"}},"pattern":["ATA","TQT","ASA"],"result":{"id":"bone_orchard:weapon_up_5","count":1}}

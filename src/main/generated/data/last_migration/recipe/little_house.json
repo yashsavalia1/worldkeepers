@@ -1,0 +1,1 @@
+{"type":"minecraft:crafting_shaped","category":"misc","key":{"R":{"item":"last_migration:felt_roof"},"B":{"item":"last_migration:strong_board"},"L":{"item":"last_migration:lit_lamp"}},"pattern":[" R ","BLB","B B"],"result":{"id":"last_migration:little_house","count":1}}

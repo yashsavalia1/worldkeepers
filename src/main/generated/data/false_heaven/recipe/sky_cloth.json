@@ -1,0 +1,1 @@
+{"type":"minecraft:crafting_shaped","category":"misc","key":{"W":{"item":"false_heaven:stillwool"},"S":{"item":"false_heaven:damask_napkin"},"T":{"item":"false_heaven:gold_thread"}},"pattern":["WSW"," T ","WSW"],"result":{"id":"false_heaven:sky_cloth","count":4}}

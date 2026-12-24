@@ -1,0 +1,20 @@
+{
+ "fish": "trades:wet_halo",
+ "conditions": [
+  {
+   "type": "worldkeepers:bites",
+   "world": "false_heaven"
+  }
+ ],
+ "selection_weight": 5.0,
+ "selection_quality": 0.5,
+ "strength": 0.2,
+ "speed": 0.9,
+ "behavior": "sine",
+ "journal_profile": {
+  "description": "Nobody has asked for it. Everybody is feeling above their head.",
+  "location": "The Sky City: Over the Rim, or in a fountain",
+  "rarity": "uncommon",
+  "group": "void"
+ }
+}

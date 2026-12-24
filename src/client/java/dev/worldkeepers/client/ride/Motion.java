@@ -1,6 +1,7 @@
 package dev.worldkeepers.client.ride;
 
-import dev.worldkeepers.combat.CombatSystem;
+import dev.worldkeepers.client.combat.Jumps;
+import dev.worldkeepers.combat.Sets;
 import dev.worldkeepers.core.Keeper;
 import dev.worldkeepers.core.Sounds;
 import dev.worldkeepers.ride.Mount;
@@ -153,8 +154,7 @@ final class Motion {
         }
         dir = wish(p);
         if (dir == Vec3.ZERO) dir = look(p).scale(-1);
-        double far = CombatSystem.weight(p).equals("heavy") ? .78 : 1;
-        vel = dir.scale((p.onGround() ? .66 : .56) * far);
+        vel = dir.scale(p.onGround() ? .66 : .56);
         cooldown = COOLDOWN;
         mode = "roll";
         age = 0;
@@ -294,6 +294,7 @@ final class Motion {
                 wallJump(p, away);
                 return false;
             }
+            if (Jumps.jump(p)) return false;
             if (glider() > 0 && !p.getAbilities().mayfly && !chestFlies(p)) {
                 open(p);
                 return glide(p, false, false, false);
@@ -461,7 +462,7 @@ final class Motion {
     // --- the wing -----------------------------------------------------------------------------------------------------
 
     private static void open(LocalPlayer p) {
-        flaps = glider();
+        flaps = Math.min(3, glider());
         Vec3 v = p.getDeltaMovement(), look = look(p);
         double s = Math.max(.42, v.horizontalDistance() + Math.max(0, -v.y) * .35);
         p.setDeltaMovement(look.x * s, Math.max(v.y * .3, -.1) + .16, look.z * s);
@@ -499,7 +500,9 @@ final class Motion {
             RideClient.send("flap", "", 0, Vec3.ZERO);
             sound(p, "sfx.whoosh", .8f, .8f);
         }
-        v = Physics.glide(v, p.getXRot(), p.getYRot(), glider(), weight(p), v.y < .9 ? up : 0);
+        // The fourth step of the world 10 armor climbs twice as fast.
+        int wing = glider() == Physics.WINGS && Sets.worn(p, "false_heaven", 4) ? Physics.WINGS + 1 : glider();
+        v = Physics.glide(v, p.getXRot(), p.getYRot(), wing, weight(p), v.y < .9 ? up : 0);
         p.setDeltaMovement(v);
         p.move(MoverType.SELF, v);
         p.calculateEntityAnimation(false);

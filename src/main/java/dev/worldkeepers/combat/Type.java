@@ -6,22 +6,22 @@ import java.util.Locale;
 public enum Type {
     //         class        power pace reach arc  weight wind swing guard
     SWORD("swordsman",      .95f, 10, 3.7f, 115, 1, 0, 7, .5f),
-    GREATSWORD("swordsman", 1.7f, 21, 4.5f, 190, 2, 4, 12, 0),
-    BOW("archer",           2.4f, 10, 3f, 60, 1, 0, 6, 0),
-    CROSSBOW("archer",      3f, 10, 3f, 60, 2, 0, 6, 0),
+    GREATSWORD("swordsman", 2f, 21, 4.5f, 190, 2, 4, 12, 0),
+    BOW("archer",           2.9f, 10, 3f, 60, 1, 0, 6, 0),
+    CROSSBOW("archer",      2.8f, 10, 3f, 60, 2, 0, 6, 0),
     STAFF("mage",           .65f, 9, 0, 0, 0, 0, 6, 0),
     SPELLBOOK("mage",       .3f, 13, 0, 0, 0, 0, 7, 0),
-    DAGGERS("assassin",     .5f, 5, 3.2f, 80, 0, 0, 4, 0),
-    THROWING("assassin",    .52f, 8, 0, 0, 0, 0, 5, 0),
+    DAGGERS("assassin",     .47f, 5, 3.2f, 80, 0, 0, 4, 0),
+    THROWING("assassin",    .6f, 8, 0, 0, 0, 0, 5, 0),
     HAMMER("guardian",      1.6f, 22, 3.6f, 90, 3, 5, 13, .8f),
-    SPEAR("guardian",       .95f, 13, 5.4f, 30, 1, 1, 7, 0),
+    SPEAR("guardian",       1.2f, 13, 5.4f, 40, 1, 1, 7, 0),
     SHIELD("guardian",      .9f, 15, 3.2f, 100, 2, 0, 7, 1),
     CATALYST("summoner",    .9f, 11, 0, 0, 0, 0, 6, 0),
-    TOTEM("summoner",       .45f, 11, 0, 0, 0, 0, 6, 0),
+    TOTEM("summoner",       .5f, 11, 0, 0, 0, 0, 6, 0),
     SCYTHE("summoner",      1.25f, 17, 4.6f, 200, 2, 2, 10, 0),
     GAUNTLETS("assassin",   .36f, 4, 3f, 80, 0, 0, 4, 0),
     FLAIL("guardian",       1.2f, 17, 4.8f, 170, 2, 2, 10, 0),
-    CANNON("archer",        1.8f, 11, 0, 0, 2, 0, 7, 0);
+    CANNON("archer",        1.3f, 11, 0, 0, 2, 0, 7, 0);
 
     public final String owner;
     public final float power, reach, guard;

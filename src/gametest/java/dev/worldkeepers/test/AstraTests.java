@@ -1,18 +1,12 @@
 package dev.worldkeepers.test;
 
-import dev.worldkeepers.combat.Probe;
 import dev.worldkeepers.core.Content;
 import dev.worldkeepers.core.Facts;
 import dev.worldkeepers.mob.Dummy;
-import dev.worldkeepers.mob.MobSystem;
 import dev.worldkeepers.ride.Ride;
 import dev.worldkeepers.ride.RideNet;
-import dev.worldkeepers.story.Quests;
 import dev.worldkeepers.worlds.NightShift;
 import dev.worldkeepers.core.Keeper;
-import dev.worldkeepers.pantry.PantrySystem;
-import dev.worldkeepers.pantry.Quick;
-import dev.worldkeepers.story.Rescue;
 import dev.worldkeepers.story.StorySystem;
 import dev.worldkeepers.story.Talks;
 import net.fabricmc.fabric.api.gametest.v1.FabricGameTest;
@@ -21,7 +15,6 @@ import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.Items;
 import net.minecraft.world.phys.Vec3;
 
 import java.util.List;
@@ -49,44 +42,22 @@ public final class AstraTests implements FabricGameTest {
         });
     }
 
+    /** Keys and summons come along through death, the whole stack with all that was done to it. The rest waits in the grave. */
     @GameTest(template = EMPTY_STRUCTURE, batch = "astra")
-    public void deathKeepsWholeStacks(GameTestHelper t) {
+    public void deathKeepsKeysAndSummons(GameTestHelper t) {
         ServerPlayer p = player(t);
-        var toy = PantrySystem.whole("confetti");
-        t.assertTrue(PantrySystem.finished(toy), "missing initial finish");
-        var cage = StorySystem.stack("pantry:pocket_cage");
-        var who = new net.minecraft.nbt.CompoundTag();
-        who.putString("who", "type:minecraft:chicken");
-        cage.set(net.minecraft.core.component.DataComponents.CUSTOM_DATA, net.minecraft.world.item.component.CustomData.of(who));
-        p.getInventory().add(toy.copy());
-        p.getInventory().add(cage.copy());
+        var key = StorySystem.stack("firstmark:cellar_key*3");
+        key.set(net.minecraft.core.component.DataComponents.CUSTOM_NAME, net.minecraft.network.chat.Component.literal("Mine"));
+        var summon = StorySystem.stack("firstmark:road_horn");
+        p.getInventory().add(key.copy());
+        p.getInventory().add(summon.copy());
         p.getInventory().dropAll();
         t.runAfterDelay(25, () -> {
             var bag = p.getInventory().items;
-            t.assertTrue(bag.stream().anyMatch(s -> ItemStack.isSameItemSameComponents(s, toy)), "the paid finish is gone");
-            t.assertTrue(bag.stream().anyMatch(s -> ItemStack.isSameItemSameComponents(s, cage)), "the creature is gone from the cage");
+            t.assertTrue(bag.stream().filter(s -> ItemStack.isSameItemSameComponents(s, key)).mapToInt(ItemStack::getCount).sum() == 3, "the keys are gone or changed");
+            t.assertTrue(bag.stream().anyMatch(s -> ItemStack.matches(s, summon)), "the summon is gone");
             leave(t, p);
         });
-    }
-
-    @GameTest(template = EMPTY_STRUCTURE, batch = "astra")
-    public void usedUpStockIsNotLostProperty(GameTestHelper t) {
-        ServerPlayer p = player(t);
-        String id = "pantry:lottery_ticket";
-        StorySystem.give(p, StorySystem.stack(id));
-        Quick.press(p, new Quick.Press("set", 0, id));
-        Quick.press(p, new Quick.Press("use", 0, ""));
-        var ticket = StorySystem.stack(id).getItem();
-        t.assertTrue(p.getInventory().countItem(ticket) == 0, "ticket was not used");
-        p.getInventory().clearContent();
-        List<String> stock = List.of("night_shift:night_locker_key", "bone_orchard:rib_seed", "pantry:confetti");
-        for (String s : stock) StorySystem.give(p, StorySystem.stack(s));
-        StorySystem.give(p, StorySystem.stack("buried_sun:kings_crown"));
-        p.getInventory().clearContent();
-        var back = Rescue.lost(p);
-        t.assertTrue(!back.contains(id) && stock.stream().noneMatch(back::contains), "used-up stock came back free: " + back);
-        t.assertTrue(back.contains("buried_sun:kings_crown") || StorySystem.count(p, "buried_sun:kings_crown") > 0, "a thing there is one of is neither on the Papers page nor given back: " + back);
-        leave(t, p);
     }
 
     @GameTest(template = EMPTY_STRUCTURE, batch = "astra")
@@ -110,130 +81,6 @@ public final class AstraTests implements FabricGameTest {
         Talks.answer(p, 1);
         var page = Talks.answer(p, 0);
         t.assertTrue(page != null && page.toString().contains("Here you are"), "missing offer");
-    }
-
-    @SuppressWarnings("unchecked")
-    private static java.util.Map<String, Object> quests(ServerPlayer p) throws ReflectiveOperationException {
-        var of = Class.forName("dev.worldkeepers.story.Save").getDeclaredMethod("of", net.minecraft.server.MinecraftServer.class);
-        of.setAccessible(true);
-        Object save = of.invoke(null, p.server);
-        var field = save.getClass().getDeclaredField("quests");
-        field.setAccessible(true);
-        return (java.util.Map<String, Object>) field.get(save);
-    }
-
-    private static void pay(ServerPlayer p, String quest) throws ReflectiveOperationException {
-        var pay = Quests.class.getDeclaredMethod("pay", ServerPlayer.class, String.class, com.google.gson.JsonObject.class);
-        pay.setAccessible(true);
-        pay.invoke(null, p, quest, Content.get("quests", quest));
-    }
-
-    @GameTest(template = EMPTY_STRUCTURE, batch = "astra_facts")
-    public void lateShareKeepsTheAct(GameTestHelper t) throws ReflectiveOperationException {
-        ServerPlayer p = player(t);
-        String act = "worldkeepers:act", old = Facts.get(p.server, act);
-        try {
-            Facts.set(p.server, act, "5");
-            pay(p, "false_heaven:the_ninth_room");
-            t.assertTrue(Facts.get(p.server, act).equals("5"), "a late share turned the act back to " + Facts.get(p.server, act));
-        } finally {
-            Facts.set(p.server, act, old);
-        }
-        leave(t, p);
-    }
-
-    @GameTest(template = EMPTY_STRUCTURE, batch = "astra_facts")
-    public void lateShareKeepsTheStanding(GameTestHelper t) throws ReflectiveOperationException {
-        ServerPlayer p = player(t);
-        String standing = "seventh_expedition:standing_1", old = Facts.get(p.server, standing);
-        try {
-            Facts.set(p.server, standing, "war");
-            pay(p, "seventh_expedition:nothing_yet");
-            t.assertTrue(Facts.get(p.server, standing).equals("war"), "a late share changed the standing to " + Facts.get(p.server, standing));
-            // It is the last step that swears you in, once.
-            var steps = Content.list(Content.get("quests", "seventh_expedition:nothing_yet"), "steps");
-            t.assertTrue(steps.get(steps.size() - 1).toString().contains("signal:seventh_expedition:sworn_1"), "nothing swears you in");
-        } finally {
-            Facts.set(p.server, standing, old);
-        }
-        leave(t, p);
-    }
-
-    @GameTest(template = EMPTY_STRUCTURE, batch = "astra_facts")
-    public void blankNightsAfterTheCredits(GameTestHelper t) throws ReflectiveOperationException {
-        ServerPlayer p = player(t);
-        String act = "worldkeepers:act", old = Facts.get(p.server, act);
-        var quests = quests(p);
-        var one = quests.remove("firstmark:blank_night_1");
-        var two = quests.remove("firstmark:blank_night_2");
-        try {
-            Facts.set(p.server, act, "5");
-            for (int n = 1; n <= 2; n++) {
-                String id = "firstmark:blank_night_" + n;
-                t.assertTrue(Quests.state(p, id).equals("new"), id + " is " + Quests.state(p, id) + " after the finale");
-                Quests.start(p, id);
-                t.assertTrue(Quests.state(p, id).equals("step:ring"), id + " cannot be taken after the finale");
-            }
-        } finally {
-            quests.remove("firstmark:blank_night_1");
-            quests.remove("firstmark:blank_night_2");
-            if (one != null) quests.put("firstmark:blank_night_1", one);
-            if (two != null) quests.put("firstmark:blank_night_2", two);
-            Facts.set(p.server, act, old);
-        }
-        leave(t, p);
-    }
-
-    private static void fill(ServerPlayer p) {
-        for (int i = 0; i < p.getInventory().items.size(); i++)
-            if (p.getInventory().items.get(i).isEmpty()) p.getInventory().items.set(i, new ItemStack(Items.DIRT, 64));
-    }
-
-    @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 3000, batch = "astra_relic")
-    public void bossRelicOnAFullBag(GameTestHelper t) {
-        ServerPlayer p = player(t);
-        var relic = StorySystem.stack("night_shift:last_torch").getItem();
-        t.assertTrue(NightShift.play(List.of(p), 10, false), "shift failed");
-        int[] left = {0};
-        t.onEachTick(() -> {
-            if (left[0] != 0) return;
-            var boss = NightShift.foes(p).stream().filter(m -> m.contentId().equals("night_shift:supervisor")).findFirst().orElse(null);
-            if (boss == null) return;
-            fill(p);
-            boss.finish(p);
-            ServerPlayConnectionEvents.DISCONNECT.invoker().onPlayDisconnect(p.connection, p.server);
-            p.getInventory().clearContent();
-            left[0] = (int) t.getTick();
-        });
-        t.succeedWhen(() -> {
-            t.assertTrue(left[0] != 0 && t.getTick() > left[0] + 30, "still on shift");
-            t.assertTrue(p.getInventory().countItem(relic) == 1, "the first-win relic is gone");
-            Talks.close(p);
-            p.server.getPlayerList().remove(p);
-        });
-    }
-
-    @GameTest(template = EMPTY_STRUCTURE, batch = "astra")
-    public void oneMakersMark(GameTestHelper t) {
-        ServerPlayer p = player(t);
-        Keeper.of(p).tag().putInt("forged", 9);
-        p.getInventory().setItem(0, StorySystem.stack("worldkeepers:keeper_sword"));
-        for (int i = 1; i < 6; i++) p.getInventory().setItem(i, StorySystem.stack("worldkeepers:coin*64"));
-        fill(p);
-        // The rerolls need a forge within reach.
-        var forge = net.minecraft.core.registries.BuiltInRegistries.BLOCK.get(net.minecraft.resources.ResourceLocation.parse("worldkeepers:forge"));
-        var beside = p.blockPosition().east(2);
-        var was = t.getLevel().getBlockState(beside);
-        t.getLevel().setBlockAndUpdate(beside, forge.defaultBlockState());
-        t.assertTrue(Probe.make(p, "q:0"), "first reroll failed");
-        t.assertTrue(Probe.make(p, "q:0"), "second reroll failed");
-        var mark = StorySystem.stack("worldkeepers:makers_mark").getItem();
-        var around = t.getLevel().getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, p.getBoundingBox().inflate(16), e -> e.getItem().is(mark));
-        int made = around.size() + p.getInventory().countItem(mark);
-        around.forEach(net.minecraft.world.entity.Entity::discard);
-        t.getLevel().setBlockAndUpdate(beside, was);
-        t.assertTrue(made == 1, made + " marks for one milestone");
-        leave(t, p);
     }
 
     @GameTest(template = EMPTY_STRUCTURE, batch = "astra")
@@ -275,28 +122,6 @@ public final class AstraTests implements FabricGameTest {
         });
     }
 
-    @GameTest(template = EMPTY_STRUCTURE, batch = "astra_boss")
-    public void downgradeActiveEncore(GameTestHelper t) {
-        ServerPlayer a = player(t), b = player(t);
-        String id = "firstmark:mother_rut";
-        Keeper.of(a).sub("bosses").putInt(id, 1);
-        var boss = MobSystem.spawn(t.getLevel(), id, a.blockPosition());
-        t.assertTrue(boss != null && MobSystem.encore(a, id), "no encore");
-        MobSystem.wake(b, id);
-        boss.finish(a);
-        t.assertTrue(Keeper.of(a).sub("bosses").getInt(id) == 2, "win missing");
-        t.assertTrue(Keeper.of(a).sub("encores").getInt(id) == 1, "a second player turned the encore into an ordinary fight");
-        boss.discard();
-        // And the other way round: an ordinary fight stays one.
-        var again = MobSystem.spawn(t.getLevel(), id, a.blockPosition());
-        MobSystem.wake(b, id);
-        MobSystem.encore(a, id);
-        again.finish(a);
-        t.assertTrue(Keeper.of(a).sub("encores").getInt(id) == 1, "an ordinary fight was turned into an encore");
-        again.discard();
-        b.server.getPlayerList().remove(b);
-        leave(t, a);
-    }
 
     private static void unplug(ServerPlayer p) {
         ServerPlayConnectionEvents.DISCONNECT.invoker().onPlayDisconnect(p.connection, p.server);

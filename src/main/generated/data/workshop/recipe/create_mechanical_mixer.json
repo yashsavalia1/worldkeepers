@@ -1,0 +1,1 @@
+{"fabric:load_conditions":[{"condition":"fabric:all_mods_loaded","values":["create"]}],"type":"minecraft:crafting_shaped","category":"misc","key":{"C":{"item":"create:cogwheel"},"A":{"item":"create:andesite_casing"},"W":{"item":"create:whisk"},"G":{"item":"workshop:glue"}},"pattern":[" C "," A ","GWG"],"result":{"id":"create:mechanical_mixer","count":1}}

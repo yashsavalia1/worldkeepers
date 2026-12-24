@@ -1,0 +1,1 @@
+{"type":"minecraft:crafting_shaped","category":"misc","key":{"R":{"item":"workshop:bean_rope"},"S":{"item":"workshop:toy_motor"},"W":{"item":"workshop:wood_wheel"}},"pattern":[" R ","RSR"," W "],"result":{"id":"workshop:spirit_level","count":1}}

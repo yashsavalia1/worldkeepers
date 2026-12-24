@@ -79,7 +79,7 @@ final class Guardian extends Kit {
             }
             case "stagger" -> {
                 p.swing(p.getUsedItemHand(), true);
-                double r = tune(p, "stagger.radius", 3.5), share = 1.5;
+                double r = tune(p, "stagger.radius", 3.5), share = 1.4;
                 List<Zone> domes = s.zones("dome");
                 if (has(p, "bursting_dome") && (s.store >= 20 || !domes.isEmpty())) {
                     share += (s.store + domes.stream().mapToDouble(z -> z.power).sum()) / power(p);
@@ -94,7 +94,7 @@ final class Guardian extends Kit {
                 slam(p, s, me.add(look.scale(1.8)), r, share, "WHAM!");
             }
             case "landslide" -> {
-                double share = tune(p, "landslide.power", 1.5);
+                double share = tune(p, "landslide.power", 1.25);
                 s.set("untouchable", 6);
                 each(p, 3, 13, i -> {
                     p.swing(p.getUsedItemHand(), true);
@@ -109,7 +109,7 @@ final class Guardian extends Kit {
                 }
                 p.swing(p.getUsedItemHand(), true);
                 hold(t, (int) tune(p, "pin_down.hold", 60));
-                hit(p, t, 1);
+                hit(p, t, 2.4);
                 Fx.line(level, ParticleTypes.CRIT, mid(p), mid(t), .2);
                 sound(level, t.position(), SoundEvents.TRIDENT_HIT_GROUND, 1, .7f);
                 word(p, t, "STAY.", GOLD, 1.2f);
@@ -137,7 +137,7 @@ final class Guardian extends Kit {
         if (took < 1) return;
         ServerLevel level = p.serverLevel();
         Vec3 look = flat(p.getLookAngle()), me = p.position();
-        double share = Math.min(4, 1 + took / Math.max(4.0, power(p)));
+        double share = Math.min(6, 4 + took / Math.max(4.0, power(p)));
         sound(level, me, SoundEvents.MACE_SMASH_GROUND, 1, 1.2f);
         sound(level, me, SoundEvents.SHIELD_BLOCK, 1, .5f);
         Fx.shake(level, me, 12, 1 + (float) share / 2, 8);
@@ -151,7 +151,7 @@ final class Guardian extends Kit {
         });
         for (LivingEntity e : foes(p, me, 7)) {
             if (flat(e.position().subtract(me)).dot(look) < .55) continue;
-            hit(p, e, share);
+            as("brace", () -> hit(p, e, share));
             daze(e, 25);
             away(e, me, .8);
         }
@@ -182,7 +182,7 @@ final class Guardian extends Kit {
                 dust(level, q.at, q.r, (int) (q.r * 12));
                 sound(level, q.at, SoundEvents.MACE_SMASH_AIR, .8f, .6f);
                 foes(p, q.at, q.r + 1).stream().filter(q::covers).forEach(e -> {
-                    hit(p, e, tune(p, "crack.power", .4));
+                    as("crack", () -> hit(p, e, tune(p, "crack.power", .3)));
                     if (!tough(e)) shove(e, new Vec3(0, .38, 0));
                 });
             };
@@ -199,8 +199,10 @@ final class Guardian extends Kit {
             if (!ball.isAlive()) return;
             for (LivingEntity e : foes(p, mid(ball), ball.getBbWidth() / 2 + 1)) {
                 if (!met.add(e)) continue;
-                hit(p, e, tune(p, "follow_through.power", 1));
-                hit(p, ball, .3);
+                as("follow_through", () -> {
+                    hit(p, e, tune(p, "follow_through.power", 1));
+                    hit(p, ball, .3);
+                });
                 daze(e, 30);
                 away(e, ball.position(), .7);
                 word(p, e, "BONK!", GOLD, 1.2f);
@@ -232,7 +234,7 @@ final class Guardian extends Kit {
                 done[0] = true;
                 Fx.launch(p, Vec3.ZERO);
                 if (t == null) return;
-                hit(p, t, tune(p, "charge.power", 2) + (wall ? 1 : 0));
+                hit(p, t, tune(p, "charge.power", 3) + (wall ? 1 : 0));
                 daze(t, wall ? 45 : 25);
                 away(t, at, .6);
                 dust(level, t.position(), 2, 30);
@@ -273,6 +275,12 @@ final class Guardian extends Kit {
         Fx.send(p, new SkillNet.Bar("fill", "dome", (int) (s.store / tune(p, "dome.store", 40) * 100)));
     }
 
+    /** Whoever stands in front has to last. */
+    @Override
+    float soften(ServerPlayer p, State s, DamageSource src) {
+        return armed(p) ? has(p, "brace") ? .65f : .75f : 1;
+    }
+
     @Override
     void tick(ServerPlayer p, State s) {
         boolean brace = s.n("brace") > 0;
@@ -305,7 +313,7 @@ final class Guardian extends Kit {
             }
             sound(level, me, SoundEvents.PLAYER_ATTACK_SWEEP, 1.2f, .6f);
             later(p, 1, () -> foes(p, me.add(0, 1, 0), 5).stream().filter(e -> e != h.target() && flat(e.position().subtract(me)).dot(look) > .2).forEach(e -> {
-                hit(p, e, .8);
+                as("reach", () -> hit(p, e, .8));
                 away(e, me, .5);
             }));
         }

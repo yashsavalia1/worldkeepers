@@ -1,0 +1,8 @@
+{
+  "replace": true,
+  "icon": "borrowed_moon:gui/slots/springs",
+  "amount": 1,
+  "quick_move_predicates": ["trinkets:tag"],
+  "validator_predicates": ["trinkets:tag"],
+  "tooltip_predicates": ["trinkets:none"]
+}

@@ -1,0 +1,1 @@
+{"fabric:load_conditions":[{"condition":"fabric:all_mods_loaded","values":["create"]}],"type":"create:filling","ingredients":[{"item":"empty_throne:lamp_wick"},{"type":"neoforge:single","fluid":"empty_throne:red_wax","amount":250}],"results":[{"id":"empty_throne:royal_candle"}]}

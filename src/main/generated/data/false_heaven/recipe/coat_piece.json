@@ -1,0 +1,1 @@
+{"fabric:load_conditions":[{"condition":"fabric:all_mods_loaded","values":["farmersdelight"]}],"type":"farmersdelight:cutting","ingredients":[{"item":"false_heaven:unfinished_coat"}],"result":[{"item":{"id":"false_heaven:coat_piece","count":2}}],"tool":{"tag":"c:tools/knife"}}

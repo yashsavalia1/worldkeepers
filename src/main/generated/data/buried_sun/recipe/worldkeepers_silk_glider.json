@@ -1,0 +1,1 @@
+{"type":"minecraft:crafting_shaped","category":"misc","key":{"G":{"item":"firstmark:glider"},"C":{"item":"buried_sun:sunwort_thread"},"M":{"item":"buried_sun:embersteel"},"X":{"item":"buried_sun:moth_dust"}},"pattern":["CCC","MGM"," X "],"result":{"id":"worldkeepers:silk_glider","count":1}}

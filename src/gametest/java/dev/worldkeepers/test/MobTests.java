@@ -1,10 +1,9 @@
 package dev.worldkeepers.test;
 
 import com.mojang.authlib.GameProfile;
+import dev.worldkeepers.boss.Bosses;
 import dev.worldkeepers.core.Content;
-import dev.worldkeepers.core.Facts;
 import dev.worldkeepers.core.Keeper;
-import dev.worldkeepers.mob.Bout;
 import dev.worldkeepers.mob.Dummy;
 import dev.worldkeepers.mob.MobDef;
 import dev.worldkeepers.mob.MobSystem;
@@ -77,7 +76,7 @@ public final class MobTests implements FabricGameTest {
                 WkMob m = MobSystem.spawn(t.getLevel(), d.id, t.absolutePos(new BlockPos(slot % 6 * 3 - 4, 1, slot / 6 * 3 - 2)));
                 t.assertTrue(m != null && m.contentId().equals(d.id), d.id + " did not spawn");
                 m.setTarget(p);
-                if (d.boss()) MobSystem.wake(p, d.id);
+                if (d.boss()) m.begin(p);
                 for (int a = 0; a < 3; a++) {
                     int attack = a;
                     t.runAfterDelay(2 + a * 32L, () -> {
@@ -119,12 +118,6 @@ public final class MobTests implements FabricGameTest {
         });
     }
 
-    @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 1000, batch = "encore")
-    public void encoreIsHarderAndCounts(GameTestHelper t) {
-        ServerPlayer p = player(t, new BlockPos(5, 1, 5));
-        ready(t, p, () -> Trials.encore(t, p, () -> settled(t, p)));
-    }
-
     /** The test server's view and simulation distance are 0: only the chunk of a player ticks, a boss in the next one stands still. It also ticks faster than ground grows. */
     private static void ready(GameTestHelper t, ServerPlayer p, Runnable act) {
         var chunks = t.getLevel().getChunkSource();
@@ -158,7 +151,7 @@ public final class MobTests implements FabricGameTest {
 
     @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 400, batch = "boss")
     public void bossPhasesAndReward(GameTestHelper t) {
-        MobDef d = first(x -> x.phases.size() > 1 && !Content.flag(x.json, "mercy", false) && Content.str(x.json, "pair", "").isEmpty() && !x.has("reforms") && !x.has("front_armour"));
+        MobDef d = first(x -> x.phases.size() > 1 && Content.str(x.json, "pair", "").isEmpty() && !x.has("reforms") && !x.has("front_armour"));
         ServerPlayer p = player(t, new BlockPos(22, 1, 2));
         WkMob m = MobSystem.spawn(t.getLevel(), d.id, t.absolutePos(new BlockPos(2, 1, 2)));
         t.runAfterDelay(12, () -> {
@@ -186,10 +179,27 @@ public final class MobTests implements FabricGameTest {
         t.runAfterDelay(380, () -> {
             t.assertTrue(!m.isAlive(), d.id + " still lives in phase " + m.phase());
             t.assertTrue(Keeper.of(p).sub("bosses").getInt(d.id) == 1, "win not counted");
-            t.assertTrue(Facts.get(p.server, d.id.replace(":", ":boss_")).equals("beaten"), "fact missing");
             leave(p);
             t.succeed();
         });
+    }
+
+    /** A save during the death of a boss must not bring it back, and hoppers leave the show items alone. */
+    @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 100, batch = "bar")
+    public void aDyingBossStaysDead(GameTestHelper t) {
+        MobDef d = first(x -> Content.str(x.json, "pair", "").isEmpty());
+        WkMob m = MobSystem.spawn(t.getLevel(), d.id, t.absolutePos(new BlockPos(2, 1, 2)));
+        m.setHealth(0);
+        var tag = m.saveWithoutId(new net.minecraft.nbt.CompoundTag());
+        m.load(tag);
+        t.assertTrue(m.getHealth() == 0, d.id + " came back with " + m.getHealth());
+        m.discard();
+        var show = new net.minecraft.world.entity.item.ItemEntity(t.getLevel(), 0, 0, 0, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.STICK));
+        show.addTag("wk_show");
+        var into = new net.minecraft.world.SimpleContainer(1);
+        net.minecraft.world.level.block.entity.HopperBlockEntity.addItem(into, show);
+        t.assertTrue(into.isEmpty(), "a hopper took a show item");
+        t.succeed();
     }
 
     /** An unloading chunk takes its creatures away without calling remove(). */
@@ -198,31 +208,15 @@ public final class MobTests implements FabricGameTest {
         MobDef d = first(x -> Content.str(x.json, "pair", "").isEmpty());
         ServerPlayer p = player(t, new BlockPos(6, 1, 6));
         WkMob m = MobSystem.spawn(t.getLevel(), d.id, t.absolutePos(new BlockPos(2, 1, 2)));
-        t.runAfterDelay(2, () -> MobSystem.wake(p, d.id));
+        t.runAfterDelay(2, () -> m.begin(p));
         t.runAfterDelay(20, () -> {
-            t.assertTrue(Bout.watches(p, m), "no bar during the fight");
+            t.assertTrue(Trials.watches(p, m), "no bar during the fight");
             m.setRemoved(Entity.RemovalReason.UNLOADED_TO_CHUNK);
         });
         t.runAfterDelay(45, () -> {
-            boolean stuck = Bout.watches(p, m);
+            boolean stuck = Trials.watches(p, m);
             leave(p);
             t.assertTrue(!stuck, "the bar of an unloaded boss stays");
-            t.succeed();
-        });
-    }
-
-    @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 200, batch = "mercy")
-    public void mercyKneels(GameTestHelper t) {
-        MobDef d = first(x -> Content.flag(x.json, "mercy", false) && Content.str(x.json, "pair", "").isEmpty());
-        ServerPlayer p = player(t, new BlockPos(6, 1, 6));
-        WkMob m = MobSystem.spawn(t.getLevel(), d.id, t.absolutePos(new BlockPos(2, 1, 2)));
-        t.runAfterDelay(2, () -> MobSystem.wake(p, d.id));
-        t.runAfterDelay(60, () -> m.finish(p));
-        t.runAfterDelay(100, () -> {
-            t.assertTrue(m.isAlive() && m.state() == WkMob.State.KNEEL, "it does not kneel");
-            t.assertTrue(Keeper.of(p).sub("bosses").getInt(d.id) == 1, "win not counted");
-            m.discard();
-            leave(p);
             t.succeed();
         });
     }
@@ -230,7 +224,8 @@ public final class MobTests implements FabricGameTest {
     /** Three on one back: nobody inside anybody else, and the first one in the middle. */
     @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 60, batch = "seats")
     public void everybodyHasASeat(GameTestHelper t) {
-        WkMob m = MobSystem.spawn(t.getLevel(), "last_migration:hurrybeast", t.absolutePos(new BlockPos(2, 1, 2)));
+        String beast = MobDef.ALL.values().stream().filter(d -> d.kind.equals("mob") && d.width > 1.8f && d.move.equals("walk")).findFirst().orElseThrow().id;
+        WkMob m = MobSystem.spawn(t.getLevel(), beast, t.absolutePos(new BlockPos(2, 1, 2)));
         m.setNoAi(true);
         m.seat(new Vec3(0, 2, 0));
         List<ServerPlayer> all = new ArrayList<>();
@@ -248,23 +243,23 @@ public final class MobTests implements FabricGameTest {
 
     @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 400, batch = "pair")
     public void pairSharesOneWin(GameTestHelper t) {
-        MobDef d = first(x -> !Content.str(x.json, "pair", "").isEmpty() && x.phases.size() == 1);
+        MobDef d = first(x -> !Content.str(x.json, "pair", "").isEmpty() && Bosses.by(x.id) != null);
         ServerPlayer p = player(t, new BlockPos(6, 1, 6));
         String other = Content.str(d.json, "pair", "");
         WkMob a = MobSystem.spawn(t.getLevel(), d.id, t.absolutePos(new BlockPos(2, 1, 2)));
-        t.runAfterDelay(2, () -> MobSystem.wake(p, d.id));
-        t.runAfterDelay(60, () -> hit(a, p, d.health * 9));
+        t.runAfterDelay(2, () -> a.begin(p));
+        t.runAfterDelay(60, () -> a.finish(p));
         t.runAfterDelay(65, () -> {
-            t.assertTrue(!a.isAlive() || a.state() == WkMob.State.KNEEL, "the first one stands");
+            t.assertTrue(!a.isAlive(), "the first one stands");
             t.assertTrue(Keeper.of(p).sub("bosses").isEmpty(), "half a win counted");
         });
-        for (int i = 0; i < 6; i++) t.runAfterDelay(120 + i * 50L, () -> {
+        t.runAfterDelay(150, () -> {
             WkMob b = MobSystem.find(t.getLevel(), other);
-            if (b != null) hit(b, p, d.health * 20);
-        });
-        t.runAfterDelay(390, () -> {
+            t.assertTrue(b != null && !b.resting(), "the other one does not go on");
+            b.finish(p);
             var wins = Keeper.of(p).sub("bosses");
             t.assertTrue(wins.getInt(d.id) == 1 && wins.getInt(other) == 1, "both wins expected, got " + wins);
+            for (var s : Bosses.by(d.id).drops()) t.assertTrue(p.getInventory().countItem(s.getItem()) == s.getCount(), "not paid once: " + s);
             leave(p);
             t.succeed();
         });

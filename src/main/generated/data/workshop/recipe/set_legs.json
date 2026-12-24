@@ -1,0 +1,1 @@
+{"type":"minecraft:crafting_shaped","category":"misc","key":{"T":{"item":"workshop:tack_sheet"},"R":{"item":"workshop:rubber"},"S":{"item":"workshop:toy_spring"}},"pattern":["TRT","S S"],"result":{"id":"workshop:set_legs","count":1}}

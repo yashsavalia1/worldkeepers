@@ -11,6 +11,7 @@ import dev.worldkeepers.core.Content;
 import dev.worldkeepers.core.Sounds;
 import dev.worldkeepers.mob.WkMob;
 import dev.worldkeepers.mob.WkNpc;
+import dev.worldkeepers.portal.Portals;
 import net.fabricmc.fabric.api.client.rendering.v1.WorldRenderContext;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.PauseScreen;
@@ -29,8 +30,11 @@ import org.joml.Matrix4f;
 import org.joml.Vector3f;
 import org.joml.Vector4f;
 
+import java.util.ArrayDeque;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Comparator;
+import java.util.Deque;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -52,7 +56,7 @@ final class Next {
     static void ask(Minecraft mc) {
         if (asked > 0 && !gentle) {
             asked = 0;
-            mc.setScreen(JournalScreen.at("QUESTS", ""));
+            mc.setScreen(JournalScreen.at("QUESTS", Content.str(StoryClient.state, "tracked", "")));
             return;
         }
         if (UiClient.tracked() == null) follow();
@@ -109,7 +113,7 @@ final class Next {
         }
         boolean news = n > open;
         open = n;
-        JsonObject now = UiClient.followed();
+        JsonObject now = UiClient.tracked();
         if (!news || best == null || now != null && !Content.str(now, "cat", "").equals("main")) return;
         UiClient.Target t = now == null ? null : UiClient.questTarget(now);
         if (now != null && (t == null || t.ns().equals(here))) return;
@@ -168,20 +172,35 @@ final class Next {
     }
 
     private static String way(String here, String to) {
-        if (here.equals("workshop")) return to.equals("firstmark") ? "The gateway home leads there." : "Through the Gateway Ring, west of the house.";
-        if (door(here, to) != null) return "Its gateway is in this world, see the compass.";
-        if (to.equals("firstmark")) return "Your Return Stone brings you home, or go back through the gateway.";
-        if (to.equals("workshop")) return "The gateway where you arrived leads there.";
-        return "Go to the workshop first. The Gateway Ring there leads on.";
+        Portals.Frame f = door(here, to);
+        if (f == null) return "";
+        if (at(here, f) != null) return "Go through " + low(f.name()) + ", see the compass.";
+        return (here.equals(f.home()) ? "Build " : "Find or build ") + low(f.name()) + ". The journal shows how, on the page Portals.";
     }
 
-    /** The place in this world with a gateway to another one, if it is on the map. */
-    private static JsonObject door(String here, String to) {
-        for (JsonObject s : Content.objects(Content.obj(Content.obj(UiClient.map, "maps"), here), "sites")) {
-            JsonObject site = Content.get("sites", Content.str(s, "id", "")), build = site == null ? null : Content.get("builds", Content.str(site, "build", Content.str(s, "id", "")));
-            if (build != null && Content.objects(build, "marks").stream().anyMatch(m -> Content.str(m, "k", "").equals("gate:" + to))) return s;
+    private static String low(String name) {
+        return name.startsWith("The ") ? "the " + name.substring(4) : name;
+    }
+
+    /** The portal of this world that is the first one on the way to another world, or null. */
+    static Portals.Frame door(String here, String to) {
+        Map<String, Portals.Frame> first = new HashMap<>();
+        Deque<String> todo = new ArrayDeque<>(List.of(to));
+        while (!todo.isEmpty() && !first.containsKey(here)) {
+            String w = todo.poll();
+            for (Portals.Frame f : Portals.FRAMES) {
+                List<String> ends = new ArrayList<>(List.of(f.home()));
+                f.keys().forEach(k -> ends.add(k.to()));
+                if (ends.contains(w)) for (String e : ends) if (!e.equals(to) && first.putIfAbsent(e, f) == null) todo.add(e);
+            }
         }
-        return null;
+        return first.get(here);
+    }
+
+    /** Where the lit portal of this kind stands in a world, or null. */
+    private static int[] at(String ns, Portals.Frame f) {
+        String at = PortalPage.lit(ns, f);
+        return at == null || !at.matches("-?\\d{1,8} -?\\d{1,8} -?\\d{1,8}") ? null : Arrays.stream(at.split(" ")).mapToInt(Integer::parseInt).toArray();
     }
 
     /** An open step in this world. who: the person or creature it is about, once it is in sight. */
@@ -212,7 +231,7 @@ final class Next {
             if (!mark.isEmpty()) news.put(e, mark);
         }
         List<Goal> out = new ArrayList<>();
-        JsonObject quest = MapStore.follow == null ? UiClient.tracked() : null;
+        JsonObject quest = UiClient.tracked();
         if (quest != null) for (JsonObject step : UiClient.openSteps(quest)) {
             String id = creature(quest, step);
             Entity who = near.get(id);
@@ -272,14 +291,14 @@ final class Next {
         return goals.isEmpty() ? gate() : goals.getFirst().at;
     }
 
-    /** The goal itself, or the gateway towards it. */
+    /** The goal itself, or the portal towards it. */
     private static UiClient.Target gate() {
         UiClient.Target t = UiClient.target();
         String here = UiClient.here();
         if (t == null || t.ns().equals(here)) return t;
-        JsonObject s = door(here, t.ns());
-        if (s == null) s = door(here, "workshop");
-        return s == null ? null : new UiClient.Target("To " + UiClient.worldName(t.ns()), here, Content.integer(s, "x", 0), Content.integer(s, "y", 64), Content.integer(s, "z", 0), t.quest());
+        Portals.Frame f = door(here, t.ns());
+        int[] at = f == null ? null : at(here, f);
+        return at == null ? null : new UiClient.Target("To " + UiClient.worldName(t.ns()), here, UiClient.side(here, at[0]), at[1], at[2], t.quest());
     }
 
     // ---------------------------------------------------------------- the light

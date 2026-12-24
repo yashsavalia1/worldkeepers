@@ -1,0 +1,1 @@
+{"type":"minecraft:crafting_shaped","category":"misc","key":{"K":{"item":"firstmark:chiefs_keys"},"C":{"item":"firstmark:waystone_chip"},"G":{"item":"firstmark:old_gears"}},"pattern":["K ","CG"],"result":{"id":"firstmark:portal_key","count":1}}

@@ -1,60 +1,76 @@
 package dev.worldkeepers.core;
 
-/** Numbers from docs/progression.md. Tier and act: 0 prologue, 1 to 4 the acts, 5 after the end. */
+import com.google.gson.JsonObject;
+
+/** How strong things are. A step is the layer of a world less one, 0 to 6. The base numbers come from the plan. */
 public final class Balance {
     public static final String[] TIERS = {"Basic", "Enhanced", "Rare", "Epic", "Legendary", "Mythic", "Ascended"};
-    private static final double[] WEAPON = {6, 10, 15, 28, 45, 70, 95};
-    private static final double[] THREAT = {1, 1.5, 2.2, 2.9, 3.5, 4.2};
-
-    /** By act. A player deals far more than plain blows, and more so in every act: combos, charge, worn things. From played fights, see docs/difficulty.md. */
-    private static final double[] BOSS_HEALTH = {1.3, 1.3, 1.8, 1.75, 2.1, 2.1}, MINIBOSS_HEALTH = {1.2, 1.35, 1.6, 1.85, 1.5, 1.5};
-    private static final double[] BOSS_DAMAGE = {0.58, 0.70, 0.56, 0.80, 0.99, 0.99}, MINIBOSS_DAMAGE = {0.54, 0.68, 0.49, 0.82, 0.54, 0.54};
-
+    private static final double[] WEAPON = numbers("weapon"), ARMOR = numbers("armor");
+    /** In its own world a set is this much stronger. */
+    public static final double HOME = Content.num(Design.section("numbers"), "home", 1.3);
+    /** One level of a set, four of them make it 1.6 times as strong. */
+    private static final double LEVEL = Math.pow(Content.num(Design.section("numbers"), "top", 1.6), .25);
     private Balance() {}
 
-    public static double weapon(int tier) {
-        return WEAPON[Math.clamp(tier, 0, WEAPON.length - 1)];
+    private static double[] numbers(String key) {
+        JsonObject o = Content.obj(Design.section("numbers"), key);
+        double[] out = new double[7];
+        for (int i = 0; i < 7; i++) out[i] = Content.num(o, String.valueOf(i + 1), 1);
+        return out;
     }
 
-    /** The weapon tier a player is expected to carry in an act. */
-    public static int tier(int act) {
-        return Math.clamp(act + 1, 1, 6);
+    private static double at(double[] all, int step) {
+        return all[Math.clamp(step, 0, all.length - 1)];
     }
 
-    public static double enemyHealth(int act, double hits) {
-        return hits * weapon(tier(act)) * (act == 0 ? .8 : 1);
+    /** The step of a world, or what its content says when the plan does not know it. */
+    public static int step(String ns, int otherwise) {
+        int layer = Design.layer(ns);
+        return layer > 0 ? layer - 1 : otherwise;
     }
 
-    /** Factor on the health of a boss or miniboss, so that a fight lasts as long as it is meant to. */
-    public static double bossHealth(int act, String kind) {
-        return big(act, kind, BOSS_HEALTH, MINIBOSS_HEALTH);
+    public static int step(String ns) {
+        return step(ns, Content.integer(Content.world(ns), "act", 0));
     }
 
-    /** Factor on its damage: a longer fight may not hurt harder as well. */
-    public static double bossDamage(int act, String kind) {
-        return big(act, kind, BOSS_DAMAGE, MINIBOSS_DAMAGE);
+    /** One good hit with a set weapon at level 1, away from its world. */
+    public static double weapon(int step) {
+        return at(WEAPON, step);
     }
 
-    private static double big(int act, String kind, double[] boss, double[] miniboss) {
-        return switch (kind) {
-            case "boss" -> boss[Math.clamp(act, 0, 5)];
-            case "miniboss" -> miniboss[Math.clamp(act, 0, 5)];
-            default -> 1;
-        };
+    /** All four pieces of a set at level 1, away from their world. */
+    public static double armor(int step) {
+        return at(ARMOR, step);
     }
 
-    /** Before armour. Players have 20 to 40 health, matching armour lets 50 to 75 percent of (this / threat * 1.2) through. */
-    public static double enemyDamage(int act, String hurts) {
+    /** level 1 to 5. */
+    public static double grown(double base, int level, boolean home) {
+        return base * Math.pow(LEVEL, Math.clamp(level, 1, 5) - 1) * (home ? HOME : 1);
+    }
+
+    /** Weapons are as strong as the step of their world. */
+    public static int tier(int step) {
+        return Math.clamp(step, 0, 6);
+    }
+
+    /** Of an ordinary creature that stands so many plain hits. The level of its place and the home world come on top. */
+    public static double enemyHealth(int step, double hits) {
+        return hits * weapon(step);
+    }
+
+    /** Before armor, see Armour.absorb for what is left. */
+    public static double enemyDamage(int step, String hurts) {
         double base = switch (hurts) {
             case "light" -> 2;
             case "heavy" -> 6;
             case "brutal" -> 9;
             default -> 3.5;
         };
-        return base * threat(act);
+        return base * threat(step);
     }
 
-    public static double threat(int act) {
-        return THREAT[Math.clamp(act, 0, THREAT.length - 1)];
+    /** How much harder creatures of this step hit than those of the first world. */
+    public static double threat(int step) {
+        return armor(step) / armor(0);
     }
 }

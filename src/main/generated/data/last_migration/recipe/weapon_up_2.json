@@ -1,0 +1,1 @@
+{"type":"minecraft:crafting_shaped","category":"misc","key":{"N":{"item":"last_migration:hobnail"},"I":{"item":"last_migration:wheel_iron"},"S":{"item":"last_migration:shepherd_shears"}},"pattern":["N N","ISI"," N "],"result":{"id":"last_migration:weapon_up_2","count":1}}

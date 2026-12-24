@@ -1,0 +1,7 @@
+{
+  "required": true,
+  "package": "dev.worldkeepers.client.mixin.oldworlds",
+  "compatibilityLevel": "JAVA_21",
+  "client": ["OpenWorldMixin"],
+  "injectors": {"defaultRequire": 1}
+}

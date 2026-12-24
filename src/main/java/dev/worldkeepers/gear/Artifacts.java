@@ -5,8 +5,7 @@ import dev.worldkeepers.combat.Accessories;
 import dev.worldkeepers.combat.Accessories.Worn;
 import dev.worldkeepers.combat.Armour;
 import dev.worldkeepers.combat.Blows;
-import dev.worldkeepers.combat.CombatSystem;
-import dev.worldkeepers.combat.Tiered;
+import dev.worldkeepers.combat.Tips;
 import dev.worldkeepers.combat.Vis;
 import dev.worldkeepers.core.*;
 import dev.worldkeepers.mob.WkMob;
@@ -32,7 +31,6 @@ import net.minecraft.world.entity.ai.attributes.Attribute;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.item.ItemEntity;
-import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.*;
 import net.minecraft.world.item.alchemy.PotionContents;
@@ -40,55 +38,43 @@ import net.minecraft.world.phys.Vec3;
 
 import java.util.*;
 
-/** What accessories do, how they get better, where they come from and which two like each other. */
+/** What accessories do, where they come from and which two like each other. */
 public final class Artifacts {
-    public record Pair(String id, String name, String a, String b, String text, String hint) {}
+    public record Pair(String id, String name, String a, String b, String text) {}
 
     public static final List<Pair> PAIRS = new ArrayList<>();
     /** Section gear, kind artifact, by item id. */
     public static final Map<String, JsonObject> ABOUT = new LinkedHashMap<>();
-    public static final int MOST = 5;
-    private static final Map<String, Map<String, Double>> SOURCES = new HashMap<>();
-    private static final Map<String, String> METAL = new HashMap<>();
-    private static final String[] BY_ACT = {"workshop:tacksteel", "buried_sun:embersteel", "borrowed_moon:staple_iron", "false_heaven:bell_metal", "empty_throne:gilt_lead", "empty_throne:gilt_lead"};
+    /** Item ids by the kind of dungeon they lie in, "firstmark/fort". */
+    private static final Map<String, List<String>> PLACES = new HashMap<>();
     private static final Map<String, Integer> RARITY = Map.of("common", 0xC8CCD4, "fine", 0x7ED59A, "rare", 0x7FB4FF, "legendary", 0xFFB347);
     /** Blows that a blow of ours sets off do not set off more. */
     private static boolean busy;
     private static final Map<UUID, CompoundTag> MIND = new HashMap<>();
 
-    private record Attr(String item, Holder<Attribute> what, AttributeModifier.Operation how, double base, double more) {}
+    private record Attr(String item, Holder<Attribute> what, AttributeModifier.Operation how, double much) {}
 
     private static final List<Attr> ATTRS = new ArrayList<>();
 
     private interface Hit {
-        float run(ServerPlayer p, int level, LivingEntity target, float damage);
+        float run(ServerPlayer p, LivingEntity target, float damage);
     }
 
     private interface Hurt {
-        float run(ServerPlayer p, int level, DamageSource source, float damage);
+        float run(ServerPlayer p, DamageSource source, float damage);
     }
 
     private interface Do {
-        void run(ServerPlayer p, int level);
+        void run(ServerPlayer p);
     }
 
     private interface Kill {
-        void run(ServerPlayer p, int level, LivingEntity target);
+        void run(ServerPlayer p, LivingEntity target);
     }
 
     private Artifacts() {}
 
     // ---- what others ask
-
-    public static int level(ItemStack s) {
-        return Math.clamp(s.getOrDefault(GearSystem.LEVEL, 0), 0, MOST);
-    }
-
-    /** Of what is worn, by effect id or item id. 0 as well if it is not worn. */
-    public static int level(Player p, String id) {
-        for (ItemStack s : Accessories.stacks(p)) if (s.getItem() instanceof Worn w && (w.effect.equals(id) || w.id.equals(id))) return level(s);
-        return 0;
-    }
 
     public static boolean worn(Player p, String item) {
         return Accessories.ids(p).contains(item);
@@ -104,7 +90,7 @@ public final class Artifacts {
         return pairs(p).stream().anyMatch(x -> x.id.equals("toolbox:" + id));
     }
 
-    /** Item ids of artifacts and tools this character had in hand or bag once. Both sides, on the client for the own character. */
+    /** Item ids of artifacts and useful things this character had in hand or bag once. Both sides, on the client for the own character. */
     public static Set<String> found(Player p) {
         return Set.copyOf((p instanceof ServerPlayer s ? Keeper.of(s).sub("found") : Keeper.local.getCompound("found")).getAllKeys());
     }
@@ -112,30 +98,18 @@ public final class Artifacts {
     // ---- start
 
     static void init() {
-        Content.each("families", (ns, f) -> {
-            if (!Content.str(f, "metal", "").isEmpty()) METAL.putIfAbsent(ns, Content.str(f, "metal", ""));
-        });
         Content.each("gear", (ns, g) -> {
             String id = Content.str(g, "id", "");
-            if (Content.str(g, "kind", "").equals("pair")) PAIRS.add(new Pair(id, Content.str(g, "name", ""), Content.str(g, "a", ""), Content.str(g, "b", ""), Content.str(g, "text", ""), Content.str(g, "hint", "")));
+            if (Content.str(g, "kind", "").equals("pair")) PAIRS.add(new Pair(id, Content.str(g, "name", ""), Content.str(g, "a", ""), Content.str(g, "b", ""), Content.str(g, "text", "")));
             if (Content.str(g, "kind", "").equals("odd")) Odds.ALL.add(id);
-            if (Content.str(g, "kind", "").equals("artifact")) {
-                ABOUT.put(id, g);
-                METAL.put(id, BY_ACT[Math.clamp(Content.integer(g, "act", 1), 0, 5)]);
-            }
-            if (!g.has("sources")) return;
-            g.getAsJsonObject("sources").entrySet().forEach(e -> SOURCES.computeIfAbsent(e.getKey(), k -> new LinkedHashMap<>()).put(id, e.getValue().getAsDouble()));
+            if (!Content.str(g, "kind", "").equals("artifact")) return;
+            ABOUT.put(id, g);
+            String place = Content.str(g, "place", ""), world = place.substring(0, place.indexOf('/'));
+            PLACES.computeIfAbsent(place, k -> new ArrayList<>()).add(id);
+            for (JsonObject o : Content.objects(Design.world(world), "places")) if (place.equals(world + "/" + Content.str(o, "id", ""))) g.addProperty("find", "In the last treasure chest of " + Content.str(o, "name", "") + ".");
         });
         effects();
-        dev.worldkeepers.pantry.PantrySystem.REST.add(p -> worn(p, "toolbox:bandolier") ? .67 - .05 * level(p, "toolbox:bandolier") : 1);
-        CombatSystem.MORE.add(p -> List.of(EVERY));
-        Hooks.onSignal((p, id, n) -> {
-            for (var e : SOURCES.getOrDefault(id, Map.of()).entrySet()) if (falls(p, e.getKey(), e.getValue())) give(p, e.getKey());
-        });
-        Hooks.use("toolbox:bench", (p, level, pos, stack) -> {
-            polish(p, p.getMainHandItem());
-            return true;
-        });
+        dev.worldkeepers.pantry.PantrySystem.REST.add(p -> worn(p, "toolbox:bandolier") ? .67 : 1);
         ServerTickEvents.END_SERVER_TICK.register(server -> {
             for (ServerPlayer p : server.getPlayerList().getPlayers()) {
                 if ((p.tickCount + p.getId()) % 10 == 0) attributes(p);
@@ -143,25 +117,22 @@ public final class Artifacts {
             }
         });
         AttackBlockCallback.EVENT.register((player, level, hand, pos, face) -> {
-            if (player instanceof ServerPlayer p && !p.isShiftKeyDown() && worn(p, "toolbox:tool_belt")) toolBelt(p, level.getBlockState(pos));
+            // A tool that turns into the right one needs nothing from the bag.
+            if (player instanceof ServerPlayer p && !p.isShiftKeyDown() && worn(p, "toolbox:tool_belt") && !ToolSteps.has(p.getMainHandItem(), "empty_throne", 3)) toolBelt(p, level.getBlockState(pos));
             return InteractionResult.PASS;
         });
     }
 
-    /** Certain the first time if the chance is 1, an eighth of the chance once one has it. */
-    static boolean falls(ServerPlayer p, String id, double chance) {
-        return p.getRandom().nextDouble() < (Keeper.of(p).sub("found").contains(id) ? chance / 8 : chance);
-    }
-
-    static void give(ServerPlayer p, String id) {
-        Item item = BuiltInRegistries.ITEM.get(ResourceLocation.parse(id));
-        if (item == Items.AIR) return;
-        ItemStack s = new ItemStack(item);
-        p.sendSystemMessage(Component.literal("Found: ").withStyle(ChatFormatting.GRAY).append(s.getDisplayName()));
-        dev.worldkeepers.story.StorySystem.give(p, s);
-        Fx.sound(p.level(), p.position(), Sounds.get("sfx.secret"), .8f, 1.1f);
-        Fx.popup(p.serverLevel(), p.position().add(0, 2.4, 0), item instanceof Worn ? "NEW ARTIFACT" : "NEW TOOL", RARITY.getOrDefault(rarity(id), 0xFFFFFF), 1.1f);
-        remember(p);
+    /**
+     * For a treasure chest of a dungeon. last: this player has opened all others there. Adds the finds of this kind of dungeon, once for each player.
+     * Whoever wears the Lucky Receipt gets one more of everything that was in the list before.
+     */
+    public static void lay(ServerPlayer p, String place, boolean last, List<ItemStack> out) {
+        if (worn(p, "toolbox:lucky_receipt")) for (ItemStack s : out) if (s.getCount() < s.getMaxStackSize()) s.grow(1);
+        CompoundTag had = Keeper.of(p).sub("finds");
+        if (!last || had.getBoolean(place)) return;
+        for (String id : PLACES.getOrDefault(place, List.of())) out.add(new ItemStack(BuiltInRegistries.ITEM.get(ResourceLocation.parse(id))));
+        had.putBoolean(place, true);
     }
 
     private static void remember(ServerPlayer p) {
@@ -169,57 +140,8 @@ public final class Artifacts {
         int before = f.size();
         List<ItemStack> all = new ArrayList<>(Accessories.stacks(p));
         for (int i = 0; i < p.getInventory().getContainerSize(); i++) all.add(p.getInventory().getItem(i));
-        for (ItemStack s : all) if (s.getItem() instanceof Worn || s.getItem() instanceof ToolItem || Odds.ALL.contains(BuiltInRegistries.ITEM.getKey(s.getItem()).toString())) f.putBoolean(BuiltInRegistries.ITEM.getKey(s.getItem()).toString(), true);
+        for (ItemStack s : all) if (s.getItem() instanceof Worn || Odds.ALL.contains(BuiltInRegistries.ITEM.getKey(s.getItem()).toString())) f.putBoolean(BuiltInRegistries.ITEM.getKey(s.getItem()).toString(), true);
         if (f.size() != before) Keeper.of(p).sync();
-    }
-
-    // ---- better
-
-    static Item metal(Worn w) {
-        return BuiltInRegistries.ITEM.get(ResourceLocation.parse(METAL.getOrDefault(w.id, METAL.getOrDefault(w.id.substring(0, w.id.indexOf(':')), BY_ACT[0]))));
-    }
-
-    static int price(int level) {
-        return 3 + 2 * level;
-    }
-
-    /** One level more for metal, or for a second one of the same kind. The first click names the price, the second pays. */
-    static boolean polish(ServerPlayer p, ItemStack s) {
-        if (!(s.getItem() instanceof Worn w)) {
-            Mechanics.say(p, "Hold a ring, amulet, belt or charm. It comes back shinier.");
-            return false;
-        }
-        int level = level(s), price = price(level);
-        if (level >= MOST) {
-            Mechanics.say(p, "It cannot shine any more. It is a little embarrassed.");
-            return false;
-        }
-        Inventory inv = p.getInventory();
-        int twin = -1;
-        for (int i = 0; i < inv.getContainerSize(); i++) if (inv.getItem(i) != s && inv.getItem(i).is(w) && level(inv.getItem(i)) == 0) twin = i;
-        Item metal = metal(w);
-        CompoundTag mind = MIND.computeIfAbsent(p.getUUID(), k -> new CompoundTag());
-        boolean sure = mind.getString("polish").equals(w.id) && p.level().getGameTime() - mind.getLong("polishAt") < 100;
-        String cost = twin >= 0 ? "your second " + s.getHoverName().getString() : price + " " + new ItemStack(metal).getHoverName().getString();
-        if (twin < 0 && inv.countItem(metal) < price) {
-            Mechanics.say(p, "+" + (level + 1) + " needs " + cost + ", or a second one of these.");
-            return false;
-        }
-        if (!sure) {
-            mind.putString("polish", w.id);
-            mind.putLong("polishAt", p.level().getGameTime());
-            Mechanics.say(p, "+" + (level + 1) + " for " + cost + ". Click again.");
-            return false;
-        }
-        if (twin >= 0) inv.setItem(twin, ItemStack.EMPTY);
-        else inv.clearOrCountMatchingItems(x -> x.is(metal), price, p.inventoryMenu.getCraftSlots());
-        s.set(GearSystem.LEVEL, level + 1);
-        mind.remove("polish");
-        Fx.sound(p.level(), p.position(), Sounds.get("sfx.forge_hammer"), .8f, 1.5f);
-        Fx.sound(p.level(), p.position(), SoundEvents.AMETHYST_BLOCK_CHIME, 1, 1 + level * .15f);
-        Fx.popup(p.serverLevel(), p.position().add(0, 2.4, 0), "+" + (level + 1), 0xFFE08A, 1.3f);
-        p.serverLevel().sendParticles(ParticleTypes.WAX_ON, p.getX(), p.getY() + 1.2, p.getZ(), 20, .5, .5, .5, 0);
-        return true;
     }
 
     // ---- words
@@ -229,25 +151,20 @@ public final class Artifacts {
     }
 
     public static Component name(Worn w, ItemStack s, Component plain) {
-        int n = level(s);
-        return Component.literal(plain.getString() + (n > 0 ? " +" + n : "")).withColor(RARITY.getOrDefault(rarity(w.id), 0xFFFFFF));
+        return Component.literal(plain.getString()).withColor(RARITY.getOrDefault(rarity(w.id), 0xFFFFFF));
     }
 
     public static void tooltip(Worn w, ItemStack s, List<Component> out) {
-        out.add(Component.literal(Character.toUpperCase(w.slot.charAt(0)) + w.slot.substring(1) + ", " + rarity(w.id) + ". Right click wears it.").withStyle(ChatFormatting.GRAY));
+        out.add(Component.literal(Character.toUpperCase(w.slot.charAt(0)) + w.slot.substring(1) + ". Right-click to wear it.").withStyle(ChatFormatting.GRAY));
         JsonObject g = ABOUT.get(w.id);
-        if (g != null) Tiered.wrap(out, Content.str(g, "story", ""), 0xB9B2A2);
-        Tiered.wrap(out, g == null ? Content.str(w.json, "text", "") : Content.str(g, "does", ""), 0xFFE08A);
-        int n = level(s);
-        String all = "each level of anything you wear: 1% more damage, half a percent less harm";
-        Tiered.wrap(out, n >= MOST ? "Finished. It cannot get better." : (g == null ? "" : Content.str(g, "up", "") + " ") + "At the polishing bench " + all + ".", 0x8EF0E4);
+        Tips.wrap(out, Content.str(g == null ? w.json : g, g == null ? "text" : "does", ""), 0xFFE08A);
         for (Pair x : PAIRS) if (x.a.equals(w.id) || x.b.equals(w.id)) {
             // The tooltip has no player. Only the own character looks at it, on the client.
             List<String> ids = ownIds == null ? List.of() : ownIds.get();
-            if (ids.contains(x.a) && ids.contains(x.b)) Tiered.wrap(out, x.name + ": " + x.text, 0xF3D98B);
-            else Tiered.wrap(out, "\"" + x.hint + "\"", 0xB7A3CF);
+            String other = x.a.equals(w.id) ? x.b : x.a;
+            Tips.wrap(out, "Together with the " + new ItemStack(BuiltInRegistries.ITEM.get(ResourceLocation.parse(other))).getHoverName().getString() + " " + x.text, ids.contains(x.a) && ids.contains(x.b) ? 0xF3D98B : 0x8C8C8C);
         }
-        if (g != null) Tiered.wrap(out, Content.str(g, "find", ""), 0x8C8C8C);
+        if (g != null) Tips.wrap(out, Content.str(g, "find", ""), 0x8C8C8C);
     }
 
     /** Set by the client. */
@@ -255,33 +172,11 @@ public final class Artifacts {
 
     // ---- effects
 
-    /** Every level of anything worn. */
-    private static final Hooks.Effect EVERY = new Hooks.Effect() {
-        private static int sum(ServerPlayer p) {
-            return Accessories.stacks(p).stream().mapToInt(Artifacts::level).sum();
-        }
-
-        @Override
-        public float hit(ServerPlayer p, LivingEntity target, float damage) {
-            return damage * (1 + .01f * sum(p) + (pair(p, "two_tickets") ? .08f : 0));
-        }
-
-        @Override
-        public float hurt(ServerPlayer p, DamageSource source, float damage) {
-            return damage * (1 - .005f * sum(p) - (pair(p, "two_tickets") ? .08f : 0));
-        }
-
-        @Override
-        public void tick(ServerPlayer p) {
-            if (p.tickCount % 100 == 0 && pair(p, "picnic")) for (Player o : p.level().getEntitiesOfClass(Player.class, p.getBoundingBox().inflate(8))) o.heal(1);
-        }
-    };
-
     private static void hit(String id, Hit h) {
         Hooks.effect("toolbox:" + id, new Hooks.Effect() {
             @Override
             public float hit(ServerPlayer p, LivingEntity target, float damage) {
-                return busy ? damage : h.run(p, level(p, "toolbox:" + id), target, damage);
+                return busy ? damage : h.run(p, target, damage);
             }
         });
     }
@@ -290,7 +185,7 @@ public final class Artifacts {
         Hooks.effect("toolbox:" + id, new Hooks.Effect() {
             @Override
             public float hurt(ServerPlayer p, DamageSource source, float damage) {
-                return h.run(p, level(p, "toolbox:" + id), source, damage);
+                return h.run(p, source, damage);
             }
         });
     }
@@ -299,7 +194,7 @@ public final class Artifacts {
         Hooks.effect("toolbox:" + id, new Hooks.Effect() {
             @Override
             public void tick(ServerPlayer p) {
-                d.run(p, level(p, "toolbox:" + id));
+                d.run(p);
             }
         });
     }
@@ -308,13 +203,13 @@ public final class Artifacts {
         Hooks.effect("toolbox:" + id, new Hooks.Effect() {
             @Override
             public void kill(ServerPlayer p, LivingEntity target) {
-                k.run(p, level(p, "toolbox:" + id), target);
+                k.run(p, target);
             }
         });
     }
 
-    private static void attr(String id, Holder<Attribute> what, AttributeModifier.Operation how, double base, double more) {
-        ATTRS.add(new Attr("toolbox:" + id, what, how, base, more));
+    private static void attr(String id, Holder<Attribute> what, AttributeModifier.Operation how, double much) {
+        ATTRS.add(new Attr("toolbox:" + id, what, how, much));
         Hooks.EFFECTS.putIfAbsent("toolbox:" + id, new Hooks.Effect() {});
     }
 
@@ -371,30 +266,30 @@ public final class Artifacts {
         var MUL = AttributeModifier.Operation.ADD_MULTIPLIED_BASE;
 
         // Rings
-        hurt("tack_ring", (p, l, s, d) -> d * (1 - (.06f + .015f * l) * (still(p) ? 2 : 1)));
-        attr("miners_ring", Attributes.BLOCK_BREAK_SPEED, MUL, .2, .08);
-        attr("runners_ring", Attributes.MOVEMENT_SPEED, MUL, .08, .02);
-        hit("runners_ring", (p, l, t, d) -> p.isSprinting() ? d * (1.2f + .04f * l) : d);
-        hit("cinder_ring", (p, l, t, d) -> {
+        hurt("tack_ring", (p, s, d) -> d * (1 - .06f * (still(p) ? 2 : 1)));
+        attr("miners_ring", Attributes.BLOCK_BREAK_SPEED, MUL, .2);
+        attr("runners_ring", Attributes.MOVEMENT_SPEED, MUL, .08);
+        hit("runners_ring", (p, t, d) -> p.isSprinting() ? d * 1.2f : d);
+        hit("cinder_ring", (p, t, d) -> {
             boolean hot = t.getRemainingFireTicks() > 0;
-            t.igniteForSeconds(3 + l);
+            t.igniteForSeconds(3);
             if (hot && t.hasEffect(MobEffects.MOVEMENT_SLOWDOWN) && pair(p, "weather") && ready(p, "cinder_ring", 60)) {
                 Fx.sound(p.level(), t.position(), SoundEvents.FIRE_EXTINGUISH, 1, .8f);
                 p.serverLevel().sendParticles(ParticleTypes.CLOUD, t.getX(), t.getY() + 1, t.getZ(), 30, 1, .5, 1, .05);
                 burst(p, t.position(), 3.5, power(p) * .8f, 0xDDF3FF, "STEAM");
             }
-            return hot ? d * (1.12f + .03f * l) : d;
+            return hot ? d * 1.12f : d;
         });
-        hit("rime_ring", (p, l, t, d) -> {
+        hit("rime_ring", (p, t, d) -> {
             boolean cold = t.hasEffect(MobEffects.MOVEMENT_SLOWDOWN);
-            Blows.effect(t, MobEffects.MOVEMENT_SLOWDOWN, 60, l >= 3 ? 2 : 1);
+            Blows.effect(t, MobEffects.MOVEMENT_SLOWDOWN, 60, 1);
             p.serverLevel().sendParticles(ParticleTypes.SNOWFLAKE, t.getX(), t.getY() + 1, t.getZ(), 5, .3, .4, .3, .02);
-            return cold ? d * (1.08f + .03f * l) : d;
+            return cold ? d * 1.08f : d;
         });
         Hooks.effect("toolbox:glass_ring", new Hooks.Effect() {
             @Override
             public float hit(ServerPlayer p, LivingEntity t, float d) {
-                return d * (1.25f + .05f * level(p, "toolbox:glass_ring"));
+                return d * 1.25f;
             }
 
             @Override
@@ -404,47 +299,47 @@ public final class Artifacts {
                 return d * 1.25f;
             }
         });
-        hit("root_ring", (p, l, t, d) -> {
+        hit("root_ring", (p, t, d) -> {
             // More than this per second and the ring alone wins every late boss fight.
-            if (ready(p, "root_ring", 20)) p.heal(Blows.huge(t, power(p)) ? .05f + .01f * l : Math.min(1.5f + .3f * l, d * (.04f + .01f * l)));
+            if (ready(p, "root_ring", 20)) p.heal(Blows.huge(t, power(p)) ? .05f : Math.min(1.5f, d * .04f));
             return d;
         });
-        hit("gamblers_ring", (p, l, t, d) -> {
+        hit("gamblers_ring", (p, t, d) -> {
             float r = p.getRandom().nextFloat();
             if (r < .05f) {
-                Blows.say(p, Blows.top(t), "snake eyes", 0x9A9A9A, .8f);
+                Blows.say(p, Blows.top(t), "half", 0x9A9A9A, .8f);
                 return d * .5f;
             }
-            if (r < .80f - .02f * l) return d;
-            Blows.say(p, Blows.top(t), "SIX!", 0xFFD75E, 1.2f);
+            if (r < .80f) return d;
+            Blows.say(p, Blows.top(t), "double!", 0xFFD75E, 1.2f);
             Fx.sound(p.level(), t.position(), Sounds.get("sfx.ding"), .8f, 1.4f);
             return d * 2;
         });
-        hit("last_signature", (p, l, t, d) -> {
+        hit("last_signature", (p, t, d) -> {
             if (Blows.huge(t, power(p))) return d;
             double max = t instanceof WkMob mob ? mob.whole() : t.getMaxHealth();
             double left = t.getHealth() / t.getMaxHealth() * max;
-            if (left - d > max * (.12f + .02f * l)) return d;
-            Blows.say(p, Blows.top(t), "SIGNED", 0x2F5A46, 1.1f);
+            if (left - d > max * .12f) return d;
+            Blows.say(p, Blows.top(t), "finished", 0x2F5A46, 1.1f);
             Fx.sound(p.level(), t.position(), Sounds.get("sfx.stamp"), 1, 1);
             return Math.max(d, (float) (left * 4));
         });
 
-        hurt("thorn_ring", (p, l, s, d) -> {
+        hurt("thorn_ring", (p, s, d) -> {
             if (!busy && s.getEntity() instanceof LivingEntity e && e.distanceTo(p) < 5 && Hooks.mayHurt(p, e)) {
-                blow(p, e, power(p) * (.35f + .07f * l));
+                blow(p, e, power(p) * .35f);
                 Fx.sound(p.level(), e.position(), SoundEvents.THORNS_HIT, .6f, 1.2f);
             }
             return d;
         });
-        hit("storm_ring", (p, l, t, d) -> {
+        hit("storm_ring", (p, t, d) -> {
             if (Blows.count(p, "storm", 6) != 6) return d;
             Vec3 from = Blows.top(t);
-            int left = 3 + l / 2;
+            int left = 3;
             for (LivingEntity e : Blows.around(p, t.position(), 7)) {
                 if (e == t || left-- <= 0) continue;
                 Vis.beam(p.serverLevel(), from, e.position().add(0, e.getBbHeight() / 2, 0), .12f, 0x9FD0FF, 8);
-                blow(p, e, d * (.6f + .06f * l));
+                blow(p, e, d * .6f);
                 from = e.position().add(0, e.getBbHeight() / 2, 0);
             }
             Fx.sound(p.level(), t.position(), Sounds.get("sfx.zap"), .9f, 1.2f);
@@ -460,7 +355,7 @@ public final class Artifacts {
 
             @Override
             public float hit(ServerPlayer p, LivingEntity t, float d) {
-                return works(p) ? d * (1.12f + .025f * level(p, id)) : d;
+                return works(p) ? d * 1.12f : d;
             }
 
             @Override
@@ -470,19 +365,19 @@ public final class Artifacts {
         });
 
         // Amulets
-        attr("nameless_locket", Attributes.MAX_HEALTH, ADD, 4, 1.2);
-        hurt("slipped_second", (p, l, s, d) -> {
-            if (!ours(s) || !ready(p, "slipped_second", 20 * (14 - 2 * l))) return d;
+        attr("nameless_locket", Attributes.MAX_HEALTH, ADD, 4);
+        hurt("slipped_second", (p, s, d) -> {
+            if (!ours(s) || !ready(p, "slipped_second", 20 * 14)) return d;
             Fx.sound(p.level(), p.position(), Sounds.get("sfx.clock_tick"), 1, 1.6f);
             p.serverLevel().sendParticles(ParticleTypes.REVERSE_PORTAL, p.getX(), p.getY() + 1, p.getZ(), 24, .4, .7, .4, .05);
-            Blows.say(p, Blows.top(p), "a second ago", 0xBFD7E6, .9f);
+            Blows.say(p, Blows.top(p), "missed", 0xBFD7E6, .9f);
             return 0;
         });
-        hit("echo_locket", (p, l, t, d) -> {
+        hit("echo_locket", (p, t, d) -> {
             CompoundTag m = mind(p);
             m.putInt("echo", m.getInt("echo") + 1);
             if (m.getInt("echo") % 3 != 0) return d;
-            float again = d * (.5f + .08f * l);
+            float again = d * .5f;
             Blows.later(p, 9, now -> {
                 if (!t.isAlive() || t.level() != now.level()) return;
                 t.invulnerableTime = 0;
@@ -493,8 +388,8 @@ public final class Artifacts {
             });
             return d;
         });
-        hurt("second_sunrise", (p, l, s, d) -> {
-            if (Armour.left(p, s, d) < p.getHealth() + p.getAbsorptionAmount() || s.is(DamageTypeTags.BYPASSES_INVULNERABILITY) || !ready(p, "second_sunrise", 20 * (420 - 45 * l))) return d;
+        hurt("second_sunrise", (p, s, d) -> {
+            if (Armour.left(p, s, d) < p.getHealth() + p.getAbsorptionAmount() || s.is(DamageTypeTags.BYPASSES_INVULNERABILITY) || !ready(p, "second_sunrise", 20 * 420)) return d;
             Blows.saved(p);
             p.setHealth(p.getMaxHealth() * .4f);
             p.addEffect(new MobEffectInstance(MobEffects.FIRE_RESISTANCE, 200));
@@ -506,38 +401,38 @@ public final class Artifacts {
             burst(p, p.position(), 5, power(p) * 2, 0xFFC24A, "GOOD MORNING");
             return 0;
         });
-        kill("kings_yawn", (p, l, t) -> {
+        kill("kings_yawn", (p, t) -> {
             if (!ready(p, "kings_yawn", 120)) return;
-            List<LivingEntity> near = Blows.around(p, t.position(), 5 + l * .5);
-            near.forEach(e -> Blows.stun(e, 30 + 6 * l));
+            List<LivingEntity> near = Blows.around(p, t.position(), 5);
+            near.forEach(e -> Blows.stun(e, 30));
             if (near.isEmpty()) return;
-            Vis.ring(p.serverLevel(), t.position().add(0, .1, 0), 5 + l * .5f, 0xB7A3CF, 16);
+            Vis.ring(p.serverLevel(), t.position().add(0, .1, 0), 5, 0xB7A3CF, 16);
             Blows.say(p, t.position().add(0, 2, 0), "YAAAWN", 0xB7A3CF, 1.1f);
             Fx.sound(p.level(), t.position(), SoundEvents.CAT_PURREOW, 1, .5f);
         });
-        hit("giants_tooth", (p, l, t, d) -> {
+        hit("giants_tooth", (p, t, d) -> {
             CompoundTag m = mind(p);
             m.putInt("giant", m.getInt("giant") + 1);
             if (m.getInt("giant") % (pair(p, "dentist") ? 4 : 5) != 0) return d;
             Vec3 at = t.position();
             Fx.sound(p.level(), at, SoundEvents.MACE_SMASH_GROUND, 1, .6f);
             burst(p, at, 3, d * .5f, 0xE6DCC3, "CHOMP");
-            return d * (1.8f + .12f * l);
+            return d * 1.8f;
         });
-        hurt("moonfall", (p, l, s, d) -> {
+        hurt("moonfall", (p, s, d) -> {
             if (!s.is(DamageTypeTags.IS_FALL)) return d;
             float high = Math.min(p.fallDistance, 24), much = pair(p, "boing") ? 1.6f : 1;
             Fx.sound(p.level(), p.position(), SoundEvents.MACE_SMASH_GROUND_HEAVY, .8f, .8f);
-            burst(p, p.position(), 3 + high * .12, power(p) * (.5f + high * .1f + .1f * l) * much, 0x8FB7FF, high > 8 ? "TOUCHDOWN" : "");
+            burst(p, p.position(), 3 + high * .12, power(p) * (.5f + high * .1f) * much, 0x8FB7FF, high > 8 ? "TOUCHDOWN" : "");
             return 0;
         });
-        attr("moonfall", Attributes.GRAVITY, MUL, -.12, 0);
-        hurt("last_note", (p, l, s, d) -> {
-            if (p.getHealth() - Armour.left(p, s, d) > p.getMaxHealth() * .35f || !ready(p, "last_note", 20 * (75 - 8 * l))) return d;
+        attr("moonfall", Attributes.GRAVITY, MUL, -.12);
+        hurt("last_note", (p, s, d) -> {
+            if (p.getHealth() - Armour.left(p, s, d) > p.getMaxHealth() * .35f || !ready(p, "last_note", 20 * 75)) return d;
             Fx.sound(p.level(), p.position(), Sounds.get("sfx.bell"), 1, .9f);
             Vis.ring(p.serverLevel(), p.position().add(0, .2, 0), 8, 0xE7B84A, 20);
             for (Player o : p.level().getEntitiesOfClass(Player.class, p.getBoundingBox().inflate(8))) {
-                o.addEffect(new MobEffectInstance(MobEffects.ABSORPTION, 300, 1 + l / 2));
+                o.addEffect(new MobEffectInstance(MobEffects.ABSORPTION, 300, 1));
                 o.addEffect(new MobEffectInstance(MobEffects.REGENERATION, 100, 1));
             }
             for (LivingEntity e : Blows.around(p, p.position(), 5)) Blows.stun(e, 20);
@@ -545,16 +440,16 @@ public final class Artifacts {
         });
 
         // Belts
-        hit("bandolier", (p, l, t, d) -> d * (1.04f + .01f * l));
-        attr("harness", Attributes.SAFE_FALL_DISTANCE, ADD, 2, 1);
+        hit("bandolier", (p, t, d) -> d * 1.04f);
+        attr("harness", Attributes.SAFE_FALL_DISTANCE, ADD, 2);
         Hooks.EFFECTS.putIfAbsent("toolbox:tool_belt", new Hooks.Effect() {});
-        attr("tool_belt", Attributes.BLOCK_BREAK_SPEED, MUL, .05, .04);
-        attr("climbers_belt", Attributes.STEP_HEIGHT, ADD, .5, 0);
-        attr("climbers_belt", Attributes.SAFE_FALL_DISTANCE, ADD, 3, 1);
-        attr("climbers_belt", Attributes.JUMP_STRENGTH, ADD, .04, .012);
-        tick("magnet_belt", (p, l) -> {
+        attr("tool_belt", Attributes.BLOCK_BREAK_SPEED, MUL, .05);
+        attr("climbers_belt", Attributes.STEP_HEIGHT, ADD, .5);
+        attr("climbers_belt", Attributes.SAFE_FALL_DISTANCE, ADD, 3);
+        attr("climbers_belt", Attributes.JUMP_STRENGTH, ADD, .04);
+        tick("magnet_belt", p -> {
             if (p.isShiftKeyDown() || p.tickCount % 2 != 0) return;
-            double r = (5 + l) * (pair(p, "finders_keepers") ? 1.6 : 1);
+            double r = 5 * (pair(p, "finders_keepers") ? 1.6 : 1);
             for (ItemEntity e : p.level().getEntitiesOfClass(ItemEntity.class, p.getBoundingBox().inflate(r))) {
                 if (e.hasPickUpDelay() || !fits(p, e.getItem())) continue;
                 Vec3 to = p.position().add(0, .8, 0).subtract(e.position());
@@ -562,37 +457,37 @@ public final class Artifacts {
                 e.hurtMarked = true;
             }
         });
-        tick("powder_belt", (p, l) -> {
-            if (p.tickCount % 5 != 0 || p.getCooldowns().isOnCooldown(BuiltInRegistries.ITEM.get(GearSystem.id("powder_belt"))) || Blows.around(p, p.position(), 3.5).size() < 3 || !ready(p, "powder_belt", 20 * (14 - l))) return;
+        tick("powder_belt", p -> {
+            if (p.tickCount % 5 != 0 || p.getCooldowns().isOnCooldown(BuiltInRegistries.ITEM.get(GearSystem.id("powder_belt"))) || Blows.around(p, p.position(), 3.5).size() < 3 || !ready(p, "powder_belt", 20 * 14)) return;
             Fx.sound(p.level(), p.position(), SoundEvents.GENERIC_EXPLODE.value(), .6f, 1.5f);
             p.serverLevel().sendParticles(ParticleTypes.EXPLOSION, p.getX(), p.getY() + .8, p.getZ(), 5, 1.4, .3, 1.4, 0);
-            burst(p, p.position(), 4.5, power(p) * (1 + .15f * l), 0xE8762C, "STEP BACK");
+            burst(p, p.position(), 4.5, power(p), 0xE8762C, "STEP BACK");
         });
-        tick("bartenders_belt", (p, l) -> {
+        tick("bartenders_belt", p -> {
             if (p.tickCount % 5 != 0 || !p.isAlive() || p.getHealth() > p.getMaxHealth() * .4f || p.getCooldowns().isOnCooldown(BuiltInRegistries.ITEM.get(GearSystem.id("bartenders_belt")))) return;
             for (int i = 0; i < p.getInventory().getContainerSize(); i++) {
                 ItemStack s = p.getInventory().getItem(i);
                 if (!heals(s)) continue;
-                ready(p, "bartenders_belt", 20 * (24 - 3 * l));
+                ready(p, "bartenders_belt", 20 * 24);
                 ItemStack rest = s.split(1).finishUsingItem(p.level(), p);
                 if (!rest.isEmpty()) p.getInventory().placeItemBackInInventory(rest);
                 Fx.sound(p.level(), p.position(), Sounds.get("sfx.gulp"), 1, 1.2f);
-                Mechanics.say(p, "On the house.");
+                GearSystem.say(p, "Your belt gave you something against the pain.");
                 return;
             }
         });
-        tick("lantern_belt", (p, l) -> {
+        tick("lantern_belt", p -> {
             if (p.tickCount % 20 != 0 || p.level().getMaxLocalRawBrightness(p.blockPosition()) > 7) return;
             p.addEffect(new MobEffectInstance(MobEffects.NIGHT_VISION, 320, 0, true, false));
-            for (LivingEntity e : Blows.around(p, p.position(), 8 + 2 * l)) e.addEffect(new MobEffectInstance(MobEffects.GLOWING, 40, 0, true, false));
+            for (LivingEntity e : Blows.around(p, p.position(), 8)) e.addEffect(new MobEffectInstance(MobEffects.GLOWING, 40, 0, true, false));
         });
 
         // Charms
-        tick("good_stone", (p, l) -> {
-            if (p.tickCount % 20 != 0 || p.getAbsorptionAmount() > 0 || p.tickCount - p.getLastHurtByMobTimestamp() < 200 || !ready(p, "good_stone", 20 * (40 - 5 * l) / (pair(p, "good_boy") ? 2 : 1))) return;
+        tick("good_stone", p -> {
+            if (p.tickCount % 20 != 0 || p.getAbsorptionAmount() > 0 || p.tickCount - p.getLastHurtByMobTimestamp() < 200 || !ready(p, "good_stone", 20 * 40)) return;
             p.addEffect(new MobEffectInstance(MobEffects.ABSORPTION, 1200, 0, true, false));
             Fx.sound(p.level(), p.position(), SoundEvents.STONE_PLACE, .4f, .6f);
-            Mechanics.say(p, "The stone looks after you. It does not say how.");
+            GearSystem.say(p, "Your Lucky Stone gives you two extra hearts.");
         });
         Hooks.effect("toolbox:chattering_teeth", new Hooks.Effect() {
             private boolean behind(ServerPlayer p, LivingEntity e) {
@@ -607,29 +502,29 @@ public final class Artifacts {
 
             @Override
             public float hurt(ServerPlayer p, DamageSource s, float d) {
-                return s.getEntity() instanceof LivingEntity e && behind(p, e) ? d * (.7f - .06f * level(p, "toolbox:chattering_teeth")) : d;
+                return s.getEntity() instanceof LivingEntity e && behind(p, e) ? d * .7f : d;
             }
         });
-        attr("loose_spring", Attributes.JUMP_STRENGTH, ADD, .07, .014);
-        attr("loose_spring", Attributes.SAFE_FALL_DISTANCE, ADD, 2, .5);
-        hurt("rubber_duck", (p, l, s, d) -> {
+        attr("loose_spring", Attributes.JUMP_STRENGTH, ADD, .07);
+        attr("loose_spring", Attributes.SAFE_FALL_DISTANCE, ADD, 2);
+        hurt("rubber_duck", (p, s, d) -> {
             if (!ours(s)) return d;
             Fx.sound(p.level(), p.position(), Sounds.get("sfx.honk"), .8f, 1.7f + p.getRandom().nextFloat() * .2f);
-            if (p.getRandom().nextFloat() > .2f + .05f * l) return d;
+            if (p.getRandom().nextFloat() > .2f) return d;
             LivingEntity e = (LivingEntity) s.getEntity();
             if (Hooks.mayHurt(p, e)) Blows.stun(e, 25);
             Blows.say(p, Blows.top(e), "quack?", 0xFFE03C, 1);
             return d * .5f;
         });
-        hurt("snail_house", (p, l, s, d) -> {
+        hurt("snail_house", (p, s, d) -> {
             if (!p.isShiftKeyDown()) return d;
             Fx.sound(p.level(), p.position(), SoundEvents.SHIELD_BLOCK, .6f, 1.5f);
-            return d * (.65f - .05f * l);
+            return d * .65f;
         });
-        attr("snail_house", Attributes.SNEAKING_SPEED, ADD, .1, .05);
-        kill("tiny_trumpet", (p, l, t) -> {
-            p.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SPEED, 60 + 10 * l, 0));
-            p.addEffect(new MobEffectInstance(MobEffects.DIG_SPEED, 60 + 10 * l, 0));
+        attr("snail_house", Attributes.SNEAKING_SPEED, ADD, .1);
+        kill("tiny_trumpet", (p, t) -> {
+            p.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SPEED, 60, 0));
+            p.addEffect(new MobEffectInstance(MobEffects.DIG_SPEED, 60, 0));
             Fx.sound(p.level(), p.position(), SoundEvents.NOTE_BLOCK_BIT.value(), .5f, 1.2f + p.getRandom().nextFloat() * .5f);
             Blows.say(p, t.position().add(0, 1.6, 0), "ta-daa", 0xF3D98B, .8f);
         });
@@ -642,12 +537,12 @@ public final class Artifacts {
             public void kill(ServerPlayer p, LivingEntity t) {
                 int n = Math.min(mind(p).getInt(key()) + 1, 10);
                 mind(p).putInt(key(), n);
-                Mechanics.say(p, n == 10 ? "All hail." : "Small victories: " + n);
+                GearSystem.say(p, n + (n == 1 ? " win" : " wins") + " without a hit");
             }
 
             @Override
             public float hit(ServerPlayer p, LivingEntity t, float d) {
-                return d * (1 + mind(p).getInt(key()) * (.03f + .005f * level(p, "toolbox:paper_crown")));
+                return d * (1 + mind(p).getInt(key()) * .03f);
             }
 
             @Override
@@ -656,7 +551,7 @@ public final class Artifacts {
                 return d;
             }
         });
-        attr("lucky_receipt", Attributes.LUCK, ADD, 1, .5);
+        Hooks.EFFECTS.putIfAbsent("toolbox:lucky_receipt", new Hooks.Effect() {});
     }
 
     private static boolean heals(ItemStack s) {
@@ -673,12 +568,12 @@ public final class Artifacts {
     /** The best tool from the bag jumps into the hand, and what was held takes its place. Only a tool gives way to a tool. */
     static void toolBelt(ServerPlayer p, net.minecraft.world.level.block.state.BlockState state) {
         ItemStack held = p.getMainHandItem();
-        if (!(held.getItem() instanceof ToolItem) && !(held.getItem() instanceof DiggerItem) || p.isCreative()) return;
+        if (!(held.getItem() instanceof DiggerItem) || p.isCreative()) return;
         int best = -1;
         float speed = held.getDestroySpeed(state) * (held.isCorrectToolForDrops(state) ? 2 : 1);
         for (int i = 0; i < p.getInventory().items.size(); i++) {
             ItemStack s = p.getInventory().items.get(i);
-            if (!(s.getItem() instanceof ToolItem) && !(s.getItem() instanceof DiggerItem)) continue;
+            if (!(s.getItem() instanceof DiggerItem)) continue;
             float now = s.getDestroySpeed(state) * (s.isCorrectToolForDrops(state) ? 2 : 1);
             if (now <= speed * 1.05f) continue;
             speed = now;
@@ -697,8 +592,7 @@ public final class Artifacts {
             if (at == null) continue;
             ResourceLocation id = key(a);
             double want = 0;
-            for (ItemStack s : worn) if (s.getItem() instanceof Worn w && w.id.equals(a.item)) want = a.base + a.more * level(s);
-            if (want != 0 && a.item.equals("toolbox:miners_ring") && pair(p, "early_bird")) want += .2;
+            for (ItemStack s : worn) if (s.getItem() instanceof Worn w && w.id.equals(a.item)) want = a.much;
             AttributeModifier old = at.getModifier(id);
             if ((old == null ? 0 : old.amount()) == want) continue;
             at.removeModifier(id);

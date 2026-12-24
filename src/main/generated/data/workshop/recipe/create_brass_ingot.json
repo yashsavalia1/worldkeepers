@@ -1,0 +1,1 @@
+{"fabric:load_conditions":[{"condition":"fabric:all_mods_loaded","values":["create"]}],"type":"create:mixing","ingredients":[{"item":"minecraft:copper_ingot"},{"item":"create:zinc_ingot"}],"results":[{"id":"create:brass_ingot","count":2}],"heat_requirement":"heated"}

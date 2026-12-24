@@ -1,0 +1,1 @@
+{"type":"minecraft:crafting_shaped","category":"misc","key":{"E":{"item":"workshop:tacksteel"},"W":{"item":"last_migration:treadwool"},"N":{"item":"last_migration:hobnail"}},"pattern":[" E "," E ","NEW"],"result":{"id":"last_migration:set_greatsword","count":1}}

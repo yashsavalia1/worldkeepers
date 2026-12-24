@@ -1,0 +1,1 @@
+{"fabric:load_conditions":[{"condition":"fabric:all_mods_loaded","values":["create"]}],"type":"create:sandpaper_polishing","ingredients":[{"item":"sleeping_kingdom:royal_crest"}],"results":[{"id":"sleeping_kingdom:shiny_crest"}]}

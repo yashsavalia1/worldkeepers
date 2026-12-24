@@ -29,15 +29,19 @@ public final class Defence {
             f.fight();
             if (f.now < f.dashUntil) {
                 Fx.popup(p.serverLevel(), Strike.top(p), "WHOOSH", 0xE8E4DA, .7f);
+                SetPower.dodged(p, (LivingEntity) source.getEntity());
                 return 0;
             }
+            // The skills stop this hit right after us, so nothing here may answer to it.
+            if (f.now < f.rollUntil) {
+                SetPower.dodged(p, (LivingEntity) source.getEntity());
+                return amount;
+            }
+            if (Sets.weak((LivingEntity) source.getEntity())) amount *= .6f;
             amount = guard(p, f, source, amount);
             if (amount <= 0) return 0;
         }
         amount = worn(p, f, source, amount, attack);
-        if (amount <= 0) return 0;
-        if (attack && Seraphic.draws(p)) amount *= .6f;
-        amount = Quirks.hurt(p, source, amount);
         if (amount <= 0) return 0;
         ItemStack held = p.getMainHandItem();
         return held.getItem() instanceof Weapon w ? w.family.hurt(p, held, w.type, source, amount) : amount;
@@ -49,7 +53,6 @@ public final class Defence {
         int waiting = f.waiting.size();
         f.saved = false;
         for (Hooks.Effect e : f.worn()) if (amount > 0) amount = e.hurt(p, source, amount);
-        if (attack && amount > 0 && Quirks.slips(p)) amount = 0;
         if (f.saved) return amount;
         // What only comes later has not been taken away.
         for (int i = waiting; i < f.waiting.size(); i++) least -= f.waiting.get(i).amount();
@@ -61,7 +64,7 @@ public final class Defence {
         if (!p.isUsingItem() || !(s.getItem() instanceof Weapon w) || w.type.guard <= 0) return amount;
         Vec3 from = source.getSourcePosition();
         if (from == null || Strike.flat(p.getLookAngle()).dot(Strike.flat(from.subtract(p.position()))) < .15) return amount;
-        int window = w.family.parryWindow(p, s, source, 6);
+        int window = 6;
         for (var l : CombatSystem.LISTENERS) window = l.parryWindow(p, window);
         Entity by = source.getEntity();
         Vec3 at = p.getEyePosition().add(Strike.flat(p.getLookAngle()).scale(.7));
@@ -80,7 +83,6 @@ public final class Defence {
             Fx.send(p, new CombatNet.Stop(110));
             Fx.shake(p.serverLevel(), at, 4, .5f, 5);
             w.family.parried(p, s, w.type, source, amount);
-            Quirks.parried(p);
             SkillSystem.parried(p, source, amount);
             float got = amount;
             CombatSystem.LISTENERS.forEach(l -> l.parried(p, source, got));
@@ -91,7 +93,6 @@ public final class Defence {
         Strike.puff(p, at, ParticleTypes.CRIT, 6, .2, .2);
         Fx.shake(p.serverLevel(), at, 3, .35f, 4);
         if (w.type == Type.HAMMER || w.type == Type.SHIELD) w.family.charge(s, w.family.charge(s) + 34);
-        w.family.blocked(p, s, w.type, source, stopped);
         SkillSystem.blocked(p, source, stopped);
         CombatSystem.LISTENERS.forEach(l -> l.blocked(p, source, stopped));
         return amount - stopped;

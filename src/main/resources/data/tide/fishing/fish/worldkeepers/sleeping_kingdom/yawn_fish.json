@@ -1,0 +1,20 @@
+{
+ "fish": "trades:yawn_fish",
+ "conditions": [
+  {
+   "type": "worldkeepers:bites",
+   "world": "sleeping_kingdom"
+  }
+ ],
+ "selection_weight": 13.0,
+ "selection_quality": 0.0,
+ "strength": 0.35,
+ "speed": 0.9,
+ "behavior": "sine",
+ "journal_profile": {
+  "description": "It opens its mouth, and then you do.",
+  "location": "The Dream Kingdom: In the river Dab",
+  "rarity": "common",
+  "group": "freshwater"
+ }
+}

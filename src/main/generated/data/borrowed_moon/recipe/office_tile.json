@@ -1,0 +1,1 @@
+{"type":"minecraft:crafting_shaped","category":"misc","key":{"D":{"item":"borrowed_moon:moon_dust"},"Y":{"item":"minecraft:yellow_dye"}},"pattern":["DDD","DYD","DDD"],"result":{"id":"borrowed_moon:office_tile","count":8}}

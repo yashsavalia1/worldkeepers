@@ -1,0 +1,22 @@
+{
+ "fish": "buried_sun:boiler_carp",
+ "conditions": [
+  {
+   "type": "worldkeepers:bites",
+   "world": "buried_sun",
+   "fish": "buried_sun:boiler_carp",
+   "in": "lava"
+  }
+ ],
+ "selection_weight": 200.0,
+ "selection_quality": 0.0,
+ "strength": 0.55,
+ "speed": 0.9,
+ "behavior": "plateau",
+ "journal_profile": {
+  "description": "Rivets and all. It hums, and the hum is a bit too high. Somebody should look at that.",
+  "location": "The Buried Sun: The Slag Fields. Only with the Blazing Fishing Rod",
+  "rarity": "rare",
+  "group": "lava"
+ }
+}

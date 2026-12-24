@@ -1,0 +1,1 @@
+{"type":"minecraft:crafting_shaped","category":"misc","key":{"R":{"item":"false_heaven:ringing_metal"},"B":{"item":"false_heaven:street_bell"},"H":{"item":"false_heaven:halo_wire"},"G":{"item":"false_heaven:sky_gold"}},"pattern":["RBR"," H "," G "],"result":{"id":"false_heaven:tools_kit_3","count":1}}

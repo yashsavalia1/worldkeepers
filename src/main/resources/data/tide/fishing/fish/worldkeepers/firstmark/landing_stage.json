@@ -1,0 +1,25 @@
+{
+ "fish": "trades:landing_stage",
+ "conditions": [
+  {
+   "type": "worldkeepers:bites",
+   "world": "firstmark"
+  }
+ ],
+ "selection_weight": 2.0,
+ "selection_quality": 1.0,
+ "strength": 0.8,
+ "speed": 1.5,
+ "behavior": "darts",
+ "journal_profile": {
+  "description": "It has lain under the ferry jetty for longer than Lew has. Three people have tied a boat to it.",
+  "location": "The Overworld: In any water",
+  "rarity": "legendary",
+  "group": "freshwater"
+ },
+ "size": {
+  "typical_low_cm": 1012,
+  "typical_high_cm": 1470,
+  "record_high_cm": 1610
+ }
+}

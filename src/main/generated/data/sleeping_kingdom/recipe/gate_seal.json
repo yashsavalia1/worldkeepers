@@ -1,0 +1,1 @@
+{"type":"minecraft:crafting_shaped","category":"misc","key":{"W":{"item":"sleeping_kingdom:wink"},"N":{"item":"sleeping_kingdom:loom_needle"},"M":{"item":"sleeping_kingdom:silver_mirror"}},"pattern":["W ","NM"],"result":{"id":"sleeping_kingdom:gate_seal","count":1}}

@@ -209,7 +209,7 @@ final class WorkshopRelics {
             // One turn a swing, however many it hits. tick+1: the stamp starts at 0, and so does tickCount.
             if (n[1] == p.tickCount + 1) return;
             n[1] = p.tickCount + 1;
-            n[0] += heavy ? 2 : 1;
+            n[0]++;
             Blows.effect(p, MobEffects.MOVEMENT_SPEED, 80, Math.min(2, n[0] / 7));
             Blows.effect(p, MobEffects.DIG_SPEED, 80, Math.min(2, n[0] / 7));
             Fx.sound(p.level(), p.position(), Sounds.get("sfx.crank"), .7f, .7f + n[0] * .05f);

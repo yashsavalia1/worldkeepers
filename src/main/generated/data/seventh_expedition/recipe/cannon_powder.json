@@ -1,0 +1,1 @@
+{"fabric:load_conditions":[{"condition":"fabric:all_mods_loaded","values":["create"]}],"type":"create:mixing","ingredients":[{"item":"seventh_expedition:battle_sulfur"},{"item":"minecraft:charcoal"},{"item":"minecraft:bone_meal"}],"results":[{"id":"seventh_expedition:cannon_powder","count":2}]}

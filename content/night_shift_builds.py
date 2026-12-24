@@ -150,7 +150,7 @@ def _(g):
     for i in (2, 3, 7, 8): g.set(32 + i // 2, F + 1 + i, 14, 'borrowed_moon:harbour_glass'); g.set(35 + i // 2, F + 1 + i, 14, 'borrowed_moon:harbour_glass')
     for x, y, z, r in ((8, 15, 9, 3), (6, 11, 27, 2), (36, 17, 33, 3), (22, 19, 6, 2), (15, 17, 36, 2)): g.sphere(x, F + y, z, r, mix(('borrowed_moon:moon_core', 3), ('borrowed_moon:moon_dust', 2)), squash=.7)
     for x, y, z in ((14, 9, 8), (30, 12, 34), (10, 13, 18)): g.box(x, F + y, z, x + 2, F + y, z + 1, 'spruce_planks'); g.chair(x, F + y + 1, z, 'south'); g.set(x + 2, F + y + 1, z, 'lantern')
-    for x, z in ((9, 22), (33, 20), (C, 9), (22, 34)): g.box(x, F + 1, z, x, F + 4, z, 'borrowed_moon:girder'); g.set(x, F + 5, z, 'borrowed_moon:moon_lamp')
+    for x, z in ((9, 22), (33, 20), (C, 9), (22, 34)): g.box(x, F + 1, z, x, F + 4, z, 'borrowed_moon:girder'); g.set(x, F + 5, z, 'borrowed_moon:yellow_lamp')
     g.sphere(5, F + 2, 35, 2, 'borrowed_moon:staple_iron_plate'); g.line((5, F + 4, 35), (9, F + 12, 30), 'chain')
     foes(g, *AROUND); tricks(g, (C, C)); exits(g, b, z=3); enter(g, z=39); prize(g, C, 23)
 
@@ -204,7 +204,7 @@ def _(g):
     for k, z in enumerate((9, 13, 24, 28, 32)):
         for x in (16, 26): g.set(x, F + 1, z, 'empty_throne:rope_post')
     for x, z in ((10, 20), (31, 20), (7, 21), (35, 22), (10, 35), (32, 10)): g.set(x, F + 1, z, 'empty_throne:petition_heap')
-    g.box(28, F + 1, 34, 31, F + 1, 34, 'empty_throne:state_timber'); g.set(29, F + 2, 34, 'empty_throne:desk_bell'); g.set(31, F + 2, 34, 'empty_throne:teapot'); g.set(29, F + 1, 36, 'empty_throne:plain_chair')
+    g.box(28, F + 1, 34, 31, F + 1, 34, 'empty_throne:state_timber'); g.set(29, F + 2, 34, 'empty_throne:desk_bell'); g.set(31, F + 2, 34, 'empty_throne:teapot'); g.set(29, F + 1, 36, 'empty_throne:visitor_chair')
     for x, z in ((8, 17), (34, 30)): g.box(x, F + 1, z, x, F + 3, z, 'empty_throne:gilt_moulding'); g.set(x, F + 4, z, 'empty_throne:rose_window')
     foes(g, *AROUND); tricks(g, (C, C)); exits(g, 'empty_throne:gilt_moulding', z=2); enter(g); prize(g, C, 30)
 

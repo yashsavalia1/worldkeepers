@@ -7,7 +7,7 @@ Minecraft 1.21.1, Fabric, Java 21, Mojang names. One mod, `worldkeepers`, packag
 | File | Content |
 | --- | --- |
 | `wk/index.json` | `["worldkeepers","firstmark",...]` in load order |
-| `wk/<ns>.json` | `{ns, world:{name,act,subtitle,gen,sky,zones[],gauge,music,arrival,tint}, blocks[], items[], families[], armours[], accessories[], recipes[], loot{}, mobs[], builds[], sites[], repeats[], npcs[], quests[], votes[], collects[], changes[]}` |
+| `wk/<ns>.json` | `{ns, world:{name,act,subtitle,gen,sky,zones[],gauge,music,arrival,tint}, blocks[], items[], families[], armours[], accessories[], recipes[], loot{}, mobs[], builds[], sites[], repeats[], npcs[], quests[], collects[], changes[]}` |
 | `wk/builds/<ns>/<id>.wkb` | gzip: int32 header length (big endian), header JSON `{size:[x,y,z], base:[x,y,z], front:"south", palette:["minecraft:air",...], marks:[{"k":"npc:buried_sun:oda","p":[x,y,z]}]}`, then x·y·z little-endian uint16 in the order y, z, x. **0 = leave untouched,** value v means palette[v-1] |
 | `assets/<ns>/…` | blockstates, models, textures, `lang/en_us.json`, armour layers |
 | `data/<ns>/…` | dimension, dimension_type, biomes (one per zone, `ns:zone`), loot tables, tags |
@@ -24,12 +24,16 @@ Mob JSON: `{id,name,kind:"mob|miniboss|boss|npc", act, body:[{name,parent,at,rot
 | `block` | `BlockSystem` | Registers blocks, block items, plain items, food, recipes, creative tab, loot |
 | `world` | `WorldSystem` | Chunk generator, biomes, sites, builds, changes, portals, ores, spawning |
 | `mob` | `MobSystem WkMob WkNpc` | Creatures, bosses, people, projectiles |
-| `story` | `StorySystem` | Quests, talk, votes, shops, collectibles, signals |
-| `combat` | `CombatSystem` | Weapon families, tiers, armour, accessories, forge |
+| `story` | `StorySystem` | Quests, talk, shops, collectibles, signals |
+| `combat` | `CombatSystem` | Weapon sets and their levels, armour, extra weapons, accessories, forge |
 | `skills` | `SkillSystem` | Levels, points, classes, 72 techniques, take-home abilities |
 | `ui` | `UiSystem` | Map, journal, HUD, title screen, credits (`client.title`), `client.Paper` |
+| `economy travel dungeon boss portal gear` | `Marks Waystations Dungeons Bosses Portals ToolSteps` | Money, getting around, dungeons, final bosses, portals, tool upgrades |
+| `enchanting storage farming events` | | Enchanting table, chests and backpack, farming, raids, hunts and the fair |
 | `worlds` | `BuriedSun` … | One class per world: its rule, its custom attacks and uses |
 | `client.*` | same names | Client side of each. `client.WorldkeepersClient` calls every `init()` |
+
+The plan of the game (items, recipes, levels, people, quests) is `design/`. `tools/plan_export.py` makes `wk/plan.json` from it, Java reads it through `core/Design`. Never type a number, price or name again that stands there.
 
 ## The shared core
 
@@ -51,7 +55,7 @@ Fx.popup(level,pos,"BONK!",0xFFCC00,1.2f) shake flash tint title sound ring sphe
 Balance.weapon(tier) enemyHealth(act,hits) enemyDamage(act,hurts)
 ```
 
-- **Quests, facts, votes, gates and residents belong to the save.** Level, points, class, items and flags belong to the player.
+- **Quests, facts, portals and residents belong to the save.** Level, points, class, sets, items and flags belong to the player.
 - **Never destroy player buildings, never delete items, never hurt pets, residents or NPCs.** Use `Hooks.mayHurt(attacker, target)` before any area damage.
 - Everything has to survive logout, chunk unload, death, `/kill`, and the owner leaving.
 - Dimensions are `ns:world`. The Overworld is `firstmark`. `Worldkeepers.level(server, ns)`.

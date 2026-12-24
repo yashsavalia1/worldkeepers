@@ -1,0 +1,22 @@
+{
+ "fish": "borrowed_moon:ballast_cod",
+ "conditions": [
+  {
+   "type": "worldkeepers:bites",
+   "world": "borrowed_moon",
+   "fish": "borrowed_moon:ballast_cod",
+   "in": "water"
+  }
+ ],
+ "selection_weight": 60.0,
+ "selection_quality": 0.0,
+ "strength": 0.35,
+ "speed": 0.9,
+ "behavior": "plateau",
+ "journal_profile": {
+  "description": "Weighs exactly one stone, at any size. There is a form for that.",
+  "location": "The Moon: The Standing Sea",
+  "rarity": "common",
+  "group": "freshwater"
+ }
+}

@@ -1,0 +1,1 @@
+{"type":"minecraft:crafting_shaped","category":"misc","key":{"G":{"item":"empty_throne:gilt_lead"},"R":{"item":"empty_throne:red_ribbon"},"H":{"item":"empty_throne:coach_handle"}},"pattern":["HR ","  R"," GG"],"result":{"id":"empty_throne:set_flail","count":1}}

@@ -1,0 +1,1 @@
+{"fabric:load_conditions":[{"condition":"fabric:all_mods_loaded","values":["create"]}],"type":"create:pressing","ingredients":[{"item":"false_heaven:sky_gold"}],"results":[{"id":"false_heaven:sky_gold_sheet"}]}

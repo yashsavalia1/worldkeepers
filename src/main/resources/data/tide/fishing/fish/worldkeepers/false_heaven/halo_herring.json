@@ -1,0 +1,20 @@
+{
+ "fish": "trades:halo_herring",
+ "conditions": [
+  {
+   "type": "worldkeepers:bites",
+   "world": "false_heaven"
+  }
+ ],
+ "selection_weight": 11.0,
+ "selection_quality": 0.0,
+ "strength": 0.35,
+ "speed": 1.1,
+ "behavior": "darts",
+ "journal_profile": {
+  "description": "Straightens it when it sees you looking.",
+  "location": "The Sky City: Over the Rim, or in a fountain",
+  "rarity": "common",
+  "group": "void"
+ }
+}

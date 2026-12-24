@@ -46,7 +46,7 @@ final class RideScenes {
         ClientTickEvents.END_CLIENT_TICK.register(mc -> {
             if (script != null && mc.player != null) script.tick(mc, mc.player, t++);
         });
-        for (Kind k : Kind.values()) {
+        for (Kind k : Kind.KEPT) {
             add("ride_" + k.id, 62, k, mc -> {}, (mc, p, t) -> {
                 keys(mc, t > 22, false, false);
                 if (t == 30) from = p.position();
@@ -55,10 +55,6 @@ final class RideScenes {
                 turn(mc, p, 125, 12);
             });
         }
-        add("ride_snail_cliff", 74, Kind.SNAIL, mc -> cliff(mc), (mc, p, t) -> {
-            keys(mc, t > 14, t > 40, false);
-            if (t > 50) turn(mc, p, 120, 14);
-        });
         add("ride_centipede_wall", 62, Kind.CENTIPEDE, mc -> Scenes.command(mc, "fill ~-6 ~ ~10 ~6 ~24 ~12 bricks"), (mc, p, t) -> {
             keys(mc, t > 14, false, false);
             if (t > 40) look(p, 0, 10);
@@ -154,7 +150,7 @@ final class RideScenes {
                 Ride.learn(p, "glider", 1);
                 Ride.learn(p, "glider", 2);
                 Ride.learn(p, "hook", 1);
-                for (Kind k : Kind.values()) Ride.learn(p, k);
+                for (Kind k : Kind.KEPT) Ride.learn(p, k);
                 p.connection.send(new net.minecraft.network.protocol.game.ClientboundClearTitlesPacket(true));
                 Keeper.of(p).sync();
             });

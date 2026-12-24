@@ -1,0 +1,22 @@
+{
+ "fish": "empty_throne:tape_eel",
+ "conditions": [
+  {
+   "type": "worldkeepers:bites",
+   "world": "empty_throne",
+   "fish": "empty_throne:tape_eel",
+   "in": "water"
+  }
+ ],
+ "selection_weight": 60.0,
+ "selection_quality": 0.0,
+ "strength": 0.45,
+ "speed": 0.9,
+ "behavior": "sine",
+ "journal_profile": {
+  "description": "You have one end. An office on the third floor has the other.",
+  "location": "The Royal Palace: The Palace Garden",
+  "rarity": "uncommon",
+  "group": "freshwater"
+ }
+}

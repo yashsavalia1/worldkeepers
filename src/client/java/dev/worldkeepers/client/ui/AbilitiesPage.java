@@ -1,13 +1,13 @@
 package dev.worldkeepers.client.ui;
 
+import dev.worldkeepers.boss.Bosses;
 import dev.worldkeepers.client.Paper;
 import dev.worldkeepers.client.combat.CombatClient;
 import dev.worldkeepers.client.ride.RideClient;
-import dev.worldkeepers.client.trades.TradesPage.Line;
+import dev.worldkeepers.client.ui.Pages.Row;
 import dev.worldkeepers.combat.Accessories;
 import dev.worldkeepers.combat.Relic;
 import dev.worldkeepers.combat.Weapon;
-import dev.worldkeepers.core.Content;
 import dev.worldkeepers.core.Keeper;
 import dev.worldkeepers.ride.Kind;
 import dev.worldkeepers.ride.Ride;
@@ -51,12 +51,13 @@ public final class AbilitiesPage {
 
     /** How to get what belongs in the place. */
     public static String how(String place, int level) {
-        return !place.equals("glider") ? "You get it at level 10 or when you first enter another world. Or make one from 3 iron ingots and 5 string."
+        return !place.equals("glider") ? "Craft the Grappling Hook in the Workshop."
                 : switch (level) {
-            case 0 -> "Talk to Tolly in the city, she gives you one. If you missed her, it comes by itself at level 10 or when you first enter another world. Or make one from 4 paper, 3 sticks and 2 string.";
-            case 1 -> "Better: the Silk Glider. You get it when two worlds are settled. Or make one from 6 string, a honeycomb and 2 feathers.";
-            case 2 -> "Better: the Storm Glider. You get it when five worlds are settled. Or make one from 3 phantom membranes, 4 string and a lightning rod.";
-            default -> "This is the best glider there is.";
+            case 0 -> "Craft the Paper Glider in the Overworld.";
+            case 1 -> "Better: the Silk Glider. You craft it in the Buried Sun, the Walking Town or the Dream Kingdom.";
+            case 2 -> "Better: the Storm Glider. You craft it in the Giant's Bones, on the Moon or on the Battlefield.";
+            case 3 -> "Better: the Sky Wings. You craft them in the Sky City.";
+            default -> "Look up and you climb. There is nothing better.";
         };
     }
 
@@ -85,24 +86,24 @@ public final class AbilitiesPage {
         ItemStack held = mc.player.getMainHandItem();
         String relic = key(CombatClient.RELIC);
         out.add(held.getItem() instanceof Weapon w && w.family instanceof Relic r
-                ? new Entry("relic", "", null, r.skill, id(held), relic, r.text, true, "It belongs to the weapon in your hand: " + held.getHoverName().getString() + ".")
-                : new Entry("relic", "", null, "Relic skill", "", relic, "A move that only one weapon has.", false, "Hold a relic in your hand. Relics are weapons there is only one of. Strong enemies with a name have them."));
+                ? new Entry("relic", "", null, r.skill, id(held), relic, r.text, true, "This is the extra weapon in your hand.")
+                : new Entry("relic", "", null, "Extra weapon skill", "", relic, "What only this one weapon can do.", false, "Hold an extra weapon in your hand. Bosses, chests, quests and people have them."));
 
         String whistle = key(RideClient.MOUNT), now = ride.getString("mount");
-        for (Kind m : Kind.values()) {
-            boolean has = ride.getCompound("mounts").getBoolean(m.id), seen = has || Progress.visited(m.world);
-            out.add(new Entry("mount:" + m.id, "mount:" + m.id, m.ordinal() == 0 ? "Mounts" : null, seen ? m.title : "Not seen yet", has ? "minecraft:saddle" : "", whistle,
+        for (Kind m : Kind.KEPT) {
+            boolean has = ride.getCompound("mounts").getBoolean(m.id), seen = has || Pages.visited(m.world);
+            out.add(new Entry("mount:" + m.id, "mount:" + m.id, m == Kind.KEPT.getFirst() ? "Animals to ride" : null, seen ? m.title : "Not seen yet", has ? "minecraft:saddle" : "", whistle,
                     has ? "Press " + whistle + " and it comes. Press again to send it home. Hold " + whistle + " to choose " + (m.id.equals(now) ? "another. " : "it. ") + m.move : "An animal to ride.", has,
-                    has ? "" : m == Kind.GOOSE ? "Beat the Lost Mile, then decide in Firstmark who keeps the old road. " + m.keeper + " keeps it until then." : seen ? "Finish the story of " + UiClient.worldName(m.world) + ". " + m.keeper + " keeps it until then." : "Finish the story of a world you have not seen yet."));
+                    has ? "" : seen ? "Beat " + Bosses.last(m.world).name().replaceFirst("^The ", "the ") + " in " + UiClient.worldName(m.world).replaceFirst("^The ", "the ") + " for the first time." : "Beat the final boss of a world you haven't seen yet."));
         }
 
         String use = key("Travel ability (hold to choose)"), chosen = k.getString("ability");
         boolean first = true;
         for (Tree.Ability a : Tree.ABILITIES.values()) {
-            boolean has = k.getCompound("flags").getBoolean("ability_" + a.id()), seen = has || Progress.visited(a.world());
+            boolean has = k.getCompound("flags").getBoolean("ability_" + a.id()), seen = has || Pages.visited(a.world());
             out.add(new Entry("ability:" + a.id(), "ability:" + a.id(), first ? "Learned in the worlds" : null, seen ? a.name() : "Not seen yet", has ? "minecraft:" + a.icon() : "", use,
                     has ? a.text() + (a.id().equals(chosen) ? " Press " + use + " to use it." : " Hold " + use + " to choose it, then press " + use + " to use it.") : seen ? a.text() : "Every world teaches one ability.", has,
-                    has ? "" : seen ? "You learn it in " + UiClient.worldName(a.world()) + ". Follow the story there." : "Follow the story of a world you have not seen yet."));
+                    has ? "" : seen ? "Do your class trial in " + UiClient.worldName(a.world()).replaceFirst("^The ", "the ") + ". It is a side quest there." : "Do the class trial of a world you haven't seen yet."));
             first = false;
         }
 
@@ -135,11 +136,11 @@ public final class AbilitiesPage {
     }
 
     public static JournalScreen open(String id) {
-        return JournalScreen.at("ABILITIES", id);
+        return JournalScreen.at("KEYS", id);
     }
 
-    public static List<Line> rows() {
-        return all().stream().map(e -> new Line(e.id, e.name, e.has ? "star" : "lock", e.head, !e.has, e.has ? e.item : "", e.has ? e.key : "")).toList();
+    public static List<Row> rows() {
+        return all().stream().map(e -> new Row(e.id, e.name, e.has ? "star" : "lock", e.head, !e.has, e.has ? e.item : "", e.has ? e.key : "")).toList();
     }
 
     public static String title(String id) {
@@ -156,7 +157,7 @@ public final class AbilitiesPage {
             big(g, s, px, y, e.has);
             x += 42;
         }
-        g.drawString(Minecraft.getInstance().font, e.has ? e.key.isEmpty() ? "No key needed" : "Key" : "You do not have this yet", x, y + 3, e.has ? Paper.FAINT : Paper.RED, false);
+        Paper.text(g, e.has ? e.key.isEmpty() ? "No key needed" : "Key" : "You don't have this yet", x, y + 3, px + pw - x, e.has ? Paper.FAINT : Paper.RED);
         if (e.has && !e.key.isEmpty()) cap(g, e.key, x, y + 16);
         y += s.isEmpty() ? e.has && !e.key.isEmpty() ? 34 : 17 : 40;
         y += Paper.text(g, e.text, px, y, pw, e.has ? Paper.INK : Paper.FAINT) + 6;

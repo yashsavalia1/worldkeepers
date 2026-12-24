@@ -2,6 +2,7 @@ package dev.worldkeepers.mob;
 
 import com.google.gson.JsonObject;
 import dev.worldkeepers.Worldkeepers;
+import dev.worldkeepers.boss.Bosses;
 import dev.worldkeepers.core.Content;
 import dev.worldkeepers.core.Facts;
 import dev.worldkeepers.world.WorldSystem;
@@ -39,7 +40,7 @@ public final class Spawner {
 
     /** Nobody has beaten the first boss yet. */
     public static boolean newcomers(ServerLevel level) {
-        return Worldkeepers.ns(level).equals("firstmark") && !Facts.get(level.getServer(), "museum:gate").equals("open");
+        return Worldkeepers.ns(level).equals("firstmark") && !Bosses.beaten(level.getServer(), "firstmark/giants_rest");
     }
 
     /** How many that attack may be round one player, ours and the game's own together. */
@@ -161,9 +162,17 @@ public final class Spawner {
 
     /** Inside a place where people live. */
     static boolean safe(ServerLevel level, BlockPos pos) {
+        if (dev.worldkeepers.travel.Waystations.safe(level, pos)) return true;
+        // The dream lies beside the waking world, its places are as safe.
+        pos = dev.worldkeepers.world.Spread.awake(level, pos);
+        // An emptied dungeon stays empty.
+        var spot = dev.worldkeepers.world.Spread.at(level, pos);
+        if (spot != null && spot.dungeon()) return true;
         for (WorldSystem.Site s : WorldSystem.sites(level.getServer(), Worldkeepers.ns(level))) {
             if (Content.flag(s.json(), "safe", false) && s.box().inflatedBy(6).isInside(pos)) return true;
         }
+        // Nobody wanders through the hall of a final boss.
+        for (var g : MobData.of(level.getServer()).altars.keySet()) if (g.dimension() == level.dimension() && g.pos().closerThan(pos, 40)) return true;
         return false;
     }
 }

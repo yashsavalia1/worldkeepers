@@ -1,0 +1,1 @@
+{"fabric:load_conditions":[{"condition":"fabric:all_mods_loaded","values":["create"]}],"type":"create:filling","ingredients":[{"item":"borrowed_moon:fire_dough"},{"type":"neoforge:single","fluid":"minecraft:lava","amount":250}],"results":[{"id":"create:blaze_cake"}]}

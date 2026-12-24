@@ -1,0 +1,1 @@
+{"fabric:load_conditions":[{"condition":"fabric:all_mods_loaded","values":["create"]}],"type":"create:filling","ingredients":[{"item":"minecraft:stone_bricks"},{"type":"neoforge:single","fluid":"buried_sun:liquid_sun","amount":500}],"results":[{"id":"buried_sun:gate_stone"}]}

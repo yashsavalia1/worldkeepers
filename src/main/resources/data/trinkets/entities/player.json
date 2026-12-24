@@ -11,6 +11,7 @@
     "charm2/charm",
     "charm3/charm",
     "glider/glider",
-    "hook/hook"
+    "hook/hook",
+    "purse/purse"
   ]
 }

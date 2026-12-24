@@ -2,11 +2,9 @@ package dev.worldkeepers.events;
 
 import com.google.gson.JsonObject;
 import dev.worldkeepers.Worldkeepers;
-import dev.worldkeepers.combat.Quirks;
 import dev.worldkeepers.core.*;
 import dev.worldkeepers.mob.*;
 import dev.worldkeepers.story.StorySystem;
-import dev.worldkeepers.ui.Feats;
 import dev.worldkeepers.world.WorldSystem;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
@@ -31,39 +29,37 @@ import net.minecraft.world.phys.Vec3;
 
 import java.util.*;
 
-/** A name on the board, a witness beside a road, three things left behind, and a den. */
+/** A giant beast: footprints that begin near somebody, three things it left behind, and a den. */
 final class Hunt extends Happening {
-    /** mark: three little scenes of what it left, blocks apart by commas. den: what it has collected. */
-    record Beast(String id, String name, String ns, String mob, String affix, String witness, int color, int shape, double size, String[] mark, String den) {}
+    /** mob: an ordinary creature of that world. mark: three little scenes of what it left, blocks apart by commas. den: what it has collected. tip: against its signature move. */
+    record Beast(String ns, String mob, String affix, int color, int shape, double size, String tip, String[] mark, String den) {
+        String id() {
+            return ns + ":" + mob;
+        }
 
+        String name() {
+            return "The Giant " + MobDef.of(id()).name.replace("Giant ", "");
+        }
+    }
+
+    /** In the order of the moves in events:signatures. */
     static final List<Beast> BEASTS = List.of(
-            new Beast("old_jingle", "Old Jingle", "firstmark", "firstmark:rutback", "OVERSIZED", "ike", 0x4A3020, 0, 1.7,
+            new Beast("firstmark", "rutback", "OVERSIZED", 0x4A3020, 0, 1.7, "When it roars, copper falls from the sky. Leave the marked circles.",
                     new String[]{"oak_fence,oak_fence,raw_copper_block", "stone_brick_wall,cobblestone,moss_block", "melon,pumpkin,events:sack"}, "hay_block,raw_copper_block,events:sack,melon,oak_fence"),
-            new Beast("cold_albert", "Cold Albert", "buried_sun", "buried_sun:stoker", "CHILLY", "elsie", 0x9AD0FF, 1, 1.35,
+            new Beast("buried_sun", "stoker", "CHILLY", 0x9AD0FF, 1, 1.35, "When it raises its arm, ice falls and slows you. Leave the marked circles.",
                     new String[]{"furnace,snow_block,snow_block", "lantern,lantern,blue_ice", "iron_block,ice,coal_block"}, "blue_ice,furnace,snow_block,coal_block,lantern"),
-            new Beast("shortest_way", "The Shortest Way", "last_migration", "last_migration:shortcut", "ELSEWHERE", "jem", 0x6A4A2A, 2, 1.3,
-                    new String[]{"oak_fence,barrel,hay_block", "oak_trapdoor,events:trophy_shortest_way,oak_planks", "barrel,honeycomb_block,oak_fence"}, "barrel,oak_fence,hay_block,honeycomb_block,oak_planks"),
-            new Beast("uncle_button", "Uncle Button", "sleeping_kingdom", "sleeping_kingdom:big_teddy", "OVERSIZED", "agatha", 0xE8D8F0, 3, 1.25,
-                    new String[]{"white_wool,light_blue_wool,white_wool", "red_wool,yellow_wool,green_wool", "events:trophy_uncle_button,white_wool,brown_wool"}, "white_wool,light_blue_wool,pink_wool,brown_wool,yellow_wool"),
-            new Beast("lady_mine", "Lady Mine", "bone_orchard", "bone_orchard:pickbone", "LIGHT_FINGERED", "osgood", 0x20202A, 4, 1.6,
+            new Beast("last_migration", "trunk_crab", "ELSEWHERE", 0x6A4A2A, 2, 1.8, "When it spins, it pulls you in. Run away from it, or roll.",
+                    new String[]{"oak_fence,barrel,hay_block", "barrel,red_wool,oak_planks", "barrel,honeycomb_block,oak_fence"}, "barrel,oak_fence,hay_block,honeycomb_block,oak_planks"),
+            new Beast("sleeping_kingdom", "big_teddy", "OVERSIZED", 0xE8D8F0, 3, 1.25, "When it raises its arms, three rings run over the floor. Jump over each one.",
+                    new String[]{"white_wool,light_blue_wool,white_wool", "red_wool,yellow_wool,green_wool", "events:trophy_big_teddy,white_wool,brown_wool"}, "white_wool,light_blue_wool,pink_wool,brown_wool,yellow_wool"),
+            new Beast("bone_orchard", "pickbone", "LIGHT_FINGERED", 0x20202A, 4, 1.6, "When it spins, it hits everything in front of it. Get behind it.",
                     new String[]{"gold_block,iron_block,glass", "hay_block,oak_fence,carved_pumpkin", "glass,iron_block,black_wool"}, "gold_block,iron_block,emerald_block,hay_block,black_wool"),
-            new Beast("twelfth_sea", "The Twelfth Sea", "borrowed_moon", "borrowed_moon:slosh", "OVERSIZED", "bertram", 0x3A8AD0, 5, 1.8,
+            new Beast("borrowed_moon", "slosh", "OVERSIZED", 0x3A8AD0, 5, 1.8, "When it ducks, it throws you back. Don't stand with a drop behind you.",
                     new String[]{"cauldron,quartz_block,blue_stained_glass", "oak_fence,oak_planks,blue_stained_glass", "oak_trapdoor,oak_fence,blue_stained_glass"}, "blue_stained_glass,oak_planks,barrel,quartz_block,prismarine"),
-            new Beast("corporal_both", "Corporal Both", "seventh_expedition", "seventh_expedition:secondling", "ARGUMENTATIVE", "linus", 0xD8C040, 1, 1.8,
-                    new String[]{"leather,brown_wool,brown_wool", "hay_block,hay_block,oak_planks", "blue_wool,oak_fence,red_wool"}, "blue_wool,red_wool,hay_block,barrel,oak_fence"),
-            new Beast("the_evergreen", "The Evergreen", "false_heaven", "false_heaven:topiary_lion", "STUBBORN", "lindy", 0x4A9A3A, 6, 1.7,
+            new Beast("seventh_expedition", "tryhound", "ARGUMENTATIVE", 0xD8C040, 3, 1.8, "When it leans, lines appear on the floor. Stand between them.",
+                    new String[]{"bone_block,brown_wool,bone_block", "hay_block,hay_block,oak_planks", "blue_wool,oak_fence,red_wool"}, "bone_block,red_wool,hay_block,barrel,oak_fence"),
+            new Beast("false_heaven", "topiary_lion", "STUBBORN", 0x4A9A3A, 6, 1.7, "When it spins, it shoots leaves to all sides. Step between them, or stand behind a block.",
                     new String[]{"oak_leaves,azalea_leaves,moss_block", "iron_block,moss_block,oak_leaves", "quartz_block,quartz_block,oak_leaves"}, "oak_leaves,flowering_azalea_leaves,moss_block,quartz_block,azalea_leaves"));
-
-    /** What to do against the signature move, and the metal of its world. */
-    private static final Map<String, String[]> TIPS = Map.of(
-            "old_jingle", new String[]{"When it roars, copper falls from the sky. Leave the marked circles.", "firstmark:firstmark_steel"},
-            "cold_albert", new String[]{"When he raises his arm, ice falls and slows you. Leave the marked circles.", "buried_sun:embersteel"},
-            "shortest_way", new String[]{"When it spins, it pulls you in. Run away from it, or roll.", "last_migration:treadwool"},
-            "uncle_button", new String[]{"When he raises his arms, three rings run over the floor. Jump over each one.", "sleeping_kingdom:dreamweave"},
-            "lady_mine", new String[]{"When she spins, she hits everything in front of her. Get behind her.", "bone_orchard:giantiron_ingot"},
-            "twelfth_sea", new String[]{"When it ducks, it throws you back. Do not stand with a drop behind you.", "borrowed_moon:staple_iron"},
-            "corporal_both", new String[]{"When it leans, lines appear on the floor. Stand between them.", "seventh_expedition:proofsteel"},
-            "the_evergreen", new String[]{"When it spins, it shoots leaves to all sides. Step between them, or stand behind a block.", "false_heaven:bell_metal"});
 
     private static final int NODES = 5, MARKS = 3, DEN = 4;
 
@@ -80,98 +76,49 @@ final class Hunt extends Happening {
         super("hunt");
     }
 
-    static Beast of(String id) {
-        return BEASTS.stream().filter(b -> b.id.equals(id)).findFirst().orElse(null);
+    static Beast of(String ns) {
+        return BEASTS.stream().filter(b -> b.ns.equals(ns)).findFirst().orElse(null);
     }
 
     private static Beast beast(CompoundTag t) {
-        Beast b = of(t.getString("beast"));
+        Beast b = of(t.getString("ns"));
         return b == null ? BEASTS.getFirst() : b;
     }
 
-    private static boolean open(MinecraftServer s, Beast b) {
-        return b.ns.equals("firstmark") || !Facts.get(s, b.ns + ":resolution").equals(Facts.UNKNOWN);
-    }
-
-    /** It hangs on the board and never comes by itself. */
     @Override
     int pause() {
-        return 1 << 28;
+        return 2 * EventsSystem.HOUR;
     }
 
-    /** Which name the notice shows. Those nobody has beaten come first. */
-    void offer(MinecraftServer s, boolean other) {
-        List<String> may = new ArrayList<>(BEASTS.stream().filter(b -> open(s, b)).map(Beast::id).toList());
-        String now = Facts.get(s, "events:wanted");
-        CompoundTag beaten = EventsSystem.data(s).getCompound("beaten");
-        may.sort(Comparator.comparingInt(beaten::getInt));
-        if (!other && may.contains(now)) return;
-        int i = may.indexOf(now);
-        if (other) {
-            List<String> row = BEASTS.stream().map(Beast::id).filter(may::contains).toList();
-            Facts.set(s, "events:wanted", row.get((row.indexOf(now) + 1) % row.size()));
-        } else if (i < 0) Facts.set(s, "events:wanted", may.getFirst());
-    }
-
-    void hear(ServerPlayer p, String what) {
-        MinecraftServer s = p.server;
-        CompoundTag t = EventsSystem.tag(s, this);
-        boolean on = EventsSystem.now(s) == this;
-        switch (what) {
-            case "hunt_yes" -> {
-                if (EventsSystem.early(s)) {
-                    EventsSystem.whisper(p, "NOT YET. SOMETHING SITS ON THE OLD ROAD, AND THAT ONE COMES FIRST.");
-                    return;
-                }
-                offer(s, false);
-                boolean free = !EventsSystem.busyBut(s, p) && EventsSystem.now(s) == null;
-                if (!free || !EventsSystem.begin(s, this)) EventsSystem.whisper(p, !EventsSystem.on(s) ? "YOU ASKED FOR QUIET. THE BEAST WAS TOLD." : free ? "THE TRAIL WENT INTO A LAKE. ASK AGAIN, IT WILL COME OUT SOMEWHERE." : "NOT NOW. ONE THING AT A TIME, AND THERE IS ONE.");
-            }
-            case "hunt_drop" -> {
-                if (!on) return;
-                EventsSystem.cry(s, "THE NOTICE IS DOWN AGAIN. THE BEAST WILL BE DISAPPOINTED.", false);
-                EventsSystem.done(s);
-            }
-            case "trail" -> {
-                if (on && t.getInt("trail") == 0) advance(s, t, p);
-            }
-            case "where" -> {
-                if (!on) return;
-                Beast b = beast(t);
-                BlockPos at = node(t, t.getInt("trail"));
-                EventsSystem.whisper(p, b.name.toUpperCase(Locale.ROOT) + ": " + world(b.ns).toUpperCase(Locale.ROOT) + ", AROUND " + at.getX() + " / " + at.getZ() + ". IT IS IN YOUR JOURNAL.");
-            }
-            default -> {}
-        }
-    }
-
+    /** What the plan calls this world. */
     static String world(String ns) {
-        return Content.str(Content.world(ns), "name", ns);
+        return Content.str(Design.world(ns), "name", ns);
     }
 
     // ------------------------------------------------------------ the trail
 
     @Override
     boolean start(MinecraftServer s, CompoundTag t) {
-        Beast b = of(Facts.get(s, "events:wanted"));
-        if (b == null || !open(s, b)) return false;
-        ServerLevel level = Worldkeepers.level(s, b.ns);
-        if (level == null) return false;
-        List<Vec3> path = path(s, level, b.ns);
-        if (path.size() < 20) return false;
-        t.putString("beast", b.id);
-        t.putInt("trail", 0);
-        t.putLong("until", EventsSystem.clock(s) + EventsSystem.HOUR);
-        ListTag points = new ListTag(), at = new ListTag();
-        for (Vec3 v : path) points.add(LongTag.valueOf(BlockPos.containing(v).asLong()));
-        t.put("path", points);
-        for (int i = 0; i < NODES; i++) at.add(LongTag.valueOf(BlockPos.containing(path.get(i * (path.size() - 1) / (NODES - 1))).asLong()));
-        t.put("nodes", at);
-        MobSystem.place(level, "events:" + b.witness, node(t, 0));
-        Facts.set(s, "events:hunt", b.id);
-        Facts.set(s, "events:trail", "0");
-        EventsSystem.cry(s, b.name.toUpperCase(Locale.ROOT) + " IS BEING FOLLOWED! THE TRAIL BEGINS IN " + (b.ns.equals("firstmark") ? "THE FIELDS OUTSIDE FIRSTMARK" : world(b.ns).toUpperCase(Locale.ROOT)) + ", WITH A WITNESS.", false);
-        return true;
+        List<ServerPlayer> all = new ArrayList<>(s.getPlayerList().getPlayers());
+        Collections.shuffle(all);
+        for (ServerPlayer p : all) {
+            ServerLevel level = p.serverLevel();
+            Beast b = p.isAlive() && !p.isSpectator() ? of(Worldkeepers.ns(level)) : null;
+            List<Vec3> path = b == null ? List.of() : path(s, level, b.ns, p.blockPosition());
+            if (path.size() < 20) continue;
+            t.putString("ns", b.ns);
+            t.putInt("trail", 1);
+            t.putLong("until", EventsSystem.clock(s) + EventsSystem.HOUR);
+            ListTag points = new ListTag(), at = new ListTag();
+            for (Vec3 v : path) points.add(LongTag.valueOf(BlockPos.containing(v).asLong()));
+            t.put("path", points);
+            for (int i = 0; i < NODES; i++) at.add(LongTag.valueOf(BlockPos.containing(path.get(i * (path.size() - 1) / (NODES - 1))).asLong()));
+            t.put("nodes", at);
+            BlockPos first = node(t, 0);
+            EventsSystem.say(s, "Hunt", b.name() + " was seen in " + world(b.ns) + ". Its footprints begin at " + first.getX() + " / " + first.getZ() + ". Follow them to its den and beat it. You get marks and " + Goods.metalName(b.ns) + ". The way is in your journal (J).", true);
+            return true;
+        }
+        return false;
     }
 
     private static BlockPos node(CompoundTag t, int i) {
@@ -179,46 +126,46 @@ final class Hunt extends Happening {
         return l.isEmpty() ? BlockPos.ZERO : BlockPos.of(((LongTag) l.get(Math.min(i, l.size() - 1))).getAsLong());
     }
 
-    /** About two hundred steps along a road and away from it at the end, one point every four steps or so. */
-    static List<Vec3> path(MinecraftServer s, ServerLevel level, String ns) {
+    /** About two hundred steps, one point every four or so: along a road that passes near this place and away from it at the end, or straight through the country. */
+    static List<Vec3> path(MinecraftServer s, ServerLevel level, String ns, BlockPos from) {
         RandomSource random = level.random;
-        List<List<Vec3>> roads = WorldSystem.roads(s, ns).stream().filter(r -> length(r) > 170).toList();
-        for (int tries = 0; tries < 60 && !roads.isEmpty(); tries++) {
-            List<Vec3> road = new ArrayList<>(roads.get(random.nextInt(roads.size())));
-            if (random.nextBoolean()) Collections.reverse(road);
-            double skip = random.nextDouble() * (length(road) - 165), gone = 0;
+        Vec3 me = Vec3.atBottomCenterOf(from);
+        for (List<Vec3> way : WorldSystem.roads(s, ns)) for (boolean back : new boolean[]{false, true}) {
+            List<Vec3> road = new ArrayList<>(way);
+            if (back) Collections.reverse(road);
+            int near = -1;
+            for (int i = 0; i < road.size(); i++) if (road.get(i).distanceToSqr(me) < 120 * 120 && (near < 0 || road.get(i).distanceToSqr(me) < road.get(near).distanceToSqr(me))) near = i;
+            if (near < 0 || length(road.subList(near, road.size())) < 165) continue;
             List<Vec3> out = new ArrayList<>();
-            Vec3 last = null;
-            for (Vec3 v : road) {
-                if (last != null) gone += v.distanceTo(last);
-                last = v;
-                if (gone < skip || !out.isEmpty() && out.getLast().distanceTo(v) < 3) continue;
-                out.add(v);
-                if (gone > skip + 150) break;
+            double gone = 0;
+            for (int i = near; i < road.size() && gone <= 150; i++) {
+                Vec3 v = road.get(i);
+                if (i > near) gone += v.distanceTo(road.get(i - 1));
+                if (out.isEmpty() || out.getLast().distanceTo(v) >= 3) out.add(v);
             }
             if (out.size() < 20) continue;
+            Vec3 on = out.getLast().subtract(out.get(out.size() - 6)).multiply(1, 0, 1).normalize(), end = out.getLast();
             // Wild things leave the road in the end.
-            Vec3 way = out.getLast().subtract(out.get(out.size() - 6)).multiply(1, 0, 1).normalize(), side = new Vec3(-way.z, 0, way.x).scale(random.nextBoolean() ? 1 : -1), end = out.getLast();
-            for (int i = 1; i <= 9; i++) out.add(end.add(way.scale(i * 1.6)).add(side.scale(i * 3.4)));
-            // A town, a dungeon or an arena is no den.
-            boolean free = WorldSystem.siteAt(level, BlockPos.containing(out.getLast()), 14) == null && WorldSystem.siteAt(level, BlockPos.containing(out.getFirst()), 2) == null;
-            // The generator is slow to answer, so it is asked last.
-            if (free && dry(level, out.getLast())) return out;
-        }
-        if (!roads.isEmpty()) return List.of();
-        // No roads here: straight on through the country, away from the first place there is.
-        List<WorldSystem.Site> sites = WorldSystem.sites(s, ns);
-        BlockPos from = sites.isEmpty() ? level.getSharedSpawnPos() : sites.getFirst().center();
-        for (int tries = 0; tries < 24; tries++) {
-            double a = random.nextDouble() * Math.PI * 2, off = sites.isEmpty() ? 6 : 90;
-            List<Vec3> out = new ArrayList<>();
-            for (int i = 0; i < 46; i++) {
-                double x = from.getX() + Math.cos(a + i * .004) * (off + i * 4), z = from.getZ() + Math.sin(a + i * .004) * (off + i * 4);
-                out.add(new Vec3(x, from.getY(), z));
+            for (int side : new int[]{1, -1}) {
+                List<Vec3> all = new ArrayList<>(out);
+                Vec3 off = new Vec3(-on.z, 0, on.x).scale(side);
+                for (int i = 1; i <= 9; i++) all.add(end.add(on.scale(i * 1.6)).add(off.scale(i * 3.4)));
+                if (wild(level, all)) return all;
             }
-            if (WorldSystem.siteAt(level, BlockPos.containing(out.getLast()), 14) == null && dry(level, out.getLast())) return out;
+        }
+        for (int tries = 0; tries < 60; tries++) {
+            double a = random.nextDouble() * Math.PI * 2, off = 10 + random.nextInt(60);
+            List<Vec3> out = new ArrayList<>();
+            for (int i = 0; i < 46; i++) out.add(new Vec3(from.getX() + Math.cos(a + i * .004) * (off + i * 4), from.getY(), from.getZ() + Math.sin(a + i * .004) * (off + i * 4)));
+            if (wild(level, out)) return out;
         }
         return List.of();
+    }
+
+    /** Nothing to find and nothing to fight stands in a town, a dungeon or an arena. The generator is slow to answer, so it is asked last. */
+    private static boolean wild(ServerLevel level, List<Vec3> path) {
+        for (int i = 0; i < NODES; i++) if (WorldSystem.siteAt(level, BlockPos.containing(path.get(i * (path.size() - 1) / (NODES - 1))), i == DEN ? 14 : 2) != null) return false;
+        return dry(level, path.getLast());
     }
 
     /** No lake and no cliff where the den shall be. Asks the generator, so that nothing has to load. */
@@ -258,7 +205,6 @@ final class Hunt extends Happening {
         if (EventsSystem.now(s) != this) return Tracks.NONE;
         CompoundTag t = EventsSystem.tag(s, this);
         int leg = t.getInt("trail");
-        if (leg == 0) return Tracks.NONE;
         Beast b = beast(t);
         ListTag all = t.getList("path", Tag.TAG_LONG);
         List<Vec3> path = new ArrayList<>();
@@ -275,8 +221,6 @@ final class Hunt extends Happening {
     private void advance(MinecraftServer s, CompoundTag t, ServerPlayer by) {
         int leg = t.getInt("trail") + 1;
         t.putInt("trail", leg);
-        t.putLong("since", EventsSystem.clock(s));
-        Facts.set(s, "events:trail", String.valueOf(leg));
         Stage.drop(stage);
         staged = -1;
         show(s);
@@ -288,7 +232,7 @@ final class Hunt extends Happening {
         Beast b = beast(t);
         ServerLevel level = Worldkeepers.level(s, b.ns);
         if (level == null || EventsSystem.clock(s) > t.getLong("until") && beast == null) {
-            EventsSystem.cry(s, "THE TRAIL OF " + b.name.toUpperCase(Locale.ROOT) + " HAS GONE COLD. IT WILL MAKE A NEW ONE. THEY ALWAYS DO.", false);
+            EventsSystem.say(s, "Hunt", b.name() + " is gone. The hunt is over.", false);
             EventsSystem.done(s);
             return;
         }
@@ -302,7 +246,11 @@ final class Hunt extends Happening {
             chase(s, level, t, b);
             return;
         }
-        if (leg == 0 || s.getTickCount() % 10 != 0) return;
+        if (s.getTickCount() % 10 != 0) return;
+        if (leg == 1 && !t.getBoolean("seen")) {
+            BlockPos first = node(t, 0);
+            if (level.getNearestPlayer(first.getX(), first.getY(), first.getZ(), 40, false) != null) t.putBoolean("seen", true);
+        }
         BlockPos at = node(t, leg);
         ServerPlayer near = (ServerPlayer) level.getNearestPlayer(at.getX() + .5, at.getY(), at.getZ() + .5, 60, false);
         if (near == null || !level.isLoaded(at)) {
@@ -336,7 +284,7 @@ final class Hunt extends Happening {
         stage.add(Stage.click(level, at, 2.6f, 1.6f, p -> {
             CompoundTag t = EventsSystem.tag(s, this);
             if (EventsSystem.now(s) != this || t.getInt("trail") != leg) return;
-            EventsSystem.paper(p, "events:trail_" + b.id);
+            EventsSystem.tell(p, "Hunt", leg == MARKS ? "The den is close. Follow the footprints." : "Right. Follow the footprints to the next place.");
             advance(s, t, p);
         }));
         stage.removeIf(Objects::isNull);
@@ -349,7 +297,7 @@ final class Hunt extends Happening {
 
     private void den(ServerLevel level, BlockPos mid, Beast b) {
         String[] what = b.den.split(",");
-        RandomSource r = RandomSource.create(b.id.hashCode());
+        RandomSource r = RandomSource.create(b.mob.hashCode());
         for (int i = 0; i < 26; i++) {
             double a = i * Math.PI * 2 / 13 + r.nextDouble() * .3, far = i < 13 ? 5.6 + r.nextDouble() : 6.6 + r.nextDouble() * 1.5;
             BlockPos p = floor(level, mid.offset((int) Math.round(Math.cos(a) * far), 0, (int) Math.round(Math.sin(a) * far)));
@@ -393,28 +341,25 @@ final class Hunt extends Happening {
     // ------------------------------------------------------------ the beast
 
     private void wake(ServerLevel level, BlockPos at, Beast b, MinecraftServer s) {
-        WkMob m = MobSystem.spawn(level, b.mob, at);
+        WkMob m = Raid.guest(level, b.id(), at);
         if (m == null) return;
-        Stage.keep(m);
         m.elite(b.affix);
-        m.setPersistenceRequired();
-        int act = EventsSystem.act(s), players = Math.max(1, level.getPlayers(p -> p.distanceToSqr(m) < 60 * 60).size());
-        // Small ones have few hits, and a name has to last for a fight.
-        m.tough = Balance.enemyHealth(act, 16) / Balance.enemyHealth(m.def().act, Math.max(1, Content.num(m.json(), "hits", 5))) * (1 + .6 * (players - 1));
-        m.fierce = Balance.threat(act) / Balance.threat(m.def().act);
+        int players = Math.max(1, level.getPlayers(p -> p.distanceToSqr(m) < 60 * 60).size());
+        // Small ones have few hits. As an elite it lasts about as long as a miniboss of its world.
+        m.tough *= 16 / Math.max(1, Content.num(m.json(), "hits", 5)) * (1 + .6 * (players - 1));
         if (m.getAttribute(Attributes.SCALE) != null) m.getAttribute(Attributes.SCALE).setBaseValue(b.size);
         m.setHealth(m.getMaxHealth());
-        m.setCustomName(Component.literal(b.name));
+        m.setCustomName(Component.literal(b.name()));
         m.setCustomNameVisible(true);
         m.home(at);
         beast = m;
         alone = 0;
         cooldown = 90;
-        bar = new TuneBar(Component.literal(b.name), BossEvent.BossBarColor.GREEN, BossEvent.BossBarOverlay.PROGRESS, "music.miniboss");
+        bar = new TuneBar(Component.literal(b.name()), BossEvent.BossBarColor.GREEN, BossEvent.BossBarOverlay.PROGRESS, "music.miniboss");
         Fx.sound(level, m.position(), Sounds.get("sfx.elite"), 2, .8f);
         Fx.shake(level, m.position(), 30, .6f, 12);
-        for (ServerPlayer p : level.getPlayers(p -> p.distanceToSqr(m) < 50 * 50)) Fx.title(p, Component.literal(b.name), Component.literal("It has noticed you"), 5, 45, 15);
-        for (ServerPlayer p : level.getPlayers(p -> p.distanceToSqr(m) < 50 * 50)) StorySystem.toast(p, "tip", b.name, TIPS.get(b.id)[0], List.of());
+        for (ServerPlayer p : level.getPlayers(p -> p.distanceToSqr(m) < 50 * 50)) Fx.title(p, Component.literal(b.name()), Component.literal("It has noticed you"), 5, 45, 15);
+        for (ServerPlayer p : level.getPlayers(p -> p.distanceToSqr(m) < 50 * 50)) StorySystem.toast(p, "tip", b.name(), b.tip, List.of());
     }
 
     private void chase(MinecraftServer s, ServerLevel level, CompoundTag t, Beast b) {
@@ -444,46 +389,28 @@ final class Hunt extends Happening {
     }
 
     private void won(MinecraftServer s, ServerLevel level, Beast b) {
-        CompoundTag beaten = EventsSystem.data(s).getCompound("beaten");
-        beaten.putInt(b.id, beaten.getInt(b.id) + 1);
-        EventsSystem.data(s).put("beaten", beaten);
         Vec3 at = beast.position();
         Fx.sphere(level, ParticleTypes.TOTEM_OF_UNDYING, at.add(0, 1.2, 0), 2.2, 90);
         Fx.sound(level, at, Sounds.get("sfx.victory"), 1.5f, 1);
-        int act = EventsSystem.act(s);
         for (ServerPlayer p : level.getPlayers(p -> met.contains(p.getUUID()) && p.distanceToSqr(at) < 80 * 80)) {
-            Fx.title(p, Component.literal(b.name), Component.literal("The notice can come down"), 10, 60, 20);
+            Fx.title(p, Component.literal(b.name()), Component.literal("Beaten"), 10, 60, 20);
+            Goods.pay(p, b.ns, 1);
             Keeper k = Keeper.of(p);
-            String flag = "events:beat_" + b.id;
-            StorySystem.give(p, StorySystem.stack("worldkeepers:coin*" + (10 + act * 4)));
-            StorySystem.give(p, Quirks.find(p, b.ns, act, 2));
-            StorySystem.give(p, StorySystem.stack(TIPS.get(b.id)[1] + "*4"));
-            Hooks.run(p, List.of("xp:" + (40 + act * 30)));
-            Feats.earn(p, "events:named");
-            if (!k.flag(flag)) {
-                k.flag(flag, true);
-                // Once for everybody, out of the table events:reward_hunt.
-                StorySystem.give(p, Stage.item("trophy_" + b.id));
-                Feats.count(p, "events:all_named", 1);
+            if (!k.flag("events:beat_" + b.mob)) {
+                k.flag("events:beat_" + b.mob, true);
+                StorySystem.give(p, Stage.item("trophy_" + b.mob));
             }
             Hooks.signal(p, "events:hunt_won");
         }
-        EventsSystem.cry(s, b.name.toUpperCase(Locale.ROOT) + " HAS BEEN FOUND, AND HAS BEEN SPOKEN TO. FIRMLY.", true);
-        offer(s, true);
         EventsSystem.done(s);
     }
 
     @Override
     void clear(MinecraftServer s, CompoundTag t) {
-        Beast b = beast(t);
         Stage.drop(stage);
         paint.drop();
         if (beast != null && beast.isAlive()) Stage.drop(beast);
-        if (bar != null) bar.removeAllPlayers();
-        // The witness goes home when nobody looks any more.
-        MobSystem.remove(s, "events:" + b.witness);
         forget();
-        Facts.set(s, "events:hunt", "none");
         s.getPlayerList().getPlayers().forEach(p -> Fx.send(p, Tracks.NONE));
     }
 
@@ -504,12 +431,10 @@ final class Hunt extends Happening {
         Beast b = beast(t);
         int leg = t.getInt("trail");
         long left = Math.max(1, (t.getLong("until") - EventsSystem.clock(p.server)) / EventsSystem.MINUTE);
-        // Prints come first. Whoever loses them for two minutes is shown the place.
-        boolean lost = leg == 0 || EventsSystem.clock(p.server) - t.getLong("since") > 2 * EventsSystem.MINUTE;
-        BlockPos at = lost ? node(t, leg) : null;
-        return EventsSystem.page("hunt", b.name, b.ns, "Follow its tracks and beat it. You get marks, metal of its world and a found weapon or piece of armour. The tracks stay for about " + (left > 10 ? left / 10 * 10 : left) + " minutes more.", "Effie Loud",
-                leg == 0 ? EventsSystem.step("witness", "Talk to the witness beside the road, in " + (b.ns.equals("firstmark") ? "the fields outside Firstmark" : world(b.ns)), "Right click the witness and say: show me the prints.", 0, 1, at, b.ns)
-                        : EventsSystem.step("follow", leg == DEN ? "Follow the prints to its den and beat it" : "Follow the prints on the ground to the next \"?\" and right click it", "Three places with a \"?\", then its den. If you lose the prints for two minutes, a marker shows the place.", leg - 1, MARKS + 1, at, b.ns));
+        // The marker shows the beginning of the footprints until somebody has been there.
+        BlockPos at = node(t, leg == 1 && !t.getBoolean("seen") ? 0 : leg);
+        return EventsSystem.page("hunt", "Hunt: " + b.name(), b.ns, "Follow its footprints in " + world(b.ns) + " and beat it. You get marks and " + Goods.metalName(b.ns) + ", and a trophy the first time. It stays for about " + (left > 10 ? left / 10 * 10 : left) + " more minutes.", "",
+                EventsSystem.step("follow", leg == DEN ? "Go to its den and beat it" : "Follow the footprints to the next \"?\" and right click it", "Three places with a \"?\", then its den.", leg - 1, MARKS + 1, at, b.ns));
     }
 
     // ------------------------------------------------------------ for the tests and the cameras

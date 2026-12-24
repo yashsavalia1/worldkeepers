@@ -1,0 +1,1 @@
+{"type":"minecraft:crafting_shaped","category":"misc","key":{"P":{"item":"sleeping_kingdom:bed_spring"},"S":{"item":"sleeping_kingdom:silver_sheet"},"B":{"item":"museum:afterbrass"},"H":{"item":"sleeping_kingdom:bell_clapper"}},"pattern":[" P ","SBS"," H "],"result":{"id":"sleeping_kingdom:gate_bell","count":1}}

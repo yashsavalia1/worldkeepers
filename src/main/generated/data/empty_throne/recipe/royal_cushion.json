@@ -1,0 +1,1 @@
+{"fabric:load_conditions":[{"condition":"fabric:all_mods_loaded","values":["create"]}],"type":"create:compacting","ingredients":[{"item":"empty_throne:livery_cloth"},{"item":"empty_throne:livery_cloth"},{"item":"minecraft:feather"},{"item":"minecraft:feather"},{"item":"empty_throne:dock_leaf"},{"item":"empty_throne:dock_leaf"}],"results":[{"id":"empty_throne:royal_cushion"}]}

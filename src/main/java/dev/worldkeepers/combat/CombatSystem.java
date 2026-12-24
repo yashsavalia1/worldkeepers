@@ -3,7 +3,6 @@ package dev.worldkeepers.combat;
 import com.mojang.serialization.Codec;
 import dev.worldkeepers.Worldkeepers;
 import dev.worldkeepers.core.*;
-import dev.worldkeepers.skills.SkillSystem;
 import net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
@@ -66,17 +65,14 @@ public final class CombatSystem {
     /** One more effect per player, as if worn. For the boons of a Night Shift run. */
     public static final Map<UUID, Hooks.Effect> GUEST = new HashMap<>();
 
-    public static final DataComponentType<Integer> TIER = component("tier", Codec.INT, ByteBufCodecs.VAR_INT);
     /** 0 to 100. What it means depends on the family. */
     public static final DataComponentType<Integer> CHARGE = component("charge", Codec.INT, ByteBufCodecs.VAR_INT);
-    /** Beaten creatures, the last attack taken and the like. */
-    public static final DataComponentType<List<String>> MEMORY = component("memory", Codec.STRING.listOf(), ByteBufCodecs.STRING_UTF8.apply(ByteBufCodecs.list()));
-    /** Ids from {@link Quirks}. */
-    public static final DataComponentType<List<String>> QUIRKS = component("quirks", Codec.STRING.listOf(), ByteBufCodecs.STRING_UTF8.apply(ByteBufCodecs.list()));
+    /** Of a set piece, 1 to 5. Written by {@link Sets#look}, the player's own level counts. */
+    public static final DataComponentType<Integer> LEVEL = component("level", Codec.INT, ByteBufCodecs.VAR_INT);
+    /** A set piece in its own world. */
+    public static final DataComponentType<Boolean> HOME = component("home", Codec.BOOL, ByteBufCodecs.BOOL);
     /** What is loaded in a cannon, oldest first: 1 a shell, 2 a hot one. */
     public static final DataComponentType<List<Integer>> SHELLS = component("shells", Codec.INT.listOf(), ByteBufCodecs.VAR_INT.apply(ByteBufCodecs.list()));
-    /** Item ids of the materials in the seats. */
-    public static final DataComponentType<List<String>> SEATS = component("seats", Codec.STRING.listOf(), ByteBufCodecs.STRING_UTF8.apply(ByteBufCodecs.list()));
 
     public static final EntityType<Shot> SHOT = Registry.register(BuiltInRegistries.ENTITY_TYPE, Worldkeepers.id("combat_shot"),
             EntityType.Builder.<Shot>of(Shot::new, MobCategory.MISC).sized(.35f, .35f).clientTrackingRange(8).updateInterval(10).noSave().build("combat_shot"));
@@ -86,6 +82,9 @@ public final class CombatSystem {
     /** By full family id, "buried_sun:solheart". */
     public static final Map<String, Family> FAMILIES = new LinkedHashMap<>();
     public static final Map<String, Weapon> WEAPONS = new LinkedHashMap<>();
+
+    /** What the weapons one begins with do. */
+    private static final float FIRST = 5;
 
     private CombatSystem() {}
 
@@ -107,9 +106,7 @@ public final class CombatSystem {
         FabricDefaultAttributeRegistry.register(HELPER, Helper.attributes());
         CombatNet.init();
         Effects.register();
-        Relic.add("worldkeepers:makers_mark", new MakersMark());
         Forge.init();
-        SkillSystem.light = p -> Armour.weight(p).equals("light");
 
         AttackEntityCallback.EVENT.register((player, level, hand, target, hit) -> {
             if (!(player.getMainHandItem().getItem() instanceof Weapon) || !(target instanceof LivingEntity)) return InteractionResult.PASS;
@@ -125,7 +122,6 @@ public final class CombatSystem {
             if (dead instanceof ServerPlayer p) Fighter.of(p).fall();
             if (!(source.getEntity() instanceof ServerPlayer p) || p == dead) return;
             Fighter.of(p).worn().forEach(e -> e.kill(p, dead));
-            Quirks.kill(p, dead);
             ItemStack held = p.getMainHandItem();
             if (!(held.getItem() instanceof Weapon w)) return;
             if (w.type == Type.SCYTHE) Heavy.reaped(p, dead);
@@ -138,7 +134,6 @@ public final class CombatSystem {
         ServerLifecycleEvents.SERVER_STOPPED.register(server -> {
             Relic.forget();
             Fighter.ALL.clear();
-            Seraphic.PLANTED.clear();
             GUEST.clear();
         });
     }
@@ -162,13 +157,16 @@ public final class CombatSystem {
         };
     }
 
+    /** The step of the world a weapon comes from, see Balance. How strong it is, {@link #damage} knows. */
     public static int tier(ItemStack stack) {
-        return stack.getOrDefault(TIER, 0);
+        return stack.getItem() instanceof Weapon w ? w.family.home : 0;
     }
 
-    /** One good hit at this weapon's tier, before its type's share. */
+    /** One good hit with this weapon, before its type's share. The one place that knows how strong a weapon is. */
     public static float damage(ItemStack stack) {
-        return (float) Balance.weapon(tier(stack));
+        if (!(stack.getItem() instanceof Weapon w)) return (float) Balance.weapon(0);
+        if (w.family instanceof Relic r) return r.strength();
+        return w.family instanceof SetFamily f ? (float) Balance.grown(Balance.weapon(f.home), Sets.level(stack), Sets.home(stack)) : FIRST;
     }
 
     /** Hurts without waiting for the target's protection after a hit. False if the target may not be hurt. */
@@ -184,12 +182,7 @@ public final class CombatSystem {
 
     /** Whether an armour set or accessory with this effect id is worn. */
     public static boolean has(Player player, String effect) {
-        return Accessories.effects(player).stream().anyMatch(e -> Effects.id(e).equals(Effects.id(effect))) || Effects.id(effect).equals(Effects.id(Armour.set(player)));
-    }
-
-    /** "light", "medium", "heavy" once three of four pieces are worn, else "". */
-    public static String weight(Player player) {
-        return Armour.weight(player);
+        return Accessories.effects(player).stream().anyMatch(e -> Effects.id(e).equals(Effects.id(effect))) || Armour.effects(player).contains(effect);
     }
 
     /** Three slots. Saves itself in Keeper as list "accessories" of item ids. */
@@ -204,13 +197,5 @@ public final class CombatSystem {
 
     public static boolean unequip(ServerPlayer player, int slot) {
         return Accessories.unequip(player, slot);
-    }
-
-    /** The museum's uniform: true once after a copy has finished, and used up by asking. */
-    public static boolean takeFreeSkill(ServerPlayer player) {
-        Fighter f = Fighter.of(player);
-        boolean free = f.freeSkill;
-        f.freeSkill = false;
-        return free;
     }
 }

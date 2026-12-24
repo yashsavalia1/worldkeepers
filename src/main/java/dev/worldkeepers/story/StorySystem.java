@@ -5,19 +5,20 @@ import com.google.gson.JsonObject;
 import dev.worldkeepers.Worldkeepers;
 import dev.worldkeepers.core.*;
 import dev.worldkeepers.mob.MobSystem;
-import dev.worldkeepers.mob.WkMob;
 import dev.worldkeepers.mob.WkNpc;
 import dev.worldkeepers.skills.SkillSystem;
 import dev.worldkeepers.world.WorldSystem;
 import net.fabricmc.fabric.api.entity.event.v1.ServerEntityWorldChangeEvents;
-import net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
-import net.fabricmc.fabric.api.event.player.UseBlockCallback;
 import net.fabricmc.fabric.api.event.player.UseEntityCallback;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
 import net.fabricmc.loader.api.FabricLoader;
+import dev.worldkeepers.economy.Marks;
+import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.level.block.entity.BeehiveBlockEntity;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
@@ -41,7 +42,7 @@ import java.util.*;
 
 import static dev.worldkeepers.core.Content.*;
 
-/** Quests, talk, shops, votes and collectibles. See docs/CONTENT.md, "People and talk" and "Quests". */
+/** Quests, talk and what lies about. See tools/bridge_quests.py. */
 public final class StorySystem {
     private static final Map<UUID, String> JOURNAL = new HashMap<>(), MARKS = new HashMap<>();
     private static boolean dirty, broken;
@@ -50,37 +51,26 @@ public final class StorySystem {
 
     public static void init() {
         StoryNet.init();
-        Papers.init();
         index();
         Spots.init();
+        Counts.init();
         Facts.questState = Quests::state;
         MobSystem.onTalk = StorySystem::talk;
         UseEntityCallback.EVENT.register(StorySystem::past);
         verbs();
         Rescue.init();
         Hooks.onSignal(Quests::signal);
-        Facts.onChange((server, key, old, now) -> {
-            Quests.forgetGone();
-            if (key.endsWith(":resolution")) resolved(server);
-            if (key.equals("empty_throne:ending")) Rescue.shelf(server);
-            Quests.check(server, null);
-        });
-        WorldSystem.onMark("point", pointAlso(WorldSystem.MARKS.get("point")));
-        ServerLivingEntityEvents.AFTER_DEATH.register((dead, source) -> {
-            Quests.died();
-            if (dead instanceof WkMob || !(source.getEntity() instanceof ServerPlayer p)) return;
-            String id = "kill:" + BuiltInRegistries.ENTITY_TYPE.getKey(dead.getType());
-            if (Quests.wanted(id)) Hooks.signal(p, id);
-        });
-        UseBlockCallback.EVENT.register((player, level, hand, hit) -> {
-            String id = "use:" + BuiltInRegistries.BLOCK.getKey(level.getBlockState(hit.getBlockPos()).getBlock());
-            if (player instanceof ServerPlayer p && id.startsWith("use:minecraft:") && Quests.wanted(id)) Hooks.signal(p, id);
-            return InteractionResult.PASS;
+        Hooks.onSignal((p, id, n) -> {
+            // The final boss of a world is beaten: events and rides of that world open. "other" is the one value they all know.
+            String[] w = id.startsWith("won:") ? id.substring(4).split("/") : new String[0];
+            if (w.length == 2 && objects(Design.world(w[0]), "places").stream().anyMatch(x -> str(x, "id", "").equals(w[1]) && str(x, "kind", "").equals("boss"))) {
+                Facts.set(p.server, w[0] + ":resolution", "other");
+                resolved(p.server);
+            }
         });
         ServerPlayConnectionEvents.JOIN.register((handler, sender, server) -> {
             forget(handler.player.getUUID());
-            Quests.login(handler.player);
-            Votes.join(handler.player);
+            Quests.late(handler.player);
         });
         ServerPlayConnectionEvents.DISCONNECT.register((handler, server) -> {
             forget(handler.player.getUUID());
@@ -95,16 +85,12 @@ public final class StorySystem {
         // A talk or a counter from before a death is over.
         net.fabricmc.fabric.api.entity.event.v1.ServerPlayerEvents.AFTER_RESPAWN.register((old, now, alive) -> Talks.forget(now.getUUID()));
         ServerLifecycleEvents.SERVER_STARTED.register(StorySystem::resolved);
-        ServerLifecycleEvents.SERVER_STARTED.register(Rescue::shelf);
         ServerLifecycleEvents.SERVER_STOPPED.register(server -> {
             JOURNAL.clear();
             MARKS.clear();
             Talks.clear();
-            Votes.clear();
             Spots.clear();
             Rescue.clear();
-            Papers.clear();
-            Quests.forgetGone();
         });
         ServerTickEvents.END_SERVER_TICK.register(StorySystem::tick);
     }
@@ -112,10 +98,7 @@ public final class StorySystem {
     /** Call after content changed. */
     public static void index() {
         Quests.index();
-        Spots.index();
         Rescue.index();
-        Shares.index();
-        Papers.index();
     }
 
     private static void verbs() {
@@ -124,7 +107,8 @@ public final class StorySystem {
         Hooks.doer("take", (p, arg) -> take(p, id(arg), amount(arg)));
         Hooks.doer("xp", (p, arg) -> SkillSystem.addXp(p, Integer.parseInt(arg.trim())));
         Hooks.doer("shop", (p, arg) -> Talks.shop(p));
-        Hooks.doer("vote", (p, arg) -> Votes.open(p, arg, List.copyOf(p.server.getPlayerList().getPlayers())));
+        Hooks.doer("ever", Talks::ever);
+        Hooks.doer("bees", (p, arg) -> bees(p));
         Hooks.doer("warp", WorldSystem::warp);
         Hooks.doer("sound", (p, arg) -> Fx.sound(p.level(), p.position(), event(arg), 1, 1));
         Hooks.doer("popup", (p, arg) -> word(p, arg, 0xF2C14E));
@@ -142,24 +126,12 @@ public final class StorySystem {
                     e -> p.addEffect(new MobEffectInstance(e, Integer.parseInt(a[end - 2]) * 20, Integer.parseInt(a[end - 1]))),
                     () -> Worldkeepers.LOG.error("There is no effect {}", arg));
         });
-        Hooks.doer("resident", (p, npc) -> {
-            Facts.set(p.server, resident(npc), "yes");
-            MobSystem.place(p.server, npc, resident(npc));
-        });
     }
 
-    /** The fact and the point in the workshop have the same name. */
-    static String resident(String npc) {
-        return "workshop:resident_" + npc.substring(npc.indexOf(':') + 1);
-    }
-
-    /** People whose place in the workshop was not built yet when they moved. */
-    private static WorldSystem.MarkHandler pointAlso(WorldSystem.MarkHandler before) {
-        return (level, arg, pos, site) -> {
-            before.place(level, arg, pos, site);
-            if (!arg.startsWith("workshop:resident_") || !Facts.get(level.getServer(), arg).equals("yes")) return;
-            for (String npc : all("npcs").keySet()) if (resident(npc).equals(arg)) MobSystem.place(level.getServer(), npc, arg);
-        };
+    private static void bees(ServerPlayer p) {
+        ItemStack hive = new ItemStack(Items.BEEHIVE);
+        hive.set(DataComponents.BEES, List.of(BeehiveBlockEntity.Occupant.create(0), BeehiveBlockEntity.Occupant.create(0)));
+        give(p, hive);
     }
 
     /** Whoever stands in front of a person does not keep the others from talking to them. */
@@ -197,7 +169,6 @@ public final class StorySystem {
         List<ServerPlayer> online = List.copyOf(server.getPlayerList().getPlayers());
         if (t % 20 == 0) {
             Quests.second(server);
-            Votes.second(server);
         }
         boolean now = dirty;
         dirty = false;
@@ -207,7 +178,7 @@ public final class StorySystem {
             if (second) {
                 Spots.second(p);
                 Rescue.second(p);
-                Shares.second(p);
+                Counts.second(p);
             }
             if (now || second) sync(p);
         }
@@ -221,17 +192,15 @@ public final class StorySystem {
         JsonObject o = new JsonObject();
         o.add("quests", Quests.journal(p));
         String tracked = Keeper.of(p).tag().getString("tracked");
-        // A raid or a fair is over: back to the story.
+        // A raid or a fair is over: back to the quests.
         if (!tracked.isEmpty() && objects(o, "quests").stream().noneMatch(q -> str(q, "id", "").equals(tracked))) {
             Keeper.of(p).tag().remove("tracked");
-            String back = Rescue.open(p, Save.of(p.server));
-            if (back != null) Quests.track(p, back);
+            Quests.follow(p);
         }
         o.addProperty("tracked", Keeper.of(p).tag().getString("tracked"));
-        o.add("collects", Spots.journal(p));
         JsonArray met = new JsonArray(), bosses = new JsonArray();
         Keeper.of(p).sub("met").getAllKeys().stream().sorted().forEach(met::add);
-        Save.of(p.server).seen.keySet().stream().filter(k -> k.startsWith("boss:")).sorted().forEach(k -> bosses.add(k.substring(5)));
+        Save.of(p.server).all.seen.keySet().stream().filter(k -> k.startsWith("boss:")).sorted().forEach(k -> bosses.add(k.substring(5)));
         o.add("met", met);
         o.add("bosses", bosses);
         String journal = o.toString();
@@ -249,14 +218,9 @@ public final class StorySystem {
         MARKS.remove(player);
         Talks.forget(player);
         Spots.forget(player);
-        Quests.forget(player);
     }
 
-    static boolean near(ServerPlayer p, String npc) {
-        return p.serverLevel().getEntitiesOfClass(WkNpc.class, p.getBoundingBox().inflate(24)).stream().anyMatch(n -> npc.equals(n.contentId()));
-    }
-
-    /** kind: start step done late collect vote. items: "ns:x*8" and actions, shown as the reward. */
+    /** kind: start done late, and tips. items: "ns:x*8" and actions, shown as the reward. */
     public static void toast(ServerPlayer p, String kind, String title, String text, List<String> items) {
         JsonObject o = new JsonObject();
         o.addProperty("kind", kind);
@@ -292,8 +256,10 @@ public final class StorySystem {
         return star < 0 ? 1 : Math.max(1, Integer.parseInt(spec.substring(star + 1).trim()));
     }
 
+    /** A save from an older version may hold text that is no id at all. */
     static boolean known(String item) {
-        return BuiltInRegistries.ITEM.containsKey(ResourceLocation.parse(item));
+        ResourceLocation id = ResourceLocation.tryParse(item);
+        return id != null && BuiltInRegistries.ITEM.containsKey(id);
     }
 
     public static ItemStack stack(String spec) {
@@ -330,20 +296,32 @@ public final class StorySystem {
         }
     }
 
-    /** What this player has of an item: in the bag, on the Papers page and in the backpack they wear. */
+    /** Everything in the bag, in the hand of the mouse and in the backpack this player wears. */
+    static List<ItemStack> bag(ServerPlayer p) {
+        List<ItemStack> out = new ArrayList<>();
+        for (Container c : Arrays.asList(p.getInventory(), backpack(p))) for (int i = 0; c != null && i < c.getContainerSize(); i++) if (!c.getItem(i).isEmpty()) out.add(c.getItem(i));
+        if (!p.containerMenu.getCarried().isEmpty()) out.add(p.containerMenu.getCarried());
+        return out;
+    }
+
+    /** What this player has of an item: in the bag and in the backpack they wear. Marks also in the Purse. */
     public static int count(ServerPlayer p, String item) {
+        if (item.equals(Marks.COPPER)) return (int) Math.min(Integer.MAX_VALUE, Marks.has(p));
         if (!known(item)) return 0;
         var type = BuiltInRegistries.ITEM.get(ResourceLocation.parse(item));
         Container worn = backpack(p);
-        return p.getInventory().countItem(type) + Papers.count(p, item) + (worn == null ? 0 : worn.countItem(type));
+        return p.getInventory().countItem(type) + (worn == null ? 0 : worn.countItem(type));
     }
 
     /** Takes n of an item from wherever {@link #count} sees it. */
     public static void take(ServerPlayer p, String item, int n) {
+        if (item.equals(Marks.COPPER)) {
+            Marks.pay(p, n);
+            return;
+        }
         if (!known(item) || n <= 0) return;
         var type = BuiltInRegistries.ITEM.get(ResourceLocation.parse(item));
         int left = n - p.getInventory().clearOrCountMatchingItems(s -> s.is(type), n, p.inventoryMenu.getCraftSlots());
-        left -= Papers.take(p, item, left);
         Container worn = left > 0 ? backpack(p) : null;
         for (int i = 0; worn != null && left > 0 && i < worn.getContainerSize(); i++) {
             ItemStack rest = worn.getItem(i).copy();
@@ -353,18 +331,15 @@ public final class StorySystem {
             worn.setItem(i, rest);
             left -= part;
         }
-        Rescue.parted(p, item);
         p.containerMenu.broadcastChanges();
     }
 
-    /** Into the bag, papers into the journal. What does not fit lies at the player's feet for as long as it takes. */
+    /** Into the bag. What does not fit lies at the player's feet for as long as it takes. */
     public static void give(ServerPlayer p, ItemStack all) {
         if (p.isDeadOrDying()) {
             Rescue.later(p, all);
             return;
         }
-        Rescue.held(p, all);
-        if (Papers.keep(p, all)) return;
         while (!all.isEmpty()) {
             ItemStack part = all.split(Math.min(all.getCount(), all.getMaxStackSize()));
             if (p.getInventory().add(part) && part.isEmpty()) continue;

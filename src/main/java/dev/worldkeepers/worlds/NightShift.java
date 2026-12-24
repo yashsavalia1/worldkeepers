@@ -13,7 +13,6 @@ import dev.worldkeepers.mob.MobDef;
 import dev.worldkeepers.mob.MobSystem;
 import dev.worldkeepers.mob.WkMob;
 import dev.worldkeepers.story.StorySystem;
-import dev.worldkeepers.ui.Feats;
 import dev.worldkeepers.world.WorldSystem;
 import net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerEntityEvents;
@@ -89,21 +88,21 @@ public final class NightShift {
 
     // --- halls --------------------------------------------------------------------------------------------------------
 
-    /** Each is a future nobody prevented. trick: what the hall does during a fight, see {@link Room#trick}. label: the card beside the way in. */
+    /** trick: what the hall does during a fight, see {@link Room#trick}. label: the card beside the way in, which says so. */
     record Hall(String build, String name, String ns, String trick, String label) {}
 
     static final List<Hall> HALLS = List.of(
-            new Hall("room_stokehole", "The Stokehole", "buried_sun", "vents", "The furnaces went out on a washing day. Nobody had thought it was their turn."), new Hall("room_carousel", "The Carousel", "firstmark", "spin", "Firstmark, the autumn nobody could sleep. The fair could not close."), new Hall("room_platform", "Platform Nought", "last_migration", "train", "The last train arrived. There was nowhere left to have come from."),
-            new Hall("room_banquet", "The Giant's Table", "sleeping_kingdom", "cutlery", "The table was laid for when they woke up. The cake went first."), new Hall("room_dormitory", "The Big Beds", "sleeping_kingdom", "nightmare", "Everybody finally lay down. Nobody remembered how to get up."), new Hall("room_ribcage", "Inside Something", "bone_orchard", "ribs", "It was forgotten while it was still alive."),
-            new Hall("room_crater", "The Crater", "borrowed_moon", "gravity", "The ground let go of the houses, one at a time, politely."), new Hall("room_drill_yard", "The Drill Yard", "seventh_expedition", "cannons", "They practised setting out until there was nowhere left to go."), new Hall("room_cloister", "The Cloister", "false_heaven", "bell", "Nothing here ever grew old. Neither did the one child."),
-            new Hall("room_antechamber", "The Waiting Room", "empty_throne", "next", "The queue for the throne. The last number was called a hundred years ago."), new Hall("room_library", "The Library", "museum", "books", "Every disaster, in order, with the day. The reading room was always empty."), new Hall("room_clockwork", "Inside the Clock", "museum", "hands", "This clock was right. It was stopped because of the noise."),
-            new Hall("room_greenhouse", "The Greenhouse", "workshop", "spores", "Every seed drawn down to the last hair. None of them knew how to begin."), new Hall("room_theatre", "The Small Theatre", "sleeping_kingdom", "spotlight", "A play about waking up. It closed before the last act."), new Hall("room_rink", "The Rink", "firstmark", "snowball", "Firstmark, the third winter without a sun. People learned to skate."),
-            new Hall("room_rooftops", "The Rooftops", "firstmark", "lightning", "Firstmark, when things had no weight any more. The streets were the first to leave."), new Hall("room_aquarium", "The Aquarium", "borrowed_moon", "tide", "When the moon went, the sea stood up. It got as far as this."), new Hall("room_chess", "The Long Game", "seventh_expedition", "squares", "Two generals agreed to settle it here. Neither has dared to move."),
-            new Hall("room_kitchen", "The Hob", "buried_sun", "hob", "The last warm place was a stove. Every family was given a ring."), new Hall("room_lost_property", "The Sorting Hall", "last_migration", "belts", "Everything arrived. Nobody did."), new Hall("room_observatory", "The Observatory", "borrowed_moon", "stars", "They watched it come down for thirty years and argued about its name."),
-            new Hall("room_blueprint", "The Drawing Board", "workshop", "crumble", "A city finished in every detail. On paper."), new Hall("room_bellows", "The Bellows", "buried_sun", "wind", "They tried to blow the sun back to life. It only wanted more people."), new Hall("room_toybox", "The Toy Box", "workshop", "jack", "Half of every toy. The children were told to imagine the rest."),
-            new Hall("room_gallery", "The Long Gallery", "museum", "beams", "This museum, the day after."));
-    private static final Hall TEA = new Hall("room_tea", "The Night Kitchen", "", "", "Staff only. Somebody always leaves a light on."), SHOP = new Hall("room_shop", "Lost and Found", "", "", "Off the museum's shelves. Nobody has asked for it back."), VAULT = new Hall("room_vault", "The Strongroom", "", "", "What people meant to spend one day."), COIN = new Hall("room_coin", "The Machine", "", "", "It was going to pay for everything."),
-            PORTRAITS = new Hall("room_portraits", "The Corridor", "", "", "They were all going to do something about it."), PUZZLE = new Hall("room_puzzle", "The Puzzle Room", "", "", "How to prevent it, step by step. Nobody came to the lesson."), BLANK = new Hall("arena_blank", "The Round Hall", "", "", "");
+            new Hall("room_stokehole", "The Stokehole", "buried_sun", "vents", "Hot steam shoots out of the floor. Leave the marked spots."), new Hall("room_carousel", "The Carousel", "firstmark", "spin", "The floor turns and takes you with it."), new Hall("room_platform", "Platform Nought", "last_migration", "train", "A train comes through. Leave the tracks when it whistles."),
+            new Hall("room_banquet", "The Giant's Table", "sleeping_kingdom", "cutlery", "Forks and knives fall from above. The cake throws you up."), new Hall("room_dormitory", "The Big Beds", "sleeping_kingdom", "nightmare", "Dark rings run over the floor. Jump over them."), new Hall("room_ribcage", "Inside Something", "bone_orchard", "ribs", "Bones shoot up in lines. Step to the side."),
+            new Hall("room_crater", "The Crater", "borrowed_moon", "gravity", "You jump high here, and sometimes everybody flies up."), new Hall("room_drill_yard", "The Drill Yard", "seventh_expedition", "cannons", "Cannons fire across the hall. Leave the marked lines."), new Hall("room_cloister", "The Cloister", "false_heaven", "bell", "When the bell rings, a ring runs over the floor. Jump over it."),
+            new Hall("room_antechamber", "The Waiting Room", "empty_throne", "next", "Stand in the light circle: it heals you and makes you stronger."), new Hall("room_library", "The Library", "museum", "books", "Books fall from the shelves. Leave the marked spots."), new Hall("room_clockwork", "Inside the Clock", "museum", "hands", "Two clock hands sweep over the floor. Jump over them."),
+            new Hall("room_greenhouse", "The Greenhouse", "workshop", "spores", "The plants puff out green clouds. Stay out of them."), new Hall("room_theatre", "The Small Theatre", "sleeping_kingdom", "spotlight", "Stand in the moving light: it heals you and makes you much stronger."), new Hall("room_rink", "The Rink", "firstmark", "snowball", "A giant snowball rolls through. Leave the marked line."),
+            new Hall("room_rooftops", "The Rooftops", "firstmark", "lightning", "Lightning strikes the marked spots. Leave them."), new Hall("room_aquarium", "The Aquarium", "borrowed_moon", "tide", "The water pushes you to one side, then to the other."), new Hall("room_chess", "The Long Game", "seventh_expedition", "squares", "First the white squares fall, then the black ones. Stand on the other colour."),
+            new Hall("room_kitchen", "The Hob", "buried_sun", "hob", "Two of the cooking plates get hot. Leave the marked ones."), new Hall("room_lost_property", "The Sorting Hall", "last_migration", "belts", "The belts carry you along."), new Hall("room_observatory", "The Observatory", "borrowed_moon", "stars", "Burning stars fall from above. Leave the marked spots."),
+            new Hall("room_blueprint", "The Drawing Board", "workshop", "crumble", "Holes open in the floor. Leave the marked spots."), new Hall("room_bellows", "The Bellows", "buried_sun", "wind", "A strong wind blows. Stand behind something."), new Hall("room_toybox", "The Toy Box", "workshop", "jack", "The box in the middle opens. Get away and jump over the ring."),
+            new Hall("room_gallery", "The Long Gallery", "museum", "beams", "Red beams light up one after the other. Leave the marked lines."));
+    private static final Hall TEA = new Hall("room_tea", "The Night Kitchen", "", "", "No enemies here. Rest and drink something."), SHOP = new Hall("room_shop", "Lost and Found", "", "", "No enemies here. You can buy things."), VAULT = new Hall("room_vault", "The Strongroom", "", "", "Treasure!"), COIN = new Hall("room_coin", "The Machine", "", "", "You can win something, or lose it."),
+            PORTRAITS = new Hall("room_portraits", "The Corridor", "", "", "Somebody wants something from you."), PUZZLE = new Hall("room_puzzle", "The Puzzle Room", "", "", "No enemies, but a puzzle."), BLANK = new Hall("arena_blank", "The Round Hall", "", "", "");
     private static final List<Hall> ARENAS = List.of(new Hall("arena_round", "The Ring", "", "", ""), new Hall("arena_dial", "The Dial", "", "", ""), new Hall("arena_garden", "The Old Garden", "", "", ""));
 
     enum Kind {
@@ -421,7 +420,7 @@ public final class NightShift {
         if (run == null) {
             ServerLevel level = p.serverLevel();
             if (Facts.get(p.server, "night_shift:gate").equals(Facts.UNKNOWN)) {
-                p.displayClientMessage(Component.literal("The card is blank. It works once the Attendant in the Museum of Tomorrow is beaten."), true);
+                p.displayClientMessage(Component.literal("The card works once the Museum Guard in The Clock Museum is beaten."), true);
                 return true;
             }
             if (Worldkeepers.ns(level).equals("night_shift")) {
@@ -576,7 +575,7 @@ public final class NightShift {
                 send(p, level, in, 180);
                 p.setInvisible(false);
                 Fx.tint(p, 0);
-                Fx.title(p, words(room.offer.hall.name, room.offer.kind == Kind.BLANK ? 0xFFFFFF : room.offer.kind.color), words(blank ? "The oldest Draft" : "Round " + round, 0xE8E0D0), 6, 36, 14);
+                Fx.title(p, words(room.offer.hall.name, room.offer.kind == Kind.BLANK ? 0xFFFFFF : room.offer.kind.color), words(blank ? "The last boss of the Night Shift" : "Round " + round, 0xE8E0D0), 6, 36, 14);
                 n.room();
                 if (old == null && !blank && fresh(p)) p.sendSystemMessage(words("Beat everything that turns up. Then the doors at the far end open.", 0xE8E0D0));
             }
@@ -608,7 +607,7 @@ public final class NightShift {
 
         private boolean known(String ns) {
             if (Set.of("firstmark", "museum", "workshop").contains(ns)) return true;
-            if (Facts.get(level.getServer(), ns + ":gate").equals("open")) return true;
+            if (dev.worldkeepers.portal.Portals.reached(level.getServer(), ns)) return true;
             return players().stream().anyMatch(p -> Keeper.of(p).sub("bosses").getAllKeys().stream().anyMatch(k -> k.startsWith(ns + ":")));
         }
 
@@ -671,15 +670,8 @@ public final class NightShift {
                 NightNotes n = notes(p);
                 n.done(room);
                 if (!blank) memo(p).putInt("owed", slips + round - start + 1);
-                Feats.record(p, NS + "deepest", round);
-                Feats.count(p, NS + "hundred_rounds", 1);
-                if (round >= 5) Feats.earn(p, NS + "first_night");
-                if (round >= 10) Feats.earn(p, NS + "round_ten");
-                if (round >= 20) Feats.earn(p, NS + "round_twenty");
-                if (round >= 30) Feats.earn(p, NS + "round_thirty");
-                if (round == 10 && start == 1) Feats.record(p, NS + "first_ten", Math.round((level.getGameTime() - began) / 20.0));
-                if (n.count() >= 20) Feats.earn(p, NS + "hoarder");
-                if (room.offer.kind == Kind.BOSS && n.hurts == 0) Feats.earn(p, NS + "no_scratch");
+                CompoundTag best = Keeper.of(p).sub("records");
+                best.putDouble(NS + "deepest", Math.max(round, best.getDouble(NS + "deepest")));
             }
             if (room.offer.kind == Kind.BOSS) met.add(room.offer.boss);
         }
@@ -886,7 +878,7 @@ public final class NightShift {
             fighting = true;
             List<String> here = new ArrayList<>(), any = new ArrayList<>();
             for (MobDef d : MobDef.ALL.values()) {
-                if (!d.kind.equals("mob") || !(d.mood.equals("hostile") || d.id.startsWith("seventh_expedition:soldier")) || d.move.matches("still|swim") || NOT_HERE.contains(d.id) || Content.num(d.json, "hits", 5) > 8) continue;
+                if (!d.kind.equals("mob") || !(d.mood.equals("hostile") || d.id.startsWith("seventh_expedition:soldier_")) || d.move.matches("still|swim") || NOT_HERE.contains(d.id) || Content.num(d.json, "hits", 5) > 8) continue;
                 (d.ns.equals(offer.hall.ns) ? here : any).add(d.id);
             }
             Collections.shuffle(here, random);
@@ -962,10 +954,12 @@ public final class NightShift {
 
         private void dress(WkMob m) {
             MobDef d = m.def();
-            double few = run.tonight == Tonight.CROWDED ? .65 : 1, less = d.kind.equals("boss") ? .55 : d.kind.equals("miniboss") ? .6 : 1;
+            double few = run.tonight == Tonight.CROWDED ? .65 : 1, less = d.boss() ? .37 : 1;
             m.guest = !d.ns.equals("night_shift") || d.kind.equals("mob");
-            m.tough = weight(run.round) / (Balance.weapon(Balance.tier(d.act)) * (d.act == 0 ? .8 : 1)) * few * less * (d.boss() ? 1 : 1 + .25 * (run.crew.size() - 1));
-            m.fierce = threat(run.round) / Balance.threat(d.act) * (run.tonight == Tonight.GLASS ? 2 : 1);
+            // Bosses are written longer and softer than the rest, here they count like everybody.
+            m.fit(weight(run.round), threat(run.round));
+            m.tough *= few * less * (d.boss() ? 1 : 1 + .25 * (run.crew.size() - 1));
+            m.fierce *= (d.boss() ? 1.5 : 1) * (run.tonight == Tonight.GLASS ? 2 : 1);
             if (run.blank) {
                 m.tough = m.fierce = 1;
                 m.guest = !d.id.equals(NS + "blank_page");
@@ -1021,8 +1015,8 @@ public final class NightShift {
                 mobs.add(m);
             }
             mobs.removeIf(m -> {
-                boolean gone = !m.isAlive() || m.state() == WkMob.State.KNEEL;
-                if (gone && (m.isDeadOrDying() || m.state() == WkMob.State.KNEEL)) paid(m);
+                boolean gone = !m.isAlive();
+                if (m.isDeadOrDying()) paid(m);
                 return gone || m.isRemoved();
             });
             if (offer.kind == Kind.BLANK) return;
@@ -1054,7 +1048,7 @@ public final class NightShift {
 
         /** Gone is not beaten: a creature also goes when its chunk does. */
         static boolean beaten(WkMob m) {
-            return m.isDeadOrDying() || m.state() == WkMob.State.KNEEL;
+            return m.isDeadOrDying();
         }
 
         private void dismiss() {
@@ -1716,8 +1710,8 @@ public final class NightShift {
     }
 
     /** They need their own arena, a partner or a story. */
-    static final Set<String> NOT_HERE = Set.of("firstmark:lost_mile", "last_migration:number_six", "empty_throne:first_draft", "borrowed_moon:fathom", "sleeping_kingdom:crumb", "museum:yourself", "museum:yourself_older", "seventh_expedition:straw_recruit", "bone_orchard:mite",
-            "bone_orchard:anniversary", "false_heaven:bellkeeper", "museum:sunkeeper_devoured", "museum:long_afternoon", "museum:full_moon", "false_heaven:banquet_guest", "museum:fire_drill", "seventh_expedition:empty_coat", "empty_throne:called_outline", "firstmark:the_correction", "firstmark:the_fair_copy");
+    static final Set<String> NOT_HERE = Set.of("firstmark:lost_mile", "last_migration:number_six", "empty_throne:first_draft", "borrowed_moon:fathom", "sleeping_kingdom:crumb", "seventh_expedition:straw_recruit", "bone_orchard:mite",
+            "bone_orchard:anniversary", "false_heaven:bellkeeper", "false_heaven:banquet_guest", "museum:fire_drill", "seventh_expedition:empty_coat");
 
     // --- wiring -------------------------------------------------------------------------------------------------------
 
@@ -1873,7 +1867,7 @@ public final class NightShift {
     /** Every world settled, whichever way, and either twenty rounds in one night or every large one beaten. */
     static boolean ready(ServerPlayer p) {
         for (String w : WORLDS) if (Facts.get(p.server, w + ":resolution").equals(Facts.UNKNOWN)) return false;
-        if (Facts.get(p.server, "empty_throne:ending").equals(Facts.UNKNOWN)) return false;
+        if (Facts.get(p.server, "empty_throne:resolution").equals(Facts.UNKNOWN)) return false;
         if (Keeper.of(p).sub("records").getDouble(NS + "deepest") >= 20) return true;
         CompoundTag wins = Keeper.of(p).sub("bosses");
         for (MobDef d : MobDef.ALL.values()) if (d.kind.equals("boss") && WORLDS.contains(d.ns) && !wins.contains(d.id)) return false;
@@ -1883,7 +1877,7 @@ public final class NightShift {
     private static boolean frame(ServerPlayer p, ServerLevel level, BlockPos pos) {
         Vec3 v = Vec3.atCenterOf(pos);
         if (!ready(p)) {
-            BlockSystem.note(p, "", "An empty frame. The label says: The first sheet. Rubbed out by the artist. Below it, in pencil: when every world is settled. And round twenty in one night, or all of the large ones.");
+            BlockSystem.note(p, "", "An empty frame. The hardest boss of the Night Shift is in it. It opens when the final boss of every world from 4 to 11 is beaten.");
             sound(level, v, "sfx.paper", .7f);
             return true;
         }

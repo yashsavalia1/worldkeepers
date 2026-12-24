@@ -1,0 +1,20 @@
+{
+ "fish": "trades:bell_barbel",
+ "conditions": [
+  {
+   "type": "worldkeepers:bites",
+   "world": "last_migration"
+  }
+ ],
+ "selection_weight": 10.0,
+ "selection_quality": 0.0,
+ "strength": 0.35,
+ "speed": 0.9,
+ "behavior": "sine",
+ "journal_profile": {
+  "description": "They hung a bell on it so that it is counted with the goats.",
+  "location": "The Walking Town: In the fords",
+  "rarity": "common",
+  "group": "freshwater"
+ }
+}

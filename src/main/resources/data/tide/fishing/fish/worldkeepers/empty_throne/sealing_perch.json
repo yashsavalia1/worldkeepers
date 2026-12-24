@@ -1,0 +1,22 @@
+{
+ "fish": "empty_throne:sealing_perch",
+ "conditions": [
+  {
+   "type": "worldkeepers:bites",
+   "world": "empty_throne",
+   "fish": "empty_throne:sealing_perch",
+   "in": "water"
+  }
+ ],
+ "selection_weight": 60.0,
+ "selection_quality": 0.0,
+ "strength": 0.55,
+ "speed": 0.9,
+ "behavior": "sine",
+ "journal_profile": {
+  "description": "Closed. Do not open before the coronation.",
+  "location": "The Royal Palace: The Palace Garden. Only with the Royal Fishing Rod",
+  "rarity": "rare",
+  "group": "freshwater"
+ }
+}

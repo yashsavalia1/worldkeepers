@@ -1,0 +1,1 @@
+{"variants":{"facing=north":{"model":"buried_sun:block/armor_rack","y":0},"facing=east":{"model":"buried_sun:block/armor_rack","y":90},"facing=south":{"model":"buried_sun:block/armor_rack","y":180},"facing=west":{"model":"buried_sun:block/armor_rack","y":270}}}

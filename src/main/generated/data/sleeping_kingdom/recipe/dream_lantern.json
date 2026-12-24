@@ -1,0 +1,1 @@
+{"type":"minecraft:crafting_shaped","category":"misc","key":{"D":{"item":"sleeping_kingdom:dreamweave"},"A":{"item":"museum:sea_amber"},"L":{"item":"minecraft:lantern"}},"pattern":[" D ","DAD"," L "],"result":{"id":"sleeping_kingdom:dream_lantern","count":1}}

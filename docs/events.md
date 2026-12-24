@@ -1,40 +1,42 @@
-# What Comes Along
+# Raids, hunts, the fair and rare weather
 
-Four kinds of visit to a save: a raid on Firstmark, the Nearly Fair, hunts, and one rare weather per settled world. Code: `events/`, content: `content/events.py`, `events_fair.py`, `events_weather.py`.
+Four things that come along by themselves. Code: `events/`, content: `content/events.py`, `events_fair.py`, `events_weather.py`.
 
 ## The rules, kept in one place (`EventsSystem`)
 
 - One at a time. `events:now` says which: none, raid_soon, raid, fair, hunt, weather.
-- Nothing comes, no hunt starts and the hour does not even run before the first boss is beaten (`museum:gate=open`, `early`). Whoever died in the last five minutes is left alone too (`fell`).
-- `fresh(player)`: before a player's own first boss no crier, slip, parcel, letter or journal page reaches them, and the travellers stay away. `turn(player)`: parcels and letters share one queue, ten minutes of play apart, never in a fight, a talk or a visit.
-- Nothing comes while everybody online is in their first hour of play, while somebody is in a talk, near a fighting boss, in the Empty Throne or the Night Shift, or during the Blank Night (`busy`).
+- Nothing comes before somebody has reached the museum (`early`), and not to a player before their first boss (`fresh`). Whoever died in the last five minutes is left alone (`fell`).
+- Nothing comes while everybody online is in their first hour of play, while somebody is in a talk, near a fighting boss, in the Royal Palace or in the Night Shift (`busy`).
 - The clock only runs while somebody is online. Everything lives in the save as `worldkeepers_events`.
-- Every visit can be sent away without loss: by Effie Loud, the slip, or Mam Tarbuck. The switch is J, wheel, Visitors (`worldkeepers:events` = off).
-- After one has ended, nothing else begins for ten minutes. Pauses in play time: raid 3 hours, fair 2, weather 2. A hunt only begins when somebody takes it from the board.
-- The journal page comes from `Happening.page` through `Quests.ALSO`.
+- No questions and no papers. One line in the chat says what, where and what one gets, the journal page (`Happening.page`, through `Quests.ALSO`) shows the way. Who does not want to go does nothing and loses nothing. Mam Tarbuck sends the fair away. The switch for all of it is J, wheel, Visitors (`worldkeepers:events` = off).
+- After one has ended, nothing else begins for ten minutes. Pauses in play time: raid 3 hours, hunt, fair and weather 2.
+- `turn(player)`: parcels and letters share one queue, ten minutes of play apart, never in a fight, a talk or an event.
+
+## Pay
+
+`Goods.pay`: what the plan gives for beating a miniboss of that world once more, marks (`Income`, `mini_again`) and materials (`spoils`). A raid pays by the sacks that are left. Nothing else, no gear.
 
 ## Nothing is left behind
 
 - `Stage` marks everything put into the world with the tag `wk_event`. What no running event knows is discarded as soon as it loads. A thing that is saved away with its chunk is forgotten, and its event puts up a new one.
 - `Paint` shows trodden ground and lamp light. The world never changes: only the players' games are told, and told the truth again afterwards. Whole blocks may only be painted as whole blocks, or walkers are pulled back.
-- Players' buildings, pets and people are never touched. The fair waves away grazers that belong to nobody, on their own feet.
 
 ## Raid
 
-Nine sacks before three doors, 3 to 5 waves by act, one to six raiders in each, by act, wave, players and difficulty, a miniboss of the raiding world last. Raiders come from Firstmark's bandits or from any settled world. Thieves run for a gate and drop the sack when hit hard, or at the bell. Barricades, night lamps and cake hold them up and are not used up. Leaders who kneel instead of dying count as beaten. Raiders beyond the reach of every player are moved along at a walk, or a wave would never end. Some neighbours fight, others sit under a crate. Result in `events:raid`: all, held, mostly, lost.
+In the eight worlds of `Raid.PARTIES`, a short walk from somebody who is out in the country: open, dry ground with three ways of 36 blocks to it, never near a town, a dungeon or a boss. Nine sacks lie there. It begins when somebody is within 24 blocks. Three waves, more thieves with more players, a miniboss of that world with the last one. Thieves run away with a sack and drop it when hit hard. A cake holds each of them up once. All of them are as strong as in their own world, drop nothing and count for no dungeon (`guest`). Raiders beyond the reach of every player are moved along at a walk, or a wave would never end.
 
-## The Nearly Fair
+## Hunt
 
-Half an hour outside Firstmark, every third time at Nethercote first, if somebody is near enough. The place is the flattest dry one of about a hundred. Only loaded ground counts, so the search never stops a server; without any it tries again a minute later. Six stallkeepers, eight guests, four games (`FairGames`, judged on the server from seed and input). It stands only while somebody is near.
+One giant beast for each of the same worlds (`Hunt.BEASTS`): an ordinary creature, bigger, as an elite and with a move of its own (`events:signatures`, in the same order). Footprints begin near a player, along a road if one is near, otherwise straight through the country. Three places with a "?", then the den, about 200 paces in all. None of them lies in a town or a dungeon, and the den needs dry and level ground (`Hunt.dry`). Prints are drawn by each client (`Prints`). The first win gives a trophy, a block that helps once a day.
 
-## Hunts
+## The fair
 
-Eight names, one per settled world. Witness, three marks, den, about 200 paces along a road and away from it at the end. The den needs dry and level ground (`Hunt.dry`). If sixty tries find none, the hunt does not begin and Effie says so. Prints are drawn by each client (`Prints`). Signature moves: attacks of the mob `events:signatures`, in the order of `Hunt.BEASTS`.
+Half an hour outside Firstmark Town, on the flattest dry place around it that is loaded. Without one it tries again a minute later. Six stallkeepers, eight guests, four games (`FairGames`, judged on the server from seed and input). It stands only while somebody is near.
 
 ## Rare weather
 
-A sign, then three to five minutes. Look: `WeatherClient` and the two light mixins. Each has one thing to catch and one oddity. "No camera shake" also stops pushing and lifting.
+In eight worlds, only where somebody is. A sign, then three to five minutes. Look: `WeatherClient` and the two light mixins. Each has one thing to catch and one oddity. "No camera shake" also stops pushing and lifting.
 
 ## Tests and pictures
 
-`python3 check test Events Weather Fair`. A test removes players that earlier tests forgot, because `busy` rightly waits for them. Pictures: scenes fair_*, weather_*, raid_wave, hunt_den, hunt_trail (`QaEvents`).
+`EventsTests`, `WeatherTests`, `FairTests`. `everyNameIsInTheGame` reads the compiled classes of the events and the Night Shift and their generated content, and fails for every creature, thing or place that is not in the game. `everyCreatureCanBeBeaten` calls each creature of the raids and hunts once. Pictures: scenes fair_*, weather_*, raid_wave, hunt_den, hunt_trail (`QaEvents`).

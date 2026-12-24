@@ -1,0 +1,25 @@
+{
+ "fish": "trades:vessel_six",
+ "conditions": [
+  {
+   "type": "worldkeepers:bites",
+   "world": "seventh_expedition"
+  }
+ ],
+ "selection_weight": 2.0,
+ "selection_quality": 1.0,
+ "strength": 0.8,
+ "speed": 1.5,
+ "behavior": "jitter",
+ "journal_profile": {
+  "description": "An iron fish, built to cross the Edge and report. Its report is overdue.",
+  "location": "The Battlefield: In the grey slag of the Spoil",
+  "rarity": "legendary",
+  "group": "void"
+ },
+ "size": {
+  "typical_low_cm": 1518,
+  "typical_high_cm": 2079,
+  "record_high_cm": 2277
+ }
+}

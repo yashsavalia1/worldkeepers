@@ -1,0 +1,1 @@
+{"fabric:load_conditions":[{"condition":"fabric:all_mods_loaded","values":["create"]}],"type":"create:mixing","ingredients":[{"item":"last_migration:house_lamp"},{"type":"neoforge:single","fluid":"last_migration:eel_oil","amount":250}],"results":[{"id":"last_migration:lit_lamp"}]}

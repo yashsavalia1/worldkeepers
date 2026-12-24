@@ -1,0 +1,1 @@
+{"fabric:load_conditions":[{"condition":"fabric:all_mods_loaded","values":["create"]}],"type":"create:mixing","ingredients":[{"item":"borrowed_moon:clean_staple"},{"item":"borrowed_moon:clean_staple"},{"item":"borrowed_moon:moon_dust"}],"results":[{"id":"borrowed_moon:staple_iron","count":2}],"heat_requirement":"superheated"}

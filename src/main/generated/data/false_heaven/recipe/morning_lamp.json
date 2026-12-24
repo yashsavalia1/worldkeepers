@@ -1,0 +1,1 @@
+{"type":"minecraft:crafting_shaped","category":"misc","key":{"P":{"item":"false_heaven:sky_gold_sheet"},"T":{"item":"false_heaven:glow_thread"},"B":{"item":"false_heaven:street_bell"}},"pattern":[" P ","TBT"," P "],"result":{"id":"false_heaven:morning_lamp","count":2}}

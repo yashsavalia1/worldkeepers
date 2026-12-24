@@ -1,0 +1,1 @@
+{"fabric:load_conditions":[{"condition":"fabric:all_mods_loaded","values":["create"]}],"type":"create:mixing","ingredients":[{"item":"false_heaven:raw_sky_gold"},{"item":"false_heaven:raw_sky_gold"},{"item":"minecraft:gold_ingot"},{"item":"seventh_expedition:battle_sulfur"}],"results":[{"id":"false_heaven:sky_gold","count":2}],"heat_requirement":"superheated"}

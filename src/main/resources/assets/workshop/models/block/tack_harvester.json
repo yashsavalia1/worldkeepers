@@ -1,0 +1,8 @@
+{
+ "parent": "minecraft:block/cube_bottom_top",
+ "textures": {
+  "side": "workshop:block/tack_harvester_side",
+  "top": "workshop:block/tack_harvester_top",
+  "bottom": "workshop:block/tack_harvester_top"
+ }
+}

@@ -1,0 +1,1 @@
+{"fabric:load_conditions":[{"condition":"fabric:all_mods_loaded","values":["create"]}],"type":"create:crushing","ingredients":[{"item":"false_heaven:hanging_stone"}],"results":[{"id":"false_heaven:marble_dust","count":2}],"processing_time":150}

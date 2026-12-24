@@ -1,0 +1,1 @@
+{"type":"minecraft:crafting_shaped","category":"misc","key":{"F":{"item":"last_migration:felt_sheet"},"L":{"item":"minecraft:leather"},"G":{"item":"last_migration:giant_leash"},"S":{"item":"last_migration:hook_strap"}},"pattern":["FFF","LGL","S S"],"result":{"id":"last_migration:walker_saddle","count":1}}

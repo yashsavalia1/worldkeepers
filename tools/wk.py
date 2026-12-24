@@ -1,11 +1,11 @@
 """The language content files are written in, see docs/CONTENT.md. Calls check their arguments and collect plain JSON; ids are resolved at the end."""
-import difflib, functools, inspect, io, json, os, re, sys, traceback, zipfile, zlib
+import difflib, functools, importlib, inspect, io, json, os, re, sys, traceback, zipfile, zlib
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 CONTENT = ROOT / 'content'
-ORDER = ['worldkeepers', 'firstmark', 'museum', 'workshop', 'buried_sun', 'last_migration', 'sleeping_kingdom', 'bone_orchard', 'borrowed_moon', 'seventh_expedition', 'false_heaven', 'empty_throne', 'night_shift', 'toolbox', 'pantry', 'events', 'trades', 'links']
-FREE = {'links', 'night_shift', 'toolbox', 'pantry', 'events', 'trades', 'firstmark', 'museum', 'workshop', 'empty_throne'}  # may name other worlds
+ORDER = ['worldkeepers', 'firstmark', 'museum', 'workshop', 'buried_sun', 'last_migration', 'sleeping_kingdom', 'bone_orchard', 'borrowed_moon', 'seventh_expedition', 'false_heaven', 'empty_throne', 'night_shift', 'toolbox', 'pantry', 'events', 'trades', 'gate4', 'gate5']
+FREE = {'gate4', 'gate5', 'night_shift', 'toolbox', 'pantry', 'events', 'trades', 'firstmark', 'museum', 'workshop', 'empty_throne'}  # may name other worlds
 WORDS = lambda s: set(s.split())
 LOOKS = WORDS('stone bricks tiles planks log metal plate grate cloth quilt carpet glass ice dirt sand gravel grass moss paper chalk blueprint letters bone crystal ore rust baize parquet marble plaster roof_tiles leaves lamp lantern plant flower crop vine web smooth stripes checker circuit scales wax gold')
 SHAPES = WORDS('cube pillar set plant tall_plant pane carpet leaves ladder fence door prop falling')
@@ -16,7 +16,7 @@ WEAPONS = 'sword bow staff daggers hammer catalyst shield spear greatsword cross
 PIECES = 'helmet chestplate leggings boots'.split()
 PATTERNS = WORDS('plain fur feathers scales metal rust cloth bone wood stone paper chalk skin eyes stripes spots glow glass letters')
 ROLES = WORDS('body head jaw leg arm wing tail spin bob sway ear')
-TRAITS = WORDS('front_armour back_weak only_moves_unseen only_moves_seen ambush climbs steals flees_light flees splits explodes grows invisible_far leaves blanks stuck_after_charge heals_in pack follows_player weak immune guards knock shoves carries drains reforms')
+TRAITS = WORDS('front_armour back_weak only_moves_unseen only_moves_seen ambush climbs steals flees_light flees splits explodes grows invisible_far leaves blanks stuck_after_charge heals_in pack follows_player weak immune guards knock shoves carries drains reforms opens')
 GESTURES = WORDS('bite charge throw grab spit shell')
 EFFECTS = WORDS('speed slowness haste mining_fatigue strength instant_health instant_damage jump_boost nausea regeneration resistance fire_resistance water_breathing invisibility blindness night_vision hunger weakness poison wither health_boost absorption saturation glowing levitation luck unluck slow_falling conduit_power dolphins_grace bad_omen hero_of_the_village darkness trial_omen raid_omen wind_charged weaving oozing infested')
 PARTICLES = WORDS('''angry_villager bubble cloud crit damage_indicator dragon_breath dripping_lava falling_lava landing_lava dripping_water falling_water effect elder_guardian enchanted_hit enchant end_rod explosion_emitter explosion gust small_gust gust_emitter_large gust_emitter_small sonic_boom firework fishing flame infested cherry_leaves sculk_soul sculk_charge_pop soul_fire_flame soul flash happy_villager composter heart instant_effect item_slime item_cobweb item_snowball large_smoke lava mycelium note poof portal rain smoke white_smoke sneeze spit squid_ink sweep_attack totem_of_undying underwater splash witch bubble_pop current_down bubble_column_up nautilus dolphin campfire_cosy_smoke campfire_signal_smoke dripping_honey falling_honey landing_honey falling_nectar falling_spore_blossom ash crimson_spore warped_spore spore_blossom_air dripping_obsidian_tear falling_obsidian_tear landing_obsidian_tear reverse_portal white_ash small_flame snowflake dripping_dripstone_lava falling_dripstone_lava dripping_dripstone_water falling_dripstone_water glow_squid_ink glow wax_on wax_off electric_spark scrape egg_crack dust_plume trial_spawner_detection trial_spawner_detection_ominous vault_connection ominous_spawning raid_omen trial_omen''')  # those that need no further settings
@@ -29,7 +29,7 @@ ATTACKS = {
     'rain': dict(count=8, radius=10, look=None), 'pull': dict(radius=8), 'push': dict(radius=8), 'grab': dict(ticks=40),
     'summon': dict(mob=None, count=3), 'blink': dict(behind=True), 'zone': dict(radius=4, ticks=100, every=10, look='smoke'),
     'heal': dict(amount=.05), 'guard': dict(ticks=40), 'safe': dict(gaps=3, radius=24), 'dark': dict(ticks=80), 'custom': dict(hook=None)}
-SECTIONS = 'blocks items families armours accessories recipes loot mobs builds sites repeats npcs quests votes collects changes feats records gear'.split()
+SECTIONS = 'blocks items families armours accessories recipes loot mobs builds sites repeats npcs quests changes gear'.split()
 
 
 class World:
@@ -268,8 +268,8 @@ def gauge(id, name, low=0, high=100, start=0, colors=('#5aa0ff', '#e0e0e0', '#ff
 
 # --- blocks and items -------------------------------------------------------------------------------------------------
 # look -> (sound, tool, shape)
-NATURE = {**{k: ('wood', 'axe', None) for k in ('planks', 'parquet')}, 'log': ('wood', 'axe', 'pillar'), **{k: ('metal', 'pickaxe', None) for k in ('metal', 'plate', 'grate', 'rust', 'circuit', 'gold')},
-          **{k: ('wool', None, None) for k in ('cloth', 'quilt', 'baize')}, 'carpet': ('wool', None, 'carpet'), 'glass': ('glass', None, None), 'ice': ('glass', 'pickaxe', None), 'dirt': ('gravel', 'shovel', None), 'sand': ('sand', 'shovel', None),
+NATURE = {**{k: ('wood', 'axe', None) for k in ('planks', 'parquet', 'pumpkin')}, 'log': ('wood', 'axe', 'pillar'), **{k: ('metal', 'pickaxe', None) for k in ('metal', 'plate', 'grate', 'rust', 'circuit', 'gold')},
+          **{k: ('wool', None, None) for k in ('cloth', 'quilt', 'baize')}, 'carpet': ('wool', None, 'carpet'), 'glass': ('glass', None, None), 'ice': ('glass', 'pickaxe', None), 'dirt': ('gravel', 'shovel', None), 'bone_soil': ('gravel', 'shovel', None), 'sand': ('sand', 'shovel', None),
           'gravel': ('gravel', 'shovel', None), 'grass': ('grass', 'shovel', None), 'moss': ('moss', 'hoe', None), **{k: ('paper', 'axe', None) for k in ('paper', 'blueprint', 'letters')}, 'bone': ('bone', 'pickaxe', None), 'crystal': ('crystal', 'pickaxe', None),
           'leaves': ('leaves', 'hoe', 'leaves'), **{k: ('grass', None, 'plant') for k in ('plant', 'flower', 'crop', 'web')}, 'vine': ('grass', None, 'ladder'), 'lamp': ('lantern', 'pickaxe', None), 'lantern': ('lantern', 'pickaxe', None), 'wax': ('slime', None, None)}
 
@@ -314,16 +314,9 @@ def food(id, name, shape, colors, hunger=6, sat=.8, effects=[], lore=''):
     return add_item(id, name, shape, colors, lore, 'food', use=None, hunger=num(hunger, 'hunger', 0, 20), sat=num(sat, 'sat', 0, 20), effects=ef)
 
 
-MORE = dict(  # the four younger types, in every family that does not name its own
-    paradox=('Closing Time', 'Handle with Care', 'The Long Pendulum', 'Opening Hour'), genesis=('Offcut', 'Both Hands Full', 'Loose Fitting', 'Nail Driver'),
-    wayfarer=('Grass on Both Sides', 'Left and Further Left', 'Round Again', 'Quicker by Air'), vanguard=('Clean Sweep', 'Hands Up', 'Come Back Here', 'Firm Reply'),
-    **{f.lower(): tuple(f'{f} {t}' for t in ('Scythe', 'Gauntlets', 'Flail', 'Cannon')) for f in ('Solheart', 'Somnium', 'Ossuary', 'Lunaris', 'Seraphic')}, sovereign=('Sovereign scythe', 'Sovereign gauntlets', 'Sovereign flail', 'Sovereign cannon'))
-
-
 @dsl
-def family(id, name, style, colors, metal=None, boss=None, puzzle=None, text='', sword=None, bow=None, staff=None, daggers=None, hammer=None, catalyst=None, shield=None, spear=None, greatsword=None, crossbow=None, spellbook=None, throwing=None, totem=None, scythe=None, gauntlets=None, flail=None, cannon=None, alt={}):
+def family(id, name, style, colors, text='', sword=None, bow=None, staff=None, daggers=None, hammer=None, catalyst=None, shield=None, spear=None, greatsword=None, crossbow=None, spellbook=None, throwing=None, totem=None, scythe=None, gauntlets=None, flail=None, cannon=None, alt={}):
     given = {k: v for k, v in dict(sword=sword, bow=bow, staff=staff, daggers=daggers, hammer=hammer, catalyst=catalyst, shield=shield, spear=spear, greatsword=greatsword, crossbow=crossbow, spellbook=spellbook, throwing=throwing, totem=totem, scythe=scythe, gauntlets=gauntlets, flail=flail, cannon=cannon).items() if v}
-    given = {**dict(zip(('scythe', 'gauntlets', 'flail', 'cannon'), MORE.get(id, ()))), **given}
     one(style, STYLES, 'style'); cur.add('family', id); weapons = []
     for slot, t in (alt or {}).items():
         one(slot, WEAPONS, 'alt slot'); one(t, WEAPONS, 'alt type')
@@ -331,7 +324,7 @@ def family(id, name, style, colors, metal=None, boss=None, puzzle=None, text='',
     for slot, n in given.items():
         t = (alt or {}).get(slot, slot); weapons.append(dict(type=t, slot=slot, item=cur.add('item', f'{id}_{t}'), name=text_(n)))
     if not weapons: err('a family needs at least one weapon name, like sword="Ember Edge"')
-    cur.data['families'].append(dict(id=f'{cur.ns}:{id}', name=text_(name), style=style, colors=cols(colors), metal=metal and iref(metal), boss=boss and iref(boss), puzzle=puzzle and iref(puzzle), text=text, act=getattr(cur, 'act', 0), **given, alt=alt or {}, weapons=weapons))
+    cur.data['families'].append(dict(id=f'{cur.ns}:{id}', name=text_(name), style=style, colors=cols(colors), text=text, act=getattr(cur, 'act', 0), **given, alt=alt or {}, weapons=weapons))
     return id
 
 
@@ -349,21 +342,9 @@ def relic(id, name, type, colors, skill='', text='', effect=None, lore='', style
     one(type, WEAPONS, 'type'); style = one(style or {'buried_sun': 'ember', 'last_migration': 'felt', 'sleeping_kingdom': 'dream', 'bone_orchard': 'bone', 'borrowed_moon': 'moon', 'seventh_expedition': 'plate', 'false_heaven': 'seraph', 'empty_throne': 'state', 'museum': 'clock'}.get(cur.ns, 'tack'), STYLES, 'style')
     item = cur.add('item', id); cur.look[item] = model
     if not skill or not text: err('a relic needs skill= and text=')
-    cur.data['families'].append(dict(id=f'{cur.ns}:relic_{id}', name=text_(name), style=style, colors=cols(colors), metal=None, boss=None, puzzle=None, text=txt(text, 'text'), act=getattr(cur, 'act', 0), alt={}, weapons=[dict(type=type, slot=type, item=item, name=text_(name))],
+    cur.data['families'].append(dict(id=f'{cur.ns}:relic_{id}', name=text_(name), style=style, colors=cols(colors), text=txt(text, 'text'), act=getattr(cur, 'act', 0), alt={}, weapons=[dict(type=type, slot=type, item=item, name=text_(name))],
         relic=dict(effect=hook(effect or id), skill=txt(skill, 'skill'), lore=txt(lore, 'lore'), cooldown=num(cooldown, 'cooldown', 20, 2400), model=bool(model))))
     return id
-
-
-@dsl
-def feat(id, name, how, title='', secret=False, count=1):
-    """Something to be proud of. Java: Feats.earn(player, 'ns:id') or Feats.count(player, 'ns:id', 1). title is worn behind the name."""
-    cur.data['feats'].append(dict(id=cur.add('feat', id), name=text_(name), how=txt(how, 'how'), title=txt(title, 'title'), secret=bool(secret), count=num(count, 'count', 1, 100000))); return id
-
-
-@dsl
-def record(id, name, unit='points', low=False):
-    """A best list of an attraction. Java: Feats.record(player, 'ns:id', value). low: less is better, for times."""
-    cur.data['records'].append(dict(id=cur.add('record', id), name=text_(name), unit=txt(unit, 'unit'), low=bool(low))); return id
 
 
 @dsl
@@ -385,11 +366,14 @@ def accessory(id, name, shape, colors, effect=None, text='', slot='charm'):
 def recipe(out, n, *ingredients, at='hand'):
     if not ingredients: err('a recipe needs ingredients')
     ins = stacks(ingredients, 'ingredients')
-    if at != 'forge' and sum(int(i[1][1:]) for i in ins if i) > 9: err('hand and cook recipes take at most 9 items in total')
+    if at == 'forge':  # the forge only makes things better now
+        if sum(int(i[1][1:]) for i in ins if i) > 9: return warn(f'the recipe for {out} is too big for a crafting table and is left out')
+        at = 'hand'
+    if sum(int(i[1][1:]) for i in ins if i) > 9: err('hand and cook recipes take at most 9 items in total')
     same = sorted((str(i[0]), i[1]) for i in ins if i)
     if any(sorted((str(i[0]), i[1]) for i in r['in'] if i) == same and r['at'] == at for r in cur.data['recipes']): err('another recipe has the same ingredients')
     k = sum(1 for r in cur.data['recipes'] if r['key'] == out); key = str(out).replace(':', '_')
-    cur.data['recipes'].append(dict(id=f'{cur.ns}:{key}' + (f'_{k + 1}' if k else ''), key=out, out=iref(out), n=num(n, 'n', 1, 64), at=one(at, ('hand', 'forge', 'cook'), 'at')) | {'in': ins})
+    cur.data['recipes'].append(dict(id=f'{cur.ns}:{key}' + (f'_{k + 1}' if k else ''), key=out, out=iref(out), n=num(n, 'n', 1, 64), at=one(at, ('hand', 'cook'), 'at')) | {'in': ins})
 
 
 @dsl
@@ -490,12 +474,14 @@ def repeat(build, every=14, zones=None, chance=.6, y='surface', mirror=None):
 
 
 MARKS = {'npc': 'npc', 'boss': 'boss', 'rematch': 'boss', 'mob': 'mob', 'chest': 'loot', 'item': 'item'}
+PLAIN = WORDS('altar waystation enchanting anvil bookshelf gacha portal_place portal_back chest search miniboss down door')  # marks without a name, see dev/FACTORY.md
 
 
 def mark_id(name, line):
     """'npc:oda' -> Join with its id, called while a building is drawn."""
     kind, _, rest = name.partition(':')
-    if kind == 'spawn' and not rest or kind == 'sign' and rest: return name
+    if kind == 'spawn' and not rest or kind in ('sign', 'extra', 'own') and rest or kind == 'find' and re.fullmatch(r'[a-z_]+', rest) or kind in PLAIN and (not rest or kind != 'chest' and re.fullmatch(r'[a-z0-9_]+', rest)): return name
+    if kind == 'foe' and rest: r = Ref(rest, 'mob'); r.line = line; return Join(['foe:', r])
     if kind == 'point' and rest:
         f = full(rest); cur.points.add(f); return f'point:{f}'
     if kind == 'gate':
@@ -562,27 +548,6 @@ def quest(id, name, cat='main', giver=None, why='', act=None, steps=[], reward=[
     if len(set(ids)) != len(ids): err(f'quest {id}: two steps have the same id')
     then = [Ref(t, 'quest') for t in ([then] if isinstance(then, str) else seq(then, 'then'))]
     cur.data['quests'].append(dict(**({'quiet': True} if quiet else {}), id=cur.add('quest', id), name=txt(name, 'name'), cat=cat, giver=giver and Ref(giver, 'npc'), why=txt(why, 'why'), act=getattr(cur, 'act', 0) if act is None else act, steps=steps, reward=rewards(reward), then=then, needs=cond(needs), after=after)); return id
-
-
-@dsl
-def choice(label, what, pays): return dict(label=txt(label, 'label'), what=txt(what, 'what'), pays=txt(pays, 'pays'))
-
-
-@dsl
-def vote(id, question, keep=None, free=None, share=None, fourth=None, fact='resolution', do={}):
-    for k, v in dict(keep=keep, free=free, share=share).items():
-        if not v: err(f'vote needs {k}=choice(...)')
-    names = {'keep': 'keep', 'free': 'free', 'share': 'share', 'fourth': 'other', 'other': 'other'}
-    for k in do: one(k, names, 'do for')
-    d = dict(id=cur.add('vote', id), question=txt(question, 'question'), keep=keep, free=free, share=share, fact=full(fact), do={names.get(k, k): acts(v) for k, v in do.items()})
-    if fourth: d['other'] = fourth
-    cur.data['votes'].append(d); return id
-
-
-@dsl
-def collect(id, name, texts, shape, colors, n=24, reward=[], text=''):
-    one(shape, ITEMS, 'item shape'); t = txts(texts, 'items')
-    cur.data['collects'].append(dict(id=cur.add('item', id), name=text_(name), texts=t, shape=shape, colors=cols(colors), n=num(n, 'n', 1, 200), reward=rewards(reward), text=text)); cur.add('collect', id); return id
 
 
 @dsl
@@ -686,10 +651,13 @@ def load(ns):
     if str(CONTENT) not in sys.path: sys.path.insert(0, str(CONTENT))
     try:
         code = compile(path.read_text(), str(path), 'exec'); exec(code, {'__name__': ns, '__file__': str(path)})
+        if (CONTENT / f'{ns}_rooms.py').exists(): importlib.import_module(f'{ns}_rooms')
     except SyntaxError as e: w.errors.append(f'content/{Path(e.filename).name}:{e.lineno}: {e.msg}: {(e.text or "").strip()}')
     except Exception as e:
         f = [x for x in traceback.extract_tb(e.__traceback__) if x.filename.startswith(str(CONTENT))]
         w.errors.append(f'content/{Path(f[-1].filename).name if f else ns}:{f[-1].lineno if f else 0}: {type(e).__name__}: {e}  (the file stopped here, more errors may follow)')
+    try:
+        if CONTENT == ROOT / 'content': import bridge; bridge.extend(w)  # what the plan names and nobody has written by hand
     finally: cur = old
     return w
 
@@ -703,6 +671,11 @@ def twin(w, id):
     return next((f'{n}:{id}' for n in dict.fromkeys((w.ns, 'worldkeepers')) if n == w.ns or (CONTENT / f'{n}.py').exists() for k in ('item', 'block') if id in (w if n == w.ns else load(n)).ids.get(k, {})), None)
 
 
+MODS = WORDS('create farmersdelight tide tonifarming toms_storage')
+@functools.cache
+def mod_items(m): return json.loads((ROOT / f'design/mods/{m}.json').read_text())
+
+
 def resolve(w, r):
     """Full id of a Ref, or an error. Where an item is meant, a bare name that the game has too is the game's, and has to be written out."""
     name, state = split_state(str(r)); ns, colon, id = name.partition(':')
@@ -710,6 +683,7 @@ def resolve(w, r):
         tries, id = [w.ns, 'worldkeepers', 'minecraft'], ns
         if 'item' in r.kinds and not r.look and (ours := twin(w, id)):
             err_at(w, r, f"item {id!r} can be two things, write 'minecraft:{id}' or '{ours}'"); return f'minecraft:{id}{str(r)[len(name):]}'
+    elif ns in MODS: return str(r) if id in mod_items(ns) or err_at(w, r, f'{r!s}: {ns} has no such thing{near(id, mod_items(ns))}') else str(r)
     elif ns not in ORDER and ns != 'minecraft': err_at(w, r, f'{r!s}: no world {ns!r}{near(ns, ORDER)}'); return str(r)
     else:
         tries = [ns]
@@ -728,6 +702,7 @@ def resolve(w, r):
                 if f'{n}:{id}' in o.points or o is not w and re.search(rf'point:{id}\b', sources(n)): return f'{n}:{id}'
             elif id in o.ids.get(k, {}): return f'{n}:{id}{suffix}'
         if o is not w and o.errors and colon: w.warnings.append(f'{r.line}: note: {r!s} cannot be checked, {n} has errors'); return f'{n}:{id}{suffix}'
+    if colon and ns != w.ns and 'point' not in r.kinds: raise Gone(f'{r.line}: note: {ns} has no {id} any more')
     known = [i for n in tries if n != 'minecraft' and (CONTENT / f'{n}.py').exists() for k in r.kinds for i in (([p.split(':')[1] for p in w.points] if k == 'point' and n == w.ns else (w if n == w.ns else load(n)).ids.get(k, {})))]
     if 'item' in r.kinds and 'minecraft' in tries: known += vanilla()['items']
     if 'block' in r.kinds and 'minecraft' in tries: known += vanilla()['blocks']
@@ -748,34 +723,24 @@ def check_state(w, r, id, state):
         elif k in props and '*' not in props[k] and v not in props[k]: err_at(w, r, f'{id}[{k}={v}]: must be one of {" ".join(props[k])}')
 
 
+class Gone(Exception): """Another world has thrown this away. The smallest entry that names it goes with it."""
+
+
 def finish(w, x):
     """Turns collected data into plain JSON."""
     if isinstance(x, Join): return ''.join(finish(w, p) for p in x)
     if isinstance(x, Pairs): return {finish(w, k): finish(w, v) for k, v in x}
     if isinstance(x, Ref): return resolve(w, x)
     if isinstance(x, dict): return {k: finish(w, v) for k, v in x.items()}
-    if isinstance(x, (list, tuple)): return [finish(w, v) for v in x]
+    if isinstance(x, (list, tuple)):
+        out = []
+        for v in x:
+            try: out.append(finish(w, v))
+            except Gone as e:
+                if isinstance(v, (str, Join)): raise
+                w.warnings.append(f'{e}, left out: {str(v)[:90]}')
+        return out
     return x
-
-
-def supply(d, ns):
-    """The promise behind the forge: every win over a boss pays each player for one weapon of its world's family, and a miniboss brings a good part of it."""
-    f = next((f for f in d['families'] if not f.get('relic') and f['boss']), None)
-    if ns == 'firstmark': f = dict(id='', boss='minecraft:iron_ingot', metal='minecraft:stick', puzzle=None)  # its family is the plain one
-    if not f: return
-    hard = 3 if f['id'] == 'workshop:genesis' else 1; iron = 4 if ns == 'firstmark' else 2  # as Forge.materials() and Forge.basic() ask for
-    for m in d['mobs']:
-        if m['kind'] not in ('boss', 'miniboss'): continue
-        big = m['kind'] == 'boss'
-        for item, n, hi, small in ((f['boss'], iron, iron + 1, (1, 1, .35)), (f['metal'], 8, 12, (2, 4, 1)), (f['puzzle'], hard, hard, (1, 1, .5))):
-            if not item: continue
-            lo, hi, chance = (n, hi, 1) if big else small
-            had = next((x for x in m['first'] if x[0] == item), None)
-            if had: had[1] = max(had[1], n if big else 0)
-            elif big: m['first'].append([item, n])
-            again = next((x for x in m['drops'] if x[0] == item), None)
-            if again: again[1:] = [max(again[1], lo), max(again[2], hi), max(again[3], chance)]
-            else: m['drops'].append([item, lo, hi, chance])
 
 
 def fit_height(d):
@@ -794,7 +759,7 @@ def fit_height(d):
 
 def check(w):
     """What only shows once everything is known."""
-    supply(w.data, w.ns); fit_height(w.data); d = w.data; marks = {m['k'] for b in d['builds'] for m in b['marks']}; W = d['world']
+    fit_height(w.data); d = w.data; marks = {m['k'] for b in d['builds'] for m in b['marks']}; W = d['world']
     put_ = {o['npc'] for c in d['changes'] for o in c['ops'] if o['op'] in ('spawn', 'move')}
     for n in d['npcs']:
         if n['at'] == 'mark' and f'npc:{n["id"]}' not in marks and n['id'] not in put_: w.warnings.append(f'note: npc {n["id"]} stands nowhere, no building has mark npc:{n["id"].split(":")[1]}')
@@ -814,6 +779,8 @@ def check(w):
 def seed(id): return zlib.crc32(id.encode())
 
 
+import paint  # noqa: E402
+ITEMS |= set(paint.SHAPES); LOOKS |= set(paint.LOOKS)
 from model import *  # noqa: E402  bodies: P B person quad ...
 from wk_gear import *  # noqa: E402  tools and gadgets
 from grid import *  # noqa: E402  Grid mix ramp weather

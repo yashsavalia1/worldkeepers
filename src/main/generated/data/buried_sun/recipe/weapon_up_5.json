@@ -1,0 +1,1 @@
+{"type":"minecraft:crafting_shaped","category":"misc","key":{"F":{"item":"buried_sun:fire_glass"},"D":{"item":"buried_sun:drill_head"},"L":{"item":"buried_sun:reading_lamp"},"W":{"item":"buried_sun:sunwort_wick"}},"pattern":["FDF","LWL","FLF"],"result":{"id":"buried_sun:weapon_up_5","count":1}}

@@ -1,0 +1,1 @@
+{"type":"minecraft:crafting_shaped","category":"misc","key":{"T":{"item":"false_heaven:glow_thread"},"H":{"item":"false_heaven:harp_string"},"D":{"item":"sleeping_kingdom:dreamweave"}},"pattern":["THT"," D ","THT"],"result":{"id":"false_heaven:bell_rope","count":1}}

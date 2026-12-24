@@ -1,0 +1,11 @@
+{
+  "container.firstmark.steelChest": "Steel Chest",
+  "container.firstmark.steelChestDouble": "Large Steel Chest",
+  "container.museum.brassChest": "Clock Brass Chest",
+  "container.museum.brassChestDouble": "Large Clock Brass Chest",
+  "container.workshop.tackChest": "Tack Steel Chest",
+  "container.workshop.tackChestDouble": "Large Tack Steel Chest",
+  "stat.firstmark.open_steel_chest": "Steel Chests Opened",
+  "stat.museum.open_brass_chest": "Clock Brass Chests Opened",
+  "stat.workshop.open_tack_chest": "Tack Steel Chests Opened"
+}

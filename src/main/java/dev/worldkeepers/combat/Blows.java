@@ -2,6 +2,7 @@ package dev.worldkeepers.combat;
 
 import dev.worldkeepers.core.Balance;
 import dev.worldkeepers.core.Fx;
+import dev.worldkeepers.enchanting.Hits;
 import dev.worldkeepers.mob.WkMob;
 import net.minecraft.core.Holder;
 import net.minecraft.core.particles.ParticleOptions;
@@ -96,6 +97,7 @@ public final class Blows {
 
     public static void fly(ServerPlayer p, ItemStack s, Shot shot) {
         shot.weapon = s.copy();
+        Hits.fly(s, shot);
         p.level().addFreshEntity(shot);
     }
 
@@ -169,6 +171,6 @@ public final class Blows {
 
     /** Dead, on its knees, asleep again, or only watching while others fight for it. */
     private static boolean beaten(LivingEntity e) {
-        return !e.isAlive() || e.isInvulnerable() || e instanceof WkMob m && (m.resting() || m.state() == WkMob.State.KNEEL);
+        return !e.isAlive() || e.isInvulnerable() || e instanceof WkMob m && m.resting();
     }
 }

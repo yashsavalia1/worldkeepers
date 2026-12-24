@@ -1,0 +1,25 @@
+{
+ "fish": "trades:will_get_away",
+ "conditions": [
+  {
+   "type": "worldkeepers:bites",
+   "world": "museum"
+  }
+ ],
+ "selection_weight": 2.0,
+ "selection_quality": 1.0,
+ "strength": 0.8,
+ "speed": 1.5,
+ "behavior": "plateau",
+ "journal_profile": {
+  "description": "The label was hung up before the fish was caught. It has one mistake in it now.",
+  "location": "The Clock Museum: In the sand of the Dry Sea",
+  "rarity": "legendary",
+  "group": "freshwater"
+ },
+ "size": {
+  "typical_low_cm": 1150,
+  "typical_high_cm": 1680,
+  "record_high_cm": 1840
+ }
+}

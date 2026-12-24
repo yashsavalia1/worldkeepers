@@ -176,11 +176,6 @@ public final class Guest implements ClientModInitializer {
         return names;
     }
 
-    /** The check of all written words, see Texts. */
-    static Object texts(String[] a) {
-        return Texts.run(a);
-    }
-
     static Object quit(String[] a) {
         mc().stop();
         return "bye";
@@ -244,6 +239,11 @@ public final class Guest implements ClientModInitializer {
         List<String> out = new ArrayList<>();
         for (Object p : (List<?>) Verbs.field(ClientFx.class, "POPUPS")) out.add(((dev.worldkeepers.core.Net.Popup) Verbs.field(p, "data")).text());
         return out;
+    }
+
+    /** The player list as Tab shows it. */
+    static Object tab(String[] a) {
+        return mc().player.connection.getListedOnlinePlayers().stream().map(i -> mc().gui.getTabList().getNameForDisplay(i).getString()).sorted().toList();
     }
 
     static Object face(String[] a) {

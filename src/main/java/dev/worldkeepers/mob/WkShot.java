@@ -66,7 +66,7 @@ public class WkShot extends ThrowableItemProjectile {
         if (getOwner() instanceof WkMob mob && hit.getEntity() instanceof LivingEntity t) mob.hit(t, atk.power, atk, position(), this);
         else if (getOwner() instanceof Player p && hit.getEntity() instanceof WkMob mob) {
             Fx.popup(level, position(), "RETURNED!", 0xFFE060, 1.3f);
-            mob.hurt(damageSources().thrown(this, p), (float) Balance.weapon(Balance.tier(mob.def().act)) * 2);
+            mob.hurt(damageSources().thrown(this, p), (float) Balance.weapon(mob.def().act) * 2);
         }
         burst(level);
     }

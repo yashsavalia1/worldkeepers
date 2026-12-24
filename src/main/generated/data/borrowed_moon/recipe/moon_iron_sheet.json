@@ -1,0 +1,1 @@
+{"fabric:load_conditions":[{"condition":"fabric:all_mods_loaded","values":["create"]}],"type":"create:pressing","ingredients":[{"item":"borrowed_moon:staple_iron"}],"results":[{"id":"borrowed_moon:moon_iron_sheet"}]}

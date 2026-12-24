@@ -22,24 +22,24 @@ block('gateway', 'Gateway', 'glass', ['#7fb0ff', '#e6f0ff', '#b49cff'], shape='p
 block('forge', 'Celestial Forge', 'metal', ['#4a4a5a'], shape='prop', hard=4, blast=1200, light=11, sound='metal', use='forge', model=[
     B((1, 0, 1), (14, 3, 14), '#6c6974', 'stone'), B((3, 3, 3), (10, 3, 10), '#4a4a5a', 'metal'), B((0, 6, 2), (16, 5, 12), '#3c3c4c', 'metal'), B((2, 10.5, 4), (9, 1, 8), '#ffb347', 'glow', True), B((-2, 8, 5), (3, 2, 6), '#3c3c4c', 'metal'),
     B((12, 11, 4), (3, 4, 3), '#e0b84a', 'metal'), B((13, 11, 10), (1, 5, 1), '#8a6a42', 'wood'), B((11, 15, 9), (4, 2, 3), '#9a9aaa', 'metal')])
-block('arena_stone', 'Arena Stone', 'stone', ['#8d8a94'], shape='prop', hard=-1, blast=3600000, light=7, drops=None, use='rematch', model=[
+block('arena_stone', 'Altar', 'stone', ['#8d8a94'], shape='prop', hard=-1, blast=3600000, light=7, drops=None, model=[
     B((2, 0, 2), (12, 2, 12), '#6c6974', 'stone'), B((4, 2, 4), (8, 11, 8), '#8d8a94', 'stone'), B((3, 13, 3), (10, 2, 10), '#a8a4b0', 'stone'), B((6, 5, 3.4), (4, 5, 1), '#ffd070', 'glow', True), B((7, 15, 7), (2, 1, 2), '#ffd070', 'glow', True)])
+block('dungeon_door', 'Locked Door', 'plate', ['#3a3630', '#6b5a3a', '#c9a24a'], hard=-1, drops=None, sound='metal', use='dungeon_door')
 block('mark_stone', 'Carved Stone', 'letters', ['#9a968c', '#5e5a52', '#bdb8ac'], shape='pillar', hard=4, blast=1200, light=5, text='A line of small knots, cut into the stone. Somebody measured from here.')
 block('rope_ladder', 'Rope Ladder', 'planks', ['#b08a56', '#7a5a34', '#d8b87c'], shape='ladder', hard=.3, sound='wool', solid=False)
 
 # --- things in every pocket -------------------------------------------------------------------------------------------
-item('coin', 'Copper Mark', 'coin', ['#d08a4a', '#8a5228', '#f2c08a'], 'Every world takes them. Nobody remembers who agreed to that.')
+item('coin', 'Copper Mark', 'mark_star', ['#c8784a', '#5a2a1a'], 'A hundred of them are a Silver Mark. Shops and the capsule machine take them.')
+item('silver_mark', 'Silver Mark', 'mark_star', ['#cfd6de', '#4a5264'], 'Worth a hundred Copper Marks.')
+item('gold_mark', 'Gold Mark', 'mark_star', ['#f0c24a', '#8a5a14'], 'Worth a hundred Silver Marks.')
 item('chalk_stick', 'Stick of Chalk', 'shard', [CHALK, '#c8ccd4'], 'Good for arrows on tunnel walls.')
 item('spilled_ink', 'Spilled Ink', 'dust', [INK, '#15151f', '#5a5a78'], 'What a Draft leaves behind. It has not decided on a shape.')
 item('graphite', 'Graphite', 'shard', ['#5a5c66', '#33343c', '#8c8e9a'], 'Broken off something that wanted to be a line.')
-item('return_stone', 'Return Stone', 'stone', ['#8f9cc0', '#5a668c', '#e6ecff'], 'Warm on the side that faces home.', kind='tool', use='return_stone', stack=1)
 item('travel_map', 'Travel Map', 'map', ['#e8d9b0', '#8a6a42', RED], 'Right-click: opens the map. The yellow sign is where you have to go next.', kind='tool', use='map', stack=1)
 food('waybread', 'Waybread', 'bread', ['#c89858', '#8a6030', '#ecc88c'], 7, .8, lore='Flat, dense, and still good on Thursday.')
 food('long_table_stew', 'Long Table Stew', 'bowl', ['#a8602c', '#6a4a30', '#e0a050'], 10, .9, [('regeneration', 6, 0)], 'Whatever was left. It is always the best one.')
 food('honey_drop', 'Honey Drop', 'gem', ['#f0b030', '#b87818', '#ffe08a'], 2, .3, [('speed', 20, 0)], 'Kept in coat pockets, mostly for other people.')
-food('pickled_pear', 'Pickled Pear', 'fruit', ['#b8c458', '#7a8a30', '#e0e89c'], 4, .6, [('resistance', 12, 0)], 'An acquired taste. Nobody admits when they acquired it.')
 recipe('rope_ladder', 6, 'string*4', 'stick*3')
-recipe('return_stone', 1, 'smooth_stone', 'lapis_lazuli*2', 'graphite')
 recipe('travel_map', 1, 'minecraft:paper*2', 'spilled_ink', 'feather')
 recipe('chalk_stick', 4, 'bone_meal*2', 'clay_ball')
 recipe('chalk', 2, 'chalk_stick*4')
@@ -48,11 +48,11 @@ recipe('ink', 4, 'spilled_ink*4')
 recipe('waybread', 2, 'wheat*4', 'sugar')
 recipe('long_table_stew', 1, 'bowl', 'potato', 'carrot', 'brown_mushroom', at='cook')
 recipe('honey_drop', 3, 'honey_bottle', 'sugar*2', at='cook')
-loot('traveller', [('coin', 2, 6, 1), ('waybread', 1, 3, .7), ('honey_drop', 1, 2, .4), ('rope_ladder', 3, 8, .35), ('torch', 4, 10, .5), ('return_stone', 1, 1, .08)])
-loot('unfinished', [('spilled_ink', 1, 4, 1), ('graphite', 1, 3, .8), ('chalk_stick', 2, 5, .6), ('coin', 3, 9, .6), ('travel_map', 1, 1, .1)])
+loot('traveller', [('waybread', 1, 3, .7), ('honey_drop', 1, 2, .4), ('rope_ladder', 3, 8, .35), ('torch', 4, 10, .5)])
+loot('unfinished', [('spilled_ink', 1, 4, 1), ('graphite', 1, 3, .8), ('chalk_stick', 2, 5, .6), ('travel_map', 1, 1, .1)])
 
 # --- starter gear -----------------------------------------------------------------------------------------------------
-family('keeper', 'Keeper', 'tack', ['#9aa0ac', '#6a4a30', '#c8a45a'], metal='iron_ingot', text='Plain work, well made. It does what you do.',
+family('keeper', 'Keeper', 'tack', ['#9aa0ac', '#6a4a30', '#c8a45a'], text='Plain work, well made. It does what you do.',
        sword='Borrowed Sword', bow='Fence-Wood Bow', staff='Walking Staff', daggers='Kitchen Pair', hammer='Post Hammer', catalyst='Pocket Charm', shield='Barrel Lid', spear='Boat Hook',
        greatsword='Gate Bar', crossbow='Barn Crossbow', spellbook='Copybook', throwing='Tent Pegs', totem='Door Guardian')
 armour('keeper', 'Keeper', ['#7a6248', '#9aa0ac', '#c8a45a'], heavy="Watchman's", medium="Traveller's", light="Clerk's", text='Somebody wore it before you and came home.')
@@ -89,7 +89,7 @@ mob('eraser', 'Eraser', hits=18, hurts='heavy', speed=.75, box=(1.9, 2.8), voice
           *[P(f'arm_{n}', (s * 14, 30, 0), [B((-2, -16, -2), (4, 17, 4), '#f0c04a', 'wood'), B((-4, -22, -4), (8, 7, 8), '#e58c94', 'plain'), B((-2.5, -16, -2.5), (5, 2, 5), '#b0b4bc', 'metal')], rot=(0, 0, s * 6), role='arm') for n, s in (('l', 1), ('r', -1))],
           *[P(f'leg_{n}', (s * 6, 9, 0), [B((-3, -9, -3), (6, 10, 6), '#b8646c', 'plain'), B((-4, -9, -5), (8, 3, 9), '#e58c94', 'plain')], role='leg') for n, s in (('l', 1), ('r', -1))]],
     attacks=[atk('slam', windup=28, cooldown=90, range=5, radius=5, rings=1, power=1.2, tell='RUB OUT!', color='#e58c94'), atk('charge', windup=24, cooldown=140, range=14, length=14, speed=1.1, tell='WIPE!', pose='lean', color=PAPER), atk('cone', windup=20, cooldown=100, range=6, angle=70, power=.8, tell='CRUMBS!', color=PAPER)],
-    drops=[('graphite', 1, 3, 1), ('spilled_ink', 1, 3, 1), ('coin', 2, 5, 1)], text='It is only being tidy.')
+    drops=[('graphite', 1, 3, 1), ('spilled_ink', 1, 3, 1)], text='It is only being tidy.')
 
 
 # --- small pieces for scatter ----------------------------------------------------------------------------------------
@@ -101,14 +101,8 @@ def first_stone(g):
 
 # --- things to move with ----------------------------------------------------------------------------------------------
 # Each is worn in its own place next to the accessories, see ride/Ride.java.
-item('paper_glider', 'Paper Glider', 'glider', [PAPER, '#b08a56', BLUE], 'Tolly Rule folded it from a map of a road that is gone.', kind='tool', stack=1)
 item('silk_glider', 'Silk Glider', 'glider', ['#e8c27a', '#a8642c', '#fff0c8'], 'Goes further and faster than paper, and flaps twice. Caravan awning, sewn on Lower Lamps.', kind='tool', stack=1)
 item('storm_glider', 'Storm Glider', 'glider', ['#5a6a9a', '#2a3050', '#bfe8ff'], 'Flaps three times, and warm air throws you twice as high. Hob Five mended it from nets that held the sea up.', kind='tool', stack=1)
-item('hook_line', 'Hook on a Line', 'hook', ['#9aa0ac', '#5a4630', '#d8c8a0'], 'Made in Cutter\'s Row, for getting on a house that does not stop.', kind='tool', stack=1)
-recipe('paper_glider', 1, 'minecraft:paper*4', 'stick*3', 'string*2')
-recipe('silk_glider', 1, 'string*6', 'honeycomb', 'feather*2')
-recipe('storm_glider', 1, 'phantom_membrane*3', 'string*4', 'lightning_rod')
-recipe('hook_line', 1, 'iron_ingot*3', 'string*5')
 
 WOOD, IRON, GILT, CLOTH = '#8a6440', '#4a4d56', '#d8a840', '#f4f0ea'
 sides = (('l', 1), ('r', -1))
@@ -243,34 +237,6 @@ glider(3, 'Storm Glider', '#f2f6ff', '#8f9cc8', '#4a5070', 84, True)
 mob('hook_head', 'Hook', body=[P('hook', (0, 0, 0), [B((-1.5, -1.5, -2), (3, 3, 9), '#6a7078', 'metal'), B((-1, -1, 7), (2, 2, 2), GILT, 'metal'), *[B(o, d, '#9aa0ac', 'metal') for o, d in (((-6, -1, -4), (12, 2, 2)), ((-1, -6, -4), (2, 12, 2)), ((-6, -1, -2), (2, 2, 4)), ((4, -1, -2), (2, 2, 4)), ((-1, -6, -2), (2, 2, 4)), ((-1, 4, -2), (2, 2, 4)))]])], move='still', box=(.5, .5), hits=5, hurts='light', mood='calm', voice='metal')
 
 
-# --- feats that belong to no single world (counted in ui/Logbook.java) ------------------------------------------------
-feat('pest_control', 'Pest Control', 'Beat 100 creatures', count=100)
-feat('nobody_left', 'It Got Quiet', 'Beat 1,000 creatures', title='the Loud', count=1000)
-feat('great_and_down', 'The Bigger They Are', 'Beat 5 different great ones', title='the Stubborn', count=5)
-feat('nothing_left_standing', 'Nothing Left Standing', 'Beat 40 different great ones', title='Last One Up', count=40)
-feat('not_a_scratch', 'Not a Scratch', 'Beat a great one without being hit once', title='the Untouched')
-feat('places_to_be', 'Places to Be', 'Beat a boss in under a minute', title='the Brisk')
-feat('half_a_heart', 'That Was the Plan', 'Win a boss fight with one heart left or less', title='the Barely')
-feat('dressed_down', 'Come As You Are', 'Beat a boss without a single piece of armour', title='the Underdressed')
-feat('no_mercy_asked', 'No Mercy Asked', 'Beat 3 bosses on Merciless', title='the Merciless', count=3)
-feat('again_louder', 'Once More, but Louder', 'Win a fight the museum shows once more', title='the Regular')
-feat('standing_ovation', 'Season Ticket', 'Win 10 fights the museum shows once more', title='Friend of the House', count=10)
-feat('name_taker', 'Taking Names', 'Beat 25 creatures with a name of their own', title='Taker of Names', count=25)
-feat('stop_thief', 'Stop, Thief', 'Catch 3 treasure thieves before they are gone', count=3)
-feat('good_boots', 'Good Boots', 'Find 20 places', count=20)
-feat('better_boots', 'Better Boots', 'Find 80 places', title='the Well-Travelled', count=80)
-feat('all_doors', 'Every Door There Is', 'Set foot in 11 worlds', title='of All Doors', count=11)
-feat('good_with_names', 'Good with Names', 'Talk to 60 people', title="Everybody's Friend", count=60)
-feat('bestiary', 'Field Notes', 'Meet 100 kinds of creatures', title='the Curious', count=100)
-feat('odd_collection', 'An Odd Collection', 'Own 5 relics', count=5)
-feat('needs_a_bigger_wall', 'Needs a Bigger Wall', 'Own 25 relics', title='the Collector', count=25)
-feat('hold_on', 'Hold On', 'Choose to keep, in four worlds', title='the Keeper', count=4)
-feat('let_go', 'Let Go', 'Choose to free, in four worlds', title='the Open Hand', count=4)
-feat('go_halves', 'Go Halves', 'Choose to share, in four worlds', title='the Fair', count=4)
-feat('own_handwriting', 'Own Handwriting', 'Have your name on 5 best lists', title='the Record Holder', count=5)
-feat('stairs_are_slow', 'Stairs Are Slow', 'Jump off a wall 50 times', count=50)
-feat('free_heating', 'Free Heating', 'Let warm air carry you 10 times', title='the Light', count=10)
-feat('walks_it_off', 'Walks It Off', 'Die 10 times and come back 10 times', title='the Persistent', secret=True, count=10)
-
-
 if (Path(__file__).parent / 'worldkeepers_helpers.py').exists(): import worldkeepers_helpers
+if (Path(__file__).parent / 'worldkeepers_travel.py').exists(): import worldkeepers_travel
+if (Path(__file__).parent / 'worldkeepers_gacha.py').exists(): import worldkeepers_gacha

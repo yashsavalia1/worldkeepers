@@ -39,7 +39,6 @@ public final class QaEvents {
             Scenes.command(mc, "time set 2000");
             QaSun.server(mc, p -> {
                 WorldSystem.warp(p, "firstmark");
-                // Arrival is the town square; the raid itself needs the player inside the walls.
                 whenThere(p, "firstmark", 0, () -> {
                     if (!Probes.raid(p.server, p)) return;
                     Sched.repeat(60, 8, i -> {

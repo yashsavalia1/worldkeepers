@@ -1,0 +1,20 @@
+{
+ "fish": "trades:root_bream",
+ "conditions": [
+  {
+   "type": "worldkeepers:bites",
+   "world": "bone_orchard"
+  }
+ ],
+ "selection_weight": 10.0,
+ "selection_quality": 0.0,
+ "strength": 0.35,
+ "speed": 0.9,
+ "behavior": "plateau",
+ "journal_profile": {
+  "description": "Comes up in autumn, by the leaves.",
+  "location": "The Giant's Bones: In the black loam of the beds",
+  "rarity": "common",
+  "group": "freshwater"
+ }
+}

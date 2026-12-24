@@ -1,0 +1,20 @@
+{
+ "fish": "trades:glue_fish",
+ "conditions": [
+  {
+   "type": "worldkeepers:bites",
+   "world": "workshop"
+  }
+ ],
+ "selection_weight": 9.0,
+ "selection_quality": 0.0,
+ "strength": 0.35,
+ "speed": 0.9,
+ "behavior": "sine",
+ "journal_profile": {
+  "description": "You do not land it. It lands you.",
+  "location": "The Workshop: Over any edge where nothing is below",
+  "rarity": "common",
+  "group": "void"
+ }
+}

@@ -11,7 +11,6 @@ import dev.worldkeepers.client.story.StoryClient;
 import dev.worldkeepers.client.title.CreditsScreen;
 import dev.worldkeepers.client.title.Gallery;
 import dev.worldkeepers.core.Content;
-import dev.worldkeepers.ui.Feats;
 import dev.worldkeepers.ui.UiSystem;
 import dev.worldkeepers.world.WorldSystem;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
@@ -20,6 +19,7 @@ import net.fabricmc.fabric.api.client.keybinding.v1.KeyBindingHelper;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.fabricmc.fabric.api.client.rendering.v1.WorldRenderEvents;
+import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
@@ -28,7 +28,6 @@ import net.minecraft.network.chat.Component;
 import org.lwjgl.glfw.GLFW;
 
 import java.util.List;
-import java.util.UUID;
 
 /** HUD, map, journal. */
 public final class UiClient {
@@ -43,8 +42,10 @@ public final class UiClient {
     public static JsonObject map = new JsonObject();
     public static JsonArray others = new JsonArray();
     static final KeyMapping MAP = key("Map", GLFW.GLFW_KEY_M), JOURNAL = key("Journal", GLFW.GLFW_KEY_J), NOW = key("What now?", GLFW.GLFW_KEY_U);
-    /** The best lists of this save: {record id: [{name, value}]}. */
-    static JsonObject boards = new JsonObject();
+    /** The world the player is in, for map and journal: {ns, map: they made its map, places:[{id, name, kind, level, count, done, x, y, z}]}. x, y, z: the next one of its kind. count: how many this player has cleared. */
+    public static JsonObject world = new JsonObject();
+
+    private static final boolean EMI = FabricLoader.getInstance().isModLoaded("emi");
 
     private UiClient() {}
 
@@ -79,9 +80,7 @@ public final class UiClient {
             MapStore.leave();
             map = new JsonObject();
             others = new JsonArray();
-            boards = new JsonObject();
-            lead = new JsonObject();
-            Feats.WORN.clear();
+            world = new JsonObject();
             Hud.reset();
             Hints.reset();
         }));
@@ -92,6 +91,7 @@ public final class UiClient {
             while (NOW.consumeClick()) if (mc.screen == null && mc.player != null) Next.ask(mc);
             if (mc.player == null) return;
             MapStore.tick(mc);
+            if (EMI) Recipes.tick(mc);
             if (!mc.isPaused()) {
                 Hud.tick(mc);
                 Hints.tick(mc);
@@ -136,19 +136,7 @@ public final class UiClient {
                 Minecraft mc = Minecraft.getInstance();
                 if (System.getProperty("harness.out") == null) Hud.later(() -> mc.setScreen(new DifficultyScreen(null)));
             }
-            case "titles" -> json.entrySet().forEach(e -> {
-                UUID who;
-                try {
-                    who = UUID.fromString(e.getKey());
-                } catch (IllegalArgumentException bad) {
-                    return;
-                }
-                if (e.getValue().getAsString().isEmpty()) Feats.WORN.remove(who);
-                else Feats.WORN.put(who, e.getValue().getAsString());
-            });
-            case "lead" -> lead = json;
-            case "boards" -> boards = json;
-            case "feat", "near", "record" -> Hud.praise(kind, json);
+            case "world" -> world = json;
             case "ending" -> {
                 Gallery.ending(Content.str(json, "id", ""));
                 Minecraft.getInstance().setScreen(new CreditsScreen(json, null));
@@ -164,8 +152,6 @@ public final class UiClient {
 
     /** How many notes hang on the right. */
     public static int toasts;
-    /** Who has the first task in this world, made like a quest with one step. Empty when it has begun. */
-    static JsonObject lead = new JsonObject();
 
     public static float scale() {
         return Hud.scale();
@@ -286,7 +272,7 @@ public final class UiClient {
 
     /** How far down our things at the left edge reach, or the name of a place, in GUI pixels. */
     public static float under() {
-        return Math.max(Hud.naming() && Hud.written != null ? Hud.written[3] : 0, Math.max(Hud.covered > 7 ? Hud.covered : 0, Hud.praised == null ? 0 : Hud.praised[3])) * Hud.scale();
+        return Math.max(Hud.naming() && Hud.written != null ? Hud.written[3] : 0, Hud.covered > 7 ? Hud.covered : 0) * Hud.scale();
     }
 
     /** Where our things at the right edge begin. The whole width when they end above y. */
@@ -298,7 +284,7 @@ public final class UiClient {
     /** How far they reach to the right. 0 when they end above y. */
     public static float beside(float y) {
         float k = Hud.scale();
-        return Math.max(Hud.covered > 7 && Hud.covered * k > y ? Hud.wide * k : 0, Hud.praised != null && Hud.praised[3] * k > y ? Hud.praised[2] * k : 0);
+        return Hud.covered > 7 && Hud.covered * k > y ? Hud.wide * k : 0;
     }
 
     /** What our compass covers at the top, in GUI pixels, or null. For mods that draw there too. */
@@ -329,20 +315,13 @@ public final class UiClient {
         return Content.strings(StoryClient.state, "met").stream().filter(id -> Content.get("npcs", id) != null).toList();
     }
 
-    /** The followed quest. Whoever follows a story in another world is led to the one who begins the story of this world. */
-    static JsonObject tracked() {
-        JsonObject q = followed();
-        if (lead.size() == 0 || !Content.str(lead, "ns", "").equals(here())) return q;
-        Target t = q == null ? null : questTarget(q);
-        return q == null || t != null && !t.ns().equals(here()) ? lead : q;
-    }
-
     /** "What now?" without the key. */
     public static void next() {
         Next.show();
     }
 
-    static JsonObject followed() {
+    /** The quest the player follows, or null. */
+    static JsonObject tracked() {
         String id = Content.str(StoryClient.state, "tracked", "");
         for (JsonObject q : Content.objects(StoryClient.state, "quests")) if (!id.isEmpty() && Content.str(q, "id", "").equals(id) && !Content.str(q, "state", "").equals("done")) return q;
         return null;
@@ -382,10 +361,8 @@ public final class UiClient {
         return best;
     }
 
-    /** What the player picked on the map, else the tracked quest. */
+    /** Where the next step of the followed quest lies. */
     public static Target target() {
-        Target own = MapStore.follow;
-        if (own != null) return new Target(own.name(), own.ns(), side(own.ns(), own.x()), own.y(), own.z(), own.quest());
         JsonObject q = tracked();
         return q == null ? null : questTarget(q);
     }

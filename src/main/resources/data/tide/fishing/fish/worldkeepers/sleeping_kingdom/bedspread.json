@@ -1,0 +1,25 @@
+{
+ "fish": "trades:bedspread",
+ "conditions": [
+  {
+   "type": "worldkeepers:bites",
+   "world": "sleeping_kingdom"
+  }
+ ],
+ "selection_weight": 2.0,
+ "selection_quality": 1.0,
+ "strength": 0.8,
+ "speed": 1.5,
+ "behavior": "darts",
+ "journal_profile": {
+  "description": "Everybody took it for a quilt. Somebody has made the bed on it, twice.",
+  "location": "The Dream Kingdom: In the river Dab",
+  "rarity": "legendary",
+  "group": "freshwater"
+ },
+ "size": {
+  "typical_low_cm": 1472,
+  "typical_high_cm": 2016,
+  "record_high_cm": 2208
+ }
+}

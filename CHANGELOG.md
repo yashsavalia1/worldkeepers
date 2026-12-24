@@ -1,6 +1,50 @@
 # What is new
 
-Everything so far is an early version. 0.2.0 was first published as 2.0.0.
+All releases so far are early versions. 0.2.0 first appeared as 2.0.0.
+
+## 0.4.0
+
+We rebuilt the game from the ground up. Every world now follows the same steps. Gather materials, craft a better set, clear dungeons, beat the final boss and build the next portal. Play eleven worlds in sequence or in groups of three. [How to play](docs/how-to-play.md) covers it in two pages.
+
+**Everyone needs 0.4.0** on the server and on every computer. It adds new mods.
+
+**Worlds from older versions** are incompatible with 0.4.0. Start a new world. If you select an old world, you'll see a warning before anything opens. You can create a new world or open a copy of the old one. The copy will lack anything removed from the game. Your original stays intact. Servers won't start with old worlds. Check the log for instructions.
+
+### New
+
+- **A weapon and armor set for every world.** 165 weapons and 44 armor pieces in eleven sets, each with five levels and its own power. You craft them and make them better at the forge.
+- **Everything is crafted.** Over 700 recipes take you from your first steel to the last portal using machines from Create. Find every recipe in the list beside your bag (EMI).
+- **Dungeons in every world.** Each has a different layout and a miniboss at the end. Each player gets their own loot from the chests.
+- **Call the final boss yourself.** Craft an item and use it at an altar as often as you like.
+- **Build portals** block by block and open them with a key. Play worlds 4, 5 and 6 in any order. Then do the same for 7, 8 and 9.
+- **182 new quests from 60 people.** Each quest sums up the task and reward in one sentence.
+- **81 extra weapons,** each with a trick of its own and one sure way to get it.
+- **Better tools:** three upgrades per world. Mine whole veins starting in world 2 and three by three blocks starting in world 3.
+- **Enchanting without luck.** You pick what you want from a list and pay with levels. Many new enchantments come from NeoEnchant+.
+- **Marks:** Copper, Silver and Gold, a Purse, people who buy and sell, and a capsule machine in every world.
+- **Raids:** thieves want nine sacks of food. Stop their three waves and you get marks and metal.
+- **Hunts:** footprints lead to a giant beast. Beat it for marks, metal and a trophy.
+- **The fair** camps outside Firstmark Town for half an hour, with four small games and prizes.
+- **The Night Shift** stays: an endless row of halls under the Clock Museum, for one to four players.
+- **Waystations** in all worlds. Light them with a torch and travel between them. New: Return Stone, Travel Stone, Home Lamp, and pins you can see in the world.
+- **Storage:** expand your backpack, build bigger chests and see them all on one screen. Later, access them anywhere.
+- **Farming and fishing:** watering cans, sprinklers, sickles and harvesters. Catch our 77 fish with Tide.
+- **Reach level 40.** Earn 100 skill points and take a class trial in every world. All six classes are about equally strong.
+- **The journal is new:** this world, your sets, the portals, the extra weapons. The minimap shows your friends.
+- **New mods:** Create, Farmer's Delight, TONI's Farming Expansion, Tide 2, Tom's Simple Storage, Reinforced Chests, Lootr, EMI Loot, RightClickHarvest, YUNG's Better Dungeons and Better Mineshafts, NeoEnchant+ and VeinMiner. See the [credits](CREDITS.md) for the authors.
+
+### Gone
+
+- Votes at the end of each world and everything that depended on them.
+- All old quests, the riddles and the papers to read.
+- Gear ranks, polishing to +5, rerolling and dismantling gear. The forge now has one upgrade system.
+- The smith's trade. Cooking and finding are still taught in Firstmark Town.
+- Our fishing game and the Stone Chits of the Moon. You now use Marks everywhere.
+
+### Known limits
+
+- **No one has played through the whole pack yet.** Each part was tested separately with scripts and in the game. Playtime and difficulty for each world are rough estimates.
+- No one has tried playing on Windows, Linux or a slow connection.
 
 ## 0.3.1
 
@@ -255,22 +299,22 @@ The same story, in worlds you have to look up at. Make a new world for this vers
 
 - **Something huge in every world,** and you can go inside: a sun as wide as a small town, a beast with a town on its back, a crane of 130 blocks behind your home, a white tower over paradise. You see it the moment you arrive.
 - **One big moment in every world** that you play instead of watching.
-- **<!--n:places-->154<!--/--> places on the map,** rebuilt with proper roofs, rooms and trees, and many small ones between them: camps, wrecks, graves, jokes, and cellars with a chest worth the way.
-- <!--n:people-->305<!--/--> people to talk to instead of 226, <!--n:creatures-->416<!--/--> creatures instead of 298, <!--n:quests-->220<!--/--> quests instead of 204.
+- **154 places on the map,** rebuilt with proper roofs, rooms and trees, and many small ones between them: camps, wrecks, graves, jokes, and cellars with a chest worth the way.
+- 305 people to talk to instead of 226, 416 creatures instead of 298, 220 quests instead of 204.
 
 **Fighting**
 
-- **<!--n:relics-->81<!--/--> relics:** weapons there is only one of. Big bosses leave theirs behind, others are hidden. Key X does the one thing no other weapon can.
+- **81 relics:** weapons there is only one of. Big bosses leave theirs behind, others are hidden. Key X does the one thing no other weapon can.
 - **Four levels of difficulty:** Gentle, Fair, Cruel, Merciless. Change it whenever you like.
 - **Encores:** beat a boss, then ring for it again, harder, with attacks you have not seen.
-- **<!--n:bosses-->38<!--/--> bosses and <!--n:minibosses-->59<!--/--> minibosses,** with more tricks and arenas that take part in the fight.
+- **38 bosses and 59 minibosses,** with more tricks and arenas that take part in the fight.
 - Now and then an ordinary creature is bigger, has a name of its own and one trick too many. It also carries more.
 - The first win over any boss now pays for a weapon of its world, of the kind you like.
 
 **Things**
 
 - **Tools from every world's metal,** each with an idea of its own, and gadgets for people who dislike walking around things.
-- **Seven small places to wear something:** an amulet, two rings, a belt, three charms. <!--n:accessories-->78<!--/--> things fit there, and some pairs belong together.
+- **Seven small places to wear something:** an amulet, two rings, a belt, three charms. 78 things fit there, and some pairs belong together.
 - **The pantry:** drinks, jars, bombs, bells and contracts that work once, because nobody could finish them.
 
 **Getting around**
@@ -281,8 +325,8 @@ The same story, in worlds you have to look up at. Make a new world for this vers
 **Reasons to stay**
 
 - **The Night Shift:** the museum after closing time. An endless run for one to four players, with three doors after every hall.
-- **<!--n:records-->36<!--/--> records** in races, defences, contests and rides. Somebody always comments.
-- **<!--n:feats-->186<!--/--> feats,** some with a title that others see behind your name.
+- **36 records** in races, defences, contests and rides. Somebody always comments.
+- **186 feats,** some with a title that others see behind your name.
 - **A home that grows** with every world you finish, with plots, a post desk and a room for each of you.
 
 **Three trades and fishing**
@@ -304,7 +348,7 @@ The same story, in worlds you have to look up at. Make a new world for this vers
 - "I am stuck" gives back lost quest items, brings missing people back, and takes you there if you ask twice.
 - No thing is lost for good: after the ending, what the other answers would have brought is for sale in the museum.
 - Larger talk, less flashing, no camera shake, press instead of hold, warnings for colour-blind eyes.
-- A new title screen and <!--n:music-->35<!--/--> pieces of music instead of 19. Every world has its own for its bosses.
+- A new title screen and 35 pieces of music instead of 19. Every world has its own for its bosses.
 - Mountains and landmarks show far away, long before you reach them.
 - A shader comes along, switched off. F7 turns it on.
 

@@ -1,0 +1,1 @@
+{"fabric:load_conditions":[{"condition":"fabric:all_mods_loaded","values":["create"]}],"type":"minecraft:crafting_shaped","category":"misc","key":{"A":{"item":"create:andesite_alloy"},"C":{"item":"workshop:clay_lump"}},"pattern":["A A","CAC"],"result":{"id":"create:basin","count":1}}

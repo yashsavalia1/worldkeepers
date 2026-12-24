@@ -1,0 +1,1 @@
+{"fabric:load_conditions":[{"condition":"fabric:all_mods_loaded","values":["create"]}],"type":"create:pressing","ingredients":[{"item":"museum:late_thyme"}],"results":[{"id":"museum:clock_oil"}]}

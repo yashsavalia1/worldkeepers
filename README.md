@@ -1,14 +1,14 @@
 # Worldkeepers
 
-**Who keeps the worlds alive?** A story RPG for Minecraft 1.21.1, for one player or a group of friends.
+**Eleven worlds, one after the other. Gather, craft, fight, and build the portal to the next one.** For Minecraft 1.21.1, for one player or a group of friends.
 
-![A red carpet runs up a huge stair to a lit palace at dusk](docs/pictures/throne.jpg)
+![A long red staircase leads to a palace lit up at dusk](docs/pictures/palace-stairs.jpg)
 
-In a museum of disasters that have not happened yet, you find an exhibit of your own town in ruins, white to the horizon, and one door in it still has colour: yours. Ten worlds are waiting for you: a city that keeps a sun on a chain, a town on the back of a walking beast, a kingdom that has been asleep for two hundred years. Each of them found a way to keep going, each made somebody else pay for it, and in the end they all ask you the same question.
+Every world has its own metals, weapons, armor, dungeons and final boss. You start in a small town with a broken portal and end in a palace with an empty throne. Along the way, you mine, farm, fish, cook, build machines and clear dungeons. You call each boss when you're ready.
 
 **[Download](../../releases/latest)** · [Install](#install-in-three-steps) · [How to play](docs/how-to-play.md) · [What is new](CHANGELOG.md) · [Credits](CREDITS.md)
 
-> **Early version, not finished.** Expect rough edges, above all in the first hour and when playing together. [What is new](CHANGELOG.md) says what each version repairs.
+> **This is an early version.** Expect rough edges, especially in the first hour and when playing with friends. [What's new](CHANGELOG.md) lists the fixes in each version.
 >
 > **Made with AI.** One person had the idea and made the decisions. The code, texts, buildings, models, pictures, music and sounds were made by AI (Claude, by Anthropic). The other mods in the pack are the work of the people named in the [credits](CREDITS.md).
 >
@@ -16,49 +16,42 @@ In a museum of disasters that have not happened yet, you find an exhibit of your
 
 ## The worlds
 
-| | |
-| --- | --- |
-| ![A walled town under a stone arch](docs/pictures/firstmark.jpg) **Firstmark.** The town where every road begins. An old map shows a building that nobody remembers | ![A round house with a dome painted like a night sky](docs/pictures/museum.jpg) **The Museum of Tomorrow.** It collects what has not happened yet. Step into an exhibit and change it |
-| ![A sheet of paper as an island, with a pencil as long as a street](docs/pictures/workshop.jpg) **The Worldsmith's Apprentice.** Half-drawn islands and a workshop full of broken doors. This one becomes your home | ![A golden road leads to a caged sun the size of a town](docs/pictures/buried-sun.jpg) **The Buried Sun.** A city deep underground keeps a small sun warm. Lately something knocks inside it |
-| ![A giant beast carries a town with a tower on its back](docs/pictures/last-migration.jpg) **The Last Migration.** A caravan walks to a homeland that somebody has erased from every map | ![A sleeping king in a bed as big as a hill, under a pink sky](docs/pictures/sleeping-kingdom.jpg) **The Sleeping Kingdom.** Everybody shares one dream. Whoever you wake changes the land |
-| ![Three giant skulls stacked into a tower with balconies](docs/pictures/bone-orchard.jpg) **The Bone Orchard.** Gardeners grow the memories of dead giants. Walk through them and find out what killed them | ![Blue roofs at night, a lit window, and the planet close above](docs/pictures/borrowed-moon.jpg) **The Borrowed Moon.** An artificial moon, sewn together from pieces of other worlds. Nobody asked them |
-| ![A giant broken machine with a camp at its feet](docs/pictures/seventh-expedition.jpg) **The Seventh Expedition.** Six groups came before you to repair one machine. They are all still here, and they do not agree | ![A white and golden tower over gardens](docs/pictures/false-heaven.jpg) **The False Heaven.** Paradise, built by people. It is falling apart, and nobody there will say why |
+| | | |
+| --- | --- | --- |
+| ![A walled town with a clock tower by the sea](docs/pictures/overworld-town.jpg) **1. The Overworld.** Green hills, old stone roads and a small town | ![A huge glass dome with gears, among pink trees in snow](docs/pictures/clock-museum-dome.jpg) **2. The Clock Museum.** A huge round museum where the exhibits have come to life | ![Tall brick chimneys under floating rocks](docs/pictures/workshop-kilns.jpg) **3. The Workshop.** Islands in the sky and a big house full of tools |
+| ![A giant beast carries a town with a tower on its back](docs/pictures/walking-town-on-a-beast.jpg) **5. The Walking Town.** Endless grass plains and a town that rides on giant beasts | ![A house on lavender hills under a pink sky](docs/pictures/dream-kingdom-hills.jpg) **6. The Dream Kingdom.** Each place exists twice, awake and in the dream | ![A village inside the ribs of a giant](docs/pictures/giants-bones-village.jpg) **7. The Giant's Bones.** Autumn gardens on the skeletons of giants |
+| ![A small lit town on the snowy moon at night](docs/pictures/moon-town.jpg) **8. The Moon.** Pieces of the Earth float above it on long chains | ![A cannon as tall as a house on torn ground, a huge machine behind it](docs/pictures/battlefield-cannon.jpg) **9. The Battlefield.** Six armies fight around one huge machine | ![A white house with towers floating over blossom trees](docs/pictures/sky-city-floating-house.jpg) **10. The Sky City.** White and gold, on clouds, with bells and floating marble |
 
-The eleventh is **The Empty Throne**. You have seen its stairs at the top of this page.
+World 4 is **The Buried Sun**, a huge cave with one small sun hanging from the ceiling. The eleventh is **The Royal Palace**. You saw its stairs at the top of this page.
 
 ## What is in it
 
-- **One story, your order.** <!--n:quests-->220<!--/--> quests, <!--n:people-->305<!--/--> people to talk to and <!--n:votes-->12<!--/--> big decisions. The worlds change in front of you, and nobody tells you which answer was right. Four endings.
-- **<!--n:bosses-->38<!--/--> bosses and <!--n:minibosses-->59<!--/--> minibosses.** Heavy blows announce themselves, so every fight can be read. Four levels of difficulty, from Gentle to Merciless, that you can change at any time. Beaten bosses can be called back for a harder encore.
-  ![A king with a shield calls FORWARD, and arrows on the floor show where he will run](docs/pictures/boss.jpg)
-
-  *The word above him and the arrows on the floor come first. Then he comes.*
-- **<!--n:classes-->6<!--/--> classes** with three branches each: Swordsman, Archer, Mage, Assassin, Guardian, Summoner.
-- **<!--n:relics-->81<!--/--> relics.** Each has a name and a story, and each does something no other weapon can. Besides them <!--n:weapons-->118<!--/--> weapons to forge in <!--n:families-->11<!--/--> families, <!--n:armours-->13<!--/--> sets of armour, <!--n:accessories-->78<!--/--> rings, amulets, belts and charms, and tools with a mind of their own.
-
-  ![Fifteen weapons in frames on a wooden wall, among them a bow, two hammers and a scythe](docs/pictures/weapons.jpg)
-- **Ways to get around.** A paper glider, a grappling hook, wall jumps, and animals to ride: among them a snail with a house, a centipede that walks up walls and a moth.
-- **<!--n:places-->154<!--/--> places on the map** and <!--n:creatures-->416<!--/--> creatures, from the largest boss to the smallest pest.
-- **Always a next step.** The journal shows your goals as a tree: whom to beat, what it drops, what you make from it and what that opens. Every quest shows its reward, and every item says what it is for.
-- **Things to come back for.** <!--n:records-->36<!--/--> records in races, contests and defences, <!--n:feats-->186<!--/--> feats, and the **Night Shift**: an endless run through the museum after closing time, for one to four players.
-- **Three trades and fishing.** A smith, a cook and a finder teach tricks, never percentages. Every world has its own water, its own fish and one that is far too big.
-- **Visitors, if you let them.** A travelling fair with four games, a hunt with a trail to follow, a raid on Firstmark, and a rare weather for most worlds. You can send them away, or turn them all off.
-- **Its own sound.** <!--n:music-->35<!--/--> pieces of music that share one melody of seven notes.
-- **Comfort.** Press **U** and the game says what to do next. A grave keeps your things when you die. Larger text in talks, less flashing, no camera shake, warnings for colour-blind eyes, and every key can be changed.
-- **<!--n:companions-->57<!--/--> companion mods, shaders and libraries** for speed, sorting, recipes, a small map, controllers and voice chat. All of them are in the [credits](CREDITS.md), among them [Xaero's Minimap](https://modrinth.com/mod/xaeros-minimap).
-
-![A carousel at night, with a floor like a chessboard](docs/pictures/night-shift.jpg)
-
-*One of the halls of the Night Shift.*
+- **A clear way through every world.** Craft the map, gather, craft your set, clear the dungeons, call the boss, build the portal. Play worlds 4, 5 and 6 in any order. Then do the same for 7, 8 and 9.
+- **Eleven sets.** Each world has a weapon for each of the <!--n:classes-->6<!--/--> classes and its own armor. Each set has five levels and its own powers. You can craft all 165 weapons and 44 armor pieces without relying on luck.
+- **81 extra weapons.** Each does something no other weapon can, and each has one sure way to get it.
+- **Dungeons** are different each time, with a miniboss at the end. Each player gets their own loot from the chests in every world.
+- **Call bosses yourself** with an item you craft. You get a warning before each heavy attack so you can dodge. Choose from four difficulty levels, from Gentle to Merciless, and switch anytime.
+- **Raids, hunts and a fair** come along while you play. Stop thieves from taking your food, follow footprints to a giant beast, or win prizes at four small games.
+- **The Night Shift:** an endless row of halls under the Clock Museum, for one to four players.
+- **Machines, farms, fishing and cooking,** with Create, TONI's Farming Expansion, Tide and Farmer's Delight. Recipes use items from these mods.
+- **182 quests from 60 people.** Each quest sums up the task and reward in one sentence.
+- **Ways to get around.** Waystations you light with a torch, gliders, a grappling hook, and animals to ride.
+- **All your chests on one screen,** and a backpack that grows.
+- **Enchanting without luck.** You pick what you want from a list.
+- **Marks,** shops, and a capsule machine in every world. They're optional.
+- **Always a next step.** Press **U** and the game says what to do next. The journal shows your next level and every portal.
+- **Its own sound.** <!--n:music-->35<!--/--> pieces of music made for this game.
+- **Comfort.** A grave keeps your items safe when you die. Options include larger dialogue text, less flashing, no camera shake, colorblind warnings and custom keys.
+- **<!--n:companions-->74<!--/--> other mods, shaders and libraries** for machines, farming, speed, sorting, recipes, a small map, controllers and voice chat. All of them are in the [credits](CREDITS.md), among them [Xaero's Minimap](https://modrinth.com/mod/xaeros-minimap).
 
 ## Install in three steps
 
-You need Minecraft: Java Edition and one of these two free launchers. They bring Fabric and Java along.
+You need Minecraft: Java Edition and one of these two free launchers. Both include Fabric and Java.
 
 **[Modrinth App](https://modrinth.com/app)**
 
 1. Download `Worldkeepers-….mrpack` from the [latest release](../../releases/latest).
-2. In the app press **+** (*Create new instance*), choose **Upload a modpack** and pick the file. The app warns you that the file is not hosted on Modrinth. That is true, it comes from here.
+2. In the app, press **+** (*Create new instance*), choose **Upload a modpack** and select the file. The warning is expected. The file comes from here instead of Modrinth.
 3. Press **Play**, then **Begin**, and make a new world.
 
 **[Prism Launcher](https://prismlauncher.org)**
@@ -67,16 +60,16 @@ You need Minecraft: Java Edition and one of these two free launchers. They bring
 2. Press **Add Instance**, choose **Import** on the left, pick the file and press **OK**.
 3. Press **Launch**, then **Begin**, and make a new world.
 
-You wake up in the city of Firstmark. Press **U** any time and the game says what to do next.
+You start in Firstmark Town. Press **U** any time and the game says what to do next.
 
-Always make a new world: worlds from the ordinary game lack the places of the story. Memory, updates, the official launcher and help when something goes wrong: [docs/install.md](docs/install.md).
+Always create a new world. Regular Minecraft worlds lack the places in this pack. See [docs/install.md](docs/install.md) for memory settings, updates, the official launcher and troubleshooting.
 
 ## With friends
 
-Everybody needs the same version of the pack. The story, the quests and the votes belong to all of you. Class, gear and rewards are your own.
+Everyone needs the same pack version. You share quests, lit Waystations and portals. Each player has their own class, gear, marks and rewards.
 
 - **At home:** one of you opens the world, presses Esc and then *Open to LAN*. The others press **Friends** on the title screen and find it there.
-- **On a server:** download `Worldkeepers-server-….zip` from the [latest release](../../releases/latest) and follow the five steps in its `README.txt`. At the first start the server asks its owner to accept the [Minecraft EULA](https://www.minecraft.net/eula). Only you can do that, so nothing here does it for you.
+- **On a server:** download `Worldkeepers-server-….zip` from the [latest release](../../releases/latest) and follow the five steps in its `README.txt`. The first time the server starts, it asks the owner to accept the [Minecraft EULA](https://www.minecraft.net/eula). You have to do that yourself.
 
 The server is set up for up to eight players. More in [docs/friends.md](docs/friends.md).
 
@@ -84,47 +77,45 @@ The server is set up for up to eight players. More in [docs/friends.md](docs/fri
 
 | | |
 | --- | --- |
-| Game | Minecraft: Java Edition 1.21.1, bought and signed in |
+| Game | Minecraft: Java Edition 1.21.1. Buy it and sign in |
 | Memory | 4 GB for the game alone |
-| Java | Version 21. Both launchers bring it along, only a server needs it installed |
-| Disk | About 1 GB with the game itself, plus your worlds and up to 5 GB of automatic safety copies |
-| Tested on | One Mac with an M4 chip and 16 GB of memory: 100 pictures per second and more. **Windows and Linux have not been tested** |
+| Java | Version 21. Both launchers include it. Install it separately for a server |
+| Disk | About 1 GB with the game itself, plus your worlds and up to 5 GB of automatic backups |
+| Tested on | One Mac with an M4 chip and 16 GB of memory ran at 100 frames per second or more. **Windows and Linux haven't been tested** |
 | Language | English |
 
 ## Known problems
 
-The full list is under *Known limits* in [What is new](CHANGELOG.md#known-limits).
-
-- **Nobody has played it from beginning to end by hand yet.** Scripts have, over and over, with every answer and every ending, and they beat every boss. They cannot tell you whether it is fun, and difficulty was tuned with simulated players. Please [say what you find](../../issues).
+- **No one has played through the whole pack yet.** Each part was tested separately with scripts and in the game. Playtime and difficulty for each world are rough estimates. Please [tell us what you find](../../issues).
 - **Groups** were tested with two scripted players on a server, not with people.
 - **Music and sounds** were measured, not listened to.
-- Walking into new land in the Overworld can stutter for a moment.
-- The shader is off, because the picture can stop for a second with it in some places. F7 turns it on.
-- A few abilities change the land for good: one melts snow and ice, one leaves its bridge standing.
+- Exploring new areas in the Overworld can cause a brief stutter.
+- The shader is off by default. It can freeze the picture for a second in some areas. Press F7 to turn it on.
+- Some abilities change the world permanently. One melts snow and ice. Another leaves a bridge in place.
 - Controllers should work, but nobody has tried one.
-- On a Mac the voice chat may ask for the microphone. You can say no.
+- On a Mac, voice chat may ask to use your microphone. You can say no.
 
 ## Thanks
 
-To the authors of the mods this pack stands on, all named in [CREDITS.md](CREDITS.md). To the Fabric project. To Mojang for the game. And to everybody who tries this and says what is wrong with it.
+Thanks to the mod creators listed in [CREDITS.md](CREDITS.md), the Fabric project and Mojang for the game. Thanks also to everyone who tries the pack and reports problems.
 
 ## You may
 
-Play it, share the link to this page, stream it and record it. Please do not upload the files somewhere else. All other rights are reserved, see [LICENSE](LICENSE).
+Play the pack, share this page, stream it and record it. Please don't upload the files elsewhere. All other rights reserved. See [LICENSE](LICENSE).
 
 ---
 
 ## For developers
 
-**The documents are full of spoilers.** Play first.
+**The documents contain spoilers.** Play first.
 
 | Folder | What |
 | --- | --- |
-| `content/` | The worlds in Python: blocks, creatures, people, quests, buildings |
+| `content/` | The worlds in Python: land, blocks, creatures, people, buildings |
 | `tools/` | `gen.py` turns the content into `src/main/generated`, `audio/` makes every sound, `pack.py` builds the pack, `release.py` checks what is published |
 | `src/` | The mod: `main` for both sides, `client` for the screen, `gametest` for the tests |
 | `pack/` | The companion mods as a list with links and checksums, and their settings |
-| `docs/` | Start with [ENGINE.md](docs/ENGINE.md) and [CONTENT.md](docs/CONTENT.md). The first design is in [design.md](docs/design.md), everything else in [docs/README.md](docs/README.md) |
+| `docs/` | Start with [docs/README.md](docs/README.md) |
 
 ```sh
 ./gradlew build         # needs Java 21, the mod lands in build/libs

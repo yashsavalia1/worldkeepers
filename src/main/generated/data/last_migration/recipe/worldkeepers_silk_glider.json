@@ -1,0 +1,1 @@
+{"type":"minecraft:crafting_shaped","category":"misc","key":{"G":{"item":"firstmark:glider"},"C":{"item":"last_migration:felt_sheet"},"M":{"item":"last_migration:hook_strap"},"X":{"item":"minecraft:leather"}},"pattern":["CCC","MGM"," X "],"result":{"id":"worldkeepers:silk_glider","count":1}}

@@ -1,0 +1,86 @@
+package dev.worldkeepers.client.enchanting;
+
+import dev.worldkeepers.client.Scenes;
+import dev.worldkeepers.enchanting.EnchantMenu;
+import dev.worldkeepers.enchanting.Enchants;
+import dev.worldkeepers.enchanting.Town;
+import net.fabricmc.fabric.api.blockrenderlayer.v1.BlockRenderLayerMap;
+import net.fabricmc.fabric.api.client.item.v1.ItemTooltipCallback;
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.screens.MenuScreens;
+import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.renderer.RenderType;
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.item.enchantment.Enchantment;
+import net.minecraft.world.item.enchantment.ItemEnchantments;
+
+public final class EnchantingClient {
+    private EnchantingClient() {}
+
+    public static void init() {
+        MenuScreens.register(EnchantMenu.TYPE, EnchantScreen::new);
+        BlockRenderLayerMap.INSTANCE.putBlock(Town.SHELF, RenderType.translucent());
+        // Under the name of an enchantment what it does: always on a book, with Shift on everything else.
+        ItemTooltipCallback.EVENT.register((stack, context, flag, lines) -> {
+            ItemEnchantments book = stack.getOrDefault(DataComponents.STORED_ENCHANTMENTS, ItemEnchantments.EMPTY), on = book.isEmpty() ? stack.getEnchantments() : book;
+            boolean tell = !book.isEmpty() || Screen.hasShiftDown();
+            int last = -1;
+            for (var e : on.entrySet()) {
+                String gives = e.getKey().unwrapKey().map(k -> Enchants.gives(k.location())).orElse(""), name = Enchantment.getFullname(e.getKey(), e.getIntValue()).getString();
+                for (int i = 0; i < lines.size(); i++) if (lines.get(i).getString().equals(name)) {
+                    if (tell && !gives.isEmpty()) lines.add(i + 1, Component.literal(" " + gives).withColor(0x808080));
+                    last = Math.max(last, i);
+                    break;
+                }
+            }
+            if (!tell && last >= 0) lines.add(last + 1, Component.literal("Hold Shift to read what they do.").withColor(0x808080));
+        });
+        Scenes.add("enchanting_tips", mc -> mc.setScreen(new Screen(Component.empty()) {
+            private ItemStack with(ItemStack s, String... ids) {
+                for (String id : ids) minecraft.level.registryAccess().registryOrThrow(Registries.ENCHANTMENT).getHolder(ResourceLocation.parse(id)).ifPresent(h -> s.enchant(h, h.value().getMaxLevel()));
+                return s;
+            }
+
+            @Override
+            public boolean isPauseScreen() {
+                return false;
+            }
+
+            @Override
+            public void render(GuiGraphics g, int x, int y, float part) {
+                super.render(g, x, y, part);
+                g.renderTooltip(font, with(new ItemStack(Items.ENCHANTED_BOOK), "minecraft:mending"), 10, 30);
+                g.renderTooltip(font, with(new ItemStack(Items.ENCHANTED_BOOK), "enchantplus:armor/lifeplus", "worldkeepers:quick_cast"), 10, 80);
+                g.renderTooltip(font, with(new ItemStack(Items.DIAMOND_SWORD), "minecraft:sharpness", "enchantplus:sword/reach", "minecraft:unbreaking"), 10, 160);
+            }
+        }), 20);
+        Scenes.add("enchanting_town", mc -> {
+            mc.setScreen(null);
+            Scenes.command(mc, "tp @s ~ ~ ~ 0 20");
+            Scenes.command(mc, "setblock ~ ~ ~4 worldkeepers:town_table");
+            Scenes.command(mc, "setblock ~-3 ~ ~4 worldkeepers:town_anvil[facing=west]");
+            for (int i = 0; i < 5; i++) for (int y = 0; y < 2; y++) Scenes.command(mc, "setblock ~" + (i - 2) + " ~" + y + " ~6 worldkeepers:town_shelf[filled=" + (i + y * 5 < 5 - y * 2 && i != 3) + "]");
+        }, 60);
+        Scenes.add("enchanting", mc -> {
+            Scenes.command(mc, "experience set @s 40 levels");
+            Scenes.command(mc, "clear @s");
+            for (String item : new String[]{"diamond_sword", "bow", "diamond_chestplate", "diamond_pickaxe", "fishing_rod", "shield"}) Scenes.command(mc, "give @s minecraft:" + item);
+            Scenes.command(mc, "setblock ~2 ~ ~ worldkeepers:town_table");
+            for (int i = 0; i < 5; i++) Scenes.command(mc, "setblock ~4 ~ ~" + (i - 2) + " worldkeepers:town_shelf[filled=" + (i % 2 == 0) + "]");
+            Scenes.command(mc, "setblock ~2 ~ ~2 worldkeepers:town_anvil");
+            mc.execute(() -> {
+                var server = mc.getSingleplayerServer();
+                server.execute(() -> {
+                    var p = server.getPlayerList().getPlayers().getFirst();
+                    p.openMenu(dev.worldkeepers.enchanting.Enchanting.menu(p.level(), p.blockPosition().east(2)));
+                    p.containerMenu.quickMoveStack(p, 28);
+                });
+            });
+        }, 40);
+    }
+}

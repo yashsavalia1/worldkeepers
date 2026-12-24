@@ -8,7 +8,6 @@ import dev.worldkeepers.core.Facts;
 import dev.worldkeepers.core.Fx;
 import dev.worldkeepers.core.Hooks;
 import dev.worldkeepers.core.Sched;
-import dev.worldkeepers.story.Votes;
 import dev.worldkeepers.world.WorldSystem;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.minecraft.client.Minecraft;
@@ -167,10 +166,6 @@ final class HourScenes {
         if (what.startsWith("signal:")) Hooks.signal(p, rest, n);
         else if (what.startsWith("fact:")) Facts.set(p.server, rest.substring(0, rest.indexOf('=')), rest.substring(rest.indexOf('=') + 1));
         else if (what.startsWith("have:")) p.server.getCommands().performPrefixedCommand(p.createCommandSourceStack().withPermission(4), "give @s " + rest + " " + n);
-        else if (what.startsWith("vote:")) {
-            Votes.open(p, rest, List.of(p));
-            Votes.pick(p, "keep");
-        }
         else Hooks.signal(p, what, n);
         if (!to.isEmpty()) WorldSystem.warp(p, to);
     }

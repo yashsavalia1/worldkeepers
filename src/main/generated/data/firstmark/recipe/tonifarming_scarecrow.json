@@ -1,0 +1,1 @@
+{"fabric:load_conditions":[{"condition":"fabric:all_mods_loaded","values":["tonifarming"]}],"type":"minecraft:crafting_shaped","category":"misc","key":{"P":{"item":"minecraft:carved_pumpkin"},"H":{"item":"minecraft:hay_block"},"S":{"item":"minecraft:stick"}},"pattern":[" P ","SHS"," S "],"result":{"id":"tonifarming:scarecrow","count":1}}

@@ -192,7 +192,7 @@ final class Drinks {
             Fx.flash(p, 0x60DCEBFF, 12);
             return true;
         }
-        return no(p, wall ? "This is not a wall, this is a mountain." : "Look at a wall. Or a floor.");
+        return no(p, wall ? "This isn't a wall, this is a mountain." : "Look at a wall. Or a floor.");
     }
 
     private static boolean free(ServerLevel level, BlockPos c) {
@@ -335,7 +335,7 @@ final class Drinks {
         if (all == null || all.isEmpty()) return no(p, "Nothing has happened yet.");
         Past then = all.getFirst();
         ServerLevel level = p.serverLevel();
-        if (then.level != level) return no(p, "Ten seconds ago you were in another world. It does not reach.");
+        if (then.level != level) return no(p, "Ten seconds ago you were in another world. It doesn't reach.");
         Vec3 a = mid(p);
         int k = 0;
         for (Iterator<Past> i = all.descendingIterator(); i.hasNext(); ) {
@@ -374,7 +374,7 @@ final class Drinks {
             stay(stone[0]);
             if (stone[0] != null) stone[0].setPos(o.position());
             o.fallDistance = 0;
-            if (o.tickCount % 10 == 0) for (Mob m : level.getEntitiesOfClass(Mob.class, o.getBoundingBox().inflate(20), m -> m.getTarget() == o)) if (!big(m, "That statue was not here before.")) m.setTarget(null);
+            if (o.tickCount % 10 == 0) for (Mob m : level.getEntitiesOfClass(Mob.class, o.getBoundingBox().inflate(20), m -> m.getTarget() == o)) if (!big(m, "That statue wasn't here before.")) m.setTarget(null);
             if (fell[0] || !o.onGround()) {
                 if (!o.onGround()) Fx.launch(o, new Vec3(0, -1.5, 0));
                 return;

@@ -1,0 +1,1 @@
+{"type":"minecraft:crafting_shaped","category":"misc","key":{"S":{"item":"borrowed_moon:staple_iron"},"R":{"item":"borrowed_moon:hawser"},"G":{"item":"last_migration:wheel_iron"}},"pattern":[" SS"," GS","R  "],"result":{"id":"borrowed_moon:set_spear","count":1}}

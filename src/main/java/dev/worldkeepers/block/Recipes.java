@@ -26,6 +26,7 @@ public final class Recipes {
     }
 
     private static List<Recipe> all;
+    private static final JsonObject GONE = read("/wk/gone.json").getAsJsonObject();
 
     private Recipes() {}
 
@@ -40,12 +41,23 @@ public final class Recipes {
     public static void scan(String directory, Map<ResourceLocation, JsonElement> files) {
         if (!directory.equals("recipe") && !directory.equals("advancement")) return;
         boolean book = directory.equals("advancement");
+        if (!book) files.entrySet().removeIf(e -> replaced(e.getKey(), e.getValue()));
         for (Recipe r : all()) {
-            if (r.at.equals("forge") || r.result().isEmpty() || r.ingredients().stream().anyMatch(ItemStack::isEmpty)) continue;
+            if (r.result().isEmpty() || r.ingredients().stream().anyMatch(ItemStack::isEmpty)) continue;
             Map<ResourceLocation, JsonObject> made = files(r);
             if (book) files.putIfAbsent(r.id.withPrefix("recipes/"), unlock(r, made.keySet()));
             else made.forEach(files::putIfAbsent);
         }
+    }
+
+    /** What other mods make in another way than the plan, wk/gone.json. */
+    private static boolean replaced(ResourceLocation id, JsonElement recipe) {
+        if (namespaces().contains(id.getNamespace()) || !(recipe instanceof JsonObject o)) return false;
+        for (String s : strings(GONE, "ids")) if (id.toString().matches(s)) return true;
+        JsonElement made = o.has("result") ? o.get("result") : o.get("results");
+        while (made instanceof JsonArray a && !a.isEmpty()) made = a.get(0);
+        while (made instanceof JsonObject r) made = r.has("id") ? r.get("id") : r.get("item");
+        return made != null && made.isJsonPrimitive() && strings(GONE, "out").contains(made.getAsString()) && !id.getPath().endsWith("_clean");
     }
 
     private static Map<ResourceLocation, JsonObject> files(Recipe r) {

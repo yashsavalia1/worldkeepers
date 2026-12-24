@@ -1,0 +1,22 @@
+{
+ "fish": "last_migration:road_eel",
+ "conditions": [
+  {
+   "type": "worldkeepers:bites",
+   "world": "last_migration",
+   "fish": "last_migration:road_eel",
+   "in": "water"
+  }
+ ],
+ "selection_weight": 60.0,
+ "selection_quality": 0.0,
+ "strength": 0.45,
+ "speed": 0.9,
+ "behavior": "sine",
+ "journal_profile": {
+  "description": "One stripe for every mile. It lies by about two.",
+  "location": "The Walking Town: The River Crossing",
+  "rarity": "uncommon",
+  "group": "freshwater"
+ }
+}

@@ -1,0 +1,1 @@
+{"type":"minecraft:crafting_shaped","category":"misc","key":{"P":{"item":"minecraft:paper"},"L":{"item":"minecraft:leather"}},"pattern":["PPP","PLP","PPP"],"result":{"id":"last_migration:world_map","count":1}}

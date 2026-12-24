@@ -1,0 +1,1 @@
+{"type":"minecraft:crafting_shaped","category":"misc","key":{"D":{"item":"bone_orchard:dried_rosemary"},"G":{"item":"bone_orchard:amber_glass"},"S":{"item":"bone_orchard:queen_silk"},"C":{"item":"sleeping_kingdom:dreamweave"}},"pattern":["DDD","GSG"," C "],"result":{"id":"bone_orchard:herb_mask","count":1}}

@@ -16,7 +16,8 @@ OWNER = ROOT / ".owner"
 MAIN = Path(OWNER.read_text().splitlines()[0]) if OWNER.exists() else ROOT
 OWNED = OWNER.read_text().split("\n")[1:] if OWNER.exists() else []
 NOT = [o[1:] for o in OWNED if o.startswith("!")]  # inside an owned folder, but somebody else's
-OWNED = [o for o in OWNED if o.strip() and not o.startswith("!")]
+GONE = [o[1:] for o in OWNED if o.startswith("-")]  # single files to delete in the main folder with the hand-in, a copy goes to build/deleted
+OWNED = [o for o in OWNED if o.strip() and o[0] not in "!-"]
 SHARED = MAIN / "dev"
 LOCKS = MAIN / "build/locks"; LOCKS.mkdir(parents=True, exist_ok=True)
 CLASSES = MAIN / "build/classes_by_hash"; CLASSES.mkdir(parents=True, exist_ok=True)
@@ -72,11 +73,12 @@ def pull():
         for d in ("src", "content", "tools", "docs"):
             mine = [f"--exclude=/{o[len(d) + 1:]}" for o in OWNED if o.startswith(d + "/")]
             subprocess.run(["rsync", "-a", "--exclude=__pycache__", "--exclude=.DS_Store", *mine, f"{MAIN / d}/", f"{ROOT / d}/"], check=True)
-        for d in ("src/main/java", "src/client/java", "src/gametest/java"):
+        for d in ("src/main/java", "src/client/java", "src/gametest/java", "src/main/resources"):
             mine = [f"--exclude=/{o[len(d) + 1:]}" for o in OWNED if o.startswith(d + "/")]
             subprocess.run(["rsync", "-a", "--delete", *mine, f"{MAIN / d}/", f"{ROOT / d}/"], check=True)
+        for o in GONE: (ROOT / o).unlink(missing_ok=True)
         for n in NOT:
-            if (MAIN / n).exists(): subprocess.run(["cp", "-p", str(MAIN / n), str(ROOT / n)], check=True)
+            if (MAIN / n).exists(): (ROOT / n).parent.mkdir(parents=True, exist_ok=True); d = "/" if (MAIN / n).is_dir() else ""; subprocess.run(["rsync", "-a", *(["--delete"] if d else []), f"{MAIN / n}{d}", f"{ROOT / n}{d}"], check=True)
         if (ROOT / "check").read_bytes() != (MAIN / "check").read_bytes():
             subprocess.run(["cp", "-p", str(MAIN / "check"), str(ROOT / "check.new")], check=True)
             (ROOT / "check.new").replace(ROOT / "check")
@@ -92,6 +94,8 @@ def push():
                 (MAIN / o).parent.mkdir(parents=True, exist_ok=True)
                 d = "/" if (ROOT / o).is_dir() else ""
                 subprocess.run(["rsync", "-a", *(["--delete"] if d and o.startswith("src/") else []), "--exclude=__pycache__", "--exclude=.DS_Store", *(f"--exclude=/{n[len(o) + 1:]}" for n in NOT if n.startswith(o + "/")), f"{ROOT / o}{d}", f"{MAIN / o}{d}"], check=True)
+        for o in GONE:
+            if (MAIN / o).is_file(): (MAIN / "build/deleted" / o).parent.mkdir(parents=True, exist_ok=True); shutil.move(MAIN / o, MAIN / "build/deleted" / o)
     print("handed in:", " ".join(OWNED))
 
 
@@ -218,6 +222,7 @@ def test(main, tests, names):
     meta["entrypoints"]["fabric-gametest"] = [c for c in classes if not names or c.rsplit(".", 1)[1][:-5].lower() in {n.lower() for n in names}]
     fmj.write_text(json.dumps(meta))
     run = ROOT / "build/gametest"; shutil.rmtree(run, ignore_errors=True); run.mkdir(parents=True)
+    shutil.copytree(MAIN / "pack/companions/overrides/config/yosbr/config", run / "config", dirs_exist_ok=True)  # the settings players get
     log = ROOT / "build/gametest.log"
     with Slot("game", 2), open(log, "w") as f:
         try: code = patient([JAVA / "java", "-Xmx1100m", "-XX:+UseSerialGC", "-XX:TieredStopAtLevel=1", *(SHARED / "jvm.args").read_text().splitlines(), "-Dfabric-api.gametest", "-cp", ":".join(map(str, [main, tests, *cp("runtime")])), "net.fabricmc.loader.impl.launch.knot.KnotServer", "nogui"], cwd=run, stdout=f, mark="are now running", seconds=900 if "campaign" in {n.lower() for n in names} or ROOT.name == "pause_tests" else 400)
@@ -232,6 +237,7 @@ def shots(main, scenes, real):
     S = ROOT / "build/shotrun"; H = ROOT / "tools/shots"; out = S / "classes"; run = S / "run"; pics = ROOT / "build/shots"
     for d in (out, run, pics): shutil.rmtree(d, ignore_errors=True); d.mkdir(parents=True)
     shutil.copytree(H / "res", out, dirs_exist_ok=True)
+    shutil.copytree(MAIN / "pack/companions/overrides/config/yosbr/config", run / "config", dirs_exist_ok=True)  # the settings players get
     subprocess.run([JAVA / "javac", "-proc:none", "-nowarn", "--release", "21", "-d", out, "-cp", ":".join(map(str, [*cp("clientRuntime"), main])), *map(str, (H / "src").rglob("*.java"))], check=True)
     jar = re.search(r"fabric\.gameJarPath\.client=(.+)", (MAIN / ".gradle/loom-cache/launch.cfg").read_text()).group(1)
     (run / "options.txt").write_text("onboardAccessibility:false\npauseOnLostFocus:false\ntutorialStep:none\nsoundCategory_master:0.0\nenableVsync:false\nmaxFps:60\nrenderDistance:10\nsimulationDistance:6\nguiScale:2\nskipMultiplayerWarning:true\n")

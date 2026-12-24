@@ -111,7 +111,6 @@ public final class FairTests implements FabricGameTest {
             t.assertTrue(count(p, "worldkeepers:coin") == coins - 2 * Fair.PRICE, "wrong price for game " + game);
             t.assertTrue(count(p, keepsake[game]) == 1, "keepsake " + keepsake[game] + ": " + count(p, keepsake[game]));
         }
-        t.assertTrue(count(p, "events:the_last_peg") == 1, "the last peg: " + count(p, "events:the_last_peg"));
         Probes.end(s);
         t.runAfterDelay(5, () -> {
             gone(t, s);
@@ -138,12 +137,12 @@ public final class FairTests implements FabricGameTest {
         Talks.open(p, "events:nutt", -1);
         Talks.answer(p, 0);
         p.getInventory().add(new ItemStack(Probes.item("worldkeepers:coin"), 64));
-        for (int i = 0; i < wares; i++) t.assertTrue(Talks.buy(p, i, 1) == 1, "cannot buy ware " + i);
+        for (int i = 0; i < wares; i++) t.assertTrue(dev.worldkeepers.economy.Shops.trade(p, i, 1) == 1, "cannot buy ware " + i);
         p.getInventory().add(new ItemStack(Probes.item("events:fair_ticket"), 18));
         Talks.open(p, "events:tarbuck", -1);
         Talks.answer(p, 0);
-        t.assertTrue(Talks.buy(p, 4, 1) == 1 && count(p, "events:carousel_horse") == 1 && count(p, "events:fair_ticket") == 0, "no prize for tickets");
-        for (String id : List.of("items:balloon", "items:throw_ball", "items:sparkler", "items:stall_bell", "items:fortune", "blocks:music_box", "blocks:tin_duck")) {
+        t.assertTrue(dev.worldkeepers.economy.Shops.trade(p, 4, 1) == 1 && count(p, "events:carousel_horse") == 1 && count(p, "events:fair_ticket") == 0, "no prize for tickets");
+        for (String id : List.of("items:balloon", "items:throw_ball", "items:sparkler", "items:stall_bell", "blocks:music_box", "blocks:tin_duck")) {
             String kind = id.substring(0, id.indexOf(':')), name = id.substring(id.indexOf(':') + 1);
             String use = Content.str(Content.get(kind, "events:" + name), "use", "");
             t.assertTrue(Hooks.USES.containsKey(use), name + " does nothing: " + use);

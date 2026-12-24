@@ -4,7 +4,6 @@ import dev.worldkeepers.Worldkeepers;
 import dev.worldkeepers.combat.*;
 import dev.worldkeepers.core.*;
 import dev.worldkeepers.mob.WkMob;
-import dev.worldkeepers.ui.Feats;
 import net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.minecraft.core.component.DataComponents;
@@ -140,9 +139,7 @@ public final class Quick {
             word(level, o.getEyePosition().add(o.getLookAngle().scale(1.6)).add(0, .7, 0), "CLICK!", WHITE, 1.2f);
             puff(level, o.getEyePosition().add(o.getLookAngle().scale(.8)), ParticleTypes.FLASH, 1, 0, 0);
             for (LivingEntity e : Blows.cone(o, 9, 80)) {
-                if (big(e, "My good side is the other one.")) {
-                    if (e instanceof WkMob w && w.kind().equals("boss")) Feats.earn(o, "pantry:say_cheese");
-                } else Blows.stun(e, 34);
+                if (!big(e, "My good side is the other one.")) Blows.stun(e, 34);
             }
         });
         return true;

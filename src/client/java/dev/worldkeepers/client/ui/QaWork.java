@@ -2,133 +2,117 @@ package dev.worldkeepers.client.ui;
 
 import dev.worldkeepers.Worldkeepers;
 import dev.worldkeepers.client.Scenes;
-import dev.worldkeepers.core.Facts;
-import dev.worldkeepers.core.Hooks;
-import dev.worldkeepers.core.Sched;
+import dev.worldkeepers.dungeon.Dungeons;
+import dev.worldkeepers.mob.Difficulty;
+import dev.worldkeepers.world.Spread;
 import dev.worldkeepers.world.WorldSystem;
-import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.Screenshot;
 import net.minecraft.core.BlockPos;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.Mth;
-import net.minecraft.world.inventory.ClickType;
+import net.minecraft.world.level.GameType;
 import net.minecraft.world.phys.Vec3;
 
-import java.io.File;
-import java.util.ArrayDeque;
-import java.util.Arrays;
-import java.util.Deque;
-import java.util.List;
-import java.util.function.Consumer;
-
-/** Scenes of the Workshop: the way in, home before and after, every isle, and everything one can ride. */
+/** Pictures of world 3: the town and its first islands, the three entrances and rooms behind them. */
 public final class QaWork {
-    private static final String ALL_DONE = "forge=lit home_roof=on nearly=beaten isle_wet=done isle_cold=done isle_road=done isle_night=done isle_bone=done isle_tide=done isle_proof=done home_wins=ten";
-
-    private static final Deque<String> TOUR = new ArrayDeque<>();
-    private static String at;
-    private static int since;
-
     private QaWork() {}
 
-    /** Several scenes in this order in one game, because the later ones need what the earlier ones built. */
-    private static void tour(String name, String scenes) {
-        List<String> all = Arrays.stream(scenes.split(" ")).map(s -> "work_" + s).toList();
-        Scenes.add(name, mc -> TOUR.addAll(all), 600 + all.stream().mapToInt(s -> Scenes.ALL.get(s).ticks()).sum() * 3 / 2);
-    }
-
-    private static void tick(Minecraft mc) {
-        var s = mc.getSingleplayerServer();
-        if (s == null || at == null && TOUR.isEmpty()) return;
-        if (at != null) {
-            if (s.getTickCount() - since < Scenes.ALL.get(at).ticks() || !mc.levelRenderer.hasRenderedAllSections()) return;
-            System.out.println("WORK " + at + " close by: " + mc.level.getEntities(mc.player, mc.player.getBoundingBox().inflate(4)).stream().map(e -> e.getName().getString()).toList());
-            Screenshot.grab(new File(System.getProperty("harness.out")), at + ".png", mc.getMainRenderTarget(), c -> {});
+    public static void init() {
+        Scenes.add("work_arrival", mc -> server(mc, p -> {
+            WorldSystem.warp(p, "workshop");
+            ServerLevel level = Worldkeepers.level(p.server, "workshop");
+            java.util.Map<String, Integer> land = new java.util.TreeMap<>();
+            for (int x = -1200; x <= 1200; x += 40) for (int z = -1200; z <= 1200; z += 40) if (x * x + z * z > 160 * 160) land.merge(level.getUncachedNoiseBiome(x >> 2, 25, z >> 2).unwrapKey().map(k -> k.location().getPath()).orElse("?"), 1, Integer::sum);
+            System.out.println("QA land " + land);
+        }), 360);
+        site("home", 150, 90, 150, 0, 0, 0);
+        site("home", -10, 4, -8, 12, 2, -40);
+        site("home", -34, 6, 34, -46, 3, 14);
+        site("home", 38, 5, -9, 38, 2, -34);
+        site("first_pines", 20, 14, 50, 0, 6, 0);
+        site("first_ropes", 50, 14, 18, 0, 4, 0);
+        site("first_paper", 10, 14, -50, 0, 4, 0);
+        site("yard", 0, 8, 44, 0, 14, 0);
+        for (String id : new String[]{"kiln", "shelf", "painting"}) {
+            boolean kiln = id.equals("kiln");
+            outside(id, id, kiln ? 46 : 70, 24, kiln ? 20 : 14);
+            outside(id, id + "_near", 34, 5, 6);
         }
-        at = TOUR.poll();
-        since = s.getTickCount();
-        if (at != null) Scenes.ALL.get(at).setup().accept(mc);
+        for (String r : new String[]{"glue_vats", "fire_channel", "fire_chamber"}) inside("kiln", r);
+        for (String r : new String[]{"train_set", "hook_shaft", "top_shelf"}) inside("shelf", r);
+        for (String r : new String[]{"yellow_field", "portraits", "wet_corner"}) inside("painting", r);
     }
 
-    private static void server(Minecraft mc, boolean gui, Consumer<ServerPlayer> run) {
-        mc.options.hideGui = !gui;
-        var s = mc.getSingleplayerServer();
-        s.execute(() -> run.accept(s.getPlayerList().getPlayers().getFirst()));
+    /** From one place of a building to another, both counted from its base as it was drawn. */
+    private static void site(String id, double x, double y, double z, double tx, double ty, double tz) {
+        Scenes.add("work_" + id + "_" + Scenes.ALL.keySet().stream().filter(n -> n.startsWith("work_" + id)).count(), mc -> server(mc, p -> {
+            WorldSystem.Site s = WorldSystem.site(p.server, "workshop:" + switch (id) { case "first_pines" -> "pine_islands"; case "first_ropes" -> "rope_islands"; case "first_paper" -> "paper_islands"; default -> id; });
+            System.out.println("QA " + id + " " + (s == null ? "nowhere" : s.center().toShortString()));
+            if (s != null) look(p, spot(s, x, y, z), spot(s, tx, ty, tz));
+        }), 260);
     }
 
-    private static void stand(ServerPlayer p, Vec3 at, Vec3 to) {
-        Vec3 d = to.subtract(at);
-        p.stopRiding();
-        p.closeContainer();
+    /** From in front of its door: far away and a little above, or close by. */
+    private static void outside(String id, String name, int far, int high, int look) {
+        Scenes.add("work_" + name, mc -> server(mc, p -> {
+            ServerLevel level = Worldkeepers.level(p.server, "workshop");
+            BlockPos at = Dungeons.nearest(level, "workshop/" + id, BlockPos.ZERO);
+            System.out.println("QA " + name + " " + at);
+            if (at == null) return;
+            Spread.Spot s = Dungeons.at(level, at);
+            if (s == null) return;
+            // at is the middle of the entrance room, the Waystation stands before the front and less far to the side.
+            Vec3 base = Vec3.atBottomCenterOf(at), d = s.marks().stream().filter(m -> m.key().contains("waystation")).findFirst().map(m -> Vec3.atBottomCenterOf(m.at()).subtract(base)).orElseThrow();
+            Vec3 way = Math.abs(d.x) > Math.abs(d.z) ? new Vec3(Math.signum(d.x), 0, 0) : new Vec3(0, 0, Math.signum(d.z));
+            System.out.println("QA " + name + " way " + way + " marks " + s.marks().stream().filter(m -> m.key().contains("waystation") || m.key().startsWith("foe:") && m.at().distSqr(at) < 1600).map(m -> m.key() + " " + m.at().subtract(at).toShortString()).toList());
+            look(p, base.add(way.scale(far)).add(way.z * far * .2, high, -way.x * far * .2), base.add(0, look, 0));
+        }), 300);
+    }
+
+    /** From a corner of the room to the opposite one, in the next dungeon that has it. */
+    private static void inside(String id, String room) {
+        Scenes.add("work_" + id + "_" + room, mc -> server(mc, p -> {
+            ServerLevel level = Worldkeepers.level(p.server, "workshop");
+            for (int i = 0; i < 40; i++) {
+                BlockPos at = Dungeons.nearest(level, "workshop/" + id, new BlockPos((int) (Math.cos(i) * i * 60), 64, (int) (Math.sin(i) * i * 60)));
+                Spread.Spot s = at == null ? null : Dungeons.at(level, at);
+                if (s == null) continue;
+                for (Spread.Room r : s.rooms()) if (r.id().endsWith(id + "_" + room)) {
+                    var b = r.box();
+                    p.setGameMode(GameType.SPECTATOR);
+                    look(p, new Vec3(b.minX() + 2.5, b.minY() + (b.getYSpan() > 10 ? 9 : 3), b.minZ() + 2.5), new Vec3(b.maxX() - 1, b.minY() + 1, b.maxZ() - 1));
+                    System.out.println("QA " + room + " " + b);
+                    return;
+                }
+            }
+            System.out.println("QA nowhere: " + room);
+        }), 260);
+    }
+
+    private static Vec3 spot(WorldSystem.Site s, double x, double y, double z) {
+        Vec3 v = switch (s.rotation()) {
+            case NONE -> new Vec3(x, y, z);
+            case CLOCKWISE_90 -> new Vec3(-z, y, x);
+            case CLOCKWISE_180 -> new Vec3(-x, y, -z);
+            default -> new Vec3(z, y, -x);
+        };
+        return Vec3.atBottomCenterOf(s.center()).add(v);
+    }
+
+    private static void look(ServerPlayer p, Vec3 from, Vec3 to) {
+        Vec3 d = to.subtract(from.add(0, 1.6, 0));
         p.getAbilities().flying = true;
         p.onUpdateAbilities();
-        p.teleportTo(Worldkeepers.level(p.server, "workshop"), at.x, at.y - 1.6, at.z, (float) (Mth.atan2(-d.x, d.z) * Mth.RAD_TO_DEG), (float) (-Mth.atan2(d.y, d.horizontalDistance()) * Mth.RAD_TO_DEG));
+        p.teleportTo(Worldkeepers.level(p.server, "workshop"), from.x, from.y, from.z, (float) (Mth.atan2(-d.x, d.z) * Mth.RAD_TO_DEG), (float) (-Mth.atan2(d.y, d.horizontalDistance()) * Mth.RAD_TO_DEG));
     }
 
-    /** Camera and target, both from the middle of a site. */
-    private static void view(String name, String site, int ticks, double... v) {
-        Scenes.add("work_" + name, mc -> server(mc, false, p -> {
-            Vec3 c = Vec3.atBottomCenterOf(WorldSystem.site(p.server, "workshop:" + site).center());
-            stand(p, c.add(v[0], v[1], v[2]), c.add(v[3], v[4], v[5]));
-        }), ticks);
-    }
-
-    /** Uses a station from beside it. slot: the button to press in its menu, or -1. way: where to look, in degrees. */
-    private static void use(String name, String point, String hook, int slot, float way, int ticks) {
-        Scenes.add("work_" + name, mc -> server(mc, true, p -> {
-            BlockPos at = WorldSystem.find(p.server, "workshop:" + point);
-            Vec3 eye = Vec3.atBottomCenterOf(at).add(0, 1.7, 0);
-            stand(p, eye, eye.add(Vec3.directionFromRotation(0, way).scale(5)));
-            Sched.in(60, () -> {
-                Hooks.USES.get("workshop:" + hook).use(p, p.serverLevel(), at, p.getMainHandItem());
-                if (slot >= 0) Sched.in(5, () -> p.containerMenu.clicked(slot, 0, ClickType.PICKUP, p));
-            });
-        }), ticks);
-    }
-
-    public static void init() {
-        Scenes.add("work_arrive", mc -> server(mc, true, p -> WorldSystem.warp(p, "workshop")), 300);
-        view("home", "home", 260, 125, 62, 125, 0, 28, -10);
-        view("lawn", "home", 200, 0, 14, 74, 0, 20, -20);
-        Scenes.add("work_roof", mc -> server(mc, true, p -> {
-            Vec3 c = Vec3.atBottomCenterOf(WorldSystem.site(p.server, "workshop:home").center());
-            stand(p, c.add(48, 14, 22), c.add(10, 26, -24));
-            Sched.in(40, () -> Hooks.signal(p, "workshop:forge_lit"));
-        }), 330);
-        Scenes.add("work_done", mc -> server(mc, false, p -> {
-            Vec3 c = Vec3.atBottomCenterOf(WorldSystem.site(p.server, "workshop:home").center());
-            stand(p, c.add(125, 62, 125), c.add(0, 28, -10));
-            for (String f : ALL_DONE.split(" ")) Facts.set(p.server, "workshop:" + f.split("=")[0], f.split("=")[1]);
-            Facts.set(p.server, "worldkeepers:act", "4");
-            Facts.set(p.server, "false_heaven:resolution", "share");
-            Facts.set(p.server, "empty_throne:resolution", "share");
-        }), 900);
-        view("west", "home", 200, -120, 50, 110, 0, 25, -10);
-        view("lawn_done", "home", 200, 0, 14, 74, 0, 20, -20);
-        view("jib", "home", 160, 0, 95, -40, 0, 60, 26);
-        view("forge", "home", 160, -31, 5, -19, -31, 4, -40);
-        view("hearth", "home", 160, 8, 4, -21, -6, 3, -40);
-        view("post", "home", 160, -8, 8, 32, -20, 7, 6);
-        view("bath", "home", 160, -30, 10, 10, -58, 5, -28);
-        view("market", "home", 160, 26, 6, 38, 10, 3, 16);
-        view("table", "home", 160, 6, 6, 80, 22, 3, 60);
-        view("beacon", "home", 160, 15, 25, 100, 36, 18, 58);
-        view("cannon", "home", 160, -20, 12, 80, -38, 7, 58);
-        view("yard", "home", 160, 25, 7, 26, 50, 3, 4);
-        for (String isle : "wet cold road night bone tide proof".split(" ")) view(isle, "isle_" + isle, 260, 60, 40, 70, 0, 18, 0);
-        view("sheet", "sheet", 260, 60, 50, 70, 0, 2, 0);
-        use("crane_menu", "crane_foot", "crane", -1, 0, 90);
-        use("crane_ride", "crane_foot", "crane", 12, 0, 260);
-        use("shot", "cannon", "cannon", -1, -122, 100);
-        use("rocket", "rocket", "rocket", -1, 0, 100);
-        use("round", "jib_end", "plane", -1, 0, 110);
-        use("trade", "trade", "trade", -1, 0, 90);
-        use("letters", "post", "post", -1, 0, 90);
-        use("study", "research", "research", -1, 0, 90);
-        use("room", "name_door", "room", -1, 0, 260);
-        tour("work_tour_a", "arrive home lawn sheet roof done west lawn_done jib forge hearth post bath market table beacon cannon yard");
-        tour("work_tour_b", "done wet cold road night bone tide proof crane_menu crane_ride shot rocket round trade letters study room");
-        ClientTickEvents.END_CLIENT_TICK.register(QaWork::tick);
+    private static void server(Minecraft mc, java.util.function.Consumer<ServerPlayer> run) {
+        mc.options.hideGui = true;
+        var server = mc.getSingleplayerServer();
+        server.execute(() -> {
+            Difficulty.set(server, Difficulty.FAIR);
+            run.accept(server.getPlayerList().getPlayers().getFirst());
+        });
     }
 }

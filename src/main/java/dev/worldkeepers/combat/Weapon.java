@@ -1,6 +1,5 @@
 package dev.worldkeepers.combat;
 
-import dev.worldkeepers.core.Balance;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
@@ -12,17 +11,16 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.*;
 import net.minecraft.world.level.Level;
 
-import java.util.ArrayList;
 import java.util.List;
 
-/** One item per family and type. Tier, charge and memories are components, so an upgrade keeps the item. */
-public final class Weapon extends Item implements Tiered {
+/** One item per family and type. Level and charge are components. */
+public final class Weapon extends Item {
     public final Family family;
     public final Type type;
     public final String name;
 
     Weapon(Family family, Type type, String name) {
-        super(new Properties().stacksTo(1).fireResistant().component(CombatSystem.TIER, family.home));
+        super(new Properties().stacksTo(1).fireResistant());
         this.family = family;
         this.type = type;
         this.name = name;
@@ -38,8 +36,10 @@ public final class Weapon extends Item implements Tiered {
         return family.useSpeed(type);
     }
 
-    public int fullDraw() {
-        return type == Type.CROSSBOW ? 28 : 20;
+    /** What makes a set swing faster also draws a bow faster. */
+    public int fullDraw(Player player) {
+        var quick = player.getAttribute(Attributes.ATTACK_SPEED).getModifier(Fighter.BOOST);
+        return Math.round((type == Type.CROSSBOW ? 28 : 20) / (1 + (quick == null ? 0 : (float) quick.amount())));
     }
 
     @Override
@@ -96,50 +96,24 @@ public final class Weapon extends Item implements Tiered {
 
     @Override
     public boolean isFoil(ItemStack stack) {
-        return CombatSystem.tier(stack) >= 6 || stack.getOrDefault(CombatSystem.CHARGE, 0) >= 100;
+        return super.isFoil(stack) || stack.getOrDefault(CombatSystem.CHARGE, 0) >= 100;
     }
 
     @Override
     public Component getName(ItemStack stack) {
-        return Component.literal(family.name(stack, this) + Quirks.note(stack)).withStyle(s -> s.withColor(Tiered.COLORS[CombatSystem.tier(stack)]).withItalic(false));
+        String level = family instanceof SetFamily ? ", Level " + Sets.level(stack) : "";
+        return Component.literal(family.name(stack, this) + level).withStyle(s -> s.withColor(family instanceof Relic ? Relic.COLOR : 0xFFFFFF).withItalic(false));
     }
 
     @Override
     public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> out, TooltipFlag flag) {
-        int tier = CombatSystem.tier(stack);
-        String kind = type.id().substring(0, 1).toUpperCase() + type.id().substring(1);
-        Quirks.lines(stack, out);
         if (family instanceof Relic r) {
-            out.add(Component.literal("One of a kind. " + Balance.TIERS[tier] + " " + kind + " · " + Math.round(Balance.weapon(tier) * type.power) + " damage").withStyle(ChatFormatting.GRAY));
-            Tiered.wrap(out, type.text(), 0xA8A8A8);
-            // The client puts the player's own key here.
-            out.add(Component.literal("[").append(Component.keybind("Relic skill")).append("] " + r.skill + " (" + Math.round(r.cooldown / 20f) + " s)").withStyle(s -> s.withColor(0xFFD060).withBold(true)));
-            Tiered.wrap(out, r.text, family.bright);
-            List<String> notes = new ArrayList<>();
-            family.notes(stack, type, notes);
-            notes.forEach(n -> Tiered.wrap(out, n, 0xFFE08A));
-            if (!r.lore.isEmpty()) {
-                List<Component> lore = new ArrayList<>();
-                Tiered.wrap(lore, r.lore, 0x9A94A8);
-                lore.forEach(l -> out.add(l.copy().withStyle(ChatFormatting.ITALIC)));
-            }
-            Tiered.next(out, tier, tier < 6 ? Tiered.ADDS[tier + 1] : "");
+            r.lines(out, this);
             return;
         }
-        out.add(Component.literal(Balance.TIERS[tier] + " " + kind + " · " + Math.round(Balance.weapon(tier) * type.power) + " damage").withStyle(ChatFormatting.GRAY));
-        Tiered.wrap(out, type.text(), 0xA8A8A8);
-        if (family.home == 0 && !type.from().isEmpty()) {
-            List<Component> from = new ArrayList<>();
-            Tiered.wrap(from, type.from(), 0x9A94A8);
-            from.forEach(l -> out.add(l.copy().withStyle(ChatFormatting.ITALIC)));
-        }
-        if (!family.does(type).isEmpty()) {
-            Tiered.wrap(out, family.title + ": " + family.text, family.bright);
-            Tiered.wrap(out, family.does(type), family.bright);
-        }
-        List<String> notes = new ArrayList<>();
-        family.notes(stack, type, notes);
-        notes.forEach(n -> Tiered.wrap(out, n, 0xFFE08A));
-        Tiered.next(out, tier, tier < 6 ? Tiered.ADDS[tier + 1] : "");
+        out.add(Component.literal(Math.round(CombatSystem.damage(stack) * type.power) + " damage").withStyle(ChatFormatting.GRAY));
+        Tips.wrap(out, type.text(), 0xA8A8A8);
+        if (family instanceof SetFamily set) Tips.set(out, set.ns, "weapon", stack);
+        else Tips.wrap(out, type.from(), 0x9A94A8);
     }
 }

@@ -1,0 +1,1 @@
+{"type":"minecraft:crafting_shaped","category":"misc","key":{"S":{"item":"empty_throne:loose_string"},"B":{"item":"false_heaven:bell_metal"},"P":{"item":"empty_throne:royal_paint"},"G":{"item":"empty_throne:puppet_glove"}},"pattern":[" S ","BPB"," G "],"result":{"id":"empty_throne:helper_bell","count":1}}

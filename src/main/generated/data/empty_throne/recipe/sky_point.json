@@ -1,0 +1,1 @@
+{"type":"minecraft:crafting_shaped","category":"misc","key":{"J":{"item":"empty_throne:sky_jewel"},"H":{"item":"empty_throne:hard_glass"},"F":{"item":"minecraft:feather"},"Q":{"item":"buried_sun:frost_quartz"}},"pattern":[" J ","HFH","Q Q"],"result":{"id":"empty_throne:sky_point","count":1}}

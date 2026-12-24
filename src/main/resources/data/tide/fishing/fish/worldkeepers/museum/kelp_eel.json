@@ -1,0 +1,20 @@
+{
+ "fish": "trades:kelp_eel",
+ "conditions": [
+  {
+   "type": "worldkeepers:bites",
+   "world": "museum"
+  }
+ ],
+ "selection_weight": 8.0,
+ "selection_quality": 0.5,
+ "strength": 0.45,
+ "speed": 0.9,
+ "behavior": "sine",
+ "journal_profile": {
+  "description": "It stands upright and hopes to be taken for seaweed until there is some.",
+  "location": "The Clock Museum: In the sand of the Dry Sea",
+  "rarity": "uncommon",
+  "group": "freshwater"
+ }
+}

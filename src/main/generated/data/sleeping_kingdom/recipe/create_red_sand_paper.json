@@ -1,0 +1,1 @@
+{"fabric:load_conditions":[{"condition":"fabric:all_mods_loaded","values":["create"]}],"type":"minecraft:crafting_shapeless","category":"misc","ingredients":[{"item":"minecraft:paper"},{"item":"sleeping_kingdom:moth_dust"}],"result":{"id":"create:red_sand_paper","count":1}}

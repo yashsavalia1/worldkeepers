@@ -1,0 +1,1 @@
+{"type":"minecraft:crafting_shaped","category":"misc","key":{"K":{"item":"workshop:twin_key"},"S":{"item":"workshop:toy_motor"},"C":{"item":"museum:afterbrass"},"B":{"item":"workshop:black_steel"}},"pattern":[" K ","SCS"," B "],"result":{"id":"workshop:arm_motor","count":1}}

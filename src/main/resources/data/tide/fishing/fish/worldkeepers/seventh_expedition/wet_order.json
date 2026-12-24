@@ -1,0 +1,20 @@
+{
+ "fish": "trades:wet_order",
+ "conditions": [
+  {
+   "type": "worldkeepers:bites",
+   "world": "seventh_expedition"
+  }
+ ],
+ "selection_weight": 5.0,
+ "selection_quality": 0.5,
+ "strength": 0.2,
+ "speed": 0.9,
+ "behavior": "sine",
+ "journal_profile": {
+  "description": "Two hundred years old and not signed. You did it anyway.",
+  "location": "The Battlefield: In the grey slag of the Spoil",
+  "rarity": "uncommon",
+  "group": "void"
+ }
+}

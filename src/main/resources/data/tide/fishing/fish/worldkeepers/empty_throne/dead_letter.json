@@ -1,0 +1,25 @@
+{
+ "fish": "trades:dead_letter",
+ "conditions": [
+  {
+   "type": "worldkeepers:bites",
+   "world": "empty_throne"
+  }
+ ],
+ "selection_weight": 2.0,
+ "selection_quality": 1.0,
+ "strength": 0.8,
+ "speed": 1.5,
+ "behavior": "darts",
+ "journal_profile": {
+  "description": "So many letters stuck together that they started to swim. The address on it is wrong.",
+  "location": "The Royal Palace: In letter peat, or the wet moss of the Night Hollows",
+  "rarity": "legendary",
+  "group": "freshwater"
+ },
+ "size": {
+  "typical_low_cm": 1656,
+  "typical_high_cm": 2310,
+  "record_high_cm": 2530
+ }
+}

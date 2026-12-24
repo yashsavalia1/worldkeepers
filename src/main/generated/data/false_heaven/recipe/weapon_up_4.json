@@ -1,0 +1,1 @@
+{"type":"minecraft:crafting_shaped","category":"misc","key":{"R":{"item":"false_heaven:ringing_metal"},"S":{"item":"false_heaven:sky_gold"},"H":{"item":"false_heaven:halo_wire"},"P":{"item":"false_heaven:bell_polish"},"B":{"item":"false_heaven:street_bell"}},"pattern":["PHR","SRH","RSB"],"result":{"id":"false_heaven:weapon_up_4","count":1}}

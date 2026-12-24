@@ -5,17 +5,15 @@ import dev.worldkeepers.core.Fx;
 import dev.worldkeepers.core.Keeper;
 import dev.worldkeepers.core.Sched;
 import dev.worldkeepers.core.Sounds;
+import dev.worldkeepers.economy.Marks;
 import dev.worldkeepers.mob.WkMob;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
-import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.Vec3;
 
@@ -124,11 +122,9 @@ final class LastMigrationRelics {
 
     private static Power bar() {
         return new Power() {
-            final Item coin = BuiltInRegistries.ITEM.get(ResourceLocation.parse("worldkeepers:coin"));
-
             @Override
             public void slam(ServerPlayer p, ItemStack s, Vec3 at, float radius, float damage) {
-                if (Blows.count(p, "toll", 3) < 3 || p.getInventory().clearOrCountMatchingItems(i -> i.is(coin), 1, p.inventoryMenu.getCraftSlots()) < 1) return;
+                if (Blows.count(p, "toll", 3) < 3 || !Marks.pay(p, 1)) return;
                 Keeper.of(p).tag().putInt(P + "toll", Keeper.of(p).tag().getInt(P + "toll") + 1);
                 Blows.say(p, at.add(0, 2, 0), "PAID", LAMP, 1.6f);
                 Vis.ring(p.serverLevel(), at.add(0, .2, 0), radius + 2, LAMP, 14);
@@ -140,7 +136,7 @@ final class LastMigrationRelics {
             public void kill(ServerPlayer p, ItemStack s, LivingEntity dead) {
                 int owed = Keeper.of(p).tag().getInt(P + "toll");
                 if (owed == 0 || dead instanceof WkMob m && m.getTags().contains("lm_line") && !m.contentId().endsWith("loose_nell")) return;
-                p.getInventory().placeItemBackInInventory(new ItemStack(coin, owed + 1));
+                Marks.give(p, owed);
                 Keeper.of(p).tag().remove(P + "toll");
                 Blows.say(p, Blows.top(dead), "PAID BACK", LAMP, 1.3f);
             }

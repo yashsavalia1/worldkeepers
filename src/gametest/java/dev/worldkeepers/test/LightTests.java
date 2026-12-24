@@ -47,7 +47,7 @@ public final class LightTests implements FabricGameTest {
                 JsonObject b = e.getAsJsonObject();
                 String id = b.get("id").getAsString(), shape = b.get("shape").getAsString();
                 Block block = BuiltInRegistries.BLOCK.get(ResourceLocation.parse(id));
-                boolean full = b.get("solid").getAsBoolean() && b.get("layer").getAsString().equals("solid") && List.of("cube", "pillar", "set", "falling").contains(shape);
+                boolean full = b.get("solid").getAsBoolean() && b.get("layer").getAsString().equals("solid") && List.of("cube", "pillar", "set", "falling", "soil").contains(shape);
                 n++;
                 for (BlockState s : block.getStateDefinition().getPossibleStates()) {
                     int light = s.getLightEmission(), dim = s.getLightBlock(EmptyBlockGetter.INSTANCE, BlockPos.ZERO);
@@ -59,15 +59,6 @@ public final class LightTests implements FabricGameTest {
         if (!wrong.isEmpty()) t.fail(wrong.size() + " blocks: " + wrong);
         t.succeed();
     }
-
-    /** Four posts, 12 blocks apart and in turn left and right as Roads sets them: nowhere on the road less than 4. */
-    /** Rails, legs and lamps of today arrive in a Stoke that was built by 0.2.1. */
-    @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 6000)
-    public void oldStoke(GameTestHelper t) { old(t, "buried_sun:stoke", 4800, 100); }
-
-    /** The upper end of the ladder arrives at the houses under the roof, too. */
-    @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 6000)
-    public void oldHangingHouse(GameTestHelper t) { old(t, "buried_sun:hanging_house", 5600, 30); }
 
     /** The lanterns of the stokehole get their chains. */
     @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 6000)
@@ -91,6 +82,7 @@ public final class LightTests implements FabricGameTest {
         t.succeed();
     }
 
+    /** Four posts, 12 blocks apart and in turn left and right as Roads sets them: nowhere on the road less than 4. */
     @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 400)
     public void road(GameTestHelper t) {
         ServerLevel l = t.getLevel();

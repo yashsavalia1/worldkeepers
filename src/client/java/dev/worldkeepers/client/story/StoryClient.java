@@ -91,7 +91,6 @@ public final class StoryClient {
             LINES.clear();
             lineAge = 0;
             world = null;
-            VoteScreen.closed = "";
         }));
         ClientTickEvents.END_CLIENT_TICK.register(StoryClient::tick);
         WorldRenderEvents.AFTER_ENTITIES.register(StoryClient::render);
@@ -159,29 +158,12 @@ public final class StoryClient {
             case "talkend" -> {
                 if (mc.screen instanceof TalkScreen) mc.setScreen(null);
             }
-            case "shop" -> {
-                show(new ShopScreen(o));
-                sound("sfx.shop", 1, .7f);
-            }
-            case "vote" -> {
-                if (mc.screen instanceof VoteScreen v && v.same(o)) v.update(o);
-                else if (Content.flag(o, "open", false) || !VoteScreen.closed.equals(Content.str(o, "id", ""))) {
-                    show(new VoteScreen(o));
-                    sound("sfx.vote_open", 1, .8f);
-                }
-            }
-            case "voted" -> {
-                if (mc.screen instanceof VoteScreen v && v.same(o)) v.result(o);
-                else if (!Content.str(o, "why", "").isEmpty()) mc.getToasts().addToast(new PaperToast("vote", "The vote", Content.str(o, "why", ""), List.of()));
-                VoteScreen.closed = "";
-            }
             case "toast" -> {
                 String type = Content.str(o, "kind", "step");
                 mc.getToasts().addToast(new PaperToast(type, Content.str(o, "title", ""), Content.str(o, "text", ""), Content.strings(o, "items")));
                 sound(switch (type) {
                     case "start" -> "sfx.quest_new";
                     case "done", "late" -> "sfx.quest_done";
-                    case "collect" -> "sfx.collect";
                     default -> "sfx.quest_step";
                 }, 1, .8f);
             }
@@ -341,10 +323,9 @@ public final class StoryClient {
     }
 
     private static void scenes() {
-        dev.worldkeepers.client.ui.GoalsPage.scenes();
         Scenes.add("talk", mc -> {
             if (!Content.all("npcs").isEmpty()) {
-                String id = Content.all("npcs").keySet().iterator().next();
+                String id = "firstmark:bram";
                 var server = mc.getSingleplayerServer();
                 server.execute(() -> {
                     var p = server.getPlayerList().getPlayers().getFirst();
@@ -355,15 +336,6 @@ public final class StoryClient {
             }
             receive("talk", "{'entity':" + mc.player.getId() + ",'npc':'x:oda','name':'Oda Brenn','job':'Furnace keeper','voice':0.9,'text':\"My daughter sleeps in her coat now. The west line went cold on Tuesday, and nobody up there has asked why. Can you get the furnace running before dark?\",'ask':[{'text':'I will look at it.','icon':'!'},{'text':'What do you have for sale?','icon':'$'},{'text':'Who are you, and why is a whole city living under a sun that somebody buried on purpose?','icon':''},{'text':'Not today.','icon':''}]}");
         }, 140);
-        Scenes.add("shop", mc -> receive("shop", "{'entity':" + mc.player.getId() + ",'name':'Oda Brenn','job':'Furnace keeper','trades':[['minecraft:coal*4','minecraft:copper_ingot*1'],['minecraft:copper_ingot*2','minecraft:lantern*1'],['minecraft:iron_ingot*3','minecraft:bread*6'],['minecraft:emerald*1','minecraft:golden_carrot*8'],['minecraft:paper*12','minecraft:map*1']]}"), 20);
-        String options = "{'key':'keep','label':'Contain it','what':'The egg stays in the furnace. The city is warm for another hundred years.','pays':'Pell, who hears it knocking every night.','by':[%s]},{'key':'free','label':'Let it hatch','what':'The roof opens and the sun goes up where it belongs.','pays':'Sixth Street. It stands on the shell.','by':[]},{'key':'share','label':'Take turns','what':'Three nights in the furnace, four in the sky. Somebody carries it.','pays':'Bet, who sings to an empty cradle.','by':[%s]}";
-        Scenes.add("vote", mc -> receive("vote", "{'id':'x:egg','question':'What happens to the egg?','alone':true,'seconds':60,'missing':1,'mine':'','options':[" + options.formatted("", "") + "]}"), 20);
-        Scenes.add("votes", mc -> receive("vote", "{'id':'x:group','question':'What happens to the egg?','alone':false,'seconds':41,'missing':1,'mine':'share','options':[" + options.formatted("'Mika'", "'Dev','Robin'") + ",{'key':'other','label':'Nobody sits','what':'Break the chair and carry it out in pieces.','pays':'Everybody, a little, for good.','by':[]}]}"), 20);
-        Scenes.add("vote_large", mc -> {
-            UiOptions.now.largeTalk = true;
-            receive("vote", "{'id':'x:egg','question':'What happens to the egg?','alone':true,'seconds':60,'missing':1,'mine':'','options':[" + options.formatted("", "") + "]}");
-            if (mc.screen instanceof VoteScreen v) v.press(0);
-        }, 20);
         Scenes.add("talk_large", mc -> {
             UiOptions.now.largeTalk = true;
             receive("talk", "{'entity':" + mc.player.getId() + ",'npc':'x:oda','name':'Oda Brenn','job':'Keeper of the west furnace','voice':0.9,'text':\"My daughter sleeps in her coat now. The west line went cold on Tuesday, and nobody up there has asked why. Can you get the furnace running before dark?\",'ask':[{'text':'I will look at it.','icon':'!'},{'text':'What do you have for sale?','icon':'$'},{'text':'Who are you, and what is all this about?'},{'text':'Not today.'}]}");
@@ -376,7 +348,7 @@ public final class StoryClient {
             receive("toast", "{'kind':'done','title':'The Cold Line','text':'','items':['minecraft:copper_ingot*8','xp:200']}");
             receive("say", "{'name':'Oda Brenn','text':'There it goes. Hear that? That is Sixth Street breathing out.'}");
             BlockPos at = mc.player.blockPosition().relative(mc.player.getDirection(), 3);
-            receive("spots", "[{'kind':'collect','arg':'minecraft:gold_nugget:2','x':" + at.getX() + ",'y':" + at.getY() + ",'z':" + at.getZ() + "},{'kind':'sign','arg':'MIND THE STEP. It was not there yesterday.','x':" + (at.getX() + 1) + ",'y':" + (at.getY() + 1) + ",'z':" + (at.getZ() + 1) + "}]");
+            receive("spots", "[{'kind':'item','arg':'minecraft:gold_nugget','x':" + at.getX() + ",'y':" + at.getY() + ",'z':" + at.getZ() + "},{'kind':'sign','arg':'MIND THE STEP. It was not there yesterday.','x':" + (at.getX() + 1) + ",'y':" + (at.getY() + 1) + ",'z':" + (at.getZ() + 1) + "}]");
         }, 50);
     }
 }

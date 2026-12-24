@@ -1,0 +1,22 @@
+{
+ "fish": "borrowed_moon:loose_star",
+ "conditions": [
+  {
+   "type": "worldkeepers:bites",
+   "world": "borrowed_moon",
+   "fish": "borrowed_moon:loose_star",
+   "in": "water"
+  }
+ ],
+ "selection_weight": 60.0,
+ "selection_quality": 0.0,
+ "strength": 0.55,
+ "speed": 0.9,
+ "behavior": "sine",
+ "journal_profile": {
+  "description": "It rattles. Please hand it in at District Two.",
+  "location": "The Moon: The Standing Sea. Only with the Diamond Fishing Rod",
+  "rarity": "rare",
+  "group": "freshwater"
+ }
+}

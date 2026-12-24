@@ -1,0 +1,1 @@
+{"fabric:load_conditions":[{"condition":"fabric:all_mods_loaded","values":["create"]}],"type":"create:filling","ingredients":[{"item":"buried_sun:empty_lantern"},{"type":"neoforge:single","fluid":"buried_sun:carp_oil","amount":500}],"results":[{"id":"buried_sun:sun_lantern"}]}

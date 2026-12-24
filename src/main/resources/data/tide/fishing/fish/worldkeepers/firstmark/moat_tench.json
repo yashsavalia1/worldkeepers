@@ -1,0 +1,20 @@
+{
+ "fish": "trades:moat_tench",
+ "conditions": [
+  {
+   "type": "worldkeepers:bites",
+   "world": "firstmark"
+  }
+ ],
+ "selection_weight": 21.0,
+ "selection_quality": 0.0,
+ "strength": 0.35,
+ "speed": 0.9,
+ "behavior": "plateau",
+ "journal_profile": {
+  "description": "Fat, green and well informed. It has watched every cart go in.",
+  "location": "The Overworld: In any water",
+  "rarity": "common",
+  "group": "freshwater"
+ }
+}

@@ -1,1 +1,1 @@
-{"parent":"minecraft:item/handheld","textures":{"layer0":"bone_orchard:item/wishbone"}}
+{"parent":"minecraft:item/generated","textures":{"layer0":"bone_orchard:item/wishbone"}}

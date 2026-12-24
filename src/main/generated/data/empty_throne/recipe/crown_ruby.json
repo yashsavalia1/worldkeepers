@@ -1,0 +1,1 @@
+{"fabric:load_conditions":[{"condition":"fabric:all_mods_loaded","values":["create"]}],"type":"create:sandpaper_polishing","ingredients":[{"item":"empty_throne:rough_ruby"}],"results":[{"id":"empty_throne:crown_ruby"}]}

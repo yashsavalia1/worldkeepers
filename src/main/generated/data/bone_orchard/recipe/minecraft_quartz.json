@@ -1,0 +1,1 @@
+{"fabric:load_conditions":[{"condition":"fabric:all_mods_loaded","values":["create"]}],"type":"create:crushing","ingredients":[{"item":"firstmark:signal_crystal"}],"results":[{"id":"minecraft:quartz","count":3}],"processing_time":150}

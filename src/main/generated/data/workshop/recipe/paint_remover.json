@@ -1,0 +1,1 @@
+{"fabric:load_conditions":[{"condition":"fabric:all_mods_loaded","values":["create"]}],"type":"create:mixing","ingredients":[{"item":"workshop:pine_heartwood"},{"item":"workshop:pine_heartwood"},{"item":"workshop:graphite"},{"item":"workshop:kiln_coal"},{"item":"minecraft:glass_bottle"}],"results":[{"id":"workshop:paint_remover"}],"heat_requirement":"heated"}

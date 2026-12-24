@@ -13,15 +13,15 @@
       "tankCapacityPerRow": 81000
     },
     "gold": {
-      "inventorySlotCount": 63,
+      "inventorySlotCount": 72,
       "upgradeSlotCount": 4,
       "toolSlotCount": 4,
       "tankCapacityPerRow": 81000
     },
     "diamond": {
-      "inventorySlotCount": 81,
-      "upgradeSlotCount": 5,
-      "toolSlotCount": 5,
+      "inventorySlotCount": 99,
+      "upgradeSlotCount": 6,
+      "toolSlotCount": 6,
       "tankCapacityPerRow": 81000
     },
     "netherite": {
@@ -93,7 +93,7 @@
     "enableLanternUpgrade": true
   },
   "world": {
-    "enableLoot": true,
+    "enableLoot": false,
     "spawnEntitiesWithBackpack": true,
     "possibleOverworldEntityTypes": [
       "minecraft:zombie",

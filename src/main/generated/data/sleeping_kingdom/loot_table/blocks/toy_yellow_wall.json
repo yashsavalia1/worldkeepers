@@ -1,1 +1,0 @@
-{"type":"minecraft:block","pools":[{"rolls":1,"entries":[{"type":"minecraft:item","name":"sleeping_kingdom:toy_yellow_wall"}],"conditions":[{"condition":"minecraft:survives_explosion"}]}]}

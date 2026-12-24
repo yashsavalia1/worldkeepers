@@ -1,0 +1,1 @@
+{"fabric:load_conditions":[{"condition":"fabric:all_mods_loaded","values":["create"]}],"type":"create:mixing","ingredients":[{"item":"last_migration:barley"},{"item":"last_migration:barley"},{"type":"neoforge:single","fluid":"minecraft:water","amount":1000}],"results":[{"id":"last_migration:barley_glue","count":2}]}

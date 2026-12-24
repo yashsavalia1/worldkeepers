@@ -266,7 +266,7 @@ public final class Mount extends Mob {
         }
         if (tickCount % 10 != 0) return;
         if (kind() == Kind.BED && isVehicle()) for (Entity e : getPassengers()) if (e instanceof ServerPlayer p) SkillHooks.forget(p);
-        if (Ride.boss(level, position())) home("It wants nothing to do with that. You are on foot.");
+        if (Ride.boss(level, position(), kind())) home("It wants nothing to do with that. You are on foot.");
         if (kind() == Kind.STOVE && isVehicle()) level.sendParticles(ParticleTypes.CAMPFIRE_COSY_SMOKE, getX(), getY() + 4.2, getZ(), 1, .1, .1, .1, .02);
     }
 

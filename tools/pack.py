@@ -11,13 +11,13 @@ PACK = ROOT / "pack"
 PROPS = dict(l.split("=", 1) for l in (ROOT / "gradle.properties").read_text().splitlines() if "=" in l) if (ROOT / "gradle.properties").exists() else {}
 MC, LOADER, VERSION = (PROPS.get(k, d).strip() for k, d in (("minecraft_version", "1.21.1"), ("loader_version", "0.20.1"), ("mod_version", "0.1.0")))
 NAME = "Worldkeepers"
-SUMMARY = "Who keeps the worlds alive? A story RPG across ten worlds."
+SUMMARY = "Who keeps the worlds alive? A story RPG across eleven worlds."
 JAR = f"worldkeepers-{VERSION}.jar"
 MRPACK = PACK / f"{NAME}-{VERSION}.mrpack"
 # The mod yosbr copies this into place once. A root options.txt would reset the player's keys on every update.
 OPTIONS_AT = "config/yosbr/options.txt"
 # yosbr runs on the server as well, but only these are for mods that do.
-SERVER_TOO = tuple(f"config/yosbr/config/{n}" for n in ("yigd.json", "travelersbackpack.json5", "AdvancedBackups.properties"))
+SERVER_TOO = tuple(f"config/yosbr/config/{n}" for n in ("yigd.json", "travelersbackpack.json5", "AdvancedBackups.properties", "xaero/lib/common.cfg", "toms_storage.json", "reinfcore.json", "Veinminer/settings.json", "Veinminer/groups.json", "rightclickharvest.json5", "tide/tide_server.json"))
 OPTIONS = """version:3955
 renderDistance:16
 simulationDistance:8
@@ -46,6 +46,13 @@ allow-flight=true
 """
 
 
+CDN = "https://cdn.modrinth.com/data/"
+# Mods that are not on Modrinth, by hand: only these places are linked to.
+OTHERS = ("https://github.com/HERTRUCKKSKSKSK/TONIs-Mods/releases/download/", "https://maven.createmod.net/")
+# "local" in the list: the file itself goes into the pack, it lies in pack/local. tools/release.py refuses one without "shared", that is one we may not pass on.
+LOCAL = PACK / "local"
+
+
 def sha(data, kind="sha256"): return hashlib.new(kind, data).hexdigest()
 
 
@@ -56,10 +63,13 @@ def companions():
     f = PACK / "companions.json"
     mods = json.loads(f.read_text()) if f.exists() else []
     for m in mods:
-        missing = [k for k in ("slug", "name", "file", "url", "sha512", "sha1", "size", "side", "required") if m.get(k) in (None, "")]
+        missing = [k for k in ("slug", "name", "file", "url", "sha512", "sha1", "size", "side", "required") if m.get(k) in (None, "") and not (k == "url" and m.get("local"))]
         if missing: sys.exit(f"pack/companions.json: {m.get('slug', m)} has no {', '.join(missing)}")
         if m["side"] not in ("client", "server", "both"): sys.exit(f"pack/companions.json: {m['slug']} has side {m['side']}")
-        if not m["url"].startswith("https://") or "/" in m["file"] or not m["file"].endswith((".jar", ".zip")): sys.exit(f"pack/companions.json: {m['slug']} has a bad url or file name")
+        if m.get("local"):
+            if not (LOCAL / m["file"]).exists(): sys.exit(f"pack/local/{m['file']} is missing, docs/research/06-companion-mods.md says how to build it")
+            if sha((LOCAL / m["file"]).read_bytes(), "sha512") != m["sha512"]: sys.exit(f"pack/local/{m['file']} is another file than the list says")
+        elif not m["url"].startswith((CDN, *OTHERS)) or "/" in m["file"] or not m["file"].endswith((".jar", ".zip")): sys.exit(f"pack/companions.json: {m['slug']} has a bad url or file name")
     return mods
 
 
@@ -111,12 +121,13 @@ def clean():
             if p.is_relative_to(PACK.resolve()) and p.is_file(): p.unlink()
     for p in PACK.glob(f"{NAME}-*.mrpack"): p.unlink()
     for d in ("mods", "server/mods"):
-        for p in (PACK / d).glob("worldkeepers-*.jar"): p.unlink()
+        for p in [*(PACK / d).glob("worldkeepers-*.jar"), *(PACK / d / f.name for f in LOCAL.glob("*.jar"))]: p.unlink(missing_ok=True)
 
 
 def packwiz(jar, mods, files):
-    out = {f"mods/{JAR}": jar, **files}
+    out = {f"mods/{JAR}": jar, **files, **{f"mods/{m['file']}": (LOCAL / m["file"]).read_bytes() for m in mods if m.get("local")}}
     for m in mods:
+        if m.get("local"): continue
         out[f"{folder_of(m['file'])}/{m['slug']}.pw.toml"] = "\n".join([f"name = {q(m['name'])}", f"filename = {q(m['file'])}", f"side = {q(m['side'])}", "", "[download]", f"url = {q(m['url'])}", 'hash-format = "sha512"', f"hash = {q(m['sha512'])}", ""] + ([] if m["required"] else ["[option]", "optional = true", "default = false", f"description = {q(m.get('why', ''))}", ""])).encode()
     for rel, data in out.items(): write(rel, data)
     index = 'hash-format = "sha256"\n' + "".join(f"\n[[files]]\nfile = {q(rel)}\nhash = {q(sha(data))}\n" + ("metafile = true\n" if rel.endswith(".pw.toml") else "") for rel, data in sorted(out.items()))
@@ -129,18 +140,23 @@ def mrpack(jar, mods, files):
     # "required" for the switched-off ones too: launchers rename declined optional files to .disabled themselves, which would add it twice.
     env = lambda m: {"client": "unsupported" if m["side"] == "server" else "required", "server": "unsupported" if m["side"] == "client" or not m["required"] else "required"}
     index = {"formatVersion": 1, "game": "minecraft", "versionId": VERSION, "name": NAME, "summary": SUMMARY,
-             "files": [{"path": f"{folder_of(m['file'])}/{m['file']}" + ("" if m["required"] else ".disabled"), "hashes": {"sha1": m["sha1"], "sha512": m["sha512"]}, "env": env(m), "downloads": [m["url"]], "fileSize": m["size"]} for m in mods],
+             "files": [{"path": f"{folder_of(m['file'])}/{m['file']}" + ("" if m["required"] else ".disabled"), "hashes": {"sha1": m["sha1"], "sha512": m["sha512"]}, "env": env(m), "downloads": [m["url"]], "fileSize": m["size"]} for m in mods if not m.get("local")],
              "dependencies": {"minecraft": MC, "fabric-loader": LOADER}}
     with zipfile.ZipFile(MRPACK, "w", zipfile.ZIP_DEFLATED) as z:
         put = lambda name, data: z.writestr(zipfile.ZipInfo(name, (2026, 1, 1, 0, 0, 0)), data, zipfile.ZIP_DEFLATED)
         put("modrinth.index.json", json.dumps(index, indent=2))
         put(f"overrides/mods/{JAR}", jar)
+        for m in mods:
+            if m.get("local"): put(f"overrides/mods/{m['file']}", (LOCAL / m["file"]).read_bytes())
         for rel, data in files.items(): put(("client-overrides/" if rel.startswith("config/yosbr/") and rel not in SERVER_TOO else "overrides/") + rel, data)
 
 
 def server(jar, mods, files):
     need = [m for m in mods if m["side"] != "client" and m["required"]]
     write(f"server/mods/{JAR}", jar)
+    for m in need:
+        if m.get("local"): write(f"server/mods/{m['file']}", (LOCAL / m["file"]).read_bytes())
+    need = [m for m in need if not m.get("local")]
     for rel, data in files.items():
         if not rel.startswith("config/yosbr/") or rel in SERVER_TOO: write(f"server/{rel}", data)
     write("server/server.properties", PROPERTIES)
@@ -168,8 +184,11 @@ def make(jar_path):
     print(f"pack/ and {MRPACK.name}: {len(mods)} companion mods, {len(files)} settings files, our jar {len(jar) / 1e6:.1f} MB")
 
 
+def fetch(m): return (LOCAL / m["file"]).read_bytes() if m.get("local") else get(m["url"], m["sha512"])
+
+
 def get(url, sha512=None):
-    with urllib.request.urlopen(urllib.request.Request(url, headers={"User-Agent": "modpack-installer/1.0"}), timeout=60) as r: data = r.read()
+    with urllib.request.urlopen(urllib.request.Request(url, headers={"User-Agent": "modpack-research/1.0"}), timeout=60) as r: data = r.read()
     if sha512 and sha(data, "sha512") != sha512: sys.exit(f"wrong checksum: {url}")
     return data
 
@@ -206,7 +225,7 @@ def put_files(mc):
         if m["file"].endswith(".zip"):
             shaders[m["file"]] = (game / "shaderpacks" / m["file"], m); continue
         have = next((p for p in (folder / m["file"], folder / f"{m['file']}.disabled") if p.exists() and sha(p.read_bytes(), "sha512") == m["sha512"]), None)
-        new[m["file"] + (".disabled" if switched_off(m, folder, before) else "")] = have.read_bytes() if have else get(m["url"], m["sha512"])
+        new[m["file"] + (".disabled" if switched_off(m, folder, before) else "")] = have.read_bytes() if have else fetch(m)
         now_has[m["slug"]] = m["file"]
     ident = f"fabric-loader-{LOADER}-{MC}"
     version = mc / "versions" / ident / f"{ident}.json"

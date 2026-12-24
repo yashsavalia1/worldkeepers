@@ -1,0 +1,19 @@
+{
+  "sources": [
+    {
+      "type": "directory",
+      "source": "entity/reinforced_chest/steel",
+      "prefix": "entity/reinforced_chest/steel/"
+    },
+    {
+      "type": "directory",
+      "source": "entity/reinforced_chest/brass",
+      "prefix": "entity/reinforced_chest/brass/"
+    },
+    {
+      "type": "directory",
+      "source": "entity/reinforced_chest/tack",
+      "prefix": "entity/reinforced_chest/tack/"
+    }
+  ]
+}

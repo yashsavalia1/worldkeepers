@@ -1,0 +1,22 @@
+{
+ "fish": "workshop:tack_pike",
+ "conditions": [
+  {
+   "type": "worldkeepers:bites",
+   "world": "workshop",
+   "fish": "workshop:tack_pike",
+   "in": "edge"
+  }
+ ],
+ "selection_weight": 60.0,
+ "selection_quality": 0.0,
+ "strength": 0.35,
+ "speed": 1.1,
+ "behavior": "darts",
+ "journal_profile": {
+  "description": "Mostly point.",
+  "location": "The Workshop: The edge of any island, down into the clouds",
+  "rarity": "common",
+  "group": "void"
+ }
+}

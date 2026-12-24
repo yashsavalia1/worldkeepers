@@ -1,0 +1,20 @@
+{
+ "fish": "trades:dry_shadow",
+ "conditions": [
+  {
+   "type": "worldkeepers:bites",
+   "world": "buried_sun"
+  }
+ ],
+ "selection_weight": 5.0,
+ "selection_quality": 0.5,
+ "strength": 0.2,
+ "speed": 0.9,
+ "behavior": "sine",
+ "journal_profile": {
+  "description": "It fell in. It would like to be hung up somewhere warm.",
+  "location": "The Buried Sun: In the Sunstream, where the light runs in a bed",
+  "rarity": "uncommon",
+  "group": "freshwater"
+ }
+}

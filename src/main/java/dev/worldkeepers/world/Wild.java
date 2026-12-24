@@ -54,6 +54,10 @@ final class Wild implements Land {
         return generator.getBiomeSource().getNoiseBiome(QuartPos.fromBlock(x), QuartPos.fromBlock(80), QuartPos.fromBlock(z), random.sampler()).unwrapKey().map(k -> k.location().toString()).orElse("minecraft:plains");
     }
 
+    boolean sea(int x, int z) {
+        return wrong(x, z) >= 40;
+    }
+
     private double wrong(int x, int z) {
         Holder<Biome> b = generator.getBiomeSource().getNoiseBiome(QuartPos.fromBlock(x), QuartPos.fromBlock(64), QuartPos.fromBlock(z), random.sampler());
         return b.is(BiomeTags.IS_OCEAN) || b.is(BiomeTags.IS_RIVER) ? 40 : b.is(BiomeTags.IS_BEACH) || b.is(Biomes.SWAMP) || b.is(Biomes.MANGROVE_SWAMP) || b.is(Biomes.STONY_SHORE) ? 15 : 0;

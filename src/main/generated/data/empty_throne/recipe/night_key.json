@@ -1,0 +1,1 @@
+{"type":"minecraft:crafting_shaped","category":"misc","key":{"J":{"item":"empty_throne:crown_ruby"},"V":{"item":"empty_throne:palace_silver"},"S":{"item":"empty_throne:coach_spring"},"G":{"item":"empty_throne:gold_sheet"},"D":{"item":"sleeping_kingdom:dreamweave"}},"pattern":["JV","SG","D "],"result":{"id":"empty_throne:night_key","count":1}}

@@ -1,17 +1,17 @@
 package dev.worldkeepers.events;
 
 import com.google.gson.JsonObject;
-import dev.worldkeepers.combat.Quirks;
+import dev.worldkeepers.Worldkeepers;
 import dev.worldkeepers.core.*;
 import dev.worldkeepers.mob.*;
-import dev.worldkeepers.story.StorySystem;
-import dev.worldkeepers.ui.Feats;
 import dev.worldkeepers.world.WorldSystem;
-import net.fabricmc.fabric.api.event.player.UseBlockCallback;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.core.registries.Registries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerBossEvent;
 import net.minecraft.server.level.ServerLevel;
@@ -19,47 +19,49 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.Mth;
 import net.minecraft.world.BossEvent;
-import net.minecraft.world.InteractionResult;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.Entity;
-import net.minecraft.world.level.block.BellBlock;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.CakeBlock;
 import net.minecraft.world.level.block.CandleCakeBlock;
-import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
 
 import java.util.*;
 import java.util.function.Function;
 
-/** Nine sacks in front of three doors, and somebody who would like them. */
+/** Nine sacks of food out in the country, and somebody who would like them. */
 final class Raid extends Happening {
-    /** Who comes out of which world. leader: a miniboss of that world. */
-    private record Party(String ns, String name, String leader, String... crew) {}
+    /** Who comes in which world. leader: a miniboss of that world, last of all. */
+    record Party(String ns, String leader, String... crew) {
+        String name() {
+            return MobDef.of(leader).name;
+        }
+    }
 
-    private static final List<Party> PARTIES = List.of(
-            new Party("firstmark", "Big Hal's lot", "firstmark:bandit_chief", "firstmark:bandit", "firstmark:bandit", "firstmark:footpad", "firstmark:bandit_archer"),
-            new Party("buried_sun", "The cold shift", "buried_sun:old_grist", "buried_sun:cinderling", "buried_sun:cinderling", "buried_sun:stoker"),
-            new Party("last_migration", "The dogs of the road", "last_migration:drover", "last_migration:heeler", "last_migration:strap_cutter", "last_migration:kite_thief"),
-            new Party("sleeping_kingdom", "The furniture", "sleeping_kingdom:head_of_table", "sleeping_kingdom:dust_bunny", "sleeping_kingdom:folding_bed", "sleeping_kingdom:host"),
-            new Party("bone_orchard", "The boars", "bone_orchard:old_sow", "bone_orchard:pickbone", "bone_orchard:root_boar", "bone_orchard:root_boar"),
-            new Party("borrowed_moon", "The Bailiff's people", "borrowed_moon:bailiff", "borrowed_moon:staple_beetle", "borrowed_moon:slosh", "borrowed_moon:squatter"),
-            new Party("seventh_expedition", "The requisition", "seventh_expedition:standing_order", "seventh_expedition:deserter", "seventh_expedition:tryhound", "seventh_expedition:deserter"),
-            new Party("false_heaven", "The auditors", "false_heaven:strake", "false_heaven:banquet_hound", "false_heaven:gold_mender", "false_heaven:gilder"));
+    static final List<Party> PARTIES = List.of(
+            new Party("firstmark", "firstmark:bandit_chief", "firstmark:bandit", "firstmark:footpad", "firstmark:bandit_archer"),
+            new Party("buried_sun", "buried_sun:old_grist", "buried_sun:cinderling", "buried_sun:stoker", "buried_sun:cinderling"),
+            new Party("last_migration", "last_migration:drover", "last_migration:heeler", "last_migration:strap_cutter", "last_migration:gleaner"),
+            new Party("sleeping_kingdom", "sleeping_kingdom:knocker_up", "sleeping_kingdom:dust_bunny", "sleeping_kingdom:folding_bed", "sleeping_kingdom:host"),
+            new Party("bone_orchard", "bone_orchard:old_sow", "bone_orchard:pickbone", "bone_orchard:root_boar", "bone_orchard:root_boar"),
+            new Party("borrowed_moon", "borrowed_moon:seamwright", "borrowed_moon:staple_beetle", "borrowed_moon:slosh", "borrowed_moon:squatter"),
+            new Party("seventh_expedition", "seventh_expedition:dummy", "seventh_expedition:soldier_3", "seventh_expedition:tryhound", "seventh_expedition:pikehedge"),
+            new Party("false_heaven", "false_heaven:strake", "false_heaven:banquet_hound", "false_heaven:gold_mender", "false_heaven:gilder"));
 
-    record Town(ServerLevel level, Vec3 middle, List<Vec3> gates, List<Vec3> stores, double size) {}
+    /** Where the sacks lie, and the three places the thieves come from and run to. */
+    record Camp(ServerLevel level, BlockPos at, List<BlockPos> ways) {
+        Vec3 middle() {
+            return Vec3.atBottomCenterOf(at);
+        }
+    }
 
-    private static final int SACKS = 9;
-    private static final List<String> FIGHT = List.of("marta", "joan", "wilf", "guard_una", "guard_tim"), HIDE = List.of("nettie", "hettie", "pim", "gus", "dilly", "miss_aldous", "child_ned", "child_mabs", "child_oswin", "peg");
-    private static final Map<String, String> CRY = Map.of("marta", "NOT MY COAL!", "joan", "FORM AN ORDERLY QUEUE!", "wilf", "NO POST FOR YOU!", "guard_una", "OI!", "guard_tim", "OI AS WELL!");
-    private static final String CRATE = "events:crate";
+    private static final int SACKS = 9, WAVES = 3, NEAR = 24, SIZE = 80;
 
-    /** The tests have no Firstmark, so they lay out their own. */
-    static Function<MinecraftServer, Town> where = Raid::firstmark;
+    /** The tests lay out their own. */
+    static Function<MinecraftServer, Camp> where = Raid::find;
 
     private Run run;
-    private final Map<UUID, WkMob> hidden = new HashMap<>();
 
     Raid() {
         super("raid");
@@ -74,46 +76,73 @@ final class Raid extends Happening {
     }
 
     private static final class Run {
-        Town town;
+        Camp camp;
+        Party party;
+        final List<Vec3> ways = new ArrayList<>();
         final Sack[] sacks = new Sack[SACKS];
-        final List<WkMob> crew = new ArrayList<>(), watch = new ArrayList<>();
-        final List<WkMob> neighbours = new ArrayList<>();
-        final Map<UUID, Set<Long>> seen = new HashMap<>();
+        final List<WkMob> crew = new ArrayList<>();
+        final Set<UUID> fed = new HashSet<>();
         final Map<UUID, Vec3> was = new HashMap<>();
         final Map<UUID, Integer> wants = new HashMap<>();
         ServerBossEvent bar;
-        int age, pause = 160, alone, waves;
-        boolean rung;
+        int age, pause = 100, alone;
     }
 
-    static void hooks() {
-        UseBlockCallback.EVENT.register((p, level, hand, hit) -> {
-            if (p instanceof ServerPlayer sp && level.getBlockState(hit.getBlockPos()).getBlock() instanceof BellBlock) EventsSystem.RAID.ring(sp, hit.getBlockPos());
-            return InteractionResult.PASS;
-        });
+    static Party party(String ns) {
+        return PARTIES.stream().filter(p -> p.ns.equals(ns)).findFirst().orElse(null);
     }
 
-    static Town firstmark(MinecraftServer s) {
-        ServerLevel level = s.overworld();
-        BlockPos mid = WorldSystem.find(s, "firstmark:first_stone");
-        List<Vec3> gates = new ArrayList<>(), stores = new ArrayList<>();
-        for (String g : List.of("outside_marker", "outside_west", "outside_reed")) {
-            BlockPos p = WorldSystem.find(s, "firstmark:" + g);
-            if (p != null) gates.add(Vec3.atBottomCenterOf(EventsSystem.ground(level, p.getX(), p.getZ())));
+    // ------------------------------------------------------------ where
+
+    /** Open ground a short walk away from somebody who is out in the country. Only loaded ground is asked. */
+    static Camp find(MinecraftServer s) {
+        List<ServerPlayer> all = new ArrayList<>(s.getPlayerList().getPlayers());
+        Collections.shuffle(all);
+        for (ServerPlayer p : all) {
+            ServerLevel level = p.serverLevel();
+            if (!p.isAlive() || p.isSpectator() || party(Worldkeepers.ns(level)) == null) continue;
+            for (int i = 0; i < 40; i++) {
+                double a = level.random.nextDouble() * Math.PI * 2, d = 28 + level.random.nextDouble() * 20;
+                BlockPos at = dry(level, p.blockPosition().offset((int) (Math.cos(a) * d), 0, (int) (Math.sin(a) * d)), 24);
+                if (at == null || Math.abs(at.getY() - p.getBlockY()) > 10 || !Weather.open(level, at)) continue;
+                List<BlockPos> ways = new ArrayList<>();
+                for (int k = 0; k < 12 && ways.size() < 3; k++) {
+                    double b = a + k * Math.PI / 6;
+                    BlockPos end = walk(level, at, Math.cos(b), Math.sin(b));
+                    // Not three times from one side.
+                    if (end != null && ways.stream().allMatch(w -> w.distSqr(end) > 30 * 30)) ways.add(end);
+                }
+                if (ways.size() == 3) return new Camp(level, at, ways);
+            }
         }
-        for (String g : List.of("kitchen", "smithy", "market")) {
-            BlockPos p = WorldSystem.find(s, "firstmark:" + g);
-            if (p != null) stores.add(Vec3.atBottomCenterOf(EventsSystem.outside(level, p, 2)));
+        return null;
+    }
+
+    /** The floor here, or null in water, in unloaded ground and near a town, a dungeon or a boss. */
+    private static BlockPos dry(ServerLevel level, BlockPos p, int away) {
+        if (level.getChunkSource().getChunkNow(p.getX() >> 4, p.getZ() >> 4) == null || WorldSystem.siteAt(level, p, away) != null) return null;
+        BlockPos g = Hunt.floor(level, p);
+        return g.getY() <= level.getMinBuildHeight() + 1 || !level.getFluidState(g).isEmpty() || !level.getFluidState(g.below()).isEmpty() ? null : g;
+    }
+
+    /** 36 blocks that way on foot, or null if something is in between. */
+    private static BlockPos walk(ServerLevel level, BlockPos from, double x, double z) {
+        BlockPos at = from;
+        for (int d = 4; d <= 36; d += 4) {
+            BlockPos next = dry(level, new BlockPos(from.getX() + (int) Math.round(x * d), at.getY(), from.getZ() + (int) Math.round(z * d)), 2);
+            if (next == null || Math.abs(next.getY() - at.getY()) > 4) return null;
+            at = next;
         }
-        return mid == null || gates.isEmpty() || stores.isEmpty() ? null : new Town(level, Vec3.atBottomCenterOf(mid), gates, stores, 130);
+        return at;
     }
 
-    private static List<ServerPlayer> here(MinecraftServer s, Town town) {
-        return town == null ? List.of() : town.level.getPlayers(p -> p.isAlive() && !p.isSpectator() && p.position().distanceTo(town.middle) < town.size);
+    private static Camp camp(MinecraftServer s, CompoundTag t) {
+        ServerLevel level = s.getLevel(ResourceKey.create(Registries.DIMENSION, ResourceLocation.parse(t.getString("level"))));
+        return level == null ? null : new Camp(level, BlockPos.of(t.getLong("at")), Arrays.stream(t.getLongArray("ways")).mapToObj(BlockPos::of).toList());
     }
 
-    private static Party party(CompoundTag t) {
-        return PARTIES.stream().filter(p -> p.ns.equals(t.getString("party"))).findFirst().orElse(PARTIES.getFirst());
+    private static List<ServerPlayer> here(Camp c, double r) {
+        return c.level.getPlayers(p -> p.isAlive() && !p.isSpectator() && p.position().distanceTo(c.middle()) < r);
     }
 
     // ------------------------------------------------------------ before
@@ -130,47 +159,18 @@ final class Raid extends Happening {
 
     @Override
     boolean start(MinecraftServer s, CompoundTag t) {
-        if (where == null || WorldSystem.find(s, "firstmark:first_stone") == null && where.apply(s) == null) return false;
-        List<Party> may = new ArrayList<>(PARTIES.stream().filter(p -> p.ns.equals("firstmark") || !Facts.get(s, p.ns + ":resolution").equals(Facts.UNKNOWN)).toList());
-        if (may.size() > 1) may.removeIf(p -> p.ns.equals(EventsSystem.data(s).getString("last_party")));
-        Party party = may.get(s.overworld().random.nextInt(may.size()));
+        Camp c = where.apply(s);
+        Party party = c == null ? null : party(Worldkeepers.ns(c.level));
+        if (party == null) return false;
         t.putString("party", party.ns);
         t.putString("phase", "soon");
+        t.putString("level", c.level.dimension().location().toString());
+        t.putLong("at", c.at.asLong());
+        t.putLongArray("ways", c.ways.stream().mapToLong(BlockPos::asLong).toArray());
         t.putLong("until", EventsSystem.clock(s) + 10 * EventsSystem.MINUTE);
-        EventsSystem.data(s).putString("last_party", party.ns);
-        Facts.set(s, "events:party", party.ns);
-        Facts.set(s, "events:answer", "none");
-        EventsSystem.cry(s, "RAID ON FIRSTMARK! " + party.name.toUpperCase(Locale.ROOT) + " WANT OUR FOOD. RIGHT CLICK THIS SLIP TO SAY YES, NO OR TOMORROW. NOTHING HAPPENS IF YOU SAY NO.", true);
-        for (ServerPlayer p : s.getPlayerList().getPlayers()) if (!EventsSystem.fresh(p) && p.getInventory().countItem(Stage.item("slip").getItem()) == 0) StorySystem.give(p, Stage.item("slip"));
+        EventsSystem.say(s, "Raid", "Thieves are after nine sacks of food in " + Hunt.world(party.ns) + ", at " + c.at.getX() + " / " + c.at.getZ() + ". Go there and stop them. You get marks and " + Goods.metalName(party.ns)
+                + ". The way is in your journal (J). It starts when you get there. After ten minutes they are gone.", true);
         return true;
-    }
-
-    void hear(ServerPlayer p, String what) {
-        MinecraftServer s = p.server;
-        CompoundTag t = EventsSystem.tag(s, this);
-        if (what.equals("bait")) {
-            if (EventsSystem.busyBut(s, p) || !EventsSystem.begin(s, this)) EventsSystem.whisper(p, "NOT NOW. ONE THING AT A TIME, AND THERE IS ONE.");
-            return;
-        }
-        if (EventsSystem.now(s) != this || t.getString("phase").equals("on")) return;
-        switch (what) {
-            case "raid_yes" -> {
-                t.putLong("until", EventsSystem.clock(s) + 5 * EventsSystem.MINUTE);
-                Facts.set(s, "events:answer", "yes");
-                EventsSystem.cry(s, "WE HOLD THE STORES! THEY COME IN FIVE MINUTES. READY SOONER? RIGHT CLICK THE SLIP AGAIN.", true);
-            }
-            case "raid_later" -> {
-                EventsSystem.cry(s, "THEY HAVE BEEN ASKED TO COME ANOTHER DAY. THEY SAID THAT IS FAIR.", false);
-                EventsSystem.done(s);
-                EventsSystem.data(s).putLong("next_raid", EventsSystem.clock(s) + EventsSystem.HOUR / 2);
-            }
-            case "raid_no" -> {
-                EventsSystem.cry(s, "NO RAID. JOAN STOOD ON THE WALL AND LOOKED AT THEM UNTIL THEY WENT HOME.", false);
-                EventsSystem.done(s);
-            }
-            case "raid_ready" -> t.putLong("until", Math.min(t.getLong("until"), EventsSystem.clock(s) + 40));
-            default -> {}
-        }
     }
 
     @Override
@@ -179,65 +179,45 @@ final class Raid extends Happening {
             fight(s, t);
             return;
         }
-        if (EventsSystem.clock(s) < t.getLong("until")) return;
-        boolean yes = Facts.get(s, "events:answer").equals("yes");
-        if (yes && EventsSystem.busy(s)) t.putLong("until", EventsSystem.clock(s) + 200);
-        else if (yes && !here(s, where.apply(s)).isEmpty()) {
+        if (EventsSystem.clock(s) % 10 != 0) return;
+        Camp c = camp(s, t);
+        if (c != null && !here(c, NEAR).isEmpty() && !EventsSystem.busy(s)) {
             t.putString("phase", "on");
             EventsSystem.tell(s);
-        } else {
-            EventsSystem.cry(s, yes ? "THEY CAME, FOUND NOBODY WORTH ROBBING, AND WENT HOME AGAIN." : "NOBODY ANSWERED, SO JOAN DID. FROM THE WALL. THEY HAVE GONE HOME.", false);
+        } else if (c == null || EventsSystem.clock(s) > t.getLong("until")) {
+            EventsSystem.say(s, "Raid", "Nobody came, and the thieves are gone. You lost nothing.", false);
             EventsSystem.done(s);
         }
     }
 
     @Override
     JsonObject page(ServerPlayer p, CompoundTag t) {
-        BlockPos board = WorldSystem.find(p.server, "firstmark:board"), mid = WorldSystem.find(p.server, "firstmark:first_stone");
-        Party party = party(t);
-        long minutes = Math.max(1, (t.getLong("until") - EventsSystem.clock(p.server) + EventsSystem.MINUTE - 1) / EventsSystem.MINUTE);
-        String soon = minutes == 1 ? "less than a minute" : minutes + " minutes";
-        JsonObject step = t.getString("phase").equals("on") ? EventsSystem.step("hold", "Stop the thieves in Firstmark. A thief with a sack glows and runs for a gate", "Hit the thief until the sack falls. Then walk over the sack, and it goes back.", 0, 1, mid, "firstmark")
-                : Facts.get(p.server, "events:answer").equals("yes") ? EventsSystem.step("ready", "Be in Firstmark. They come in " + soon, "They want the nine sacks at the kitchen, the smithy and the market. To start now, right click the slip or talk to Effie Loud at the notice board.", 0, 1, mid, "firstmark")
-                : EventsSystem.step("answer", "Say yes, no or tomorrow: right click the slip, or the notice board in Firstmark", "If you do not answer, they go home in " + soon + ". Saying no costs nothing.", 0, 1, board, "firstmark");
-        return EventsSystem.page("raid", "Nine Sacks", "firstmark", party.name + " want to steal nine sacks of food. For holding them you get marks, Firstmark Steel and a found weapon or piece of armour. The more sacks you keep, the better.", "Effie Loud", step);
+        BlockPos at = BlockPos.of(t.getLong("at"));
+        String ns = t.getString("party"), reward = "You get marks and " + Goods.metalName(ns) + ". The more sacks are left, the more you get.";
+        long minutes = Math.max(1, (t.getLong("until") - EventsSystem.clock(p.server)) / EventsSystem.MINUTE);
+        JsonObject step = t.getString("phase").equals("on") ? EventsSystem.step("hold", "Don't let the thieves take the nine sacks", "A thief with a sack glows and runs away. Hit it until the sack falls, then walk over the sack. A cake on the ground stops them for a while.", 0, 1, at, ns)
+                : EventsSystem.step("go", "Go to the nine sacks in " + Hunt.world(ns), "The thieves come when you are there. They wait " + minutes + " more " + (minutes == 1 ? "minute" : "minutes") + ". If you don't want to, do nothing.", 0, 1, at, ns);
+        return EventsSystem.page("raid", "Raid", ns, "Thieves want nine sacks of food. The last one to come is " + party(ns).name() + ". " + reward, "", step);
     }
 
     // ------------------------------------------------------------ the fight
 
-    private void open(MinecraftServer s, CompoundTag t, Town town) {
+    private void open(CompoundTag t, Camp c) {
         run = new Run();
-        run.town = town;
-        run.waves = Math.min(5, 3 + (EventsSystem.act(s) + 1) / 2);
+        run.camp = c;
+        run.party = party(t.getString("party"));
+        c.ways.forEach(w -> run.ways.add(Vec3.atBottomCenterOf(w)));
         for (int i = 0; i < SACKS; i++) {
             Sack k = run.sacks[i] = new Sack();
-            Vec3 store = town.stores.get(i / 3 % town.stores.size());
-            double a = i * Math.PI * 2 / 3;
-            k.home = k.at = store.add(Math.cos(a) * .9, 0, Math.sin(a) * .9);
+            double a = i / 3 * Math.PI * 2 / 3, b = i * Math.PI * 2 / 3;
+            Vec3 heap = c.middle().add(Math.cos(a) * 4, 0, Math.sin(a) * 4).add(Math.cos(b) * .9, 0, Math.sin(b) * .9);
+            k.home = k.at = new Vec3(heap.x, Hunt.floor(c.level, BlockPos.containing(heap)).getY(), heap.z);
             k.gone = (t.getInt("lost") >> i & 1) == 1;
-            if (!k.gone) k.body = body(town.level, k.home);
+            if (!k.gone) k.body = body(c.level, k.home);
         }
-        run.bar = new TuneBar(Component.literal("Sacks"), BossEvent.BossBarColor.YELLOW, BossEvent.BossBarOverlay.NOTCHED_10, "music.boss_firstmark");
-        for (String id : FIGHT) if (MobSystem.find(town.level, "firstmark:" + id) instanceof WkMob m) run.neighbours.add(m);
-        for (String id : HIDE) if (MobSystem.find(town.level, "firstmark:" + id) instanceof WkMob m) {
-            m.say("Under the crate, quick!");
-            Sched.in(30 + town.level.random.nextInt(30), () -> {
-                if (run == null || !m.isAlive()) return;
-                town.level.sendParticles(ParticleTypes.CLOUD, m.getX(), m.getY() + .8, m.getZ(), 14, .4, .5, .4, .02);
-                m.look(CRATE);
-                hidden.put(m.getUUID(), m);
-            });
-        }
-        String hired = Facts.get(s, "firstmark:militia");
-        for (int i = 2 + (hired.equals(Facts.UNKNOWN) ? 0 : Integer.parseInt(hired) / 2); i > 0; i--) {
-            WkMob m = MobSystem.spawn(town.level, "firstmark:watchman", BlockPos.containing(town.stores.get(i % town.stores.size()).add(2, 0, i - 1)));
-            if (m == null) continue;
-            Stage.keep(m);
-            m.setPersistenceRequired();
-            run.watch.add(m);
-        }
-        for (ServerPlayer p : here(s, town)) {
-            Fx.title(p, Component.literal("Nine Sacks"), Component.literal(party(t).name + " are at the gate"), 10, 60, 20);
+        run.bar = new TuneBar(Component.literal("Sacks"), BossEvent.BossBarColor.YELLOW, BossEvent.BossBarOverlay.NOTCHED_10, "music.boss_" + run.party.ns);
+        for (ServerPlayer p : here(c, SIZE)) {
+            Fx.title(p, Component.literal("Raid"), Component.literal("Don't let them take the sacks"), 10, 60, 20);
             p.playNotifySound(Sounds.get("sfx.horn"), SoundSource.PLAYERS, 1.2f, .8f);
         }
     }
@@ -250,24 +230,23 @@ final class Raid extends Happening {
 
     private void fight(MinecraftServer s, CompoundTag t) {
         if (run == null) {
-            Town town = where.apply(s);
-            if (town == null || !town.level.isLoaded(BlockPos.containing(town.middle))) {
-                // Nobody is near enough to rob.
-                if (EventsSystem.clock(s) % 1200 == 0) EventsSystem.done(s);
+            Camp c = camp(s, t);
+            if (c == null || !c.level.isLoaded(c.at)) {
+                // After a restart, with nobody near any more.
+                if (c == null || EventsSystem.clock(s) % 1200 == 0) EventsSystem.done(s);
                 return;
             }
-            open(s, t, town);
+            open(t, c);
         }
-        ServerLevel level = run.town.level;
-        List<ServerPlayer> here = here(s, run.town);
+        ServerLevel level = run.camp.level;
+        List<ServerPlayer> here = here(run.camp, SIZE);
         run.alone = here.isEmpty() ? run.alone + 1 : 0;
         if (run.alone > EventsSystem.MINUTE) {
-            EventsSystem.cry(s, "NOBODY WAS LEFT TO ROB, SO THEY WENT HOME. THE SACKS ARE FINE.", false);
+            EventsSystem.say(s, "Raid", "Everybody left, and so did the thieves. The raid is over.", false);
             EventsSystem.done(s);
             return;
         }
-        int left = 0;
-        for (Sack k : run.sacks) if (!k.gone) left++;
+        int left = left();
         Set.copyOf(run.bar.getPlayers()).stream().filter(p -> !here.contains(p)).forEach(run.bar::removePlayer);
         here.forEach(run.bar::addPlayer);
         run.bar.setName(Component.literal(left == 1 ? "One sack left" : left + " sacks left"));
@@ -278,7 +257,7 @@ final class Raid extends Happening {
         }
         if (run.pause > 0) {
             if (--run.pause == 0) {
-                if (t.getInt("wave") >= run.waves) finish(s, t, left);
+                if (t.getInt("wave") >= WAVES) finish(s, t, left);
                 else send(s, t, here);
             }
             return;
@@ -286,64 +265,52 @@ final class Raid extends Happening {
         run.age++;
         sacks(level, t, here);
         if (run.age % 5 == 0) drive(level, t);
-        if (run.age % 20 == 0) obstacles(level, here);
-        if (run.age % 20 == 10) neighbours(level);
+        if (run.age % 20 == 0) cake(level);
         run.crew.removeIf(m -> !m.isAlive() || m.isRemoved());
-        // Some leaders kneel instead of dying. That is beaten too, and after a moment they go.
-        if (run.age % 40 == 0) for (WkMob m : List.copyOf(run.crew)) if (m.state() == WkMob.State.KNEEL) leave(m, "FINE! KEEP YOUR TURNIPS!");
         // A wave that hides somewhere for two minutes has lost interest.
-        if (run.age > 2400) for (WkMob m : List.copyOf(run.crew)) leave(m, "WE WERE JUST LOOKING");
+        if (run.age > 2400) for (WkMob m : List.copyOf(run.crew)) leave(m, "BYE!");
         if (run.crew.isEmpty()) {
-            run.pause = t.getInt("wave") >= run.waves ? 50 : 160;
-            run.rung = false;
+            run.pause = t.getInt("wave") >= WAVES ? 50 : 120;
             for (Sack k : run.sacks) if (!k.gone && !k.at.equals(k.home)) bring(level, k, null);
         }
     }
 
     private void send(MinecraftServer s, CompoundTag t, List<ServerPlayer> here) {
-        int wave = t.getInt("wave") + 1, act = EventsSystem.act(s), hard = Difficulty.of(s).ordinal();
+        int wave = t.getInt("wave") + 1;
         t.putInt("wave", wave);
         run.age = 0;
         run.was.clear();
         run.wants.clear();
-        Party party = party(t);
-        ServerLevel level = run.town.level;
-        boolean last = wave == run.waves;
-        int n = Math.min(6, 1 + act / 3 + wave / 2 + Math.max(0, hard - 1) + Math.max(1, here.size()) - 1);
+        ServerLevel level = run.camp.level;
+        boolean last = wave == WAVES;
+        int n = Math.min(6, wave + Math.max(1, here.size()));
         for (int i = 0; i < n + (last ? 1 : 0); i++) {
             boolean leader = i == n;
-            Vec3 gate = run.town.gates.get(leader ? 0 : i % Math.min(wave, run.town.gates.size()));
-            Vec3 in = run.town.middle.subtract(gate).multiply(1, 0, 1).normalize();
-            double along = level.random.nextDouble() * 5, across = level.random.nextDouble() * 5 - 2.5;
-            // A leader sleeps until somebody is near, so it starts between the stores.
-            Vec3 at = leader ? run.town.middle.subtract(in.scale(12)) : gate.add(in.x * along - in.z * across, 0, in.z * along + in.x * across);
-            String id = leader ? party.leader : party.crew[(i + wave) % party.crew.length];
-            WkMob m = MobSystem.spawn(level, id, floor(level, at));
+            Vec3 way = run.ways.get(i % Math.min(wave, run.ways.size())), in = run.camp.middle().subtract(way).multiply(1, 0, 1).normalize();
+            double along = level.random.nextDouble() * 4, across = level.random.nextDouble() * 4 - 2;
+            // A leader sleeps until somebody is near, so it starts close to the sacks.
+            Vec3 at = leader ? run.camp.middle().subtract(in.scale(12)) : way.add(in.x * along - in.z * across, 0, in.z * along + in.x * across);
+            WkMob m = guest(level, leader ? run.party.leader : run.party.crew[(i + wave) % run.party.crew.length], Hunt.floor(level, BlockPos.containing(at)));
             if (m == null) continue;
-            Stage.keep(m);
-            m.setPersistenceRequired();
-            m.guest = true;
-            int home = m.def().act;
-            double weight = Balance.enemyHealth(act, 1) / Balance.enemyHealth(home, 1);
-            m.tough = weight * (leader ? .7 : .8);
-            m.fierce = Balance.threat(act) / Balance.threat(home);
-            m.setHealth(m.getMaxHealth());
             run.crew.add(m);
             // Two of three come for the sacks, the others for whoever minds.
             if (!leader && i % 3 != 2) run.wants.put(m.getUUID(), level.random.nextInt(SACKS));
             if (leader) Sched.in(30, () -> here.stream().filter(p -> p.isAlive() && p.level() == level).min(Comparator.comparingDouble(p -> p.distanceToSqr(m))).ifPresent(m::begin));
         }
-        String text = last ? "And the one who had the idea" : wave == 1 ? "By the Marker Gate" : wave == 2 ? "By two gates" : "By every gate";
         for (ServerPlayer p : here) {
-            Fx.title(p, Component.literal(last ? "The last of them" : wave == 1 ? "Here they come" : "More of them"), Component.literal(text), 5, 45, 15);
+            Fx.title(p, Component.literal("Wave " + wave + " of " + WAVES), Component.literal(last ? "With " + run.party.name() : "Thieves are coming"), 5, 45, 15);
             p.playNotifySound(Sounds.get("sfx.bell"), SoundSource.PLAYERS, 1.3f, .9f);
         }
     }
 
-    /** The floor near this place, not the roof above it. */
-    private static BlockPos floor(ServerLevel level, Vec3 at) {
-        BlockPos g = EventsSystem.ground(level, at.x, at.z);
-        return g.getY() - at.y > 4 ? BlockPos.containing(at) : g;
+    /** As strong as in its own world, but it drops nothing and counts for no dungeon. */
+    static WkMob guest(ServerLevel level, String id, BlockPos at) {
+        WkMob m = MobSystem.spawn(level, id, at);
+        if (m == null) return null;
+        Stage.keep(m);
+        m.setPersistenceRequired();
+        m.guest = true;
+        return m;
     }
 
     private void sacks(ServerLevel level, CompoundTag t, List<ServerPlayer> here) {
@@ -355,7 +322,7 @@ final class Raid extends Happening {
                 WkMob m = k.thief;
                 if (!m.isAlive() || m.isRemoved() || m.getHealth() < k.health * .6f) {
                     k.thief = null;
-                    k.at = Vec3.atBottomCenterOf(floor(level, m.position()));
+                    k.at = Vec3.atBottomCenterOf(Hunt.floor(level, m.blockPosition()));
                     Stage.move(k.body, k.at.add(0, .55, 0));
                     Fx.popup(level, k.at.add(0, 1.6, 0), "OOF! DROPPED IT!", 0xE8B84A, 1.1f);
                     Fx.sound(level, k.at, Sounds.get("sfx.thud"), 1, .9f);
@@ -391,18 +358,18 @@ final class Raid extends Happening {
             for (Sack k : run.sacks) if (k.thief == m) mine = k;
             if (mine != null) {
                 m.setTarget(null);
-                Vec3 gate = near(run.town.gates, m.position());
+                Vec3 gate = near(run.ways, m.position());
                 if (m.position().multiply(1, 0, 1).distanceTo(gate.multiply(1, 0, 1)) < 5) {
                     mine.gone = true;
                     mine.thief = null;
                     for (int i = 0; i < SACKS; i++) if (run.sacks[i] == mine) t.putInt("lost", t.getInt("lost") | 1 << i);
                     Stage.drop(mine.body);
-                    leave(m, "THANKS FOR SUPPER!");
+                    leave(m, "THANKS!");
                 } else walk(level, m, gate, .95);
                 continue;
             }
             if (want == null) {
-                if (m.getTarget() == null && !m.kind().endsWith("boss")) walk(level, m, near(run.town.stores, m.position()), 1);
+                if (m.getTarget() == null && !m.kind().endsWith("boss")) walk(level, m, run.camp.middle(), 1);
                 continue;
             }
             Sack k = run.sacks[want];
@@ -437,16 +404,16 @@ final class Raid extends Happening {
 
     /** With a sack to the gate, without one to a sack, and whoever wants none to somebody who minds. */
     private Vec3 goal(ServerLevel level, WkMob m) {
-        for (Sack k : run.sacks) if (k.thief == m) return near(run.town.gates, m.position());
+        for (Sack k : run.sacks) if (k.thief == m) return near(run.ways, m.position());
         Integer want = run.wants.get(m.getUUID());
         if (want != null) return run.sacks[want].at;
-        var p = level.getNearestPlayer(m, run.town.size);
-        return p == null ? near(run.town.stores, m.position()) : p.position();
+        var p = level.getNearestPlayer(m, SIZE);
+        return p == null ? run.camp.middle() : p.position();
     }
 
     private static void step(ServerLevel level, WkMob m, Vec3 goal, double far) {
         Vec3 to = goal.subtract(m.position()).multiply(1, 0, 1);
-        BlockPos g = floor(level, m.position().add(to.normalize().scale(Math.min(far, to.length()))));
+        BlockPos g = Hunt.floor(level, BlockPos.containing(m.position().add(to.normalize().scale(Math.min(far, to.length())))));
         m.teleportTo(g.getX() + .5, g.getY(), g.getZ() + .5);
     }
 
@@ -457,12 +424,12 @@ final class Raid extends Happening {
     /** In stretches that pathfinding can manage. */
     private static void walk(ServerLevel level, WkMob m, Vec3 to, double speed) {
         Vec3 way = to.subtract(m.position()).multiply(1, 0, 1);
-        if (way.length() > 14) to = Vec3.atBottomCenterOf(floor(level, m.position().add(way.normalize().scale(14))));
+        if (way.length() > 14) to = Vec3.atBottomCenterOf(Hunt.floor(level, BlockPos.containing(m.position().add(way.normalize().scale(14)))));
         m.getNavigation().moveTo(to.x, to.y, to.z, speed);
     }
 
     private void leave(WkMob m, String word) {
-        ServerLevel level = run.town.level;
+        ServerLevel level = run.camp.level;
         Fx.popup(level, m.getEyePosition().add(0, .6, 0), word, 0xF2E6C8, 1.2f);
         Fx.sound(level, m.position(), Sounds.get("sfx.poof"), 1, 1);
         level.sendParticles(ParticleTypes.POOF, m.getX(), m.getY() + 1, m.getZ(), 16, .4, .7, .4, .03);
@@ -471,116 +438,43 @@ final class Raid extends Happening {
         Stage.drop(m);
     }
 
-    /** What the players prepared. Nothing of it is used up or broken. */
-    private void obstacles(ServerLevel level, List<ServerPlayer> here) {
-        Block wall = Stage.state("firstmark:barricade").getBlock(), lamp = Stage.state("firstmark:night_lamp").getBlock();
+    /** Nobody walks past a cake, once each. It is not used up. */
+    private void cake(ServerLevel level) {
         for (WkMob m : run.crew) {
-            if (m.kind().endsWith("boss")) continue;
-            Set<Long> seen = run.seen.computeIfAbsent(m.getUUID(), k -> new HashSet<>());
+            if (m.kind().endsWith("boss") || run.fed.contains(m.getUUID())) continue;
             for (BlockPos q : BlockPos.betweenClosed(m.blockPosition().offset(-5, -1, -5), m.blockPosition().offset(5, 2, 5))) {
-                BlockState b = level.getBlockState(q);
-                if (b.isAir()) continue;
-                if (b.is(lamp)) {
-                    m.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 30, 1));
-                    m.addEffect(new MobEffectInstance(MobEffects.GLOWING, 60));
-                } else if (b.is(wall) && q.closerThan(m.blockPosition(), 2.6) && seen.size() < 40 && seen.add(q.asLong())) {
-                    m.stagger(50);
-                    Fx.popup(level, m.getEyePosition().add(0, .7, 0), "WHO PUT THIS HERE?", 0xC2A878, .9f);
-                    break;
-                } else if ((b.getBlock() instanceof CakeBlock || b.getBlock() instanceof CandleCakeBlock) && seen.add(0L)) {
-                    // Once each: they say it was a little dry.
-                    Vec3 at = Vec3.atBottomCenterOf(q);
-                    m.getNavigation().moveTo(at.x, at.y, at.z, 1.3);
-                    m.stagger(120);
-                    Fx.popup(level, m.getEyePosition().add(0, .7, 0), "CAKE!", 0xF0A8C0, 1.4f);
-                    Fx.sound(level, m.position(), Sounds.get("sfx.crunch"), 1, 1);
-                    here.stream().min(Comparator.comparingDouble(p -> p.distanceToSqr(m))).ifPresent(p -> Feats.count(p, "events:let_them_eat", 1));
-                    break;
-                }
+                Block b = level.getBlockState(q).getBlock();
+                if (!(b instanceof CakeBlock || b instanceof CandleCakeBlock)) continue;
+                run.fed.add(m.getUUID());
+                m.getNavigation().moveTo(q.getX() + .5, q.getY(), q.getZ() + .5, 1.3);
+                m.stagger(120);
+                Fx.popup(level, m.getEyePosition().add(0, .7, 0), "CAKE!", 0xF0A8C0, 1.4f);
+                Fx.sound(level, m.position(), Sounds.get("sfx.crunch"), 1, 1);
+                break;
             }
         }
-    }
-
-    /** Whoever lives here and is not under a crate, and the watch. */
-    private void neighbours(ServerLevel level) {
-        for (WkMob w : run.watch) {
-            WkMob foe = closest(w, 26);
-            if (foe == null || !w.isAlive()) continue;
-            w.getNavigation().moveTo(foe, 1.25);
-            if (w.distanceTo(foe) < 3.4 + foe.getBbWidth() / 2) hit(level, w, foe, "OI!");
-        }
-        for (WkMob w : run.neighbours) {
-            WkMob foe = w.isAlive() ? closest(w, 13) : null;
-            if (foe == null) continue;
-            w.getNavigation().moveTo(foe, 1.1);
-            if (w.distanceTo(foe) < 3 + foe.getBbWidth() / 2) hit(level, w, foe, CRY.getOrDefault(w.contentId().substring(10), "OI!"));
-        }
-    }
-
-    private WkMob closest(WkMob to, double r) {
-        return run.crew.stream().filter(m -> m.isAlive() && m.distanceTo(to) < r).min(Comparator.comparingDouble(m -> m.distanceToSqr(to))).orElse(null);
-    }
-
-    private static void hit(ServerLevel level, WkMob by, WkMob foe, String word) {
-        foe.hurt(level.damageSources().generic(), foe.getMaxHealth() * (foe.kind().endsWith("boss") ? .01f : .16f));
-        Vec3 away = foe.position().subtract(by.position()).multiply(1, 0, 1).normalize();
-        Fx.push(foe, away.scale(.35).add(0, .15, 0));
-        Fx.popup(level, by.getEyePosition().add(0, .7, 0), word, 0xF2B950, .9f);
-        Fx.sound(level, foe.position(), Sounds.get("sfx.bonk"), .8f, 1);
-    }
-
-    /** One pull at any bell in town per wave, and everybody drops what he is holding. */
-    private void ring(ServerPlayer p, BlockPos at) {
-        if (run == null || run.rung || run.crew.isEmpty() || p.level() != run.town.level || Vec3.atCenterOf(at).distanceTo(run.town.middle) > run.town.size) return;
-        run.rung = true;
-        Fx.popup(run.town.level, Vec3.atCenterOf(at).add(0, 1, 0), "DONG!", 0xE8B84A, 2);
-        Fx.sound(run.town.level, Vec3.atCenterOf(at), Sounds.get("sfx.bell"), 3, .7f);
-        for (Sack k : run.sacks) if (k.thief != null) k.health = Float.MAX_VALUE;
-        for (WkMob m : run.crew) if (!m.kind().endsWith("boss")) m.stagger(50);
     }
 
     // ------------------------------------------------------------ after
 
     private void finish(MinecraftServer s, CompoundTag t, int left) {
-        Party party = party(t);
-        int act = EventsSystem.act(s);
-        List<ServerPlayer> here = here(s, run.town);
-        for (WkMob m : List.copyOf(run.crew)) leave(m, "THANKS FOR SUPPER!");
-        String how = left == SACKS ? "all" : left >= 5 ? "held" : left > 0 ? "mostly" : "lost";
-        EventsSystem.cry(s, switch (how) {
-            case "all" -> "ALL NINE! SUPPER IS ON THE TABLE, AND SO IS BRAM.";
-            case "held" -> left + " SACKS LEFT! THAT IS SUPPER, AND BREAKFAST.";
-            case "mostly" -> left == 1 ? "ONE SACK LEFT. BRAM SAYS HE CAN DO SOUP." : left + " SACKS LEFT. BRAM SAYS HE CAN DO SOUP.";
-            default -> "THEY HAVE THE LOT. HETTIE COBB SAYS SHE HAS ONE MORE IN THE CELLAR, AND THAT THEY SHOULD TRY.";
-        }, true);
-        Vec3 stone = run.town.middle;
-        for (int i = 0; i < 6 && left > 0; i++) Sched.in(i * 8, () -> run_fire(s, stone));
+        List<ServerPlayer> here = here(run.camp, SIZE);
+        for (WkMob m : List.copyOf(run.crew)) leave(m, "BYE!");
+        ServerLevel level = run.camp.level;
+        Vec3 mid = run.camp.middle();
+        for (int i = 0; i < 6 && left > 0; i++) Sched.in(i * 8, () -> run_fire(level, mid));
         for (ServerPlayer p : here) {
-            Fx.title(p, Component.literal(left == 0 ? "Soup" : left == SACKS ? "Not one turnip" : "The stores are held"), Component.literal(left + " of nine sacks"), 10, 70, 20);
+            Fx.title(p, Component.literal(left == 0 ? "The sacks are gone" : "Raid won"), Component.literal(left + " of nine sacks saved"), 10, 70, 20);
             p.playNotifySound(Sounds.get(left > 0 ? "sfx.victory" : "sfx.deny"), SoundSource.PLAYERS, 1, 1);
-            StorySystem.give(p, StorySystem.stack("worldkeepers:coin*" + (4 + act * 2 + left)));
-            Hooks.run(p, List.of("xp:" + (20 + act * 25) * (left + 3) / 4));
             if (left == 0) continue;
-            StorySystem.give(p, Quirks.find(p, party.ns, Math.max(act, 0), left == SACKS ? 2 : left >= 5 ? 1 : 0));
-            StorySystem.give(p, StorySystem.stack("firstmark:firstmark_steel*" + (left >= 5 ? 4 : 2)));
+            Goods.pay(p, run.party.ns, left / (double) SACKS);
             Hooks.signal(p, "events:raid_held");
-            Keeper k = Keeper.of(p);
-            if (left >= 5 && !k.flag("events:tenth_sack")) {
-                k.flag("events:tenth_sack", true);
-                // The first time, out of the table events:reward_raid.
-                StorySystem.give(p, Stage.item("tenth_sack"));
-                StorySystem.give(p, Stage.item("sack"));
-                EventsSystem.whisper(p, "HETTIE COBB LEFT THIS FOR YOU. SHE SAYS IT WAS ONLY EVER A SPARE.");
-            }
-            if (left == SACKS) Feats.earn(p, "events:not_one_turnip");
         }
-        Facts.set(s, "events:raid", how);
-        EventsSystem.data(s).putInt("raids", EventsSystem.data(s).getInt("raids") + 1);
+        Facts.set(s, "events:raid", left == SACKS ? "all" : left > 0 ? "held" : "lost");
         EventsSystem.done(s);
     }
 
-    private static void run_fire(MinecraftServer s, Vec3 at) {
-        ServerLevel level = s.overworld();
+    private static void run_fire(ServerLevel level, Vec3 at) {
         double a = level.random.nextDouble() * Mth.TWO_PI;
         Vec3 up = at.add(Math.cos(a) * 7, 9 + level.random.nextDouble() * 5, Math.sin(a) * 7);
         Fx.sphere(level, ParticleTypes.FIREWORK, up, 1.6, 40);
@@ -589,30 +483,16 @@ final class Raid extends Happening {
 
     @Override
     void clear(MinecraftServer s, CompoundTag t) {
-        hidden.values().forEach(m -> {
-            if (m.shown().id.equals(CRATE)) m.look(null);
-            m.say("Is it over? Did they take the turnips?");
-        });
-        hidden.clear();
-        if (run != null) {
-            for (Sack k : run.sacks) Stage.drop(k.body);
-            Stage.drop(run.crew);
-            Stage.drop(run.watch);
-            run.bar.removeAllPlayers();
-        }
-        run = null;
-    }
-
-    /** Somebody who was under a crate when the server stopped. */
-    void uncrate(WkMob m) {
-        if (m.shown().id.equals(CRATE) && !m.contentId().equals(CRATE) && !hidden.containsKey(m.getUUID())) m.look(null);
+        if (run == null) return;
+        for (Sack k : run.sacks) Stage.drop(k.body);
+        Stage.drop(run.crew);
+        forget();
     }
 
     @Override
     void forget() {
         if (run != null) run.bar.removeAllPlayers();
         run = null;
-        hidden.clear();
     }
 
     // ------------------------------------------------------------ for the tests and the cameras
@@ -627,10 +507,11 @@ final class Raid extends Happening {
     }
 
     /** Who is still here, and in what state. */
-    String left(ServerLevel level) {
+    String state() {
+        if (run == null) return " not begun";
         StringBuilder b = new StringBuilder();
-        for (WkMob m : crew()) b.append(' ').append(m.contentId()).append(" age ").append(m.tickCount).append(' ').append(m.state()).append(" health ").append(Math.round(m.getHealth())).append(level.isPositionEntityTicking(m.blockPosition()) ? ";" : " frozen;");
-        return run == null ? " not begun" : b + " pause " + run.pause + ", age " + run.age;
+        for (WkMob m : crew()) b.append(' ').append(m.contentId()).append(" age ").append(m.tickCount).append(' ').append(m.state()).append(" health ").append(Math.round(m.getHealth())).append(run.camp.level.isPositionEntityTicking(m.blockPosition()) ? ";" : " frozen;");
+        return b + " pause " + run.pause + ", age " + run.age;
     }
 
     void hurry() {

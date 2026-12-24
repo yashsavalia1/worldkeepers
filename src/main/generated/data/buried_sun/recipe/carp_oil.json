@@ -1,0 +1,1 @@
+{"fabric:load_conditions":[{"condition":"fabric:all_mods_loaded","values":["create"]}],"type":"create:emptying","ingredients":[{"item":"buried_sun:boiler_carp"}],"results":[{"id":"buried_sun:carp_oil","amount":500}]}

@@ -1,0 +1,1 @@
+{"fabric:load_conditions":[{"condition":"fabric:all_mods_loaded","values":["create"]}],"type":"create:compacting","ingredients":[{"item":"workshop:giant_scrap"},{"item":"workshop:giant_scrap"},{"item":"workshop:hard_board"},{"item":"workshop:hard_board"},{"item":"workshop:hot_glue"}],"results":[{"id":"workshop:portal_beam","count":4}]}

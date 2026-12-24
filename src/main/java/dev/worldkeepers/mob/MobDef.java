@@ -2,6 +2,7 @@ package dev.worldkeepers.mob;
 
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
+import dev.worldkeepers.boss.Bosses;
 import dev.worldkeepers.core.Balance;
 import dev.worldkeepers.core.Content;
 import net.minecraft.world.entity.EntityType;
@@ -25,8 +26,10 @@ public final class MobDef {
 
     public final JsonObject json;
     public final String id, ns, path, name, kind, mood, move, voice, hurts;
+    /** The layer of its world less one, 0 to 6: how strong things are there. */
     public final int act;
-    public final double health, speed, arena;
+    /** damage: of one plain hit, before armor. */
+    public final double health, damage, speed, arena;
     public final float size, width, height;
     public final Set<String> traits;
     public final List<Atk> attacks;
@@ -113,6 +116,14 @@ public final class MobDef {
         int colon = id.indexOf(':');
         ns = id.substring(0, colon);
         path = id.substring(colon + 1);
+        Bosses.Boss plan = Bosses.by(id);
+        if (plan != null) {
+            // Everybody who reads the entry, also the journal, finds what the plan says.
+            j.addProperty("name", plan.name(id));
+            j.addProperty("tip", plan.trick());
+            j.addProperty("title", "");
+            j.addProperty("kind", plan.last() ? "boss" : "miniboss");
+        }
         name = Content.str(j, "name", path);
         kind = Content.str(j, "kind", "mob");
         boolean person = kind.equals("npc");
@@ -120,8 +131,12 @@ public final class MobDef {
         move = Content.str(j, "move", "walk");
         voice = VOICES.getOrDefault(Content.str(j, "voice", ""), Content.str(j, "voice", ""));
         hurts = Content.str(j, "hurts", "normal");
-        act = Content.integer(j, "act", 1);
-        health = Math.max(1, Balance.enemyHealth(act, Content.num(j, "hits", kind.equals("boss") ? 150 : kind.equals("miniboss") ? 45 : 5)) * Tuning.health(id));
+        act = Balance.step(ns, Content.integer(j, "act", 1));
+        // As strong as the set one should have at its place. At home a set is stronger, bosses count on that, others do not.
+        double hits = Content.num(j, "hits", kind.equals("boss") ? 150 : kind.equals("miniboss") ? 45 : 5) * Tuning.health(id, boss());
+        if (plan != null && !plan.last()) hits = Math.min(hits, Tuning.MOST / plan.mobs().size());
+        health = Math.max(1, Balance.grown(Balance.enemyHealth(act, hits), Bosses.level(id), boss()));
+        damage = Balance.grown(Balance.enemyDamage(act, hurts), Bosses.level(id), boss());
         speed = Content.num(j, "speed", 1);
         arena = Content.num(j, "arena", 16);
         size = (float) Content.num(j, "size", 1);

@@ -285,8 +285,8 @@ final class FairCamp {
         gate.box(dark, 0, 4.25, 0, 6.3, .16, .3);
         gate.box(dark, 0, 5.35, 0, 6.3, .12, .3);
         for (int i = 0; i < 6; i++) gate.box(i % 2 == 0 ? Blocks.SPRUCE_PLANKS.defaultBlockState() : dark, -2.35 + i * .94, 4.41, 0, .94, .94, .12);
-        gate.sign("THE NEARLY FAIR", 4.62, .22, 0xFFD27A, 2.1f);
-        gate.sign("THE NEARLY FAIR", 4.62, -.22, 0xFFD27A, 2.1f);
+        gate.sign("THE FAIR", 4.62, .22, 0xFFD27A, 2.1f);
+        gate.sign("THE FAIR", 4.62, -.22, 0xFFD27A, 2.1f);
         for (int i = 0; i < 12; i++) gate.box(i % 2 == 0 ? red : cream(), -2.75 + i * .5, 3.75 - Math.sin(Math.PI * (i + .5) / 12) * .3, 0, .52, .5, .08);
         // Lamp posts along the path that leads in.
         List<Vec3> left = new ArrayList<>(List.of(gate.world(-3, 4.9, 0))), right = new ArrayList<>(List.of(gate.world(3, 4.9, 0)));
@@ -376,7 +376,7 @@ final class FairCamp {
             t.put("transformation", move);
             e.load(t);
         }
-        w.sign("TOFFEE, SOON", 2.95, 1.1, 0xF2E6C8, .9f);
+        w.sign("HOT TOFFEE", 2.95, 1.1, 0xF2E6C8, .9f);
         BlockState hay = Blocks.HAY_BLOCK.defaultBlockState(), barrel = Blocks.BARREL.defaultBlockState(), crate = Blocks.COMPOSTER.defaultBlockState();
         int[][] at = {{-3, -8}, {3, -8}, {-9, -2}, {-9, 6}, {-3, 11}, {4, 11}, {9, 6}, {9, -2}, {-5, -9}};
         for (int i = 0; i < at.length; i++) {

@@ -2,7 +2,7 @@
   "required": true,
   "package": "dev.worldkeepers.mixin.gear",
   "compatibilityLevel": "JAVA_21",
-  "mixins": ["BlockDropsMixin"],
+  "mixins": ["BlockDropsMixin", "SteadyMixin", "SwingMixin", "ToolSpeedMixin"],
   "client": [],
   "injectors": {
     "defaultRequire": 1

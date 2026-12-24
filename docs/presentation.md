@@ -139,7 +139,7 @@ Shake, flash and slow motion follow the same rule and have their own slider.
 
 Icon and window title · tips that match the current act · music credit in the pause menu · autosave sign · a photo mode with paper frame · "what was I doing?" summary after a week away · server list picture and text · own cursor for our screens · death messages in the voice of each world · a goodbye line from the innkeeper on quitting.
 
-The icon and all pictures on a public download page must be made by a person if we publish on Modrinth. See [the plan](plan.md).
+The icon and all pictures on a public download page must be made by a person if we publish on Modrinth.
 
 ## Order of building
 

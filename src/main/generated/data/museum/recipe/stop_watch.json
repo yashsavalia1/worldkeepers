@@ -1,0 +1,1 @@
+{"type":"minecraft:crafting_shaped","category":"misc","key":{"H":{"item":"museum:big_clock_hand"},"B":{"item":"museum:brass_sheet"},"A":{"item":"museum:amber_glass"},"S":{"item":"museum:clock_spring"}},"pattern":[" H ","BAB"," S "],"result":{"id":"museum:stop_watch","count":1}}

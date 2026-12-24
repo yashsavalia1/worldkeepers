@@ -1,0 +1,1 @@
+{"fabric:load_conditions":[{"condition":"fabric:all_mods_loaded","values":["toms_storage"]}],"type":"minecraft:crafting_shaped","category":"misc","key":{"P":{"tag":"minecraft:planks"},"S":{"item":"minecraft:stick"},"C":{"tag":"c:chests/wooden"}},"pattern":["PSP","SCS","PSP"],"result":{"id":"toms_storage:trim","count":2}}

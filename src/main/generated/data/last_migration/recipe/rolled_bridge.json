@@ -1,0 +1,1 @@
+{"type":"minecraft:crafting_shaped","category":"misc","key":{"P":{"item":"minecraft:spruce_planks"},"S":{"item":"last_migration:hook_strap"}},"pattern":["PPP","S S"],"result":{"id":"last_migration:rolled_bridge","count":1}}

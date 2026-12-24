@@ -1,0 +1,1 @@
+{"type":"minecraft:crafting_shaped","category":"misc","key":{"H":{"item":"last_migration:white_hide"},"R":{"item":"last_migration:runner_stone"},"C":{"item":"firstmark:signal_crystal"}},"pattern":["HRH","RCR","HRH"],"result":{"id":"last_migration:gate_stone","count":4}}

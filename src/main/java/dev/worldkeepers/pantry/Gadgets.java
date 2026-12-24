@@ -53,6 +53,8 @@ final class Gadgets {
     private Gadgets() {}
 
     static void init() {
+        // Pell leaves by a delayed task, which a stop would drop.
+        net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents.SERVER_STOPPING.register(server -> MobSystem.remove(server, "pantry:pell"));
         // His two minutes are not written down. Whoever stopped the server meanwhile does not keep him for good.
         net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents.SERVER_STARTED.register(server -> {
             if (Content.get("npcs", "pantry:pell") != null) MobSystem.remove(server, "pantry:pell");
@@ -150,7 +152,7 @@ final class Gadgets {
         h.onTick = x -> {
             ServerPlayer o = x.owner();
             if (o == null || x.tickCount % 10 != 1) return;
-            for (LivingEntity e : Blows.around(o, x.position(), 16)) if (e instanceof Mob m && !big(e, "I do not take the word of a vegetable.")) m.setTarget(x);
+            for (LivingEntity e : Blows.around(o, x.position(), 16)) if (e instanceof Mob m && !big(e, "I don't take the word of a vegetable.")) m.setTarget(x);
             if (x.tickCount % 70 == 1) {
                 word(level, top(x).add(0, .4, 0), lines[o.getRandom().nextInt(lines.length)], GOLD, 1.2f);
                 sound(level, x.position(), "voice.talk_3", 1, .8f);
@@ -641,7 +643,7 @@ final class Gadgets {
         if (at == null) return no(p, "Use it on wool, glass, concrete, terracotta or carpet. Sneak and use for another colour.");
         ServerLevel level = p.serverLevel();
         Block from = level.getBlockState(at).getBlock(), to = dyed(from, color);
-        if (to == null || to == from) return no(p, to == from ? "It is that colour already. It is proud of it." : "The paint does not want to stick to this.");
+        if (to == null || to == from) return no(p, to == from ? "It is that colour already. It is proud of it." : "The paint doesn't want to stick to this.");
         Deque<BlockPos> next = new ArrayDeque<>(List.of(at));
         Set<BlockPos> done = new LinkedHashSet<>();
         while (!next.isEmpty() && done.size() < 32) {
@@ -727,7 +729,7 @@ final class Gadgets {
             level.setBlock(q, st, 3);
             if (laid % 4 == 0) puff(level, Vec3.atCenterOf(q), ParticleTypes.END_ROD, 1, .4, .02);
         }
-        if (laid == 0) return no(p, missing > 0 ? "You do not carry the blocks for this." : "No room for the print.");
+        if (laid == 0) return no(p, missing > 0 ? "You don't carry the blocks for this." : "No room for the print.");
         sound(level, Vec3.atCenterOf(o), "sfx.stamp", 1.5f, .7f);
         word(level, Vec3.atCenterOf(o).add(0, 2, 0), "STAMP!", 0x4A78C8, 2);
         Fx.shake(level, Vec3.atCenterOf(o), 10, .4f, 5);

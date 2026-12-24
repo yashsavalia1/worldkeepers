@@ -1,0 +1,1 @@
+{"type":"minecraft:crafting_shaped","category":"misc","key":{"T":{"item":"workshop:tack_sheet"},"R":{"item":"workshop:rubber"},"B":{"item":"workshop:bean_rope"}},"pattern":["T T","RBR","T T"],"result":{"id":"workshop:backpack_up_3","count":1}}

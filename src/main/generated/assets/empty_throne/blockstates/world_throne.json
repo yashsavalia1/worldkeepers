@@ -1,0 +1,1 @@
+{"variants":{"facing=north":{"model":"empty_throne:block/world_throne","y":0},"facing=east":{"model":"empty_throne:block/world_throne","y":90},"facing=south":{"model":"empty_throne:block/world_throne","y":180},"facing=west":{"model":"empty_throne:block/world_throne","y":270}}}

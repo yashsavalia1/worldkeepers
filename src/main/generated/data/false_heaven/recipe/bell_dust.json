@@ -1,0 +1,1 @@
+{"fabric:load_conditions":[{"condition":"fabric:all_mods_loaded","values":["create"]}],"type":"create:crushing","ingredients":[{"item":"false_heaven:bell_metal_scrap"}],"results":[{"id":"false_heaven:bell_dust","count":2}],"processing_time":150}

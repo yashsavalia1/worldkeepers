@@ -1,0 +1,1 @@
+{"fabric:load_conditions":[{"condition":"fabric:all_mods_loaded","values":["tonifarming"]}],"type":"minecraft:crafting_shaped","category":"misc","key":{"S":{"item":"minecraft:string"},"L":{"item":"minecraft:leather"}},"pattern":[" S ","L L"," L "],"result":{"id":"tonifarming:seed_bag","count":1}}

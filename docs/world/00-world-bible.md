@@ -1,6 +1,6 @@
 # World bible
 
-The shared truth behind every Worldkeepers world. Contains the whole mystery, so it is one big spoiler. The [design](../design.md) is the spec. This file answers the questions the README leaves open. Every answer here is a proposal: change it here first, then in the worlds.
+The shared truth behind every Worldkeepers world. Contains the whole mystery, so it is one big spoiler. This file answers the questions the README leaves open. Every answer here is a proposal: change it here first, then in the worlds.
 
 **Rule for writers:** if a world contradicts this file, the world is wrong.
 

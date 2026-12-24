@@ -273,11 +273,6 @@ final class WkModel {
                 armX += .12f;
                 tall += Mth.sin(a.age * .05f) * .018f;
             }
-            case KNEEL -> {
-                headDrop = .5f;
-                legFold = 1;
-                pitch += biped ? .16f : 0;
-            }
             case SIT -> {
                 legFold = 1;
                 headDrop = .2f;

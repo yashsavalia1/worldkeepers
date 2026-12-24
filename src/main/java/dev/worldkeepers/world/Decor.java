@@ -61,7 +61,9 @@ final class Decor {
             if (b == null) continue;
             BlockPos at = p.site().center().east(shift);
             stamp(b, at, p.site().rotation());
-            if (!plan.places.contains(p)) marks(b, at, p.site().rotation());
+            String save = Content.str(p.site().json(), "save", "");
+            if (!save.isEmpty() && !save.equals(plan.fixed.put(p.site().id(), save))) plan.setDirty();
+            if (!plan.places.contains(p) && !p.site().json().has("spot")) marks(b, at, p.site().rotation());
         }
         if (!pads.isEmpty()) dress(around);
         plants(around);
@@ -115,7 +117,7 @@ final class Decor {
                 last[1] = z;
                 BlockPos p = Build.turn(x - at.getX(), 0, z - at.getZ(), back);
                 int u = p.getX() + b.bx, v = p.getZ() + b.bz;
-                last[2] = b.radius() > 12 && b.foot().what(u, v) == Foot.LAWN && -b.foot().distance(u, v) < 1.2 + 2.6 * Rnd.unit(Rnd.hash(7, x >> 1, z >> 1, 21)) + 1.6 * Rnd.unit(Rnd.hash(7, x, z, 22)) ? 1 : 0;
+                last[2] = !b.made() && b.radius() > 12 && b.foot().what(u, v) == Foot.LAWN && -b.foot().distance(u, v) < 1.2 + 2.6 * Rnd.unit(Rnd.hash(7, x >> 1, z >> 1, 21)) + 1.6 * Rnd.unit(Rnd.hash(7, x, z, 22)) ? 1 : 0;
                 if (last[2] == 0 && s.canOcclude() && Math.abs(y - at.getY()) < 3) {
                     int d = y - 1;
                     while (d > y - 28 && d > chunk.getMinBuildHeight() && loose(get(x, d, z))) d--;
@@ -339,10 +341,12 @@ final class Decor {
             BlockState state = Build.state(Content.str(b, "id", ""));
             int low = Math.max(chunk.getMinBuildHeight() + 1, ore.get(1).getAsInt()), high = Math.max(low + 1, ore.get(2).getAsInt());
             double veins = ore.get(3).getAsDouble();
+            List<String> in = Content.strings(b, "ore_in");
+            if (Content.flag(b, "ore_dream", false) && !mirrored) continue;
             for (int i = 0; i < (int) veins + (r.nextDouble() < veins % 1 ? 1 : 0); i++) {
                 int x = r.nextInt(2, 14), y = r.nextInt(low, high), z = r.nextInt(2, 14);
                 for (int k = r.nextInt(3, 9); k > 0; k--) {
-                    if (natural(get(x0 + shift + x, y, z0 + z))) set(x0 + shift + x, y, z0 + z, state);
+                    if (natural(get(x0 + shift + x, y, z0 + z)) && (in.isEmpty() || in.contains(zone(x0 + shift + x, y, z0 + z)))) set(x0 + shift + x, y, z0 + z, state);
                     switch (r.nextInt(6)) {
                         case 0 -> x = Math.min(15, x + 1);
                         case 1 -> x = Math.max(0, x - 1);
@@ -354,6 +358,11 @@ final class Decor {
                 }
             }
         }
+    }
+
+    private String zone(int x, int y, int z) {
+        int i = terrain.zoneIndex(x, y, z);
+        return i < 0 ? "" : terrain.zones[i].id();
     }
 
     private boolean natural(BlockState s) {

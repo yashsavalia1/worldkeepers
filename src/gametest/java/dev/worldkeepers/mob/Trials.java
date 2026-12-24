@@ -17,12 +17,17 @@ import net.minecraft.world.phys.Vec3;
 import java.util.*;
 import java.util.concurrent.atomic.AtomicInteger;
 
-/** Difficulty, elites, finishers and encores. Lives here to see inside. */
+/** Difficulty, elites and finishers. Lives here to see inside. */
 public final class Trials {
     private Trials() {}
 
     private static MobDef plain() {
         return MobDef.ALL.values().stream().filter(d -> d.kind.equals("mob") && d.mood.equals("hostile") && d.move.equals("walk") && !d.attacks.isEmpty() && d.traits.isEmpty() && d.attacks.stream().allMatch(a -> a.kind.equals("melee"))).findFirst().orElseThrow();
+    }
+
+    /** Whether this player sees the bar of that boss. */
+    public static boolean watches(ServerPlayer p, WkMob boss) {
+        return boss.fight.bar.getPlayers().contains(p);
     }
 
     /** One hit and one warning at each difficulty, changed while the same creature lives. */
@@ -59,17 +64,17 @@ public final class Trials {
     /** One at a time in the valley, before the first boss and after it, and nobody joins while somebody is fighting. */
     public static void crowd(GameTestHelper t, ServerPlayer p) {
         ServerLevel level = t.getLevel();
-        String was = dev.worldkeepers.core.Facts.get(p.server, "museum:gate");
+        String fact = dev.worldkeepers.boss.Bosses.fact("firstmark/giants_rest"), was = dev.worldkeepers.core.Facts.get(p.server, fact);
         int[] seen = new int[3];
         for (int round = 0; round < 3; round++) {
             Spawner.foes(p).forEach(Entity::discard);
-            dev.worldkeepers.core.Facts.set(p.server, "museum:gate", round == 0 ? "shut" : "open");
+            dev.worldkeepers.core.Facts.set(p.server, fact, round == 0 ? "no" : "yes");
             if (round == 2) MobSystem.spawn(level, plain().id, p.blockPosition().offset(6, 0, 0)).setTarget(p);
             for (int i = 0; i < 400; i++) Spawner.around(p, true);
             seen[round] = Spawner.foes(p).size();
         }
         Spawner.foes(p).forEach(Entity::discard);
-        dev.worldkeepers.core.Facts.set(p.server, "museum:gate", was);
+        dev.worldkeepers.core.Facts.set(p.server, fact, was);
         t.assertTrue(seen[0] == 1 && seen[1] == 1 && seen[2] == 1, "round a newcomer, later, in a fight: " + Arrays.toString(seen));
     }
 
@@ -77,7 +82,7 @@ public final class Trials {
     public static void sight(GameTestHelper t, ServerPlayer p) {
         List<String> wrong = new ArrayList<>();
         int bosses = 0;
-        for (MobDef d : MobDef.ALL.values()) for (MobDef.Atk a : d.attacks) {
+        for (MobDef d : MobDef.ALL.values()) for (MobDef.Atk a : java.util.stream.Stream.concat(d.attacks.stream(), d.phases.stream().flatMap(f -> f.attacks().stream())).distinct().toList()) {
             if (!a.kind.equals("dark")) continue;
             WkMob m = MobSystem.spawn(t.getLevel(), d.id, t.absolutePos(new BlockPos(2, 1, 2)));
             m.setNoAi(true);
@@ -154,31 +159,6 @@ public final class Trials {
         m.stagger(30);
         m.finisher(p, 1);
         t.assertTrue(!m.isAlive(), "a staggered one survives the finisher");
-    }
-
-    /** First a win, then the encore: refused before, harder during, counted after, and an owed one keeps what it was. */
-    public static void encore(GameTestHelper t, ServerPlayer p, Runnable done) {
-        MobDef d = MobDef.ALL.values().stream().filter(x -> x.kind.equals("miniboss") && x.phases.size() == 1 && !Content.flag(x.json, "mercy", false) && Content.str(x.json, "pair", "").isEmpty() && !x.has("reforms")
-                && MobDef.ALL.values().stream().noneMatch(o -> Content.str(o.json, "pair", "").equals(x.id))).findFirst().orElseThrow();
-        t.assertTrue(!MobSystem.encore(p, d.id), "an encore before the first win");
-        MobSystem.wake(p, d.id);
-        WkMob one = MobSystem.find(t.getLevel(), d.id);
-        t.runAfterDelay(80, () -> one.hurt(one.damageSources().source(net.minecraft.world.damagesource.DamageTypes.GENERIC, p), (float) d.health * 9));
-        t.runAfterDelay(160, () -> {
-            t.assertTrue(Keeper.of(p).sub("bosses").getInt(d.id) == 1, "first win not counted: " + one + " ticks " + one.tickCount + " state " + one.state() + " calm " + one.fight.calm + " health " + one.getHealth());
-            t.assertTrue(Keeper.of(p).sub("times").getInt(d.id) > 0, "no time kept");
-            t.assertTrue(MobSystem.encore(p, d.id), "no encore after the win");
-            WkMob two = MobSystem.find(t.getLevel(), d.id);
-            t.assertTrue(two != null && two.fight.encore && two.aura() != 0, "it looks like the normal fight");
-            t.assertTrue(two.fight.attacks().size() > d.phases.getFirst().attacks().size(), "no extra attacks");
-            t.runAfterDelay(80, () -> two.hurt(two.damageSources().source(net.minecraft.world.damagesource.DamageTypes.GENERIC, p), (float) d.health * 20));
-        });
-        t.runAfterDelay(260, () -> {
-            t.assertTrue(Keeper.of(p).sub("encores").getInt(d.id) == 1, "encore not counted");
-            MobSystem.Win w = new MobSystem.Win(d.id, true, Difficulty.MERCILESS), old = MobSystem.Win.parse(d.id);
-            t.assertTrue(MobSystem.Win.parse(w.toString()).equals(w) && !old.encore() && old.hard() == Difficulty.FAIR, "an owed win changes while it waits");
-            done.run();
-        });
     }
 
     /** What a thief takes comes back whatever happens: a hit, the thief is gone, or it is gone far away. */

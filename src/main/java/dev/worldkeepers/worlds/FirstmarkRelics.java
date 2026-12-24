@@ -2,6 +2,7 @@ package dev.worldkeepers.worlds;
 
 import dev.worldkeepers.combat.Blows;
 import dev.worldkeepers.combat.Power;
+import dev.worldkeepers.combat.Extras;
 import dev.worldkeepers.combat.Relic;
 import dev.worldkeepers.combat.Shot;
 import dev.worldkeepers.combat.Vis;
@@ -25,6 +26,7 @@ final class FirstmarkRelics {
     private FirstmarkRelics() {}
 
     static void init() {
+        Extras.init();
         Relic.add("firstmark:good_ladle", new Power() {
             @Override
             public void slam(ServerPlayer p, ItemStack s, Vec3 at, float radius, float damage) {

@@ -1,6 +1,7 @@
 package dev.worldkeepers.mob;
 
 import dev.worldkeepers.Worldkeepers;
+import dev.worldkeepers.boss.Bosses;
 import dev.worldkeepers.core.Content;
 import dev.worldkeepers.core.Facts;
 import dev.worldkeepers.core.Fx;
@@ -11,6 +12,7 @@ import dev.worldkeepers.mob.MobDef.Atk;
 import dev.worldkeepers.mob.WkMob.State;
 import dev.worldkeepers.world.WorldSystem;
 import net.minecraft.ChatFormatting;
+import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerBossEvent;
@@ -20,6 +22,7 @@ import net.minecraft.util.Mth;
 import net.minecraft.world.BossEvent;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.level.levelgen.structure.BoundingBox;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
 
@@ -35,12 +38,12 @@ final class Fight {
     final List<UUID> minions = new ArrayList<>();
     /** The attacks of a partner that fell before. */
     private final List<Atk> inherited = new ArrayList<>();
-    private final List<String> fallen = new ArrayList<>();
+    private final List<WkMob> fallen = new ArrayList<>();
     private final Map<UUID, Integer> turns = new HashMap<>();
     int phase;
     /** Ticks in which it only roars: at the start and between phases. */
     int calm;
-    /** The harder version with its extra attacks, rung for at the arena stone. */
+    /** The harder version with its extra attacks, for the late rounds of the Night Shift. */
     boolean encore;
     /** Known since the fight began, also while the world does not list it yet. */
     private @Nullable WkMob mate;
@@ -51,8 +54,9 @@ final class Fight {
     private final Map<UUID, Integer> blows = new HashMap<>();
     private int hurtAt;
     private float health, healths;
-    /** The easiest difficulty this fight has seen. What was won is paid by that. */
-    private Difficulty ease = Difficulty.MERCILESS;
+    /** A miniboss never leaves its room. */
+    private @Nullable BoundingBox room;
+    private boolean asked;
 
     Fight(WkMob mob) {
         this.mob = mob;
@@ -67,10 +71,6 @@ final class Fight {
 
     boolean awake() {
         return awake;
-    }
-
-    boolean mercy() {
-        return Content.flag(mob.json(), "mercy", false);
     }
 
     MobDef.Phase now() {
@@ -119,21 +119,46 @@ final class Fight {
         return Math.max(18, 30 - phase * 5) + mob.getRandom().nextInt(10);
     }
 
+    /** The room of the dungeon it lives in, or null for one with a round arena. */
+    private @Nullable BoundingBox room() {
+        if (!asked) {
+            asked = true;
+            MobData.Place p = mob.den.isEmpty() ? null : MobData.of(level().getServer()).place(mob);
+            room = p == null ? null : p.room;
+        }
+        return room;
+    }
+
+    /** In a world that lies there twice: how far east of its home the side is on which it stands now. */
+    private int side() {
+        int m = mirror();
+        if (m == 0 || mob.home == null) return 0;
+        double off = mob.getX() - mob.home.getX();
+        return Math.abs(off - m) < Math.abs(off) ? m : Math.abs(off + m) < Math.abs(off) ? -m : 0;
+    }
+
+    /** The middle of its arena, on its side of the world. */
     Vec3 center() {
-        return mob.home == null ? mob.position() : Vec3.atBottomCenterOf(mob.home);
+        if (mob.home == null) return mob.position();
+        Vec3 bed = Vec3.atBottomCenterOf(mob.home);
+        return (room() == null ? bed : new Vec3((room.minX() + room.maxX() + 1) / 2.0, bed.y, (room.minZ() + room.maxZ() + 1) / 2.0)).add(side(), 0, 0);
+    }
+
+    double arena() {
+        return room() == null ? mob.def().arena : Math.min(mob.def().arena, Math.min(room.getXSpan(), room.getZSpan()) / 2.0);
     }
 
     /** The nearest point inside the arena. */
     Vec3 leash(Vec3 p) {
         Vec3 c = center(), d = p.subtract(c).multiply(1, 0, 1);
-        double r = mob.def().arena;
+        double r = arena();
         return d.length() <= r ? p : new Vec3(c.x, p.y, c.z).add(d.normalize().scale(r));
     }
 
     private @Nullable WkMob partner() {
         String id = partnerId();
         if (mate != null && mate.isAlive() && !mate.isRemoved()) return mate;
-        return id == null ? null : level().getEntitiesOfClass(WkMob.class, mob.getBoundingBox().inflate(mob.def().arena * 2 + 8), m -> m != mob && m.isAlive() && m.fight != null && m.contentId().equals(id)).stream().findFirst().orElse(null);
+        return id == null ? null : level().getEntitiesOfClass(WkMob.class, mob.getBoundingBox().inflate(arena() * 2 + 8), m -> m != mob && m.isAlive() && m.fight != null && m.contentId().equals(id)).stream().findFirst().orElse(null);
     }
 
     private @Nullable String partnerId() {
@@ -171,8 +196,6 @@ final class Fight {
         alone = 0;
         ServerLevel level = level();
         began = level.getGameTime();
-        ease = mob.hard();
-        mob.measure(present());
         blows.clear();
         hurtAt = mob.tickCount;
         mob.setHealth(mob.getMaxHealth());
@@ -187,16 +210,16 @@ final class Fight {
         Fx.sound(level, at, Sounds.get("sfx.boss_wake"), 1.4f, Mth.clamp(1.3f - mob.getBbHeight() * .1f, .7f, 1.2f));
         if (encore) Fx.sound(level, at, Sounds.get("sfx.encore"), 1.4f, 1);
         if (mob.def().voice.equals("growl") && mob.getBbWidth() > 1.8f) Fx.sound(level, at, Sounds.get("sfx.roar"), 1.5f, 1.2f - Math.min(.6f, mob.getBbWidth() * .1f));
-        Danger.wave(level, at, mob.def().arena, .7, color());
+        Danger.wave(level, at, arena(), .7, color());
         bar.setColor(encore ? BossEvent.BossBarColor.PURPLE : mob.def().kind.equals("boss") ? BossEvent.BossBarColor.RED : BossEvent.BossBarColor.YELLOW);
-        bar.setName(Component.literal(mob.def().name + (encore ? ", shown once more" : "")));
+        bar.setName(Component.literal(mob.def().name));
         String title = Content.str(mob.json(), "title", "");
         boolean film = false;
         for (ServerPlayer p : present()) {
             boolean met = Keeper.of(p).sub("met").getBoolean(mob.contentId()), calm = !met && !encore && peaceful(p);
             film |= calm;
             Keeper.of(p).sub("met").putBoolean(mob.contentId(), true);
-            Fx.send(p, new Show(calm ? Show.ENTER : Show.NAME, mob.getId(), mob.def().name, encore ? "The museum shows it once more" : title, "", encore ? 0xC060FF : 0xFFC24A, calm ? 64 : 50));
+            Fx.send(p, new Show(calm ? Show.ENTER : Show.NAME, mob.getId(), mob.def().name, encore ? "Harder this time" : title, "", encore ? 0xC060FF : 0xFFC24A, calm ? 64 : 50));
             watch(p, true);
             if (!mob.guest) Hooks.signal(p, "fight:" + mob.contentId());
         }
@@ -205,11 +228,14 @@ final class Fight {
         String tip = Content.str(mob.json(), "tip", "");
         if (!tip.isEmpty() && !encore) for (ServerPlayer p : present()) dev.worldkeepers.story.StorySystem.toast(p, "tip", mob.def().name, tip, java.util.List.of());
         audience();
-        if (!mob.guest) MobData.of(level.getServer()).down(mob.contentId(), false);
+        if (!mob.guest) MobData.of(level.getServer()).down(mob, false);
         WkMob other = partner();
         if (other == null && partnerId() != null) {
             other = MobSystem.spawn(level, partnerId(), mob.blockPosition().offset(2, 0, 2));
-            if (other != null) other.home = mob.home;
+            if (other != null) {
+                other.home = mob.home;
+                other.den = mob.den.replace(mob.contentId(), other.contentId());
+            }
             if (other != null && !mob.guest) MobData.of(level.getServer()).claim(other);
         }
         if (other != null) {
@@ -249,7 +275,11 @@ final class Fight {
     }
 
     private boolean within(ServerPlayer p, int mirror) {
-        return Math.min(flat(p, 0), Math.min(flat(p, mirror), flat(p, -mirror))) < mob.def().arena + 8 && Math.abs(p.getY() - center().y) < 24;
+        if (room() != null) {
+            BlockPos at = p.blockPosition().west(side());
+            return room.isInside(at) || mirror != 0 && (room.isInside(at.east(mirror)) || room.isInside(at.west(mirror)));
+        }
+        return Math.min(flat(p, 0), Math.min(flat(p, mirror), flat(p, -mirror))) < arena() + 8 && Math.abs(p.getY() - center().y) < 24;
     }
 
     private double flat(ServerPlayer p, int off) {
@@ -257,7 +287,7 @@ final class Fight {
     }
 
     private int mirror() {
-        return WorldSystem.mirror(Worldkeepers.ns(level()));
+        return Math.max(0, WorldSystem.mirror(Worldkeepers.ns(level())));
     }
 
     private void watch(ServerPlayer p, boolean on) {
@@ -300,20 +330,19 @@ final class Fight {
     boolean tick() {
         ServerLevel level = level();
         if (mob.home == null) mob.home = mob.blockPosition();
-        if (mob.state() == State.KNEEL) return true;
         int beat = mob.tickCount + mob.getId();
         if (!awake) {
             if (beat % 10 != 0) return true;
             if (mob.state() != State.SLEEP) mob.state(State.SLEEP, -1);
-            if (mob.position().distanceToSqr(center()) > 9) mob.teleportTo(center().x, center().y, center().z);
-            double r = Math.min(mob.def().arena, 13);
-            for (ServerPlayer p : present()) if (!p.isCreative() && p.position().distanceTo(mob.position()) - mob.getBbWidth() / 2 < r && mob.hasLineOfSight(p)) {
+            Vec3 bed = Vec3.atBottomCenterOf(mob.home);
+            if (mob.position().distanceToSqr(bed) > 9) mob.teleportTo(bed.x, bed.y, bed.z);
+            double r = Math.min(arena(), 13);
+            for (ServerPlayer p : present(room() == null ? 0 : mirror())) if (!p.isCreative() && (room != null || p.position().distanceTo(mob.position()) - mob.getBbWidth() / 2 < r && mob.hasLineOfSight(p))) {
                 wake(p);
                 break;
             }
             return true;
         }
-        if (mob.hard().ordinal() < ease.ordinal()) ease = mob.hard();
         bar.setProgress(Mth.clamp(mob.getHealth() / mob.getMaxHealth(), 0, 1));
         if (beat % 10 == 0) {
             edge(level);
@@ -329,7 +358,7 @@ final class Fight {
                 reset();
                 return true;
             }
-            if (mob.position().subtract(center()).horizontalDistance() > mob.def().arena + 6 || mob.getY() < center().y - 12) mob.striker.poofTo(center());
+            if (mob.position().subtract(center()).horizontalDistance() > arena() + 6 || mob.getY() < center().y - 12) mob.striker.poofTo(center());
         }
         List<MobDef.Phase> all = mob.def().phases;
         if (phase + 1 < all.size() && mob.getHealth() <= all.get(phase + 1).at() * mob.getMaxHealth() + .02f) turn(level);
@@ -363,7 +392,8 @@ final class Fight {
 
     /** A few sparks where the arena ends, for those who are close to it. */
     private void edge(ServerLevel level) {
-        double r = mob.def().arena;
+        if (room() != null) return;
+        double r = arena();
         Vec3 c = center();
         for (ServerPlayer p : bar.getPlayers()) {
             Vec3 d = p.position().subtract(c).multiply(1, 0, 1);
@@ -377,7 +407,7 @@ final class Fight {
         phase++;
         int color = color();
         mob.aura(color);
-        Danger.wave(level, mob.position(), Math.min(mob.def().arena, 18), .8, color);
+        Danger.wave(level, mob.position(), Math.min(arena(), 18), .8, color);
         mob.striker.clearLingers();
         for (ServerPlayer p : bar.getPlayers()) Fx.send(p, new Show(Show.PHASE, mob.getId(), "", "", "", color, 14));
         Fx.sphere(level, ParticleTypes.FLASH, mob.position().add(0, mob.getBbHeight() * .5, 0), .2, 1);
@@ -391,7 +421,7 @@ final class Fight {
         Fx.shake(level, mob.position(), 36, 1.4f, 16);
         Fx.sound(level, mob.position(), Sounds.get("sfx.boss_phase"), 1.4f, 1);
         Fx.sphere(level, ParticleTypes.POOF, mob.position().add(0, mob.getBbHeight() / 2, 0), mob.getBbWidth() * .8, 40);
-        for (LivingEntity e : level.getEntitiesOfClass(LivingEntity.class, mob.getBoundingBox().inflate(3), mob::mayHit)) Fx.push(e, e.position().subtract(mob.position()).multiply(1, 0, 1).normalize().scale(1.1).add(0, .4, 0));
+        for (LivingEntity e : level.getEntitiesOfClass(LivingEntity.class, mob.getBoundingBox().inflate(3), mob::mayHit)) WkMob.shove(e, e.position().subtract(mob.position()).multiply(1, 0, 1).normalize().scale(1.1).add(0, .4, 0), true);
     }
 
     boolean mateBusy() {
@@ -424,7 +454,7 @@ final class Fight {
     /** Everybody left or died: it heals, goes back and waits again. */
     void reset() {
         ServerLevel level = level();
-        List<String> gone = List.copyOf(fallen);
+        List<WkMob> gone = List.copyOf(fallen);
         close();
         mob.striker.cancel();
         mob.striker.clearLingers();
@@ -439,11 +469,11 @@ final class Fight {
         mob.setHealth(mob.getMaxHealth());
         mob.state(State.SLEEP, -1);
         mob.striker.poofTo(center());
-        gone.forEach(id -> MobData.of(level.getServer()).down(id, false));
+        gone.forEach(m -> MobData.of(level.getServer()).down(m, false));
     }
 
     boolean fights(ServerPlayer p) {
-        return awake && mob.isAlive() && mob.state() != State.KNEEL && within(p, mirror());
+        return awake && mob.isAlive() && within(p, mirror());
     }
 
     /** True while a boss fights where this player is. */
@@ -453,7 +483,8 @@ final class Fight {
 
     /** What came along from the open country runs away. A boss brings its own helpers, and its numbers are made for those. */
     private void clear(ServerLevel level) {
-        double r = mob.def().arena + 8;
+        if (room() != null) return;
+        double r = arena() + 8;
         for (WkMob m : level.getEntitiesOfClass(WkMob.class, new net.minecraft.world.phys.AABB(center(), center()).inflate(r, 24, r), m -> m.natural && !m.minion && m.isAlive() && m.def().mood.equals("hostile"))) {
             level.sendParticles(ParticleTypes.POOF, m.getX(), m.getY(.5), m.getZ(), 12, .3, .4, .3, .03);
             m.discard();
@@ -468,45 +499,34 @@ final class Fight {
 
     // --- the end ------------------------------------------------------------------------------------------------------
 
-    void kneel() {
-        mob.striker.cancel();
-        mob.striker.clearLingers();
-        mob.setTarget(null);
-        mob.getNavigation().stop();
-        mob.setDeltaMovement(Vec3.ZERO);
-        mob.state(State.KNEEL, -1);
-        over(true);
-    }
-
     void died() {
-        if (awake) over(false);
+        if (awake) over();
         else close();
     }
 
-    private void over(boolean spared) {
+    private void over() {
         ServerLevel level = level();
         WkMob other = partner();
-        boolean goesOn = other != null && other.fight.awake && other.state() != State.KNEEL;
         MobData data = MobData.of(level.getServer());
-        if (goesOn) {
+        if (other != null && other.fight.awake) {
             other.took.addAll(mob.took);
             other.fight.fallen.addAll(fallen);
-            other.fight.fallen.add(mob.contentId());
+            other.fight.fallen.add(mob);
             other.fight.inherited.addAll(now().attacks());
             other.heal(other.getMaxHealth() * .15f);
             other.fight.calm = 40;
             other.act("roar", 12, 26);
             Fx.popup(level, other.getEyePosition(), "!!!", 0xFF5040, 2);
             other.fight.blows.putAll(blows);
-            if (!spared && !mob.guest) data.down(mob.contentId(), true);
+            if (!mob.guest) data.down(mob, true);
             close();
             awake = false;
             return;
         }
         speak(Content.str(mob.json(), "end", ""));
-        List<ServerPlayer> here = present();
-        List<String> beaten = new ArrayList<>(fallen);
-        beaten.add(mob.contentId());
+        List<ServerPlayer> here = present(mirror());
+        fallen.add(mob);
+        List<String> beaten = fallen.stream().map(WkMob::contentId).toList();
         Set<UUID> took = new LinkedHashSet<>(mob.took);
         here.stream().filter(p -> !p.isCreative()).forEach(p -> took.add(p.getUUID()));
         close();
@@ -520,18 +540,21 @@ final class Fight {
             if (old == 0 || time < old) times.putInt(mob.contentId(), time);
         }
         if (!mob.guest) {
-            for (String id : beaten) {
-                if (!id.equals(mob.contentId()) || !spared) data.beaten(id);
-                Facts.set(level.getServer(), id.replace(":", ":boss_"), "beaten");
+            fallen.forEach(data::beaten);
+            Bosses.Boss plan = Bosses.by(mob.contentId());
+            BlockPos lived = fallen.stream().filter(m -> plan != null && m.contentId().equals(plan.mobs().getFirst()) && data.place(m) != null).findFirst().map(m -> data.place(m).at.pos()).orElse(BlockPos.containing(center()));
+            if (plan != null) Facts.set(level.getServer(), Bosses.fact(plan.place()), "yes");
+            for (UUID u : took) {
+                MobSystem.reward(level.getServer(), u, beaten);
+                if (plan != null) Bosses.WON.forEach(w -> w.won(level.getServer(), u, plan.place(), lived));
             }
-            for (UUID u : took) for (String id : beaten) MobSystem.reward(level.getServer(), u, new MobSystem.Win(id, encore, ease));
         }
         Vec3 mid = mob.position().add(0, mob.getBbHeight() * .5, 0);
         for (ServerPlayer p : here) {
             int hits = blows.getOrDefault(p.getUUID(), 0);
             int old = best.getOrDefault(p.getUUID(), 0);
             String mark = old == 0 ? "" : time < old ? "  ·  your best" : "  ·  best " + clock(old);
-            Fx.send(p, new Show(Show.WIN, mob.getId(), spared ? "SPARED" : encore ? "BRAVO" : "BEATEN", mob.def().name, clock(time) + "  ·  " + (hits == 0 ? "not a scratch" : hits == 1 ? "hit once" : "hit " + hits + " times") + mark, encore ? 0xC060FF : 0xFFC24A, 90));
+            Fx.send(p, new Show(Show.WIN, mob.getId(), "BEATEN", mob.def().name, clock(time) + "  ·  " + (hits == 0 ? "not a scratch" : hits == 1 ? "hit once" : "hit " + hits + " times") + mark, encore ? 0xC060FF : 0xFFC24A, 90));
             Fx.send(p, new dev.worldkeepers.combat.CombatNet.Stop(150));
         }
         if (here.size() == level.getServer().getPlayerList().getPlayerCount() && here.stream().anyMatch(p -> net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking.canSend(p, Show.TYPE))) Show.slow(level.getServer());
@@ -539,7 +562,7 @@ final class Fight {
         Fx.sound(level, mob.position(), Sounds.get("sfx.victory"), 1.6f, 1);
         Fx.sphere(level, ParticleTypes.FIREWORK, mid, 2.5, 60);
         Fx.sphere(level, ParticleTypes.END_ROD, mid, mob.getBbWidth() * .6 + .5, 40);
-        Danger.wave(level, mob.position(), Math.min(mob.def().arena, 22), .9, encore ? 0xC060FF : 0xFFC24A);
+        Danger.wave(level, mob.position(), Math.min(arena(), 22), .9, encore ? 0xC060FF : 0xFFC24A);
         if (!mob.guest) fountain(level, mid, beaten);
         encore = false;
         inherited.clear();
@@ -553,9 +576,7 @@ final class Fight {
 
     /** What was won flies up once more for everybody to see. The real things are already in the pockets, these vanish. */
     private void fountain(ServerLevel level, Vec3 at, List<String> beaten) {
-        List<net.minecraft.world.item.ItemStack> all = new ArrayList<>();
-        for (String id : beaten) for (var e : Content.list(MobDef.of(id).json, "drops")) all.add(MobDef.stack(e, level.random, 4));
-        all.removeIf(net.minecraft.world.item.ItemStack::isEmpty);
+        List<net.minecraft.world.item.ItemStack> all = MobSystem.drops(beaten, level.random, 4);
         if (all.isEmpty()) return;
         for (int i = 0; i < 22; i++) {
             int n = i;
@@ -573,7 +594,7 @@ final class Fight {
         }
     }
 
-    /** A rematch with one that was spared or still waits. */
+    /** From the start, wherever it stands. */
     void rematch(ServerPlayer by) {
         if (awake) return;
         mob.setHealth(mob.getMaxHealth());

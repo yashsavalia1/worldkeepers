@@ -1,0 +1,1 @@
+{"fabric:load_conditions":[{"condition":"fabric:all_mods_loaded","values":["create"]}],"type":"create:mixing","ingredients":[{"item":"empty_throne:chalk_dust"},{"item":"empty_throne:chalk_dust"},{"type":"neoforge:single","fluid":"empty_throne:poppy_juice","amount":250}],"results":[{"id":"empty_throne:royal_paint","count":2}]}

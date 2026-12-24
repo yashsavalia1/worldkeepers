@@ -4,13 +4,12 @@ import dev.worldkeepers.client.Paper;
 import dev.worldkeepers.client.Scenes;
 import dev.worldkeepers.client.trades.TradesPage;
 import dev.worldkeepers.combat.CombatSystem;
+import dev.worldkeepers.core.Content;
 import dev.worldkeepers.core.Hooks;
 import dev.worldkeepers.core.Keeper;
 import dev.worldkeepers.core.Sched;
 import dev.worldkeepers.story.StorySystem;
 import dev.worldkeepers.trades.Finder;
-import dev.worldkeepers.trades.Fishing;
-import dev.worldkeepers.trades.TradesNet;
 import dev.worldkeepers.trades.TradesSystem;
 import net.minecraft.client.CameraType;
 import net.minecraft.client.Minecraft;
@@ -35,7 +34,7 @@ import net.minecraft.world.phys.Vec3;
 import java.util.List;
 import java.util.function.Consumer;
 
-/** Pictures of the trades and the fishing. */
+/** Pictures of the trades and the big fish on the wall. */
 public final class QaTrades {
     private static int spot;
 
@@ -71,15 +70,6 @@ public final class QaTrades {
         return at;
     }
 
-    /** Throws and hooks this one. */
-    private static Fishing.Cast hook(ServerPlayer p, BlockPos at, String ns, String fish) {
-        p.setItemInHand(InteractionHand.MAIN_HAND, StorySystem.stack("minecraft:fishing_rod"));
-        Fishing.Cast c = Fishing.start(p, Fishing.water(ns), Vec3.atLowerCornerOf(at).add(.5, -.1, 11), p.getMainHandItem());
-        c.take(Fishing.fish().get(ns).stream().filter(f -> f.id().endsWith(fish)).findFirst().orElseThrow());
-        c.hooked();
-        return c;
-    }
-
     private static void scene(String name, CameraType camera, float yaw, float pitch, int ticks, java.util.function.BiConsumer<ServerPlayer, BlockPos> run) {
         Scenes.add("trades_" + name, mc -> {
             mc.setScreen(null);
@@ -93,45 +83,15 @@ public final class QaTrades {
 
     /** Somebody who has been at it for a while. */
     private static void practised(ServerPlayer p) {
-        CompoundTag t = TradesSystem.mine(p), book = new CompoundTag();
-        t.putInt("smith", 5);
+        CompoundTag t = TradesSystem.mine(p);
         t.putInt("cook", 3);
         t.putInt("finder", 2);
-        int i = 0;
-        for (String ns : List.of("firstmark", "museum", "buried_sun", "bone_orchard")) {
-            Keeper.of(p).sub("ui_worlds").putBoolean(ns, true);
-            for (Fishing.Fish f : Fishing.fish().get(ns)) {
-                if (i++ % 5 == 3) continue;
-                CompoundTag line = new CompoundTag();
-                line.putInt("n", 1 + i % 4);
-                line.putDouble("best", Math.round((f.lo() + (f.hi() - f.lo()) * .6) * 10) / 10.0);
-                book.put(f.id(), line);
-            }
-        }
-        t.put("book", book);
         TradesSystem.flags(p);
     }
 
     public static void init() {
-        CameraType eyes = CameraType.FIRST_PERSON, back = CameraType.THIRD_PERSON_BACK;
-        scene("tug", eyes, 0, 14, 60, (p, at) -> hook(p, at, "firstmark", "moat_tench"));
-        scene("red", eyes, 0, 14, 60, (p, at) -> {
-            Fishing.Cast c = hook(p, at, "firstmark", "rope_eel");
-            Sched.repeat(40, 1, i -> {
-                c.run = 20;
-                c.tension = .88;
-            });
-        });
-        for (String[] f : new String[][]{{"firstmark", "landing_stage", "leap"}, {"bone_orchard", "plot_nine", "leap"}, {"last_migration", "fourteenth_wagon", "tow"}, {"buried_sun", "noon", "spit"}}) scene("big_" + f[1], back, 0, 4, 73, (p, at) -> {
-            Fishing.Cast c = hook(p, at, f[0], f[1]);
-            c.dist = 1;
-        });
-        scene("land", eyes, 0, 20, 62, (p, at) -> {
-            Fishing.Cast c = hook(p, at, "false_heaven", "four_voices");
-            c.moved = 9;
-            c.dist = .01;
-        });
-        List<String> walls = Fishing.fish().values().stream().map(l -> l.getLast().id().replace("trades:", "trades:wall_")).toList();
+        CameraType eyes = CameraType.FIRST_PERSON;
+        List<String> walls = Content.objects(Content.file("trades"), "gear").stream().filter(g -> Content.flag(g, "big", false)).map(g -> Content.str(g, "id", "").replace("trades:", "trades:wall_")).toList();
         for (int half = 0; half < 2; half++) {
             int from = half * 6;
             scene("walls_" + (half + 1), eyes, 180, 0, 50, (p, at) -> {
@@ -173,18 +133,7 @@ public final class QaTrades {
             m.guest = true;
             m.begin(p);
         });
-        scene("smith", eyes, 0, 10, 60, (p, at) -> {
-            practised(p);
-            var all = CombatSystem.WEAPONS.keySet().stream().filter(k -> k.startsWith("buried_sun:")).toList();
-            ItemStack one = StorySystem.stack(all.getFirst()), two = StorySystem.stack(all.get(1));
-            one.set(CombatSystem.QUIRKS, List.of("burst"));
-            two.set(CombatSystem.QUIRKS, List.of("ember", "echo"));
-            p.setItemInHand(InteractionHand.MAIN_HAND, one);
-            p.getInventory().add(two);
-            p.getInventory().add(StorySystem.stack("buried_sun:embersteel*9"));
-            Sched.in(10, () -> dev.worldkeepers.core.Fx.send(p, new TradesNet.Open()));
-        });
-        for (String page : List.of("trade:smith", "trade:finder", "rod", "water:bone_orchard")) Scenes.add("trades_page_" + page.replace(':', '_'), mc -> {
+        for (String page : List.of("trade:finder")) Scenes.add("trades_page_" + page.replace(':', '_'), mc -> {
             mc.options.setCameraType(eyes);
             server(mc, p -> {
                 stage(p, 0, 0);

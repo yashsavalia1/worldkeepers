@@ -1,0 +1,1 @@
+{"fabric:load_conditions":[{"condition":"fabric:all_mods_loaded","values":["tide"]}],"type":"minecraft:crafting_shaped","category":"misc","key":{"G":{"item":"false_heaven:sky_gold"},"T":{"item":"false_heaven:gold_thread"},"R":{"item":"minecraft:stick"}},"pattern":["  G"," GT","R T"],"result":{"id":"tide:midas_fishing_rod","count":1}}

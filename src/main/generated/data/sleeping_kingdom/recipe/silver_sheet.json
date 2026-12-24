@@ -1,0 +1,1 @@
+{"fabric:load_conditions":[{"condition":"fabric:all_mods_loaded","values":["create"]}],"type":"create:pressing","ingredients":[{"item":"sleeping_kingdom:dream_silver"}],"results":[{"id":"sleeping_kingdom:silver_sheet"}]}

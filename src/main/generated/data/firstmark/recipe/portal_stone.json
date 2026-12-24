@@ -1,0 +1,1 @@
+{"type":"minecraft:crafting_shaped","category":"misc","key":{"G":{"item":"firstmark:giant_stone"},"S":{"item":"minecraft:stone_bricks"}},"pattern":["GS","SG"],"result":{"id":"firstmark:portal_stone","count":2}}

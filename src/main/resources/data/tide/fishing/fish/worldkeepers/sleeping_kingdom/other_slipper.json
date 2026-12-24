@@ -1,0 +1,20 @@
+{
+ "fish": "trades:other_slipper",
+ "conditions": [
+  {
+   "type": "worldkeepers:bites",
+   "world": "sleeping_kingdom"
+  }
+ ],
+ "selection_weight": 5.0,
+ "selection_quality": 0.5,
+ "strength": 0.2,
+ "speed": 0.9,
+ "behavior": "sine",
+ "journal_profile": {
+  "description": "It was asleep under Percy's gangplank. The one for the other foot is still looking for it.",
+  "location": "The Dream Kingdom: In the river Dab",
+  "rarity": "uncommon",
+  "group": "freshwater"
+ }
+}

@@ -37,6 +37,7 @@ public final class MobClient {
         ClientPlayNetworking.registerGlobalReceiver(Danger.Shape.TYPE, (p, ctx) -> Decals.add(p));
         ClientPlayNetworking.registerGlobalReceiver(Danger.Speech.TYPE, (p, ctx) -> Speeches.add(p));
         ClientPlayNetworking.registerGlobalReceiver(Show.TYPE, (p, ctx) -> Screenplay.add(p));
+        ClientPlayNetworking.registerGlobalReceiver(dev.worldkeepers.boss.Pictures.Picture.TYPE, (p, ctx) -> PictureView.add(p));
         ClientTickEvents.START_CLIENT_TICK.register(Screenplay::input);
         HudRenderCallback.EVENT.register((g, delta) -> {
             Decals.hud(g, delta.getGameTimeDeltaPartialTick(false));
@@ -49,10 +50,12 @@ public final class MobClient {
             if (mc.isPaused() || mc.level == null) return;
             Decals.tick();
             Speeches.tick();
+            PictureView.tick();
             Screenplay.tick(mc);
         });
         WorldRenderEvents.AFTER_ENTITIES.register(Decals::render);
         WorldRenderEvents.AFTER_ENTITIES.register(Speeches::render);
+        WorldRenderEvents.AFTER_TRANSLUCENT.register(PictureView::render);
 
         EntityRendererRegistry.register(MobSystem.NPC, ctx -> (net.minecraft.client.renderer.entity.EntityRenderer<WkNpc>) (Object) new WkRenderer(ctx));
         EntityRendererRegistry.register(MobSystem.SHOT, ShotRenderer::new);
@@ -69,7 +72,6 @@ public final class MobClient {
         dev.worldkeepers.client.world.Targets.init();
         scenes();
         showScenes();
-        riders();
     }
 
     /** Draws any body from content at the origin of the pose, without an entity. yaw in degrees like an entity's. */
@@ -95,6 +97,7 @@ public final class MobClient {
     private static void clear() {
         Decals.clear();
         Speeches.clear();
+        PictureView.clear();
         Screenplay.clear();
     }
 
@@ -108,10 +111,16 @@ public final class MobClient {
                 double far = Math.max(7, d.height * 1.9 + d.width);
                 WkMob m = MobSystem.spawn(level, d.id, p.blockPosition().offset(0, 0, (int) far));
                 p.teleportTo(level, p.getX(), p.getY() + 2.2 + d.height * .5, p.getZ(), 0, 24);
-                MobSystem.wake(p, d.id);
+                m.begin(p);
                 Sched.in(45, () -> m.perform(0, p));
             }), 45 + Math.max(4, (int) (d.phases.getFirst().attacks().isEmpty() ? 10 : d.phases.getFirst().attacks().getFirst().windup * .72)));
         }
+        Scenes.add("altar", mc -> stage(mc, (level, p) -> {
+            level.setDayTime(6000);
+            BlockPos at = p.blockPosition().offset(0, 0, 4);
+            level.setBlockAndUpdate(at, BuiltInRegistries.BLOCK.get(ResourceLocation.parse("worldkeepers:arena_stone")).defaultBlockState());
+            dev.worldkeepers.boss.Pictures.show(level, "scene", at.getBottomCenter().add(0, 1.75, 0), dev.worldkeepers.boss.Bosses.last("firstmark").summon());
+        }), 50);
         creatures.forEach((ns, list) -> Scenes.add("mobs_" + ns, mc -> stage(mc, (level, p) -> lineUp(level, p, list)), 50));
         people.forEach((ns, list) -> Scenes.add("people_" + ns, mc -> stage(mc, (level, p) -> lineUp(level, p, list)), 50));
     }
@@ -143,7 +152,7 @@ public final class MobClient {
             mc.execute(() -> mc.options.hideGui = false);
         }), 45);
         String big = "buried_sun:sunkeeper";
-        for (var what : Map.of("show_enter", 30, "show_name", 52, "show_encore", 60, "show_win", 40).entrySet()) Scenes.add(what.getKey(), mc -> stage(mc, (level, p) -> {
+        for (var what : Map.of("show_enter", 30, "show_name", 52, "show_win", 40).entrySet()) Scenes.add(what.getKey(), mc -> stage(mc, (level, p) -> {
             level.setDayTime(6000);
             p.getAbilities().flying = false;
             p.onUpdateAbilities();
@@ -151,63 +160,17 @@ public final class MobClient {
             mc.execute(() -> mc.options.hideGui = false);
             Sched.in(8, () -> {
                 switch (what.getKey()) {
-                    case "show_encore" -> {
-                        m.begin(p, true);
-                        Fx.send(p, new Show(Show.NAME, m.getId(), m.def().name, "The museum shows it once more", "", 0xC060FF, 90));
-                    }
                     case "show_win" -> {
                         m.begin(p);
                         Fx.send(p, new Show(Show.WIN, m.getId(), "BEATEN", m.def().name, "3:41  ·  hit twice  ·  your best", 0xFFC24A, 90));
                     }
                     default -> {
                         m.begin(p);
-                        Fx.send(p, new Show(what.getKey().equals("show_enter") ? Show.ENTER : Show.NAME, m.getId(), m.def().name, "The last one on shift", "", 0xFFC24A, 64));
+                        Fx.send(p, new Show(what.getKey().equals("show_enter") ? Show.ENTER : Show.NAME, m.getId(), m.def().name, "", "", 0xFFC24A, 64));
                     }
                 }
             });
         }), what.getValue());
-    }
-
-    /** The traveller on the post pony: from the side, from the front, walking, and after it is over. */
-    private static void riders() {
-        for (String how : List.of("side", "front", "walk", "off", "dead")) Scenes.add("rider_pony_" + how, mc -> stage(mc, (level, p) -> {
-            mc.execute(() -> mc.options.setCameraType(net.minecraft.client.CameraType.FIRST_PERSON));
-            boolean walks = how.equals("walk");
-            WkMob pony = MobSystem.spawn(level, "firstmark:post_pony", p.blockPosition().offset(walks ? 6 : 0, 0, 4)), rider = MobSystem.spawn(level, "firstmark:traveller", pony.blockPosition());
-            float yaw = how.equals("front") ? 180 : 90;
-            pony.moveTo(pony.getX(), pony.getY(), pony.getZ(), yaw, 0);
-            pony.yBodyRot = pony.yHeadRot = yaw;
-            pony.setNoAi(!walks);
-            pony.seat(dev.worldkeepers.worlds.FirstmarkExtra.PONY);
-            rider.startRiding(pony, true);
-            p.teleportTo(level, p.getX(), p.getY() + .4, p.getZ() - .5, 0, 5);
-            // Along the picture, and round a corner towards the camera.
-            if (walks) for (int i = 0; i < 6; i++) Sched.in(1 + i * 10, () -> pony.getNavigation().moveTo(p.getX() - 4, pony.getY(), p.getZ() + 3.5, 1));
-            if (how.equals("off")) Sched.in(12, rider::stopRiding);
-            if (how.equals("dead")) Sched.in(12, pony::kill);
-        }), how.equals("walk") ? 62 : 50);
-        Map<String, net.minecraft.world.phys.Vec3> seats = new LinkedHashMap<>();
-        seats.put("last_migration:line_kitchen", dev.worldkeepers.worlds.LastMigrationExtra.SHOULDERS);
-        seats.put("last_migration:line_drum", dev.worldkeepers.worlds.LastMigrationExtra.DRUM);
-        seats.put("last_migration:hurrybeast", dev.worldkeepers.worlds.LastMigrationExtra.HURRY);
-        seats.put("last_migration:racer_yours", dev.worldkeepers.worlds.LastMigrationExtra.SADDLE);
-        // Held in front, not sitting.
-        seats.put("last_migration:amble", null);
-        seats.forEach((id, seat) -> {
-            for (int turn : new int[]{0, 70, 180}) Scenes.add("rider_" + id.substring(id.indexOf(':') + 1) + "_" + turn, mc -> stage(mc, (level, p) -> {
-                WkMob m = MobSystem.spawn(level, id, p.blockPosition().offset(0, 0, 4));
-                m.moveTo(m.getX(), m.getY(), m.getZ(), 0, 0);
-                m.yBodyRot = m.yHeadRot = 0;
-                m.setNoAi(true);
-                m.seat(seat);
-                p.stopRiding();
-                p.setGameMode(net.minecraft.world.level.GameType.SURVIVAL);
-                p.startRiding(m, true);
-                p.connection.teleport(m.getX(), m.getY(), m.getZ(), turn, 12);
-                p.startRiding(m, true);
-                mc.execute(() -> mc.options.setCameraType(net.minecraft.client.CameraType.THIRD_PERSON_BACK));
-            }), 45);
-        });
     }
 
     private static void stage(Minecraft mc, BiConsumer<ServerLevel, ServerPlayer> build) {

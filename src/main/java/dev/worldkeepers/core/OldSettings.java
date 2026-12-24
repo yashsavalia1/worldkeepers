@@ -8,18 +8,33 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Map;
 
-/** Settings of the pack only reach new installs. What 0.3.0 repairs in them is changed once in games that are already there, before the other mods read them. */
+/** Settings of the pack only reach new installs. What a version repairs in them is changed once in games and servers that are already there, before the other mods read them. */
 public final class OldSettings implements PreLaunchEntrypoint {
+    private interface Step {
+        void run() throws IOException;
+    }
+
     @Override
     public void onPreLaunch() {
-        Path game = FabricLoader.getInstance().getGameDir(), config = FabricLoader.getInstance().getConfigDir(), done = config.resolve("worldkeepers-settings-030");
-        if (Files.exists(done) || !Files.isDirectory(config)) return;
-        try {
+        Path game = FabricLoader.getInstance().getGameDir(), config = FabricLoader.getInstance().getConfigDir();
+        if (!Files.isDirectory(config)) return;
+        once(config, "030", () -> {
             change(config.resolve("emi.css"), Map.of("effect-location: left-compressed;", "effect-location: top;"));
             change(game.resolve("options.txt"), Map.of("key_zoomify.key.zoom:key.keyboard.z", "key_zoomify.key.zoom:key.keyboard.unknown"));
             Path sorting = config.resolve("inventoryprofilesnext/inventoryprofiles.json");
             if (Files.exists(sorting) && !Files.readString(sorting).contains("\"LockedSlotsSettings\"")) change(sorting, Map.of("\"ModSettings\": {", "\"LockedSlotsSettings\": {\n    \"enable_lock_slots\": false\n  },\n  \"ModSettings\": {"));
-            Files.writeString(done, "0.3.0 has corrected older settings once. Without this file it does so again.\n");
+        });
+        once(config, "minimap", () -> change(config.resolve("xaero/lib/common.cfg"), Map.of("everyone_tracks_everyone = false", "everyone_tracks_everyone = true")));
+        once(config, "backpack", () -> change(config.resolve("travelersbackpack.json5"), Map.of("\"inventorySlotCount\": 63", "\"inventorySlotCount\": 72", "\"inventorySlotCount\": 81", "\"inventorySlotCount\": 99", "\"upgradeSlotCount\": 5", "\"upgradeSlotCount\": 6", "\"toolSlotCount\": 5", "\"toolSlotCount\": 6", "\"enableLoot\": true", "\"enableLoot\": false")));
+        once(config, "keys", () -> add(game.resolve("options.txt"), "key_key.toms_storage.open_terminal:key.keyboard.z", "key_create.keyinfo.toolbelt:key.keyboard.right.alt", "key_create.keyinfo.toolmenu:key.keyboard.right.alt", "key_create.keyinfo.alt_modifier:key.keyboard.right.alt"));
+    }
+
+    private static void once(Path config, String name, Step step) {
+        Path done = config.resolve("worldkeepers-settings-" + name);
+        if (Files.exists(done)) return;
+        try {
+            step.run();
+            Files.writeString(done, "Worldkeepers has corrected older settings once. Without this file it does so again.\n");
         } catch (IOException e) {
             org.slf4j.LoggerFactory.getLogger("worldkeepers").warn("Older settings stay as they are", e);
         }
@@ -30,5 +45,15 @@ public final class OldSettings implements PreLaunchEntrypoint {
         String was = Files.readString(file), now = was;
         for (var w : words.entrySet()) now = now.replace(w.getKey(), w.getValue());
         if (!now.equals(was)) Files.writeString(file, now);
+    }
+
+    /** Keys of new mods that would otherwise start on one of ours. A key that has a line already stays as it is. */
+    static void add(Path file, String... lines) throws IOException {
+        if (!Files.exists(file)) return;
+        String was = Files.readString(file);
+        StringBuilder now = new StringBuilder(was);
+        if (!was.isEmpty() && !was.endsWith("\n")) now.append("\n");
+        for (String l : lines) if (!was.contains(l.substring(0, l.indexOf(':') + 1))) now.append(l).append("\n");
+        Files.writeString(file, now);
     }
 }

@@ -1,0 +1,1 @@
+{"type":"minecraft:crafting_shaped","category":"misc","key":{"M":{"item":"bone_orchard:giant_meal"},"A":{"item":"bone_orchard:bone_amber"},"V":{"item":"bone_orchard:cord_fibre"},"T":{"item":"bone_orchard:queen_tusk"},"S":{"item":"bone_orchard:bone_steel"}},"pattern":["MAM","VTV"," S "],"result":{"id":"bone_orchard:bone_grower","count":1}}

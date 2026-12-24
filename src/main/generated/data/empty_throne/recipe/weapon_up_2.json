@@ -1,0 +1,1 @@
+{"type":"minecraft:crafting_shaped","category":"misc","key":{"H":{"item":"empty_throne:coach_handle"},"G":{"item":"empty_throne:gilt_lead"},"J":{"item":"empty_throne:crown_ruby"},"S":{"item":"empty_throne:loose_string"},"B":{"item":"seventh_expedition:battle_sulfur"}},"pattern":["HGH"," J ","SHB"],"result":{"id":"empty_throne:weapon_up_2","count":1}}

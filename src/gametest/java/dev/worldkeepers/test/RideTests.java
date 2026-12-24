@@ -1,7 +1,6 @@
 package dev.worldkeepers.test;
 
 import dev.worldkeepers.combat.Accessories;
-import dev.worldkeepers.core.Facts;
 import dev.worldkeepers.core.Hooks;
 import dev.worldkeepers.core.Keeper;
 import dev.worldkeepers.ride.*;
@@ -78,6 +77,21 @@ public final class RideTests implements FabricGameTest {
         t.succeed();
     }
 
+    /** Look up and you climb, for as long as you like, and only with the Sky Wings. */
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void wings(GameTestHelper t) {
+        for (int level = 1; level <= Physics.WINGS; level++) {
+            Vec3 v = new Vec3(0, 0, .42);
+            double h = 0;
+            for (int i = 0; i < 300; i++) {
+                h += (v = Physics.glide(v, -30, 0, level, 1, 0)).y;
+                t.assertTrue(v.length() < 2.6, "never too fast for the server");
+            }
+            t.assertTrue(level == Physics.WINGS ? h > 40 && v.z > .3 : h < 0, "glider " + level + " looks up for 15 seconds and gains " + h);
+        }
+        t.succeed();
+    }
+
     /** Rising air as the server sees it: over embers, not over stone, not through a roof. */
     @GameTest(template = EMPTY_STRUCTURE, skyAccess = true)
     public void updraft(GameTestHelper t) {
@@ -125,7 +139,7 @@ public final class RideTests implements FabricGameTest {
     }
 
     private static ItemStack thing(String id) {
-        return new ItemStack(BuiltInRegistries.ITEM.get(ResourceLocation.fromNamespaceAndPath("worldkeepers", id)));
+        return new ItemStack(BuiltInRegistries.ITEM.get(ResourceLocation.parse(id.equals("paper_glider") ? "firstmark:glider" : id.equals("hook") ? "workshop:grappling_hook" : id.contains(":") ? id : "worldkeepers:" + id)));
     }
 
     private static int bag(ServerPlayer p, String id) {
@@ -148,10 +162,9 @@ public final class RideTests implements FabricGameTest {
         p.getInventory().clearContent();
         int[] level = {3};
         // Other tests settle worlds, and first finds give levels. Both bring gliders.
-        for (Kind k : Kind.values()) Facts.set(p.server, k.fact(), Facts.UNKNOWN);
         t.onEachTick(() -> Keeper.of(p).tag().putInt("level", level[0]));
         t.runAfterDelay(50, () -> {
-            t.assertTrue(worn(p, "glider", "") && can(p, "glider") == 0 && can(p, "hook") == 0, "nothing before Tolly: " + Keeper.of(p).sub("ride"));
+            t.assertTrue(worn(p, "glider", "") && can(p, "glider") == 0 && can(p, "hook") == 0, "nobody hands anything out: " + Keeper.of(p).sub("ride"));
             p.getInventory().add(thing("paper_glider"));
         });
         t.runAfterDelay(70, () -> {
@@ -160,8 +173,10 @@ public final class RideTests implements FabricGameTest {
         });
         t.runAfterDelay(130, () -> {
             t.assertTrue(bag(p, "paper_glider") == 0 && worn(p, "glider", "paper_glider"), "level 10 brings no second one");
-            t.assertTrue(worn(p, "hook", "hook_line") && can(p, "hook") == 1, "but the hook");
+            t.assertTrue(worn(p, "hook", "") && can(p, "hook") == 0, "and no hook, that is crafted");
+            p.getInventory().add(thing("hook"));
             p.getInventory().add(thing("silk_canvas"));
+            t.assertTrue(thing("worldkeepers:paper_glider").is(thing("firstmark:glider").getItem()) && thing("worldkeepers:hook_line").is(thing("workshop:grappling_hook").getItem()) && thing("worldkeepers:return_stone").is(thing("firstmark:return_stone").getItem()), "old saves keep their things under the new names");
         });
         t.runAfterDelay(150, () -> {
             t.assertTrue(worn(p, "glider", "silk_glider") && can(p, "glider") == 2, "the better one replaces it, also under its old name");
@@ -190,7 +205,7 @@ public final class RideTests implements FabricGameTest {
         });
         t.runAfterDelay(206, () -> {
             ServerPlayer again = p.server.getPlayerList().respawn(p, false, net.minecraft.world.entity.Entity.RemovalReason.KILLED);
-            t.assertTrue(worn(again, "glider", "silk_glider") && worn(again, "hook", "hook_line"), "both come through a death");
+            t.assertTrue(worn(again, "glider", "silk_glider") && worn(again, "hook", "hook"), "both come through a death");
             SkillProbe.leave(again);
             t.succeed();
         });
@@ -201,16 +216,15 @@ public final class RideTests implements FabricGameTest {
     public void before(GameTestHelper t) {
         ServerPlayer p = player(t);
         p.getInventory().clearContent();
-        for (Kind k : Kind.values()) Facts.set(p.server, k.fact(), Facts.UNKNOWN);
         t.onEachTick(() -> Keeper.of(p).tag().putInt("level", 12));
         var old = new net.minecraft.nbt.CompoundTag();
         old.putInt("glider", 2);
         old.putInt("hook", 1);
         Keeper.of(p).tag().put("ride", old);
         t.runAfterDelay(100, () -> {
-            t.assertTrue(worn(p, "glider", "silk_glider") && worn(p, "hook", "hook_line"), "both are things now: " + Accessories.tool(p, "glider") + " " + Accessories.tool(p, "hook"));
+            t.assertTrue(worn(p, "glider", "silk_glider") && worn(p, "hook", "hook"), "both are things now: " + Accessories.tool(p, "glider") + " " + Accessories.tool(p, "hook"));
             t.assertTrue(can(p, "glider") == 2 && can(p, "hook") == 1, "and work as before");
-            t.assertTrue(bag(p, "paper_glider") + bag(p, "silk_glider") + bag(p, "hook_line") == 0, "once, not twice");
+            t.assertTrue(bag(p, "paper_glider") + bag(p, "silk_glider") + bag(p, "hook") == 0, "once, not twice");
             SkillProbe.leave(p);
             t.succeed();
         });
@@ -222,17 +236,18 @@ public final class RideTests implements FabricGameTest {
         ServerPlayer p = player(t);
         var server = p.server;
         act(p, "whistle", "", 0, Vec3.ZERO);
-        t.assertTrue(Ride.mount(p) == null, "nobody comes before a world is settled");
-        for (Kind k : Kind.values()) Facts.set(server, k.fact(), k.ordinal() % 2 == 0 ? "keep" : "share");
+        t.assertTrue(Ride.mount(p) == null, "nobody comes before a boss is beaten");
+        Hooks.signal(p, "won:firstmark/fort");
+        t.assertTrue(Keeper.of(p).sub("ride").getCompound("mounts").isEmpty(), "a miniboss brings no animal");
+        for (Kind k : Kind.KEPT) for (var o : dev.worldkeepers.core.Content.objects(dev.worldkeepers.core.Design.world(k.world), "places")) if (dev.worldkeepers.core.Content.str(o, "kind", "").equals("boss")) Hooks.signal(p, "won:" + k.world + "/" + dev.worldkeepers.core.Content.str(o, "id", ""));
         t.runAfterDelay(50, () -> {
-            for (Kind k : Kind.values()) Facts.set(server, k.fact(), Facts.UNKNOWN);
-            t.assertTrue(Keeper.of(p).sub("ride").getInt("glider") == 3, "five settled worlds, the storm glider");
-            for (Kind k : Kind.values()) {
+            t.assertTrue(Keeper.of(p).sub("ride").getInt("glider") == 0, "a boss gives no glider, one crafts it");
+            for (Kind k : Kind.KEPT) {
                 t.assertTrue(Ride.owns(p, k), k + " came along");
                 act(p, "choose", k.id, 1, Vec3.ZERO);
                 Mount m = Ride.mount(p);
                 t.assertTrue(m != null && p.getVehicle() == m && m.kind() == k, k + " answers and carries");
-                t.assertTrue(m.getBbHeight() > k.seats[0].y + .9 || k == Kind.SNAIL, k + " keeps the rider's head out of the ceiling");
+                t.assertTrue(m.getBbHeight() > k.seats[0].y + .9, k + " keeps the rider's head out of the ceiling");
                 act(p, "move", "", 50, Vec3.ZERO);
                 act(p, "act", "", 1, Vec3.ZERO);
                 t.assertTrue(m.acts(), k + " shows its move");
@@ -351,7 +366,7 @@ public final class RideTests implements FabricGameTest {
         Ride.learn(p, Kind.HARE);
         act(p, "whistle", "", 0, Vec3.ZERO);
         t.assertTrue(p.isPassenger(), "in the saddle");
-        var boss = dev.worldkeepers.mob.MobSystem.spawn(t.getLevel(), "buried_sun:mother_soot", t.absolutePos(new BlockPos(4, 2, 14)));
+        var boss = dev.worldkeepers.mob.MobSystem.spawn(t.getLevel(), "firstmark:bandit_chief", t.absolutePos(new BlockPos(4, 2, 14)));
         boss.setNoAi(true);
         boss.setTarget(p);
         t.runAfterDelay(15, () -> {

@@ -8,7 +8,6 @@ import dev.worldkeepers.core.*;
 import dev.worldkeepers.mob.WkMob;
 import dev.worldkeepers.mob.WkNpc;
 import dev.worldkeepers.pantry.Foods;
-import dev.worldkeepers.ui.Feats;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.fabricmc.fabric.api.event.player.UseEntityCallback;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
@@ -63,7 +62,7 @@ public final class Cook {
             if (!dish && knows && who instanceof ServerPlayer && player instanceof ServerPlayer p && kitchen(held.getItem(), TradesSystem.id(held))) TradesSystem.tell(p, "That is plain food. It has to be a dish with a name of its own.");
             // Otherwise the cook would eat it.
             if (dish && knows && who instanceof Animal && !guest(player, who)) {
-                if (player instanceof ServerPlayer p) TradesSystem.tell(p, "It does not know you. A friend, a tame animal or an enemy will eat.");
+                if (player instanceof ServerPlayer p) TradesSystem.tell(p, "It doesn't know you. Only friends, tame animals and enemies will eat.");
                 return InteractionResult.SUCCESS;
             }
             if (!dish || !guest(player, who)) return InteractionResult.PASS;
@@ -242,7 +241,6 @@ public final class Cook {
         serve(p, served.getString(turn % 3));
         Fx.popup(level, top.add(0, .4, 0), bowls == 1 ? "EMPTY!" : bowls - 1 + " left", 0xE8E4DA, .8f);
         kept.put(level, pos, bowls == 1 ? null : t);
-        if (bowls == 1) Feats.earn(p, "trades:full_table");
         return true;
     }
 

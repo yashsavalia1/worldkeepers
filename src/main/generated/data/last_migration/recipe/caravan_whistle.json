@@ -1,0 +1,1 @@
+{"type":"minecraft:crafting_shaped","category":"misc","key":{"B":{"item":"museum:afterbrass"},"T":{"item":"last_migration:worm_tooth"},"S":{"item":"last_migration:walker_saddle"}},"pattern":[" B","T ","S "],"result":{"id":"last_migration:caravan_whistle","count":1}}

@@ -51,6 +51,8 @@ final class Build {
     final List<Mark> marks = new ArrayList<>();
     private SoftReference<Cells> cells = new SoftReference<>(null);
     private Cells fixed;
+    /** Makes the blocks of a dungeon out of its rooms. Such a building has no lawn of its own. */
+    private java.util.function.Supplier<Assembly.Raw> maker;
     private volatile Foot foot;
 
     private Build(String id, JsonObject head) {
@@ -78,6 +80,17 @@ final class Build {
         return b;
     }
 
+    /** Measured now, its blocks are put together when somebody needs them. */
+    static Build of(String id, Assembly.Raw size, java.util.function.Supplier<Assembly.Raw> maker) {
+        Build b = new Build(id, JsonParser.parseString("{size:[" + size.sx() + "," + size.sy() + "," + size.sz() + "],base:[" + size.bx() + "," + size.by() + "," + size.bz() + "],front:'south',marks:[]}").getAsJsonObject());
+        b.maker = maker;
+        return b;
+    }
+
+    boolean made() {
+        return maker != null;
+    }
+
     static void forget(String id) {
         ALL.remove(id);
     }
@@ -103,7 +116,11 @@ final class Build {
 
     private static BlockState[][] palette(List<String> names) {
         BlockState[][] out = new BlockState[4][names.size()];
-        for (int i = 0; i < names.size(); i++) for (Rotation r : Rotation.values()) out[r.ordinal()][i] = state(names.get(i)).rotate(r);
+        for (int i = 0; i < names.size(); i++) for (Rotation r : Rotation.values()) {
+            int tab = names.get(i).indexOf('\t');
+            BlockState s = tab < 0 ? state(names.get(i)) : state(names.get(i).substring(0, tab)).rotate(Rotation.values()[names.get(i).charAt(tab + 1) - '0']);
+            out[r.ordinal()][i] = s.rotate(r);
+        }
         return out;
     }
 
@@ -111,6 +128,11 @@ final class Build {
         if (fixed != null) return fixed;
         Cells c = cells.get();
         if (c != null) return c;
+        if (maker != null) {
+            Assembly.Raw r = maker.get();
+            cells = new SoftReference<>(c = new Cells(r.cells(), null, palette(r.palette())));
+            return c;
+        }
         try (InputStream raw = Content.build(id)) {
             if (raw == null) throw new IOException("no file");
             DataInputStream in = new DataInputStream(new GZIPInputStream(raw, 1 << 16));

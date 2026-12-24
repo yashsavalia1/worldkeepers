@@ -14,7 +14,6 @@ import dev.worldkeepers.skills.SkillProbe;
 import dev.worldkeepers.skills.Tree;
 import dev.worldkeepers.story.Quests;
 import dev.worldkeepers.story.Talks;
-import dev.worldkeepers.story.Votes;
 import dev.worldkeepers.world.WorldSystem;
 import dev.worldkeepers.worlds.NightShift;
 import net.fabricmc.loader.api.FabricLoader;
@@ -534,22 +533,6 @@ final class Verbs {
         return "closed";
     }
 
-    static Object vote(String[] a) {
-        Votes.open(p(a[0]), a[1], List.copyOf(s().getPlayerList().getPlayers()));
-        return ballot(a);
-    }
-
-    static Object pick(String[] a) {
-        Votes.pick(p(a[0]), a[1]);
-        return ballot(a);
-    }
-
-    static Object ballot(String[] a) {
-        Object now = field(Votes.class, "now");
-        if (now == null) return "none";
-        return Map.of("id", field(now, "id"), "voters", field(now, "voters").toString(), "picks", field(now, "picks").toString(), "left", field(now, "left"), "options", field(now, "options"));
-    }
-
     static Object use(String[] a) {
         ServerPlayer p = p(a[0]);
         BlockPos b = a.length > 2 && !a[2].isEmpty() ? WorldSystem.find(s(), a[2]) : null;
@@ -943,7 +926,9 @@ final class Verbs {
     // --- fights -------------------------------------------------------------------------------------------------------
 
     static Object wake(String[] a) {
-        MobSystem.wake(p(a[0]), a[1]);
+        ServerPlayer p = p(a[0]);
+        if (MobSystem.find(p.serverLevel(), a[1]) == null) MobSystem.place(p.serverLevel(), a[1], p.blockPosition().offset(3, 0, 0));
+        MobSystem.wake(p, a[1]);
         return boss(a);
     }
 

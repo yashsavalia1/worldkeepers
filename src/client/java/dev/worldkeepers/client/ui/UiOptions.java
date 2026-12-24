@@ -120,15 +120,15 @@ public final class UiOptions extends Screen {
             });
         }
         toggle(right, 0, "Larger talk", now.largeTalk, "What people say, and what you can answer.", () -> now.largeTalk = !now.largeTalk);
-        toggle(right, 1, "Press, do not hold", now.toggle, "One press sneaks, sprints, draws a bow or raises a shield, the next one ends it.", () -> {
+        toggle(right, 1, "Press, don't hold", now.toggle, "One press sneaks, sprints, draws a bow or raises a shield, the next one ends it.", () -> {
             now.toggle = !now.toggle;
             minecraft.options.toggleCrouch().set(now.toggle);
             minecraft.options.toggleSprint().set(now.toggle);
             minecraft.options.save();
         });
         toggle(right, 2, "Less flashing", now.calm, "Flashes become faint, nothing pulses, nothing stops for a hit.", () -> now.calm = !now.calm);
-        toggle(right, 3, "No camera shake", now.still, "The picture stays still, whatever falls down. Strange weather holds still too, and does not push.", () -> now.still = !now.still);
-        toggle(right, 4, "Picture stays upright", now.upright, "On ceilings the picture does not turn over. You hang, the world does not.", () -> now.upright = !now.upright);
+        toggle(right, 3, "No camera shake", now.still, "The picture stays still, whatever falls down. Strange weather holds still too, and doesn't push.", () -> now.still = !now.still);
+        toggle(right, 4, "Picture stays upright", now.upright, "On ceilings the picture doesn't turn over. You hang, the world doesn't.", () -> now.upright = !now.upright);
         toggle(right, 5, "Clear warnings", now.clearWarnings, "Danger on the ground gets a white rim and is orange, safe ground is blue. For colour-blind eyes, or tired ones.", () -> now.clearWarnings = !now.clearWarnings);
         toggle(right, 6, "Low health warning", now.lowHealth, "A red edge when it gets serious.", () -> now.lowHealth = !now.lowHealth);
         toggle(right, 7, "BONK!", now.words, "The big words in the world.", () -> now.words = !now.words);

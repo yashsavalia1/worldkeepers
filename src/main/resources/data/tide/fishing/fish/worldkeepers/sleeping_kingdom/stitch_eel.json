@@ -1,0 +1,20 @@
+{
+ "fish": "trades:stitch_eel",
+ "conditions": [
+  {
+   "type": "worldkeepers:bites",
+   "world": "sleeping_kingdom"
+  }
+ ],
+ "selection_weight": 9.0,
+ "selection_quality": 0.0,
+ "strength": 0.45,
+ "speed": 0.9,
+ "behavior": "sine",
+ "journal_profile": {
+  "description": "In and out of the river, very neat. It is holding the banks together.",
+  "location": "The Dream Kingdom: In the river Dab",
+  "rarity": "common",
+  "group": "freshwater"
+ }
+}

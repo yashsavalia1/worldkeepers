@@ -17,6 +17,5 @@ public final class Worlds {
         FalseHeaven.init();
         EmptyThrone.init();
         NightShift.init();
-        Links.init();
     }
 }

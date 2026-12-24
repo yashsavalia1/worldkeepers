@@ -87,15 +87,8 @@ final class MountDrive {
                     if (--rush == 0) act = false;
                 }
             }
-            case SNAIL -> {
-                if (pressed && on) y = .52;
-                act = !on && !water && now && air > 3;
-                if (act) {
-                    double warm = Motion.warmth(m);
-                    y = warm > 0 ? Math.min(v.y + warm, .6) : Math.max(Math.min(v.y, .3) - g * .3, -.1);
-                    speed = .84;
-                    grip = .06;
-                }
+            case WALKER -> {
+                if (pressed && on) y = .6;
             }
             case BED -> {
                 if (on && now) {
@@ -273,7 +266,6 @@ final class MountDrive {
             case BED -> "sfx.hit_wood";
             case CENTIPEDE -> "sfx.hit_bone";
             case SEAT -> "sfx.coin";
-            case SNAIL -> "sfx.splat";
             default -> "sfx.hit_soft";
         };
         p.playSound(Sounds.get(s), .16f, .75f + p.getRandom().nextFloat() * .2f);

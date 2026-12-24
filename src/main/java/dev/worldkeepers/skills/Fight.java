@@ -68,6 +68,8 @@ final class Fight {
     static long now;
     private static int depth;
     private static boolean passing;
+    /** The skill at work right now. "": the last one used by key. */
+    private static String by = "";
 
     private Fight() {}
 
@@ -120,7 +122,7 @@ final class Fight {
 
     /** One good hit with what the player holds. Techniques are written in shares of it. */
     static float power(ServerPlayer p) {
-        double tier = Math.max(Balance.weapon(CombatSystem.tier(p.getMainHandItem())), Balance.weapon(CombatSystem.tier(p.getOffhandItem())));
+        double tier = Math.max(CombatSystem.damage(p.getMainHandItem()), CombatSystem.damage(p.getOffhandItem()));
         return (float) Math.max(p.getAttributeValue(Attributes.ATTACK_DAMAGE), tier) * factor(p);
     }
 
@@ -195,6 +197,20 @@ final class Fight {
 
     // Harm
 
+    static void as(String skill, Runnable run) {
+        String before = by;
+        by = skill;
+        try {
+            run.run();
+        } finally {
+            by = before;
+        }
+    }
+
+    static String by(ServerPlayer p) {
+        return by.isEmpty() ? state(p).skill : by;
+    }
+
     static boolean hit(ServerPlayer p, LivingEntity t, double share) {
         return harm(p, t, power(p) * share, false);
     }
@@ -203,6 +219,7 @@ final class Fight {
     static boolean harm(ServerPlayer p, LivingEntity t, double amount, boolean pierce) {
         if (!Hooks.mayHurt(p, t)) return false;
         t.invulnerableTime = 0;
+        Trials.touch(p, t, by(p));
         depth++;
         try {
             return t.hurt(pierce ? p.damageSources().indirectMagic(p, p) : p.damageSources().playerAttack(p), (float) (amount * Mage.overlap(p, t)));
@@ -282,7 +299,7 @@ final class Fight {
                 level.sendParticles(ParticleTypes.FLAME, at.x, at.y, at.z, 12, .3, .4, .3, .04);
                 if (chilled(t)) {
                     stat(t).chilled = 0;
-                    if (Nodes.has(p, "steam")) Mage.steam(p, t);
+                    if (Nodes.has(p, "steam")) as("steam", () -> Mage.steam(p, t));
                 }
                 t.igniteForTicks(90);
             }
@@ -290,7 +307,7 @@ final class Fight {
                 level.sendParticles(ParticleTypes.SNOWFLAKE, at.x, at.y, at.z, 16, .3, .5, .3, .03);
                 if (t.isOnFire()) {
                     t.clearFire();
-                    if (Nodes.has(p, "steam")) Mage.steam(p, t);
+                    if (Nodes.has(p, "steam")) as("steam", () -> Mage.steam(p, t));
                 }
                 stat(t).chilled = now + 90;
                 slow(t, 90, 2);
@@ -305,7 +322,8 @@ final class Fight {
                     if (links-- <= 0) break;
                     Fx.line(level, ParticleTypes.ELECTRIC_SPARK, from, mid(e), .3);
                     stat(e).sparked = now + 60;
-                    hit(p, e, conducts ? share * 1.6 : share * .7);
+                    if (conducts) as("conduct", () -> hit(p, e, share * 1.6));
+                    else hit(p, e, share * .7);
                     from = mid(e);
                 }
                 sound(level, at, SoundEvents.AMETHYST_BLOCK_CHIME, 1, 1.8f);
@@ -562,9 +580,13 @@ final class Fight {
         Kit kit = Kit.of(p);
         boolean melee = src.getDirectEntity() == p;
         // A tap while the arm still swings is no hit.
-        if (kit == null || !armed(p) || src.getDirectEntity() instanceof Knife || melee && amount < .4 * p.getAttributeValue(Attributes.ATTACK_DAMAGE)) return amount * m;
+        if (kit == null || !armed(p) || src.getDirectEntity() instanceof Knife || melee && amount < .4 * p.getAttributeValue(Attributes.ATTACK_DAMAGE)) {
+            Trials.plain(s, t);
+            return amount * m;
+        }
         Hit h = new Hit(t, src.getDirectEntity() instanceof Projectile shot ? shot : null, amount);
         if (!s.on("that_one")) s.target = t;
+        Trials.blow(p, s, h);
         m *= kit.strikes(p, s, h) * (float) Mage.overlap(p, t);
         if (Nodes.has(p, "basic") && s.every("basic", 4)) {
             Sched.in(1, () -> away(t, p.position(), .7));
@@ -646,6 +668,7 @@ final class Fight {
         if (taken <= 0 || kit == null) return;
         kit.hurt(p, s, src, taken);
         if (attacker == null) return;
+        Trials.hurt(p, s, attacker);
         Nodes.fire(p, "hurt", attacker);
         if (p.getHealth() < p.getMaxHealth() * .3 && !s.on("low")) {
             s.set("low", 600);
@@ -674,7 +697,10 @@ final class Fight {
         s.last = at;
         if (s.still >= 40 && s.still % 20 == 0) Nodes.fire(p, "still", null);
         Kit kit = Kit.of(p);
-        if (kit != null) kit.tick(p, s);
+        if (kit != null) {
+            kit.tick(p, s);
+            Trials.tick(p, s);
+        }
         for (Zone z : List.copyOf(s.zones)) {
             if (z.end <= now) z.over.accept(z);
             if (z.end <= now || z.level != p.level()) drop(s, z);
@@ -731,6 +757,7 @@ final class Fight {
         State s = STATES.remove(p.getUUID());
         if (s == null) return;
         Abilities.leave(p, s);
+        Trials.clear(p);
         // The slots on the screen forget with it.
         s.until.keySet().stream().filter(k -> k.startsWith("cd:")).forEach(k -> Fx.send(p, new Bar("cool", k.substring(3), 0)));
         List.copyOf(s.zones).forEach(z -> drop(s, z));

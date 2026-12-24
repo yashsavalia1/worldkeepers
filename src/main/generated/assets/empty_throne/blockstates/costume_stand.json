@@ -1,0 +1,1 @@
+{"variants":{"facing=north":{"model":"empty_throne:block/costume_stand","y":0},"facing=east":{"model":"empty_throne:block/costume_stand","y":90},"facing=south":{"model":"empty_throne:block/costume_stand","y":180},"facing=west":{"model":"empty_throne:block/costume_stand","y":270}}}

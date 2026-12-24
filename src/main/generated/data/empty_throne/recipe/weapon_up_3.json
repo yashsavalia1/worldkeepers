@@ -1,0 +1,1 @@
+{"type":"minecraft:crafting_shaped","category":"misc","key":{"J":{"item":"empty_throne:crown_ruby"},"P":{"item":"empty_throne:royal_paint"},"S":{"item":"empty_throne:loose_string"},"M":{"item":"borrowed_moon:staple_iron"}},"pattern":["JPJ","SMS","PJ "],"result":{"id":"empty_throne:weapon_up_3","count":1}}

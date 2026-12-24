@@ -271,12 +271,11 @@ public final class SkillClient {
             SkillProbe.choose(p, "swordsman");
             k.tag().putInt("level", 24);
             k.tag().putInt("xp", 300);
-            k.sub("points").putInt("boss", 9);
-            k.sub("points").putInt("story", 5);
-            k.sub("points").putInt("collect", 4);
-            k.sub("points").putInt("class", 5);
-            for (String a : new String[]{"ask_the_way", "again", "vent", "nap"}) k.flag("ability_" + a, true);
-            k.tag().putString("ability", "vent");
+            k.sub("points").putInt("dungeon", 19);
+            k.sub("points").putInt("final", 6);
+            k.sub("points").putInt("class", 6);
+            for (String a : new String[]{"ask_the_way", "finish", "nap"}) k.flag("ability_" + a, true);
+            k.tag().putString("ability", "nap");
             for (String id : new String[]{"basic", "perfect_parry", "mastery1", "duelist.0", "duelist.1", "riposte", "duelist.2", "duelist.3", "duelist.4", "counterattack", "elemental_edge", "spellblade.0", "spellblade.1", "mana_infusion"}) SkillProbe.buy(p, id);
             k.sync();
             then.accept(p);

@@ -168,8 +168,9 @@ public final class Helper extends PathfinderMob implements OwnableEntity {
         State s = Fight.state(p);
         swing(InteractionHand.MAIN_HAND);
         double share = switch (kind()) {
-            case "creature" -> Nodes.tune(p, "call.power", .45);
-            case "small", "bird" -> .22;
+            case "creature" -> Nodes.tune(p, "call.power", .32);
+            case "small" -> .17;
+            case "bird" -> .5;
             default -> .4;
         };
         strike(p, s, t, share * times * (bigUntil > 0 ? 3 : 1));
@@ -185,9 +186,18 @@ public final class Helper extends PathfinderMob implements OwnableEntity {
         Nodes.fire(p, "bite", t);
     }
 
+    /** The skill behind a hit of this helper. */
+    private String skill(State s, LivingEntity t) {
+        if (s.skilled == Fight.now && s.skill.equals("good_dog")) return "good_dog";
+        if (kind().equals("bird") || s.on("that_one") && t == s.target()) return "that_one";
+        if (bigUntil > 0) return "old_friend";
+        return totem() ? walks() ? "the_works" : "totem" : kind().equals("small") ? "pack" : "call";
+    }
+
     private void strike(ServerPlayer p, State s, LivingEntity t, double share) {
-        if (s.on("that_one") && t == s.target()) share *= 1 + Nodes.tune(p, "that_one.power", .25);
-        Fight.hit(p, t, share);
+        if (s.on("that_one") && t == s.target()) share *= 1 + Nodes.tune(p, "that_one.power", .6);
+        double much = share;
+        Fight.as(skill(s, t), () -> Fight.hit(p, t, much));
         Summoner.struck(p, s, this, t);
     }
 
@@ -203,7 +213,7 @@ public final class Helper extends PathfinderMob implements OwnableEntity {
             // A live wire. Whoever stands in it pays.
             Fx.line((ServerLevel) level(), ParticleTypes.ELECTRIC_SPARK, Fight.mid(this), Fight.mid(o), .3);
             for (LivingEntity e : Kit.onLine(p, position(), o.position(), .9)) {
-                Fight.hit(p, e, Nodes.tune(p, "relay.power", .45));
+                Fight.as("relay", () -> Fight.hit(p, e, Nodes.tune(p, "relay.power", .36)));
                 Fight.slow(e, 20, 1);
             }
         }
@@ -216,7 +226,7 @@ public final class Helper extends PathfinderMob implements OwnableEntity {
                 swing(InteractionHand.MAIN_HAND);
                 Fx.line(level, ParticleTypes.END_ROD, Fight.mid(this).add(0, .3, 0), Fight.mid(t), .35);
                 Fight.sound(level, position(), SoundEvents.DISPENSER_LAUNCH, .7f, 1.5f);
-                strike(p, s, t, Nodes.tune(p, "totem.power", .5) * power);
+                strike(p, s, t, Nodes.tune(p, "totem.power", .34) * power);
             }
             if (k.equals("heal") && tickCount % 40 == 0) {
                 Fx.ring(level, ParticleTypes.HAPPY_VILLAGER, position().add(0, .3, 0), range * .6, 14);

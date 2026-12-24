@@ -1,0 +1,20 @@
+{
+ "fish": "trades:dry_minister",
+ "conditions": [
+  {
+   "type": "worldkeepers:bites",
+   "world": "empty_throne"
+  }
+ ],
+ "selection_weight": 9.0,
+ "selection_quality": 0.0,
+ "strength": 0.35,
+ "speed": 0.9,
+ "behavior": "plateau",
+ "journal_profile": {
+  "description": "He has been told. He has asked for that in writing.",
+  "location": "The Royal Palace: In letter peat, or the wet moss of the Night Hollows",
+  "rarity": "common",
+  "group": "freshwater"
+ }
+}

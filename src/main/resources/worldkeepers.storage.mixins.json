@@ -1,0 +1,16 @@
+{
+  "required": false,
+  "package": "dev.worldkeepers.mixin.storage",
+  "compatibilityLevel": "JAVA_21",
+  "mixins": [
+    "ConnectorMixin",
+    "TerminalMixin",
+    "WirelessItemMixin"
+  ],
+  "client": [
+    "ChestLookMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}

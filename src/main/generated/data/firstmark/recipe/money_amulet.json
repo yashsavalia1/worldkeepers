@@ -1,0 +1,1 @@
+{"type":"minecraft:crafting_shaped","category":"misc","key":{"T":{"item":"firstmark:twine"},"C":{"item":"firstmark:signal_crystal"},"S":{"item":"firstmark:firstmark_steel"},"R":{"item":"firstmark:glow_root"}},"pattern":[" T ","TCT","SRS"],"result":{"id":"firstmark:money_amulet","count":1}}

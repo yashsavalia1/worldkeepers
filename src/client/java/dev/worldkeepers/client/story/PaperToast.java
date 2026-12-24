@@ -2,7 +2,6 @@ package dev.worldkeepers.client.story;
 
 import com.google.gson.JsonObject;
 import dev.worldkeepers.client.Paper;
-import dev.worldkeepers.client.ui.GoalsPage;
 import dev.worldkeepers.client.mixin.ui.BossBars;
 import dev.worldkeepers.client.ui.UiClient;
 import dev.worldkeepers.core.Content;
@@ -53,15 +52,13 @@ public final class PaperToast implements Toast {
         again = () -> new PaperToast(kind, title, text, rewards);
         if (kind.equals("tip")) tip = this;
         Font font = Minecraft.getInstance().font;
-        List<String> pay = kind.equals("start") && rewards.isEmpty() ? GoalsPage.reward(title, text) : rewards;
-        String good = kind.equals("done") ? GoalsPage.good(pay) : "", words = text + (text.isEmpty() || good.isEmpty() ? good : "\n" + good);
-        if (!words.isEmpty()) for (String part : words.split("\n")) {
+        if (!text.isEmpty()) for (String part : text.split("\n")) {
             parts.add(part);
             // Two steps are two things to do.
-            if (!lines.isEmpty() && words.length() < 200) lines.add(FormattedCharSequence.EMPTY);
+            if (!lines.isEmpty() && text.length() < 200) lines.add(FormattedCharSequence.EMPTY);
             lines.addAll(font.split(Component.literal(part), WIDTH - 20));
         }
-        for (String r : pay) {
+        for (String r : rewards) {
             if (r.startsWith("xp:")) xp = r.substring(3) + " XP";
             else if (r.matches("[a-z0-9_]+:[a-z0-9_/]+(\\*\\d+)?") && net.minecraft.core.registries.BuiltInRegistries.ITEM.containsKey(net.minecraft.resources.ResourceLocation.parse(r.split("\\*")[0]))) items.add(StoryClient.stack(r));
         }
@@ -92,8 +89,6 @@ public final class PaperToast implements Toast {
             case "start" -> "NEW QUEST";
             case "step" -> "NEXT";
             case "done" -> "DONE";
-            case "collect" -> "FOUND";
-            case "vote" -> "VOTE";
             case "tip" -> "HOW TO BEAT IT";
             case "rule", "how" -> "HOW IT WORKS";
             case "learn" -> "GOOD TO KNOW";
@@ -129,7 +124,7 @@ public final class PaperToast implements Toast {
     }
 
     private boolean rewards() {
-        return !kind.equals("collect") && (!items.isEmpty() || !xp.isEmpty());
+        return (!items.isEmpty() || !xp.isEmpty());
     }
 
     @Override
@@ -157,8 +152,7 @@ public final class PaperToast implements Toast {
         Paper.slip(g, 0, 0, WIDTH, height(), 1);
         boolean done = kind.equals("done") || kind.equals("late");
         g.drawString(font, head(), 10, 8, done ? Paper.RED : Paper.BLUE, false);
-        if (kind.equals("collect") && !items.isEmpty()) g.renderItem(items.getFirst(), WIDTH - 27, 8);
-        Paper.line(g, title, 10, 18, WIDTH - (kind.equals("collect") ? 40 : 20), Paper.INK);
+        Paper.line(g, title, 10, 18, WIDTH - 20, Paper.INK);
         int y = 29;
         for (FormattedCharSequence l : lines) {
             g.drawString(font, l, 10, y, 0xFF5F5A52, false);

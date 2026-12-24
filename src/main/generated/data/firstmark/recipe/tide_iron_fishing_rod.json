@@ -1,0 +1,1 @@
+{"fabric:load_conditions":[{"condition":"fabric:all_mods_loaded","values":["tide"]}],"type":"minecraft:crafting_shaped","category":"misc","key":{"S":{"item":"firstmark:firstmark_steel"},"T":{"item":"firstmark:twine"},"R":{"item":"minecraft:stick"}},"pattern":["  S"," ST","R T"],"result":{"id":"tide:iron_fishing_rod","count":1}}

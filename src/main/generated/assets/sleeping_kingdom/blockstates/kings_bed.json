@@ -1,0 +1,1 @@
+{"variants":{"facing=north":{"model":"sleeping_kingdom:block/kings_bed","y":0},"facing=east":{"model":"sleeping_kingdom:block/kings_bed","y":90},"facing=south":{"model":"sleeping_kingdom:block/kings_bed","y":180},"facing=west":{"model":"sleeping_kingdom:block/kings_bed","y":270}}}

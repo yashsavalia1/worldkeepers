@@ -1,0 +1,1 @@
+{"fabric:load_conditions":[{"condition":"fabric:all_mods_loaded","values":["create"]}],"type":"create:crushing","ingredients":[{"item":"empty_throne:gilt_seam"}],"results":[{"id":"empty_throne:crushed_gold","count":2}],"processing_time":150}

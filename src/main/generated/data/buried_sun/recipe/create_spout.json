@@ -1,0 +1,1 @@
+{"fabric:load_conditions":[{"condition":"fabric:all_mods_loaded","values":["create"]}],"type":"minecraft:crafting_shaped","category":"misc","key":{"C":{"item":"create:copper_casing"},"E":{"item":"buried_sun:embersteel"},"B":{"item":"museum:afterbrass"}},"pattern":[" C ","EBE"],"result":{"id":"create:spout","count":1}}

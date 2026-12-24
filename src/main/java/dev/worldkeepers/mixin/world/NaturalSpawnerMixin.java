@@ -22,6 +22,12 @@ abstract class NaturalSpawnerMixin {
     @Inject(method = "isValidSpawnPostitionForType", at = @At("HEAD"), cancellable = true)
     private static void worldkeepers$safe(ServerLevel level, MobCategory category, StructureManager structures, ChunkGenerator generator, MobSpawnSettings.SpawnerData data, BlockPos.MutableBlockPos pos, double distance, CallbackInfoReturnable<Boolean> cir) {
         if (category != MobCategory.MONSTER) return;
+        // An emptied dungeon stays empty.
+        dev.worldkeepers.world.Spread.Spot spot = dev.worldkeepers.world.Spread.at(level, pos);
+        if (dev.worldkeepers.travel.Waystations.safe(level, pos) || spot != null && spot.dungeon()) {
+            cir.setReturnValue(false);
+            return;
+        }
         WorldSystem.Site site = WorldSystem.siteAt(level, pos, 12);
         if (site != null && Content.flag(site.json(), "safe", false)) cir.setReturnValue(false);
         else if ((level.getBrightness(LightLayer.SKY, pos) > 7 || pos.getY() >= level.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.OCEAN_FLOOR, pos.getX(), pos.getZ())) && Spawner.newcomers(level)) cir.setReturnValue(false);

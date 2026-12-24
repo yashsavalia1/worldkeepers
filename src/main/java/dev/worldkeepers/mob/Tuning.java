@@ -3,111 +3,64 @@ package dev.worldkeepers.mob;
 import java.util.HashMap;
 import java.util.Map;
 
-/** Share of its written damage each boss really deals and of its health it has, so that a fight lasts long enough and an average player wins about two of three first tries on Fair and four of five against minibosses. Measured, see docs/difficulty.md: the run prints new lines for this table. */
+/** For each boss: share of its written damage, share of its written hits (halved health included), pauses, damage on Cruel. Measured in played fights. One hit is one plain blow with the set that the plan wants at that place. */
 final class Tuning {
     private static final Map<String, Float> DAMAGE = new HashMap<>(), HEALTH = new HashMap<>(), CALM = new HashMap<>(), CRUEL = new HashMap<>();
 
     static {
         for (String line : """
-                bone_orchard:anniversary 1.12 1.30 1.00 0.93
-                bone_orchard:bellwether 1.03 0.80 1.50 0.89
-                bone_orchard:little_finger 1.66 1.63 1.00
-                bone_orchard:old_sow 1.30 1.00 1.00
-                bone_orchard:sexton 1.20 1.18 1.00
-                bone_orchard:toothache 1.97 1.25 1.00
-                bone_orchard:unnamed 1.30 1.35 1.00
-                borrowed_moon:bailiff 1.31 1.61 1.00
-                borrowed_moon:borrower 1.06 1.32 1.00
-                borrowed_moon:fathom 0.90 1.10 1.00
-                borrowed_moon:hale 2.50 1.26 0.65
-                borrowed_moon:kettle 1.92 1.36 1.00
-                borrowed_moon:reverend 2.97 1.69 0.65
-                borrowed_moon:seamwright 2.70 1.38 0.65
-                borrowed_moon:waymark 2.06 1.15 0.65
-                buried_sun:king_upstairs 2.83 1.44 1.00
-                buried_sun:molten_behemoth 0.66 1.75 1.50 0.91
-                buried_sun:mother_soot 1.84 1.26 1.00
-                buried_sun:old_forty 3.10 1.82 0.85
-                buried_sun:old_grist 2.60 3.00 0.65
-                buried_sun:shut_off_man 1.65 1.72 0.85
-                buried_sun:sunkeeper 1.07 1.15 1.00
-                buried_sun:the_index 1.22 1.81 1.00
-                buried_sun:the_lodger 0.93 1.61 1.00
-                empty_throne:arrears 2.65 1.15 1.00
-                empty_throne:draft_boy 1.30 0.80 1.60
-                empty_throne:draft_nurse 1.30 0.80 1.60
-                empty_throne:draft_rain 1.30 0.80 1.60
-                empty_throne:draft_smith 1.30 0.80 1.60
-                empty_throne:draft_walker 1.30 0.80 1.60
-                empty_throne:draft_youth 1.30 0.80 1.60
-                empty_throne:eleventh 1.85 2.33 0.65
-                empty_throne:first_draft 0.99 1.35 2.00
-                empty_throne:lisle 1.76 1.98 0.65
-                empty_throne:ruler_abel 0.27 1.48 1.50 0.93
-                empty_throne:ruler_dinah 0.46 1.40 1.20 0.93
-                empty_throne:ruler_edmund 0.72 1.14 2.20
-                empty_throne:ruler_hanne 0.56 1.10 2.20
-                empty_throne:ruler_ruth 0.98 1.00 1.20
-                empty_throne:ruler_walter 1.02 1.00 1.20
-                empty_throne:sedan 2.70 1.81 0.65
-                empty_throne:understudy 2.26 2.01 0.65
-                false_heaven:bellkeeper 0.99 1.52 1.25 0.98
-                false_heaven:clapper 1.09 1.35 1.00 0.77
-                false_heaven:hand_of_renewal 1.38 1.32 1.00
-                false_heaven:host 2.59 1.50 1.00
-                false_heaven:iron_frame 0.82 1.42 1.00
-                false_heaven:peacock 2.43 1.54 0.65
-                false_heaven:seamstress 1.22 1.85 0.85
-                false_heaven:strake 1.52 1.60 1.00
-                firstmark:bandit_chief 0.90 2.26 1.00
-                firstmark:blank_acre 0.76 1.87 1.00
-                firstmark:late_coach 1.45 1.74 1.00
-                firstmark:lost_mile 1.80 1.55 1.00
-                firstmark:mother_rut 0.93 1.46 1.00
-                firstmark:the_correction 1.10 1.28 1.00
-                firstmark:the_fair_copy 0.79 1.38 1.00
-                firstmark:the_landlord 0.99 1.96 1.00
-                firstmark:toll_short 0.87 1.15 1.00
-                firstmark:toll_tall 0.62 2.32 1.00
-                firstmark:turnpike 0.67 1.90 1.50
-                last_migration:cartbreaker 0.99 1.45 1.00
-                last_migration:drover 1.42 1.45 1.00
-                last_migration:follower 1.04 1.05 1.00
-                last_migration:left_luggage 0.77 1.55 1.00
-                last_migration:loose_nell 1.35 2.02 0.85
-                last_migration:number_six 0.92 1.00 1.00 0.88
-                last_migration:second_lamp 1.86 1.98 0.85
-                last_migration:turnpike 2.26 2.21 1.00
-                museum:attendant 2.08 1.53 1.00
-                museum:crate_ninety 0.69 0.96 1.25
-                museum:exhibit_88 1.55 2.05 1.00
-                museum:full_moon 0.56 1.00 1.50
-                museum:light_man 1.79 1.83 1.00
-                museum:long_afternoon 0.44 1.00 1.50
-                museum:quarter_to 0.73 1.28 1.00
-                museum:sunkeeper_devoured 0.68 1.33 1.25
-                seventh_expedition:any_other_business 1.25 1.85 1.00
-                seventh_expedition:argument 0.73 1.18 1.25 0.93
-                seventh_expedition:dummy 0.49 1.64 1.00 0.90
-                seventh_expedition:eighth_fault 1.29 0.89 1.25
-                seventh_expedition:footnote 1.54 1.40 0.85
-                seventh_expedition:ilse 1.22 1.10 1.00
-                seventh_expedition:old_lesson 1.29 1.44 1.00
-                seventh_expedition:regulator 0.66 1.28 1.25
-                seventh_expedition:sixth_hill 1.68 1.65 1.00
-                seventh_expedition:standing_order 1.45 1.39 1.00
-                sleeping_kingdom:commodores_pike 1.60 1.13 1.00
-                sleeping_kingdom:head_of_table 1.58 1.55 1.00
-                sleeping_kingdom:knocker_up 0.83 1.68 1.00 0.96
-                sleeping_kingdom:long_queue 0.66 1.35 1.00
-                sleeping_kingdom:osbert 0.67 1.10 1.00 0.98
-                sleeping_kingdom:under_bed_nine 0.99 1.60 1.00
-                sleeping_kingdom:waltzing_smith 0.99 1.40 1.00
-                workshop:do_not_wind 0.82 1.76 1.00
-                workshop:nearly 2.55 1.58 0.80
-                workshop:overdone 0.72 1.33 1.00
-                workshop:wet_paint 0.35 0.72 1.25
-                workshop:wrong_way_up 1.05 1.88 1.00
+                bone_orchard:anniversary 0.63 1.17 1.00 0.93
+                bone_orchard:old_sow 0.64 0.80 1.00
+                bone_orchard:sexton 0.67 1.06 1.00
+                bone_orchard:toothache 0.97 1.00 1.00
+                borrowed_moon:fathom 0.50 0.99 1.00
+                borrowed_moon:hale 1.40 1.13 0.65
+                borrowed_moon:reverend 1.46 1.35 0.65
+                borrowed_moon:seamwright 1.32 1.10 0.65
+                buried_sun:king_upstairs 1.98 0.94 1.00
+                buried_sun:old_grist 1.77 2.03 0.65
+                buried_sun:sunkeeper 0.75 0.75 1.00
+                buried_sun:the_index 0.83 1.22 1.00
+                empty_throne:first_draft 0.99 0.68 2.00
+                empty_throne:ruler_abel 0.27 1.55 1.50 0.93
+                empty_throne:ruler_dinah 0.46 1.47 1.20 0.93
+                empty_throne:ruler_edmund 0.71 1.20 2.20
+                empty_throne:ruler_hanne 0.55 1.16 2.20
+                empty_throne:ruler_ruth 0.97 1.05 1.20
+                empty_throne:ruler_walter 1.01 1.05 1.20
+                empty_throne:sedan 1.46 1.36 0.65
+                empty_throne:understudy 1.22 1.51 0.65
+                false_heaven:bellkeeper 0.79 1.33 1.25 0.98
+                false_heaven:host 2.12 1.39 1.00
+                false_heaven:iron_frame 0.66 1.24 1.00
+                false_heaven:strake 1.25 1.48 1.00
+                firstmark:bandit_chief 0.49 1.08 1.00
+                firstmark:lost_mile 1.04 0.81 1.00
+                firstmark:the_landlord 0.53 0.94 1.00
+                last_migration:cartbreaker 0.67 0.98 1.00
+                last_migration:drover 0.97 0.98 1.00
+                last_migration:follower 0.73 0.68 1.00
+                last_migration:number_six 0.64 0.65 1.00 0.88
+                museum:attendant 1.21 0.80 1.00
+                museum:exhibit_88 0.84 0.98 1.00
+                museum:light_man 0.97 0.88 1.00
+                museum:quarter_to 0.39 0.61 1.00
+                night_shift:blank_page 1.00 0.50
+                night_shift:lost_property 1.00 0.50
+                night_shift:supervisor 1.00 0.50
+                seventh_expedition:argument 0.41 1.06 1.25 0.93
+                seventh_expedition:dummy 0.27 1.48 1.00 0.90
+                seventh_expedition:ilse 0.68 0.99 1.00
+                seventh_expedition:regulator 0.37 1.15 1.25
+                sleeping_kingdom:commodores_pike 1.09 0.76 1.00
+                sleeping_kingdom:knocker_up 0.58 1.09 1.00 0.96
+                sleeping_kingdom:long_queue 0.46 0.88 1.00
+                sleeping_kingdom:osbert 0.47 0.72 1.00 0.98
+                trades:lost_trunk 0.54 0.48
+                workshop:do_not_wind 0.44 0.84 1.00
+                workshop:nearly 1.48 0.82 0.80
+                workshop:overdone 0.39 0.64 1.00
+                workshop:wet_paint 0.19 0.35 1.25
                 """.lines().toList()) {
             String[] a = line.trim().split(" ");
             if (a.length < 3) continue;
@@ -118,10 +71,13 @@ final class Tuning {
         }
     }
 
+    /** So many plain hits a miniboss stands at most, two that fight together share them. Some were full bosses once. */
+    static final double MOST = 90;
+
     private Tuning() {}
 
-    static float damage(String boss) {
-        return DAMAGE.getOrDefault(boss, 1f);
+    private static float damage(String boss) {
+        return DAMAGE.getOrDefault(boss, MobDef.of(boss).boss() ? .65f : 1);
     }
 
     /** Above 1 it pauses longer and announces its attacks earlier, below 1 it hurries. */
@@ -134,7 +90,7 @@ final class Tuning {
         return damage(boss) * (hard == Difficulty.CRUEL ? CRUEL.getOrDefault(boss, 1f) : 1);
     }
 
-    static float health(String boss) {
-        return HEALTH.getOrDefault(boss, 1f);
+    static float health(String id, boolean boss) {
+        return HEALTH.getOrDefault(id, boss ? .8f : 1);
     }
 }

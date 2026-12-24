@@ -1,0 +1,1 @@
+{"type":"minecraft:crafting_shaped","category":"misc","key":{"K":{"item":"museum:eighty_eighth_helm"},"W":{"item":"museum:clock_works"},"F":{"item":"museum:clock_face"},"C":{"item":"museum:clock_case"},"A":{"item":"museum:sea_amber"}},"pattern":[" K ","WFC","A A"],"result":{"id":"museum:alarm_clock","count":1}}

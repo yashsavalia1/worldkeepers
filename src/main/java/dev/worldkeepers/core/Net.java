@@ -36,12 +36,13 @@ public final class Net {
     }
 
     /** The oldest version with all the names of blocks, items and creatures of this one. Raise it to the new version when a name is added. */
-    static final String SINCE = "0.3.0";
+    static final String SINCE = "0.4.0";
 
     /** What a player reads whose game is too old for this server. Null lets them in. heard: the channels of that game. */
     public static String refusal(Set<ResourceLocation> heard, String since) {
         // 0.2.4 was the last version that does not say which one it is.
         String theirs = heard.stream().filter(i -> i.getNamespace().equals(Worldkeepers.ID) && i.getPath().startsWith("pack/")).map(i -> i.getPath().substring(5)).findFirst().orElse("0.2.4");
+        if (theirs.equals(Pack.VERSION)) return null;
         try {
             if (Version.parse(theirs).compareTo(Version.parse(since)) >= 0) return null;
         } catch (VersionParsingException e) {

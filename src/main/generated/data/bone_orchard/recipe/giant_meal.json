@@ -1,0 +1,1 @@
+{"fabric:load_conditions":[{"condition":"fabric:all_mods_loaded","values":["create"]}],"type":"create:crushing","ingredients":[{"item":"bone_orchard:long_bone"}],"results":[{"id":"bone_orchard:giant_meal","count":3}],"processing_time":150}

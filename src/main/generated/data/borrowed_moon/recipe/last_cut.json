@@ -1,0 +1,1 @@
+{"type":"minecraft:crafting_shaped","category":"misc","key":{"M":{"item":"borrowed_moon:staple_iron"},"C":{"item":"borrowed_moon:chain_link"},"S":{"item":"borrowed_moon:polished_moonstone"},"H":{"item":"borrowed_moon:hawser"}},"pattern":["MMC","MSM"," H "],"result":{"id":"borrowed_moon:last_cut","count":1}}

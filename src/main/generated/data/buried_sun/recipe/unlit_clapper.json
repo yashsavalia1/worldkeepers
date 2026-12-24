@@ -1,0 +1,1 @@
+{"type":"minecraft:crafting_shaped","category":"misc","key":{"W":{"item":"buried_sun:sunwort_wick"},"G":{"item":"buried_sun:slag_glass"}},"pattern":[" W ","GWG"," G "],"result":{"id":"buried_sun:unlit_clapper","count":1}}

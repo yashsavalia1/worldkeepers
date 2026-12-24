@@ -1,0 +1,18 @@
+{
+  "required": true,
+  "package": "dev.worldkeepers.mixin.enchanting",
+  "compatibilityLevel": "JAVA_21",
+  "mixins": [
+    "AnvilBlockMixin",
+    "AnvilMenuMixin",
+    "BlockMixin",
+    "EnchantingTableBlockMixin",
+    "FileToIdConverterMixin",
+    "RegistryDataLoaderMixin",
+    "SlotAccessor",
+    "TagLoaderMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}

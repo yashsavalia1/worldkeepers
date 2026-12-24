@@ -1,0 +1,1 @@
+{"fabric:load_conditions":[{"condition":"fabric:all_mods_loaded","values":["create"]}],"type":"minecraft:crafting_shaped","category":"misc","key":{"R":{"item":"workshop:wood_wheel"},"W":{"tag":"minecraft:wool"},"C":{"item":"workshop:master_rivet"},"B":{"item":"create:brass_ingot"}},"pattern":[" R ","WCW"," B "],"result":{"id":"workshop:road_key","count":1}}

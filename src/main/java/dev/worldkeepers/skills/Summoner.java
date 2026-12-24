@@ -59,7 +59,7 @@ final class Summoner extends Kit {
                 s.end("trick");
                 word(p, pet, "GOOD!", 0xFF9FB2, 1.5f);
                 pet.near(t.position());
-                pet.bite(t, 1 + tune(p, "good_dog.power", 1));
+                pet.bite(t, 1 + tune(p, "good_dog.power", .7));
                 Fx.shake(level, t.position(), 8, 1.2f, 6);
                 fire(p, "praise", t);
                 return 10;
@@ -140,7 +140,7 @@ final class Summoner extends Kit {
                 for (Vec3 v : List.of(pa, pb)) {
                     Fx.ring(level, ParticleTypes.NOTE, v.add(0, 1, 0), .8, 8);
                     foes(p, v, 5).forEach(e -> {
-                        hit(p, e, tune(p, "places.power", 1));
+                        hit(p, e, tune(p, "places.power", 2.4));
                         daze(e, 24);
                         away(e, v, .6);
                     });
@@ -166,7 +166,7 @@ final class Summoner extends Kit {
                     later(p, 1 + i, () -> sound(level, t.position(), SoundEvents.NOTE_BLOCK_HARP.value(), 1, .6f + k * .1f));
                 }
                 later(p, 20, () -> {
-                    if (t.isAlive()) hit(p, t, n * tune(p, "tutti.power", .8));
+                    if (t.isAlive()) hit(p, t, n * tune(p, "tutti.power", 1.2));
                     foes(p, t.position(), 4).forEach(e -> {
                         if (e != t) hit(p, e, n * .25);
                     });
@@ -215,7 +215,7 @@ final class Summoner extends Kit {
         s.end("beat");
         later(p, 4, () -> {
             if (!t.isAlive()) return;
-            hit(p, t, .9);
+            as("in_time", () -> hit(p, t, .9));
             word(p, t, "IN TIME!", GOLD, 1.1f);
             p.serverLevel().sendParticles(ParticleTypes.NOTE, t.getX(), mid(t).y + .6, t.getZ(), 6, .5, .4, .5, 1);
             sound(p.level(), t.position(), SoundEvents.NOTE_BLOCK_BELL.value(), 1, 1.3f);

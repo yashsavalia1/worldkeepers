@@ -1,0 +1,8 @@
+{
+  "tooltip.toms_storage.adv_wireless_terminal": "Opens your storage from anywhere, in every world.\\Sneak and right-click your terminal once,\\so it knows which one is yours.",
+  "tooltip.toms_storage.adv_wireless_terminal.bound": "Your terminal: %s, %s, %s",
+  "chat.toms_storage.terminal_bound": "This is your terminal now. You can open it from anywhere.",
+  "chat.toms_storage.terminal_unbound": "Sneak and right-click your Storage Terminal once. Then this opens it from anywhere.",
+  "chat.toms_storage.terminal_invalid_block": "Your terminal isn't there any more. Sneak and right-click another one.",
+  "chat.toms_storage.terminal_out_of_range": "Too far away from the terminal."
+}

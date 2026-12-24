@@ -1,0 +1,1 @@
+{"type":"minecraft:crafting_shaped","category":"misc","key":{"B":{"item":"museum:brass_sheet"},"R":{"item":"museum:red_cord"},"G":{"item":"museum:clock_gear"}},"pattern":["BRB","RGR"],"result":{"id":"museum:set_shield","count":1}}

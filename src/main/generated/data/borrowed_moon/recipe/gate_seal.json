@@ -1,0 +1,1 @@
+{"type":"minecraft:crafting_shaped","category":"misc","key":{"R":{"item":"borrowed_moon:rooster_claw"},"S":{"item":"borrowed_moon:giant_staple"},"C":{"item":"borrowed_moon:lunar_fragment"},"A":{"item":"borrowed_moon:whale_anchor"},"B":{"item":"borrowed_moon:bright_moon_iron"}},"pattern":[" R ","SCA"," B "],"result":{"id":"borrowed_moon:gate_seal","count":1}}

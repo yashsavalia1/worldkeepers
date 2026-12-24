@@ -1,0 +1,1 @@
+{"fabric:load_conditions":[{"condition":"fabric:all_mods_loaded","values":["farmersdelight"]}],"type":"minecraft:crafting_shapeless","category":"misc","ingredients":[{"tag":"minecraft:planks"},{"tag":"minecraft:planks"},{"item":"minecraft:stick"}],"result":{"id":"farmersdelight:cutting_board","count":1}}

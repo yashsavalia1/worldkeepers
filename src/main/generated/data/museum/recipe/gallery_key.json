@@ -1,0 +1,1 @@
+{"type":"minecraft:crafting_shaped","category":"misc","key":{"K":{"item":"museum:keepers_keys"},"A":{"item":"museum:sea_amber"},"S":{"item":"museum:steel_sheet"}},"pattern":["KA"," S"],"result":{"id":"museum:gallery_key","count":1}}

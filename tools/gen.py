@@ -16,7 +16,8 @@ TAGS = ['mineable/axe', 'mineable/hoe', 'mineable/pickaxe', 'mineable/shovel', '
 
 
 def sha(files): h = hashlib.sha1(); [h.update(p.read_bytes()) for p in files if p.exists()]; return h.hexdigest()[:12]
-def stamp(ns): return sha(sorted(CONTENT.glob(f'{ns}*.py'))) + '-' + sha(TOOLS / f'{t}.py' for t in ('wk', 'wk_gear', 'gen', 'grid', 'model', 'paint')) + ''.join(sorted(f'.{p.parent.name}' for p in FORMER.glob(f'*/{ns}')))
+TOOL = sha([*(TOOLS / f'{t}.py' for t in ('wk', 'wk_gear', 'wk_sets', 'gen', 'grid', 'model', 'paint', 'rooms', 'bridge', 'bridge_look', 'plan_export', 'boss_drops')), ROOT / 'src/main/java/dev/worldkeepers/boss/Bosses.java', *sorted((ROOT / 'design').glob('*.py')), *sorted((ROOT / 'design/worlds').glob('*.py'))])  # everything all worlds are made with
+def stamp(ns): return sha(sorted(CONTENT.glob(f'{ns}*.py'))) + '-' + TOOL + ''.join(sorted(f'.{p.parent.name}' for p in FORMER.glob(f'*/{ns}')))
 
 
 def stale():
@@ -40,8 +41,16 @@ def write(p, data):
 
 def common():
     """Index and the tags of the game that point at every world's own tags."""
+    import bridge
+    if (ROOT / 'design').exists():
+        import plan_export
+        write(GEN / 'wk/plan.json', plan_export.text())
+        if (TOOLS / 'bridge_quests.py').exists(): import bridge_quests; bridge_quests.patch(GEN, write)
+        for f, c in bridge.shared().items(): write(GEN / f, c)
+    for top in ('wk/links.json', 'assets/links', 'data/links', 'wk/builds/links'):  # a former namespace, gone since the new system
+        for p in [GEN / top, *(GEN / top).rglob('*')]: p.is_file() and p.unlink()
     write(GEN / 'wk/index.json', json.dumps([ns for ns in ORDER if (GEN / f'wk/{ns}.json').exists()]))
-    for t in TAGS: write(GEN / f'data/minecraft/tags/block/{t}.json', json.dumps({'replace': False, 'values': [{'id': f'#{ns}:{t}', 'required': False} for ns in ORDER]}))
+    for t in TAGS: write(GEN / f'data/minecraft/tags/block/{t}.json', json.dumps({'replace': False, 'values': [{'id': i, 'required': False} for i in [*(f'#{ns}:{t}' for ns in ORDER), *(bridge.ELSEWHERE['reinfchest'][0] if t == 'mineable/axe' else [])]]}))
 
 
 def draw(w):
@@ -68,7 +77,9 @@ def names_of(w, g):
     import wk
     names = []
     for n, l in zip(g.names, g.lines):
-        r = wk.Ref(n, 'block'); r.line = l; names.append(wk.resolve(w, r))
+        r = wk.Ref(n, 'block'); r.line = l
+        try: names.append(wk.resolve(w, r))
+        except wk.Gone as e: w.warnings.append(str(e)); names.append('minecraft:air')
     return names
 
 
@@ -95,6 +106,7 @@ def generate(ns, look=False, walk=False):
         m = mend(ns, b['id'].split(':')[1], files[f + '.wkb'])
         if m: files[f + '.mend'] = gzip.compress(m, 9, mtime=0); b['mend'] = hashlib.sha1(m).hexdigest()[:10]
     assets(w, d, files); data(w, d, files)
+    import bridge; bridge.files(w, d, files)
     for f, c in files.items(): write(GEN / f, c)
     for top in (f'wk/builds/{ns}', f'assets/{ns}', f'data/{ns}'):
         for p in list((GEN / top).rglob('*')):
@@ -172,6 +184,19 @@ def assets(w, d, files):
         if shape == 'prop':
             el, img = model.prop(w.look[b['id']], id, w.errors.append); tex(f'block/{id}', img); js(f'models/block/{id}', {'parent': 'minecraft:block/block', 'textures': {'t': m, 'particle': m}, 'elements': el}); js(f'blockstates/{id}', {'variants': {f'facing={f}': {'model': m, 'y': y} for f, y in (('north', 0), ('east', 90), ('south', 180), ('west', 270))}}); js(f'models/item/{id}', {'parent': m}); b['model'] = [{'o': x['o'], 's': x['s']} for x in w.look[b['id']]]; continue
         im = dict(painter('block')({'door': 'door:', 'tall_plant': 'tall:'}.get(shape, '') * (shape == 'door' or look in ('plant', 'flower', 'crop')) + look, b['colors'], wk.seed(b['id']) % 100000, id)); first = im.get('all') or im.get('side') or next(iter(im.values())); im.setdefault('all', first)
+        if shape == 'crop':
+            from PIL import Image
+            grown = im['all'].convert('RGBA'); box = grown.getbbox() or (0, 0, 16, 16)
+            for i, part in enumerate((.3, .55, .8, 1)):
+                h = max(3, round((16 - box[1]) * part)); young = grown.crop((0, box[1], 16, 16)).resize((16, h), 0); pic = Image.new('RGBA', (16, 16)); pic.paste(young, (0, 16 - h)); tex(f'block/{id}_{i}', pic); js(f'models/block/{id}_{i}', parent('crop', crop=f'{m}_{i}'))
+            js(f'blockstates/{id}', {'variants': {f'age={a}': {'model': f'{m}_{(0, 0, 1, 1, 2, 2, 2, 3)[a]}'} for a in range(8)}}); continue
+        if b.get('stamp'):
+            pic = painter('item')(*b['icon'], wk.seed(b['id']) % 100000).convert('RGBA').crop((0, 0, 16, 16))
+            for k in im: im[k] = im[k].convert('RGBA').copy(); im[k].alpha_composite(pic)
+        if shape == 'giant':
+            for k in ('side', 'top'): tex(f'block/{id}_{k}', im.get(k, first))
+            show = lambda q, r: {'rotation': r, 'translation': [0, 0, 0], 'scale': [q] * 3}; js(f'models/block/{id}', {'parent': 'minecraft:block/block', 'textures': {'side': f'{m}_side', 'top': f'{m}_top', 'particle': f'{m}_side'}, 'elements': [{'from': [-15, 0, -15], 'to': [31, 30, 31], 'faces': {f: {'uv': [0, 0, 16, 16], 'texture': '#top' if f in ('up', 'down') else '#side'} for f in ('north', 'south', 'east', 'west', 'up', 'down')}}],
+                'display': {'gui': show(.21, [30, 225, 0]), 'ground': show(.1, [0, 0, 0]), 'fixed': show(.17, [0, 0, 0]), 'thirdperson_righthand': show(.13, [75, 45, 0]), 'firstperson_righthand': show(.14, [0, 45, 0]), 'firstperson_lefthand': show(.14, [0, 225, 0])}}); js(f'blockstates/{id}', {'variants': {'': {'model': m}}}); js(f'models/item/{id}', {'parent': m}); continue
         if shape == 'door' and not {'top', 'bottom'} <= set(im): im = door_faces(first)
         if shape in ('ladder', 'plant', 'tall_plant') and look not in ('plant', 'flower', 'crop', 'vine', 'web', 'grate', 'leaves'): im = {k: cut(i, shape) for k, i in im.items()}
         ends = {k: im[k] for k in ('top', 'side', 'bottom') if k in im} if shape not in ('door', 'tall_plant') else {}; T = lambda k: f'{m}_{k}' if k in ends else m if k != 'bottom' or 'top' not in ends else f'{m}_top'
@@ -179,7 +204,7 @@ def assets(w, d, files):
             if k == 'end' or k == 'all' and ({'top', 'side'} <= set(im) and shape in ('cube', 'pillar', 'set', 'falling') or {'top', 'bottom'} <= set(im) and shape in ('door', 'tall_plant')): continue
             tex(f'block/{id}' if k == 'all' else f'block/{id}_{k}', i)
         solid_ = parent('cube_bottom_top', top=T('top'), bottom=T('bottom'), side=T('side')) if ends else parent('cube_all', all=m); js(f'models/item/{id}', {'parent': m})
-        if shape in ('cube', 'falling', 'set'):
+        if shape in ('cube', 'falling', 'set', 'soil'):
             js(f'models/block/{id}', solid_); turn = look in ('dirt', 'sand', 'gravel', 'grass', 'moss'); js(f'blockstates/{id}', {'variants': {'': [{'model': m, 'y': y} for y in (0, 90, 180, 270)] if turn else {'model': m}}})
         if shape == 'set':
             t3 = dict(bottom=T('bottom'), top=T('top'), side=T('side'))
@@ -207,8 +232,10 @@ def assets(w, d, files):
             for half in ('bottom', 'top'):
                 for s in ('left', 'left_open', 'right', 'right_open'): js(f'models/block/{id}_{half}_{s}', parent(f'door_{half}_{s}', bottom=f'{m}_bottom', top=f'{m}_top'))
             js(f'blockstates/{id}', swap('oak_door', id)); i = im['bottom'].__class__; from PIL import Image; icon = Image.new('RGBA', (16, 16)); pair = Image.new('RGBA', (16, 32)); pair.paste(im['top'], (0, 0)); pair.paste(im['bottom'], (0, 16)); icon.paste(pair.resize((8, 16), 0), (4, 0)); tex(f'item/{id}', icon); js(f'models/item/{id}', {'parent': 'minecraft:item/generated', 'textures': {'layer0': f'{ns}:item/{id}'}})
+    for b in d['blocks']:
+        if b.get('icon'): s = short(b['id']); tex(f'item/{s}', painter('item')(*b['icon'], wk.seed(b['id']) % 100000)); js(f'models/item/{s}', {'parent': 'minecraft:item/generated', 'textures': {'layer0': f'{ns}:item/{s}'}})
     def thing(id, name, img, parent='item/generated', **more): s = short(id); tex(f'item/{s}', img); js(f'models/item/{s}', {'parent': f'minecraft:{parent}', 'textures': {'layer0': f'{ns}:item/{s}'}, **more}); lang[f'item.{ns}.{s}'] = name
-    for i in d['items'] + d['accessories'] + d['collects']: thing(i['id'], i['name'], painter('item')(i['shape'], i['colors'], wk.seed(i['id']) % 100000), 'item/handheld' if i['shape'] in ('tool', 'key', 'bone') else 'item/generated')
+    for i in d['items'] + d['accessories']: thing(i['id'], i['name'], painter('item')(i['shape'], i['colors'], wk.seed(i['id']) % 100000), 'item/handheld' if i['shape'] in ('tool', 'key', 'bone') else 'item/generated')
     for f in d['families']:
         for x in f['weapons']:
             w.look[x['item']] = w.look.get(x['item']) or model.stock(x['type'], f['colors'], f['style'])
@@ -231,6 +258,9 @@ def assets(w, d, files):
     if d['world']: lang[f'world.{ns}'] = d['world']['name']; lang.update({f'biome.{ns}.{short(z["id"])}': z['name'] for z in d['world']['zones']})
     # Registered in Java, so no content file names them.
     if ns == 'worldkeepers': lang.update({'block.worldkeepers.gate': 'Gateway', **{f'entity.worldkeepers.{k}': v for k, v in {'combat_shot': 'Shot', 'shot': 'Shot', 'knife': 'Thrown Knife', 'combat_helper': 'Helper', 'helper': 'Helper', 'mount': 'Mount'}.items()}})
+    for k in d['loot']: lang[f'emi_loot.chest.{ns}:chests/{short(k)}'] = short(k).replace('_', ' ').title() + ' Chest'
+    import bridge, rooms
+    if hasattr(rooms, 'tables'): t, l = rooms.tables(ns, bridge.plan(), *[d.get('goods', [])][:rooms.tables.__code__.co_argcount - 2]); files.update(t); lang.update(l)  # what the chests of the places hold, for EMI Loot
     js('lang/en_us', lang)
 
 
@@ -268,6 +298,10 @@ def data(w, d, files):
     def drop(block, item, fn=None, cond=()): js(f'loot_table/blocks/{block.split(":")[1]}', {'type': 'minecraft:block', 'pools': [{'rolls': 1, 'entries': [{'type': 'minecraft:item', 'name': item, **({'functions': fn} if fn else {})}], 'conditions': [*safe, *cond]}] if item else []})
     prop = lambda b, k, v: {'condition': 'minecraft:block_state_property', 'block': b, 'properties': {k: v}}
     for b in d['blocks']:
+        if b['shape'] == 'crop':
+            more = {'rolls': 1, 'entries': [{'type': 'minecraft:item', 'name': b['drops'], 'functions': [{'function': 'minecraft:set_count', 'count': {'type': 'minecraft:uniform', 'min': 1, 'max': 2}}, {'function': 'minecraft:apply_bonus', 'enchantment': 'minecraft:fortune', 'formula': 'minecraft:binomial_with_bonus_count', 'parameters': {'extra': 0, 'probability': .57}}]}], 'conditions': [prop(b['id'], 'age', '7')]}
+            js(f'loot_table/blocks/{b["id"].split(":")[1]}', {'type': 'minecraft:block', 'pools': [{'rolls': 1, 'entries': [{'type': 'minecraft:item', 'name': b['drops']}], 'conditions': safe}, more]}); continue
+        if b['id'] == 'bone_orchard:giant_pumpkin': js('loot_table/blocks/giant_pumpkin', {'type': 'minecraft:block', 'pools': [{'rolls': 1, 'entries': [{'type': 'minecraft:item', 'name': i, **({'functions': [{'function': 'minecraft:set_count', 'count': {'type': 'minecraft:uniform', 'min': 1, 'max': 2}}]} if i != b['id'] else {})}], 'conditions': safe} for i in (b['id'], 'bone_orchard:giants_seed')]}); tags['mineable/axe'].append(b['id']); continue
         id, sh = b['id'], b['shape']; mine = [id]; drop(id, id if b['drops'] == 'self' else b['drops'], cond=[prop(id, 'half', 'lower')] if sh in ('door', 'tall_plant') else ())
         if sh == 'set':
             mine += [f'{id}_{s}' for s in ('stairs', 'slab', 'wall')]; [tags[t].append(f'{id}_{s}') for s, t in (('stairs', 'stairs'), ('slab', 'slabs'), ('wall', 'walls'))]; drop(f'{id}_stairs', f'{id}_stairs'); drop(f'{id}_wall', f'{id}_wall')
@@ -279,6 +313,14 @@ def data(w, d, files):
         if sh == 'leaves': tags['leaves'].append(id)
         if b['climb']: tags['climbable'].append(id)
     for t, v in tags.items(): v and js(f'tags/block/{t}', {'values': v})
+    # EMI Loot shows these. Our creatures and chests give their things by their own code, nothing is dropped out of these tables.
+    seen = lambda kind, rows: {'type': f'minecraft:{kind}', 'pools': [{'rolls': 1, 'entries': [{'type': 'minecraft:item', 'name': i, 'functions': [{'function': 'minecraft:set_count', 'count': {'type': 'minecraft:uniform', 'min': a, 'max': b}}]}], 'conditions': [{'condition': 'minecraft:random_chance', 'chance': c}] if c < 1 else []} for i, a, b, c in rows]}
+    bosses = {}
+    if (TOOLS / 'boss_drops.py').exists(): import boss_drops, bridge; bosses = boss_drops.drops(bridge.plan())
+    for m in d['mobs']:
+        rows = [(i, n, n, 1) for i, n in bosses[m['id']]] if m['id'] in bosses else m.get('drops')
+        if rows: js(f'loot_table/entities/{m["id"].split(":")[1]}', seen('entity', rows))
+    for k, rows in d['loot'].items(): js(f'loot_table/chests/{k.split(":")[1]}', seen('chest', rows))
     W = d['world']
     if not W or ns == 'firstmark' or not W['gen']: return
     g, s = W['gen'], W['sky']; num = lambda c, o: int((c or o)[1:], 16)
@@ -353,7 +395,7 @@ def main(a):
             n, p = run.pop(0); out = p.communicate()[0]; print(out, end=''); ok &= p.returncode == 0
             if ns is None and not run: break
         if ns: run.append((ns, subprocess.Popen([sys.executable, __file__, ns, *extra], stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)))
-    common(); sys.exit(0 if ok else 1)
+    common(); import bridge; bridge.missing(GEN); sys.exit(0 if ok else 1)
 
 
 if __name__ == '__main__': main(sys.argv[1:])

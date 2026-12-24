@@ -1,0 +1,20 @@
+{
+ "fish": "trades:exhibit_shrimp",
+ "conditions": [
+  {
+   "type": "worldkeepers:bites",
+   "world": "museum"
+  }
+ ],
+ "selection_weight": 11.0,
+ "selection_quality": 0.0,
+ "strength": 0.35,
+ "speed": 1.1,
+ "behavior": "jitter",
+ "journal_profile": {
+  "description": "The label says Please do not touch. The shrimp has not read it.",
+  "location": "The Clock Museum: In the sand of the Dry Sea",
+  "rarity": "common",
+  "group": "freshwater"
+ }
+}

@@ -1,0 +1,20 @@
+{
+ "fish": "trades:penny_bream",
+ "conditions": [
+  {
+   "type": "worldkeepers:bites",
+   "world": "firstmark"
+  }
+ ],
+ "selection_weight": 22.0,
+ "selection_quality": 0.0,
+ "strength": 0.35,
+ "speed": 0.9,
+ "behavior": "sine",
+ "journal_profile": {
+  "description": "Penny over, penny back. This one stayed in the middle.",
+  "location": "The Overworld: In any water",
+  "rarity": "common",
+  "group": "freshwater"
+ }
+}

@@ -1,0 +1,1 @@
+{"type":"minecraft:crafting_shaped","category":"misc","key":{"H":{"item":"empty_throne:ghost_cloth"},"K":{"item":"empty_throne:royal_candle"},"D":{"item":"empty_throne:dock_leaf"},"W":{"item":"sleeping_kingdom:dreamweave"}},"pattern":["HKH","DWD","HKH"],"result":{"id":"empty_throne:armor_up_4","count":1}}

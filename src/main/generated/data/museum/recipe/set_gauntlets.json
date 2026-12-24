@@ -1,0 +1,1 @@
+{"type":"minecraft:crafting_shaped","category":"misc","key":{"B":{"item":"museum:brass_sheet"},"R":{"item":"museum:red_cord"},"G":{"item":"museum:clock_gear"}},"pattern":["G G","B B","R R"],"result":{"id":"museum:set_gauntlets","count":1}}

@@ -197,7 +197,7 @@ final class Mind {
         if (beat % 25 == 0 && mob.has("blanks")) blank(level);
         if (beat % 10 == 0 && mob.has("shoves")) for (LivingEntity e : level.getEntitiesOfClass(LivingEntity.class, mob.getBoundingBox().inflate(.25), mob::mayHit)) {
             Vec3 away = e.position().subtract(mob.position()).multiply(1, 0, 1).normalize();
-            Fx.push(e, away.scale(.7).add(0, .2, 0));
+            WkMob.shove(e, away.scale(.7).add(0, .2, 0), true);
         }
     }
 
@@ -325,7 +325,7 @@ final class Mind {
             carry = 0;
             if (held != null) {
                 held.stopRiding();
-                Fx.launch(held, mob.getLookAngle().multiply(1, 0, 1).normalize().scale(.9).add(0, .6, 0));
+                WkMob.shove(held, mob.getLookAngle().multiply(1, 0, 1).normalize().scale(.9).add(0, .6, 0), false);
                 Fx.popup(level(), held.getEyePosition(), "WHEEE!", 0xFFE060, 1.2f);
             }
             return;

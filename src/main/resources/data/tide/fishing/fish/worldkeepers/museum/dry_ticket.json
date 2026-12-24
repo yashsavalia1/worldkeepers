@@ -1,0 +1,20 @@
+{
+ "fish": "trades:dry_ticket",
+ "conditions": [
+  {
+   "type": "worldkeepers:bites",
+   "world": "museum"
+  }
+ ],
+ "selection_weight": 5.0,
+ "selection_quality": 0.5,
+ "strength": 0.2,
+ "speed": 0.9,
+ "behavior": "sine",
+ "journal_profile": {
+  "description": "Valid on the day the water comes. Bring a coat.",
+  "location": "The Clock Museum: In the sand of the Dry Sea",
+  "rarity": "uncommon",
+  "group": "freshwater"
+ }
+}

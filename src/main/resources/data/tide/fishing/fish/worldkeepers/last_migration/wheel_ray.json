@@ -1,0 +1,20 @@
+{
+ "fish": "trades:wheel_ray",
+ "conditions": [
+  {
+   "type": "worldkeepers:bites",
+   "world": "last_migration"
+  }
+ ],
+ "selection_weight": 8.0,
+ "selection_quality": 0.5,
+ "strength": 0.45,
+ "speed": 0.9,
+ "behavior": "linear",
+ "journal_profile": {
+  "description": "Rolls downhill, swims uphill, and is never on time for either.",
+  "location": "The Walking Town: In the fords",
+  "rarity": "uncommon",
+  "group": "freshwater"
+ }
+}

@@ -1,0 +1,1 @@
+{"type":"minecraft:crafting_shaped","category":"misc","key":{"T":{"item":"bone_orchard:milk_tooth"},"G":{"item":"bone_orchard:giantiron_ingot"},"C":{"item":"bone_orchard:cord_fibre"}},"pattern":[" TG"," CT","C  "],"result":{"id":"bone_orchard:passing_bell","count":1}}

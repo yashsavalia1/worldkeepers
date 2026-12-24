@@ -1,14 +1,6 @@
 package dev.worldkeepers.test;
 
 import com.google.gson.JsonObject;
-import dev.worldkeepers.worlds.FirstmarkExtra;
-import java.lang.reflect.Method;
-import java.util.function.Consumer;
-import java.util.function.IntFunction;
-import dev.worldkeepers.combat.CombatSystem;
-import net.minecraft.core.Direction;
-import net.minecraft.world.item.context.UseOnContext;
-import net.minecraft.world.phys.BlockHitResult;
 import dev.worldkeepers.core.Hooks;
 import dev.worldkeepers.core.Keeper;
 import net.minecraft.resources.ResourceLocation;
@@ -27,7 +19,6 @@ import dev.worldkeepers.mob.WkMob;
 import dev.worldkeepers.ride.*;
 import dev.worldkeepers.world.WorldSystem;
 import net.fabricmc.fabric.api.gametest.v1.FabricGameTest;
-import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
@@ -35,7 +26,6 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
-import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
@@ -117,129 +107,31 @@ public final class PlayTests implements FabricGameTest {
         });
     }
 
-    /** The scoop is aimed at a bank just outside a building. Its lump reaches into the wall. */
-    @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 100, batch = "play_scoop")
-    public void scoopSparesBuildings(GameTestHelper t) {
+    /** Three by three, aimed at a bank just outside a building. It reaches into the wall. */
+    @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 100, batch = "play_dig")
+    public void diggingSparesBuildings(GameTestHelper t) {
         ServerLevel level = t.getLevel();
-        ServerPlayer p = player(t, 6, 6);
-        BlockPos o = t.absolutePos(new BlockPos(2, 3, 2));
-        for (int x = -1; x <= 1; x++) for (int y = -1; y <= 1; y++) for (int z = -1; z <= 1; z++) level.setBlock(o.offset(x + 1, y, z), Blocks.COBBLESTONE.defaultBlockState(), 2);
-        Runnable gone = building(t, o.offset(3, -1, -1), o.offset(5, 1, 1));
-        ItemStack s = new ItemStack(BuiltInRegistries.ITEM.get(ResourceLocation.parse("toolbox:staple_iron_pickaxe")));
-        s.set(CombatSystem.TIER, 3);
+        ServerPlayer p = player(t, 3, 0);
+        BlockPos o = t.absolutePos(new BlockPos(3, 3, 3));
+        for (int x = -1; x <= 1; x++) for (int y = -1; y <= 1; y++) level.setBlock(o.offset(x, y, 0), Blocks.COBBLESTONE.defaultBlockState(), 2);
+        Runnable gone = building(t, o.offset(2, -1, 0), o.offset(4, 1, 0));
+        ItemStack s = new ItemStack(net.minecraft.world.item.Items.STONE_PICKAXE);
+        s.set(dev.worldkeepers.gear.ToolSteps.STEPS, List.of("workshop:2"));
         p.setItemInHand(InteractionHand.MAIN_HAND, s);
-        boolean took = s.useOn(new UseOnContext(p, InteractionHand.MAIN_HAND, new BlockHitResult(Vec3.atCenterOf(o), Direction.WEST, o, false))).consumesAction();
-        boolean outside = level.getBlockState(o).isAir(), inside = level.getBlockState(o.offset(2, 0, 0)).is(Blocks.COBBLESTONE);
+        p.lookAt(net.minecraft.commands.arguments.EntityAnchorArgument.Anchor.EYES, o.getCenter());
+        p.gameMode.destroyAndAck(o, 1, "test");
+        boolean outside = level.getBlockState(o).isAir() && level.getBlockState(o.offset(-1, 0, 0)).isAir(), inside = level.getBlockState(o.offset(1, 0, 0)).is(Blocks.COBBLESTONE);
         gone.run();
         leave(p);
-        t.assertTrue(took && outside, "the scoop took nothing");
+        t.assertTrue(outside, "three by three dug nothing");
         t.assertTrue(inside, "it took the wall of a building");
         t.succeed();
-    }
-
-    /** Logging out on the Kettle Line. The cars are thrown away when they load again, so the rider must not be left up there. */
-    @GameTest(template = EMPTY_STRUCTURE, batch = "play_line", timeoutTicks = 2000)
-    public void quittingOnTheLine(GameTestHelper t) {
-        ServerPlayer p = t.makeMockServerPlayerInLevel();
-        ServerLevel l = BuriedSunTests.world(p.server);
-        BlockPos from = WorldSystem.find(p.server, "buried_sun:station_stoke");
-        p.teleportTo(l, from.getX() + .5, from.getY(), from.getZ() + .5, 0, 0);
-        Hooks.USES.get("buried_sun:ticket").use(p, l, from, ItemStack.EMPTY);
-        boolean[] done = {false};
-        t.onEachTick(() -> {
-            // This server ticks faster than the ground grows, and the train waits for it: make it for real.
-            ChunkPos c = p.chunkPosition();
-            for (int x = -4; x <= 4; x++) for (int z = -4; z <= 4; z++) l.getChunk(c.x + x, c.z + z);
-            double far = p.position().distanceTo(Vec3.atBottomCenterOf(from));
-            if (done[0] || !p.isPassenger() || far < 25) return;
-            done[0] = true;
-            ServerPlayConnectionEvents.DISCONNECT.invoker().onPlayDisconnect(p.connection, p.server);
-            boolean seated = p.isPassenger();
-            double left = p.position().distanceTo(Vec3.atBottomCenterOf(from));
-            leave(p);
-            t.assertTrue(!seated && left < 8, "left " + (int) left + " blocks out on the line");
-            t.succeed();
-        });
-    }
-
-    /** Halfway up, the player logs out. Says how high above the boarding place they are left. */
-    private static void quitHalfway(GameTestHelper t, Consumer<ServerPlayer> board) {
-        ServerPlayer p = player(t, 4, 4);
-        Vec3 from = p.position();
-        t.runAfterDelay(2, () -> board.accept(p));
-        t.runAfterDelay(30, () -> {
-            double high = p.getY() - from.y;
-            ServerPlayConnectionEvents.DISCONNECT.invoker().onPlayDisconnect(p.connection, p.server);
-            boolean seated = p.isPassenger();
-            double left = p.position().distanceTo(from);
-            leave(p);
-            t.assertTrue(high > 5, "not under way: " + high);
-            t.assertTrue(!seated && left < 3, "left " + (int) left + " blocks from where they boarded");
-            t.succeed();
-        });
-    }
-
-    /** The baskets, the plane and the rocket of the Workshop. */
-    @GameTest(template = EMPTY_STRUCTURE, batch = "play_carrier", timeoutTicks = 100)
-    public void quittingInTheBasket(GameTestHelper t) {
-        quitHalfway(t, p -> {
-            try {
-                Method go = Class.forName("dev.worldkeepers.worlds.Carrier").getDeclaredMethod("go", ServerPlayer.class, String.class, IntFunction.class, Consumer.class);
-                go.setAccessible(true);
-                Vec3 a = p.position();
-                IntFunction<Vec3> up = i -> a.add(0, i * .5, 0);
-                Consumer<ServerPlayer> end = q -> {};
-                go.invoke(null, p, "basket", up, end);
-            } catch (ReflectiveOperationException e) {
-                throw new IllegalStateException(e);
-            }
-        });
-    }
-
-    /** The baskets and kerbs of Firstmark. */
-    @GameTest(template = EMPTY_STRUCTURE, batch = "play_basket", timeoutTicks = 100)
-    public void quittingOnTheFirstmarkRide(GameTestHelper t) {
-        quitHalfway(t, p -> {
-            Vec3 a = p.position();
-            new FirstmarkExtra.Ride(p, Blocks.SPRUCE_PLANKS.defaultBlockState(), 1.6f, i -> a.add(0, i * .5, 0), () -> {});
-        });
-    }
-
-    /** The drift crate of the Borrowed Moon goes where its rider looks, here straight up. */
-    @GameTest(template = EMPTY_STRUCTURE, batch = "play_crate", timeoutTicks = 100)
-    public void quittingInTheCrate(GameTestHelper t) {
-        quitHalfway(t, p -> {
-            p.setXRot(-90);
-            Hooks.USES.get("borrowed_moon:crate").use(p, p.serverLevel(), p.blockPosition(), ItemStack.EMPTY);
-        });
-    }
-
-    /** The bones of the whale swim high over the Museum. */
-    @GameTest(template = EMPTY_STRUCTURE, batch = "play_whale", timeoutTicks = 100)
-    public void quittingOnTheWhale(GameTestHelper t) {
-        quitHalfway(t, p -> {
-            try {
-                Class<?> ride = Class.forName("dev.worldkeepers.worlds.MuseumExtra$Ride");
-                Method start = ride.getDeclaredMethod("start", ServerPlayer.class, ServerLevel.class);
-                start.setAccessible(true);
-                Field rides = Class.forName("dev.worldkeepers.worlds.MuseumExtra").getDeclaredField("RIDES");
-                rides.setAccessible(true);
-                Vec3 from = p.position();
-                @SuppressWarnings("unchecked") Map<Object, Object> all = (Map<Object, Object>) rides.get(null);
-                all.put(p.getUUID(), start.invoke(null, p, p.serverLevel()));
-                // Where the whale would have carried them.
-                p.stopRiding();
-                p.teleportTo(from.x, from.y + 12, from.z);
-            } catch (ReflectiveOperationException e) {
-                throw new IllegalStateException(e);
-            }
-        });
     }
 
     /** A boss has grabbed or swallowed somebody who then quits. The boss stays in the world. */
     @GameTest(template = EMPTY_STRUCTURE, batch = "play_grab", timeoutTicks = 200)
     public void grabbedPlayerDoesNotTakeTheBoss(GameTestHelper t) {
-        String id = "firstmark:toll_tall";
+        String id = "firstmark:the_landlord";
         ServerPlayer p = player(t, 6, 6);
         BlockPos at = t.absolutePos(new BlockPos(2, 2, 2));
         WkMob m = MobSystem.spawn(t.getLevel(), id, at);
@@ -279,7 +171,7 @@ public final class PlayTests implements FabricGameTest {
     /** Two bosses that share one fight. One falls, the chunk of the other one unloads and comes back. */
     @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 300, batch = "play_pair")
     public void partnerIsNotDoubled(GameTestHelper t) {
-        String a = "firstmark:toll_tall", b = "firstmark:toll_short";
+        String a = "empty_throne:ruler_hanne", b = "empty_throne:ruler_edmund";
         ServerPlayer p = player(t, 6, 6);
         BlockPos at = t.absolutePos(new BlockPos(2, 2, 2));
         MobSystem.remove(p.server, a);
@@ -287,7 +179,6 @@ public final class PlayTests implements FabricGameTest {
         MobSystem.place(t.getLevel(), a, at);
         MobSystem.place(t.getLevel(), b, at.offset(2, 0, 0));
         t.runAfterDelay(5, () -> MobSystem.wake(p, a));
-        // Without mercy, so that it really falls.
         t.runAfterDelay(80, () -> MobSystem.find(t.getLevel(), b).kill());
         t.runAfterDelay(120, () -> {
             // What an unloading chunk does to the one still standing: a fresh fight from the saved data.

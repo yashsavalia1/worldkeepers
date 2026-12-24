@@ -1,0 +1,1 @@
+{"fabric:load_conditions":[{"condition":"fabric:all_mods_loaded","values":["tide"]}],"type":"minecraft:crafting_shaped","category":"misc","key":{"C":{"item":"firstmark:signal_crystal"},"T":{"item":"sleeping_kingdom:silver_thread"},"S":{"item":"minecraft:stick"}},"pattern":["  C"," CT","S T"],"result":{"id":"tide:crystal_fishing_rod","count":1}}

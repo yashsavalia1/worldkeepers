@@ -1,0 +1,1 @@
+{"fabric:load_conditions":[{"condition":"fabric:all_mods_loaded","values":["create"]}],"type":"create:mixing","ingredients":[{"item":"buried_sun:living_flame"},{"item":"buried_sun:ember_dust"},{"item":"buried_sun:ember_dust"}],"results":[{"id":"buried_sun:liquid_sun","amount":1000}],"heat_requirement":"heated"}

@@ -1,0 +1,1 @@
+{"fabric:load_conditions":[{"condition":"fabric:all_mods_loaded","values":["farmersdelight"]}],"type":"farmersdelight:cutting","ingredients":[{"item":"empty_throne:old_costume"}],"result":[{"item":{"id":"empty_throne:white_fur","count":2}}],"tool":{"tag":"c:tools/knife"}}

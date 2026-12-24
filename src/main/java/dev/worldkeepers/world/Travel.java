@@ -3,10 +3,14 @@ package dev.worldkeepers.world;
 import com.google.gson.JsonObject;
 import dev.worldkeepers.Worldkeepers;
 import dev.worldkeepers.core.Content;
+import dev.worldkeepers.core.Design;
 import dev.worldkeepers.core.Facts;
 import dev.worldkeepers.core.Fx;
 import dev.worldkeepers.core.Keeper;
 import dev.worldkeepers.core.Sched;
+import dev.worldkeepers.ride.Mount;
+import dev.worldkeepers.ride.Ride;
+import dev.worldkeepers.travel.Waystations;
 import dev.worldkeepers.world.Plan.Place;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -30,16 +34,21 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.Rotation;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.levelgen.structure.BoundingBox;
 import net.minecraft.world.level.portal.DimensionTransition;
 import net.minecraft.world.phys.Vec3;
 
 import java.util.*;
 
 /** Finding places and getting people there in one piece. */
-final class Travel {
+public final class Travel {
     private static final Map<UUID, Long> INSIDE = new HashMap<>();
-    private record Journey(ServerPlayer player, ServerLevel from) {}
+    /** with: animals that come along besides mount and pets. */
+    private record Journey(ServerPlayer player, ServerLevel from, List<? extends Entity> with) {}
+    /** Whoever stands still for a stone or a lamp right now. */
+    private static final Set<UUID> HOLDING = new HashSet<>();
     static final Map<UUID, Journey> MOVING = new HashMap<>();
     private static Map<String, GlobalPos> index = Map.of();
 
@@ -48,6 +57,7 @@ final class Travel {
     static void forget() {
         INSIDE.clear();
         MOVING.clear();
+        HOLDING.clear();
         index = Map.of();
     }
 
@@ -179,9 +189,13 @@ final class Travel {
 
     /** Loads the target first, then moves the player with mount and followers. */
     static void go(ServerPlayer player, ServerLevel level, BlockPos at, float yaw) {
+        go(player, level, at, yaw, List.of());
+    }
+
+    public static void go(ServerPlayer player, ServerLevel level, BlockPos at, float yaw, List<? extends Entity> with) {
         Journey pending = MOVING.get(player.getUUID());
         if (pending != null && pending.player() == player && pending.from() == player.serverLevel()) return;
-        Journey journey = new Journey(player, player.serverLevel());
+        Journey journey = new Journey(player, player.serverLevel(), with);
         MOVING.put(player.getUUID(), journey);
         ChunkPos chunk = new ChunkPos(at);
         level.getChunkSource().addRegionTicket(TicketType.PORTAL, chunk, 3, at);
@@ -199,7 +213,7 @@ final class Travel {
             }
             boolean ready = true;
             for (int i = -1; i <= 1; i++) for (int k = -1; k <= 1; k++) ready &= level.getChunkSource().getChunkNow((at.getX() >> 4) + i, (at.getZ() >> 4) + k) != null;
-            if (ready) land(p, level, at, yaw);
+            if (ready) land(p, level, at, yaw, journey.with());
             else if (tries < 280 || System.nanoTime() - since < 120_000_000_000L) {
                 // The ticket ends after 300 ticks, and a slow computer needs longer for a new world.
                 if (tries % 50 == 49) level.getChunkSource().addRegionTicket(TicketType.PORTAL, new ChunkPos(at), 3, at);
@@ -207,25 +221,32 @@ final class Travel {
                 wait(journey, level, at, yaw, tries + 1, since);
             } else {
                 MOVING.remove(player.getUUID());
-                p.displayClientMessage(Component.literal("The other side did not get finished. Try once more."), true);
+                p.displayClientMessage(Component.literal("The other side didn't get finished. Try once more."), true);
                 Worldkeepers.LOG.error("{} in {} did not load", at, level.dimension().location());
             }
         });
     }
 
-    private static void land(ServerPlayer player, ServerLevel level, BlockPos at, float yaw) {
+    private static void land(ServerPlayer player, ServerLevel level, BlockPos at, float yaw, List<? extends Entity> with) {
         MOVING.remove(player.getUUID());
         INSIDE.put(player.getUUID(), (long) player.server.getTickCount() + 20);
         // Whoever only sits behind gets off and travels alone, the driver stays where they are.
         if (player.getRootVehicle().getControllingPassenger() instanceof net.minecraft.world.entity.player.Player driver && driver != player) player.stopRiding();
+        // A whistled animal knows its owner only in its own world. There it is whistled for again.
+        boolean again = player.getVehicle() instanceof Mount && level != player.serverLevel();
+        if (again) player.stopRiding();
         Entity root = player.getRootVehicle();
         BlockPos to = safe(level, root, at);
         Vec3 pos = Vec3.atBottomCenterOf(to);
-        List<TamableAnimal> pets = player.serverLevel().getEntitiesOfClass(TamableAnimal.class, player.getBoundingBox().inflate(12), t -> player.getUUID().equals(t.getOwnerUUID()) && !t.isOrderedToSit() && !t.isPassenger() && t != root);
+        Set<Entity> pets = new LinkedHashSet<>(player.serverLevel().getEntitiesOfClass(TamableAnimal.class, player.getBoundingBox().inflate(12), t -> player.getUUID().equals(t.getOwnerUUID()) && !t.isOrderedToSit() && !t.isPassenger() && t != root));
+        with.forEach(e -> {
+            if (e.isAlive() && !e.isRemoved() && !e.isPassenger() && e != root && e.level() == player.level()) pets.add(e);
+        });
         String from = Worldkeepers.ns(player.level());
         DimensionTransition go = new DimensionTransition(level, pos, Vec3.ZERO, yaw, 0, DimensionTransition.DO_NOTHING);
         root.changeDimension(go);
         pets.forEach(t -> t.changeDimension(go));
+        if (again) Sched.in(5, () -> Ride.again(player));
         player.resetFallDistance();
         player.invulnerableTime = 60;
         level.playSound(null, to, SoundEvents.ENDERMAN_TELEPORT, SoundSource.PLAYERS, .5f, .6f);
@@ -266,15 +287,15 @@ final class Travel {
             return;
         }
         String here = Worldkeepers.ns(p.level());
+        // Every other world is reached through its own portal, see portal/.
+        if (!to.equals("night_shift") && !to.equals("back") && !here.equals("night_shift")) return;
         if (to.equals(here) || to.equals("back")) {
             if (!follow(p, Keeper.of(p).sub("came").getCompound(here))) warp(p, "firstmark");
             return;
         }
         Vec3 look = p.getDeltaMovement().horizontalDistanceSqr() > 1e-4 ? p.getDeltaMovement().multiply(1, 0, 1).normalize() : Vec3.directionFromRotation(0, p.getYRot());
-        if (!to.equals("firstmark") && !Facts.get(p.server, to + ":gate").equals("open")) {
-            JsonObject world = Content.world(to);
-            int act = Content.integer(world, "act", 0);
-            p.displayClientMessage(Component.literal(Content.str(world, "name", to) + " is still wet paint. " + (act > 1 ? "This gateway opens in Act " + act + " of the story." : "Somebody has to open this gateway first.")), true);
+        if (to.equals("night_shift") && !Facts.get(p.server, "night_shift:gate").equals("open")) {
+            p.displayClientMessage(Component.literal("The door of the Night Shift is still shut."), true);
             p.level().playSound(null, p.blockPosition(), SoundEvents.AMETHYST_BLOCK_RESONATE, SoundSource.BLOCKS, 1, .5f);
             Fx.launch(p, look.scale(-.55).add(0, .15, 0));
             return;
@@ -288,48 +309,67 @@ final class Travel {
         Keeper.of(p).tag().put("home", note(p, Vec3.atBottomCenterOf(at)));
     }
 
+    /** The last Waystation this player used, else the town of this world. */
     static void home(ServerPlayer p) {
-        if (!follow(p, Keeper.of(p).sub("home"))) warp(p, "firstmark");
+        if (Waystations.last(p)) return;
+        String ns = Worldkeepers.ns(p.level());
+        warp(p, Content.world(ns).has("name") ? ns : "firstmark");
     }
 
-    /** Two seconds of standing still, then home. */
-    static boolean stone(ServerPlayer p, ItemStack stack) {
-        if (p.getCooldowns().isOnCooldown(stack.getItem())) return true;
-        p.getCooldowns().addCooldown(stack.getItem(), 60);
+    /** Two seconds of standing still, then off. A step or a hit breaks it, and nobody leaves a running boss fight. stack: the stone that has to rest afterwards, or empty. */
+    public static void hold(ServerPlayer p, ItemStack stack, Runnable then) {
+        if (!stack.isEmpty() && p.getCooldowns().isOnCooldown(stack.getItem())) return;
+        if (Ride.fight(p)) {
+            stop(p, "Not while the boss is awake.");
+            return;
+        }
+        if (!HOLDING.add(p.getUUID())) return;
+        JsonObject plan = Design.section("travel");
+        int steps = Content.integer(plan, "hold", 2) * 10, rest = Content.integer(plan, "rest", 60) * 20;
+        if (!stack.isEmpty()) p.getCooldowns().addCooldown(stack.getItem(), 60);
         Vec3 from = p.position();
-        float health = p.getHealth();
-        p.displayClientMessage(Component.literal("The stone grows warm. Hold still."), true);
+        float health = p.getHealth() + p.getAbsorptionAmount();
+        p.displayClientMessage(Component.literal("Stand still for two seconds."), true);
         p.level().playSound(null, p.blockPosition(), SoundEvents.BEACON_ACTIVATE, SoundSource.PLAYERS, .7f, 1.4f);
-        boolean[] broken = {false};
-        Sched.repeat(20, 2, i -> {
-            if (broken[0] || p.isRemoved()) return;
-            if (p.position().distanceToSqr(from) > 1 || p.getHealth() < health) {
-                broken[0] = true;
-                p.displayClientMessage(Component.literal("The stone cools. You moved, or something moved you."), true);
-                p.level().playSound(null, p.blockPosition(), SoundEvents.BEACON_DEACTIVATE, SoundSource.PLAYERS, .7f, 1.4f);
+        boolean[] over = {false};
+        Sched.repeat(steps, 2, i -> {
+            if (over[0]) return;
+            boolean gone = p.isRemoved() || p.hasDisconnected() || !p.isAlive(), moved = p.position().distanceToSqr(from) > 1, hit = p.getHealth() + p.getAbsorptionAmount() < health - .01f;
+            if (gone || moved || hit || i == steps - 1) {
+                over[0] = true;
+                HOLDING.remove(p.getUUID());
+            }
+            if (gone) return;
+            if (moved || hit || over[0] && Ride.fight(p)) {
+                stop(p, moved ? "You moved. Try again and stand still." : hit ? "Something hit you. Try again." : "Not while the boss is awake.");
                 return;
             }
             Fx.ring(p.serverLevel(), ParticleTypes.END_ROD, p.position().add(0, .1 + i * .1, 0), 1.2 - i * .05, 6);
-            if (i < 19) return;
-            p.getCooldowns().addCooldown(stack.getItem(), 1200);
-            home(p);
+            if (!over[0]) return;
+            if (!stack.isEmpty()) p.getCooldowns().addCooldown(stack.getItem(), rest);
+            then.run();
         });
-        return true;
     }
 
-    /** A gateway pane outside of any arch we filled: ask the nearest gate mark where it leads. */
-    static boolean touch(ServerPlayer p, ServerLevel level, BlockPos pos) {
-        Plan plan = Plan.of(level);
-        String to = null;
-        double least = 144;
-        if (plan != null) for (Place place : plan.places) for (Build.Mark m : place.build().marks) {
-            double d = m.key().startsWith("gate:") ? Plan.at(place.site(), m).distSqr(pos) : least;
-            if (d >= least) continue;
-            least = d;
-            to = m.key().substring(5);
+    private static void stop(ServerPlayer p, String why) {
+        p.displayClientMessage(Component.literal(why), true);
+        p.level().playSound(null, p.blockPosition(), SoundEvents.BEACON_DEACTIVATE, SoundSource.PLAYERS, .7f, 1.4f);
+    }
+
+    /** Puts a building over what is there, its base cell on at. A redstone lamp in it is the cold lamp of a Waystation. */
+    public static void raise(ServerLevel level, String build, BlockPos at, Rotation turn) {
+        Build b = Build.get(build);
+        if (b == null) {
+            Worldkeepers.LOG.error("No building {}", build);
+            return;
         }
-        if (to != null) enter(p, to);
-        else p.displayClientMessage(Component.literal("Cold glass. Nobody has drawn the other side yet."), true);
-        return true;
+        BlockState cold = Build.state("firstmark:waystation_lamp_cold");
+        BoundingBox box = b.box(at, turn);
+        b.stamp(at, turn, box.minX(), box.minZ(), box.maxX(), box.maxZ(), (x, y, z, s) -> {
+            BlockPos p = new BlockPos(x, y, z);
+            level.setBlock(p, s.is(Blocks.REDSTONE_LAMP) ? cold : s, 2);
+            // The floor does not hang in the air.
+            if (y < at.getY()) for (BlockPos q = p.below(); q.getY() > y - 5 && level.getBlockState(q).canBeReplaced(); q = q.below()) level.setBlock(q, s, 2);
+        });
     }
 }

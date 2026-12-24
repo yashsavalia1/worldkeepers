@@ -1,0 +1,1 @@
+{"type":"minecraft:crafting_shaped","category":"misc","key":{"S":{"item":"workshop:tack_sheet"},"P":{"item":"workshop:old_paint"},"H":{"item":"workshop:hard_board"}},"pattern":["SPS"," H "],"result":{"id":"workshop:arm_plates","count":2}}

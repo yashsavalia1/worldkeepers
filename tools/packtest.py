@@ -3,6 +3,8 @@
 tools/packtest.py [seconds] all       the optional ones too
 tools/packtest.py lock [slug ...]     ask Modrinth for the newest file of those mods (without names: of entries that have no file yet)
 tools/packtest.py tour a,b,c [both] [--shader FILE.zip [K=V,K=V]]   photograph those scenes of our mod in the released game and measure frames
+tools/packtest.py box <user@host>      on the Linux computer, in a closed session: a dedicated server with the whole pack, the hidden game joins it, counts recipes in EMI by mod, opens menus and settings, looks at machines
+--with <file,file>                    these jars too, --pack <file,file> these files into resourcepacks
 --jar <file>                          use this build of our mod instead of build/libs
 --java "-Xmx4G"                       these flags for Java, as the players have them, instead of the small ones
 Pictures and logs: build/packtest."""
@@ -21,12 +23,13 @@ FABRIC_API = "P7dR8mSH"
 
 
 def ask(path):
-    req = urllib.request.Request("https://api.modrinth.com/v2" + path, headers={"User-Agent": "modlist-check/1.0"})
+    req = urllib.request.Request("https://api.modrinth.com/v2" + path, headers={"User-Agent": "modpack-research/1.0"})
     return json.load(urllib.request.urlopen(req, timeout=30))
 
 
 def lock(only):
-    mods = json.loads(LIST.read_text())
+    every = json.loads(LIST.read_text())
+    mods = [m for m in every if m.get("url", pack.CDN).startswith(pack.CDN)]  # the others are locked by hand, a new file has to be read first
     info = {p["slug"]: p for p in ask("/projects?ids=" + urllib.parse.quote(json.dumps([m["slug"] for m in mods])))}
     have, needs, clash = {info[m["slug"]]["id"] for m in mods} | {FABRIC_API}, [], []
     for m in mods:
@@ -41,22 +44,23 @@ def lock(only):
             for d in v["dependencies"]:
                 if d["dependency_type"] == "required" and d["project_id"] != FABRIC_API: m["needs"].append(d["project_id"])
                 if d["dependency_type"] == "incompatible" and d["project_id"] in have: clash.append((m["slug"], d["project_id"]))
-    ids = {p["id"]: s for s, p in info.items()}
+    ids = {p["id"]: s for s, p in info.items()} | {m["slug"]: m["slug"] for m in every if m not in mods}
     for m in mods:
         for d in m.get("needs", []):
             if d not in ids and d not in ids.values(): needs.append((m["slug"], d))
         m["needs"] = [ids.get(d, d) for d in m.get("needs", [])]
-    order = "slug name group version file url sha512 sha1 size side required licence needs page why".split()
-    LIST.write_text("[\n" + ",\n".join(json.dumps({k: m[k] for k in order if k in m}, ensure_ascii=False) for m in mods) + "\n]\n")
-    print(len(mods), "mods,", sum(m["size"] for m in mods) >> 20, "MB")
+    order = "slug name group version file url sha512 sha1 size side required local shared licence needs page why".split()
+    LIST.write_text("[\n" + ",\n".join(json.dumps({k: m[k] for k in order if k in m}, ensure_ascii=False) for m in every) + "\n]\n")
+    print(len(every), "mods,", sum(m["size"] for m in every) >> 20, "MB")
     if needs or clash: sys.exit(f"missing dependencies: {needs}\nincompatible: {clash}")
 
 
 def fetch(m):
+    if m.get("local"): return pack.LOCAL / m["file"]
     f = check.MAIN / "build/companions" / m["file"]
     if not f.exists() or hashlib.sha512(f.read_bytes()).hexdigest() != m["sha512"]:
         f.parent.mkdir(parents=True, exist_ok=True)
-        data = urllib.request.urlopen(urllib.request.Request(m["url"], headers={"User-Agent": "modlist-check/1.0"}), timeout=120).read()
+        data = urllib.request.urlopen(urllib.request.Request(m["url"], headers={"User-Agent": "modpack-research/1.0"}), timeout=120).read()
         if hashlib.sha512(data).hexdigest() != m["sha512"]: sys.exit(f"wrong checksum: {m['file']}")
         f.write_bytes(data)
     return f
@@ -188,8 +192,11 @@ public final class PackHarness implements ClientModInitializer {
 
     private static void look(String mode) {
         dev.worldkeepers.client.world.Skyline.on = !mode.equals("near");
-        boolean on = mode.equals("shader");
-        if (MODES.length > 1) try {
+        if (MODES.length > 1) shader(mode.equals("shader"));
+    }
+
+    private static void shader(boolean on) {
+        try {
             Object iris = Class.forName("net.irisshaders.iris.api.v0.IrisApi").getMethod("getInstance").invoke(null), config = Class.forName("net.irisshaders.iris.api.v0.IrisApi").getMethod("getConfig").invoke(iris);
             Class.forName("net.irisshaders.iris.api.v0.IrisApiConfig").getMethod("setShadersEnabledAndApply", boolean.class).invoke(config, on);
         } catch (ReflectiveOperationException e) { System.out.println("HARNESS no Iris: " + e); }
@@ -199,21 +206,151 @@ public final class PackHarness implements ClientModInitializer {
     static final java.util.concurrent.atomic.AtomicLong WORST = new java.util.concurrent.atomic.AtomicLong();
     private static long last;
 
+    private static final Set<String> MODS = new TreeSet<>(List.of(System.getProperty("harness.mods", "").split(",")));
+    private final List<Runnable> todo = new ArrayList<>();
+    private int page;
+
+    /** No key may do two things, except the same one in different places. */
+    private static void keys(Minecraft mc) {
+        Map<String, List<String>> keys = new TreeMap<>();
+        Set<String> ours = new HashSet<>();
+        for (KeyMapping k : mc.options.keyMappings) {
+            if (k.getCategory().equals("Worldkeepers")) ours.add(k.getName());
+            if (!k.isUnbound() && !k.getCategory().equals("key.categories.creative")) keys.computeIfAbsent(k.saveString(), x -> new ArrayList<>()).add(k.getName());
+            System.out.println("HARNESS KEY " + k.getName() + " " + k.saveString());
+        }
+        keys.forEach((k, v) -> { if (v.size() > 1) System.out.println("HARNESS " + (v.stream().anyMatch(ours::contains) ? "KEY CLASH " : "shared key ") + k + " " + v); });
+    }
+
+    /** Every kind of recipe: is there a page with its machine, and does one get from the item to one of our recipes and back? */
+    private void prove(Minecraft mc, dev.emi.emi.api.recipe.EmiRecipeManager known) {
+        var loader = net.fabricmc.loader.api.FabricLoader.getInstance();
+        Set<String> ours = new TreeSet<>(), have = new HashSet<>();
+        Map<String, Boolean> files = new TreeMap<>();
+        for (var root : loader.getModContainer("worldkeepers").orElseThrow().getRootPaths()) try (var all = java.nio.file.Files.walk(root.resolve("data"))) {
+            for (var f : (Iterable<java.nio.file.Path>) all::iterator) {
+                String[] at = root.resolve("data").relativize(f).toString().split("/", 3);
+                if (!at[0].isEmpty() && !at[0].equals("minecraft") && !at[0].equals("c") && (at[0].equals("worldkeepers") || !loader.isModLoaded(at[0]))) ours.add(at[0]);
+                if (at.length == 3 && at[1].equals("recipe") && at[2].endsWith(".json")) files.put(at[0] + ":" + at[2].substring(0, at[2].length() - 5), !java.nio.file.Files.readString(f).replaceAll("\\s", "").contains("\"fabric:not\",\"value\":{\"condition\":\"fabric:true\""));
+            }
+        } catch (java.io.IOException e) { System.out.println("HARNESS " + e); }
+        known.getRecipes().forEach(r -> { have.add(idOf(r)); });
+        Set<String> sent = new HashSet<>(); mc.getConnection().getRecipeManager().getRecipes().forEach(r -> sent.add(r.id().toString()));
+        System.out.println("HARNESS our recipe files " + files.values().stream().filter(x -> x).count() + ", taken out " + files.values().stream().filter(x -> !x).count());
+        System.out.println("HARNESS not loaded " + files.entrySet().stream().filter(e -> e.getValue() && !sent.contains(e.getKey())).map(Map.Entry::getKey).toList());
+        System.out.println("HARNESS not in EMI " + files.entrySet().stream().filter(e -> e.getValue() && sent.contains(e.getKey()) && !have.contains(e.getKey())).map(Map.Entry::getKey).toList());
+        System.out.println("HARNESS taken out but there " + files.entrySet().stream().filter(e -> !e.getValue() && (sent.contains(e.getKey()) || have.contains(e.getKey()))).map(Map.Entry::getKey).toList());
+        for (var c : known.getCategories()) {
+            var all = known.getRecipes(c);
+            var mine = all.stream().filter(r -> r.getId() != null && !r.getOutputs().isEmpty() && ours.contains(idOf(r).split(":")[0])).toList();
+            var machines = known.getWorkstations(c).stream().flatMap(i -> i.getEmiStacks().stream()).map(x -> x.getId().toString()).distinct().limit(6).toList();
+            System.out.println("HARNESS KIND " + c.getId() + " all=" + all.size() + " ours=" + mine.size() + " machines=" + machines);
+            if (mine.isEmpty()) continue;
+            show(known, mine.get(mine.size() / 2), c.getId().getPath());
+        }
+        for (String id : "firstmark:steel_chest,workshop:tack_chest,firstmark:backpack_up_1,firstmark:toms_storage_storage_terminal,workshop:toms_storage_adv_wireless_terminal".split(",")) known.getRecipes().stream().filter(r -> idOf(r).equals(id) && r.getCategory().getId().getPath().equals("crafting")).findFirst().ifPresentOrElse(r -> show(known, r, id.split(":")[1]), () -> System.out.println("HARNESS PROOF " + id + " is not there"));
+        for (String mod : List.of("toms_storage", "reinfchest", "tonifarming", "tide", "lootr", "travelersbackpack")) System.out.println("HARNESS STILL " + mod + " " + new TreeSet<>(known.getRecipes().stream().map(PackHarness::idOf).filter(i -> i.startsWith(mod + ":") && !i.contains("blocks/") && !i.contains("entities/") && (!mod.equals("travelersbackpack") || i.contains("upgrade"))).toList()));
+        for (String mod : MODS) known.getRecipes().stream().filter(r -> r.getId() != null && files.getOrDefault(idOf(r), false) && r.getOutputs().stream().anyMatch(o -> o.getId().getNamespace().equals(mod))).skip(1).findFirst().ifPresentOrElse(r -> show(known, r, "of_" + mod), () -> System.out.println("HARNESS PROOF of_" + mod + ": no recipe of ours makes one of its things"));
+    }
+
+    private static String idOf(dev.emi.emi.api.recipe.EmiRecipe r) {
+        if (r.getId() == null) return "";
+        String[] at = r.getId().getPath().split("/", 4);
+        return at.length == 4 && at[0].isEmpty() ? at[2] + ":" + at[3] : r.getId().toString();
+    }
+
+    private void show(dev.emi.emi.api.recipe.EmiRecipeManager known, dev.emi.emi.api.recipe.EmiRecipe r, String name) {
+        var out = r.getOutputs().get(0);
+        var in = r.getInputs().stream().filter(i -> !i.isEmpty()).map(i -> i.getEmiStacks().get(0)).findFirst().orElse(dev.emi.emi.api.stack.EmiStack.EMPTY);
+        System.out.println("HARNESS PROOF " + name + ": " + idOf(r) + " makes " + out.getId() + ", item to recipe " + known.getRecipesByOutput(out).contains(r) + ", from " + in.getId() + " to uses " + (!in.isEmpty() && known.getRecipesByInput(in).contains(r)));
+        todo.add(() -> { NAME = name; dev.emi.emi.api.EmiApi.displayRecipe(r); });
+        if (name.equals("pressing")) { todo.add(() -> { NAME = "click_recipe"; dev.emi.emi.api.EmiApi.displayRecipes(out); }); todo.add(() -> { NAME = "click_uses"; dev.emi.emi.api.EmiApi.displayUses(in); }); }
+    }
+
+    private static String NAME = "";
+
+    /** Joins the server, then everything a player could open. A crash ends the game, and that is the answer. */
+    private void mods(Minecraft mc) {
+        if (wait-- > 0) return;
+        switch (state++) {
+            case 0 -> { if (mc.getOverlay() != null || mc.screen == null) state = 0; else wait = 100; }
+            case 1 -> {
+                shot(mc, "m01_title");
+                keys(mc);
+                var at = System.getProperty("harness.join");
+                ConnectScreen.startConnecting(mc.screen, mc, net.minecraft.client.multiplayer.resolver.ServerAddress.parseString(at), new net.minecraft.client.multiplayer.ServerData("pack", at, net.minecraft.client.multiplayer.ServerData.Type.OTHER), false, null);
+            }
+            case 2 -> {
+                if (mc.screen instanceof DisconnectedScreen d) { System.out.println("HARNESS NOT LET IN: " + d.getTitle().getString()); shot(mc, "m02_refused"); mc.stop(); wait = 9999; return; }
+                if (mc.player == null) state = 2; else wait = 400;
+            }
+            case 3 -> {
+                shot(mc, "m02_joined"); mc.setScreen(null);
+                Map<String, Integer> server = new TreeMap<>(), emi = new TreeMap<>(), kinds = new TreeMap<>();
+                mc.getConnection().getRecipeManager().getRecipes().forEach(r -> server.merge(r.id().getNamespace(), 1, Integer::sum));
+                System.out.println("HARNESS recipes from the server " + server);
+                var known = dev.emi.emi.api.EmiApi.getRecipeManager();
+                known.getRecipes().forEach(r -> { emi.merge(r.getId() == null ? "without id" : r.getId().getNamespace(), 1, Integer::sum); kinds.merge(r.getCategory().getId().toString(), 1, Integer::sum); });
+                System.out.println("HARNESS recipes in EMI " + emi);
+                System.out.println("HARNESS kinds in EMI " + kinds);
+                run(mc, "gamemode creative", "gamerule doDaylightCycle false", "time set 5000", "forceload add 180 180 220 220", "effect give @s minecraft:slow_falling 60 0 true", "tp @s 200 150 200", "give @s diamond_sword[enchantments={levels:{'minecraft:sharpness':3,'minecraft:looting':2,'minecraft:sweeping_edge':1}}]");
+                todo.add(() -> mc.setScreen(new Screen(Component.literal("tooltip")) {
+                    @Override public void render(net.minecraft.client.gui.GuiGraphics g, int mx, int my, float t) { g.fill(0, 0, width, height, 0xff808080); for (var x : mc.player.getInventory().items) if (x.is(net.minecraft.world.item.Items.DIAMOND_SWORD)) g.renderTooltip(font, x, 20, 40); }
+                }));
+                var items = BuiltInRegistries.ITEM.stream().filter(i -> MODS.contains(BuiltInRegistries.ITEM.getKey(i).getNamespace())).toList();
+                Map<String, Integer> count = new TreeMap<>();
+                items.forEach(i -> count.merge(BuiltInRegistries.ITEM.getKey(i).getNamespace(), 1, Integer::sum));
+                System.out.println("HARNESS items " + count);
+                for (int k = 0; k < items.size(); k += 480) { var some = items.subList(k, Math.min(k + 480, items.size())); int n = k / 480; todo.add(() -> mc.setScreen(new Screen(Component.literal("items " + n)) {
+                    @Override public void render(net.minecraft.client.gui.GuiGraphics g, int mx, int my, float t) { g.fill(0, 0, width, height, 0xff808080); g.pose().pushPose(); g.pose().scale(.5f * width / 320, .5f * width / 320, 1); for (int j = 0; j < some.size(); j++) g.renderItem(some.get(j).getDefaultInstance(), 4 + j % 32 * 20, 4 + j / 32 * 22); g.pose().popPose(); }
+                })); }
+                prove(mc, known);
+                todo.add(() -> mc.setScreen(new InventoryScreen(mc.player)));
+                for (var m : net.fabricmc.loader.api.FabricLoader.getInstance().getAllMods()) if (MODS.contains(m.getMetadata().getId())) todo.add(() -> {
+                    try {
+                        for (var x : Class.forName("com.terraformersmc.modmenu.ModMenu").getMethods()) if (x.getName().equals("getConfigScreen")) { Screen s = (Screen) x.invoke(null, m.getMetadata().getId(), null); System.out.println("HARNESS settings of " + m.getMetadata().getId() + ": " + (s == null ? "no screen" : s.getClass().getName())); if (s != null) mc.setScreen(s); }
+                    } catch (ReflectiveOperationException e) { System.out.println("HARNESS settings of " + m.getMetadata().getId() + " failed: " + e + " " + e.getCause()); }
+                });
+                wait = 60;
+            }
+            case 4 -> { if (page < todo.size()) { mc.setScreen(null); todo.get(page).run(); state = 5; wait = 12; } else { mc.setScreen(null); state = 6; } }
+            case 5 -> { shot(mc, String.format("m1_%02d_%s", page, !NAME.isEmpty() ? NAME : mc.screen == null ? "none" : mc.screen.getClass().getSimpleName())); NAME = ""; page++; state = 4; wait = 2; }
+            case 6 -> {
+                String[] put = System.getProperty("harness.blocks", "").split(";");
+                run(mc, "fill 180 148 180 220 148 220 minecraft:smooth_stone", "tp @s 200 149 194 0 10");
+                for (int k = 0; k < put.length; k++) if (!put[k].isBlank()) run(mc, "setblock " + put[k]);
+                run(mc, "gamemode spectator", "tp @s 200 152 191 0 30"); wait = 120;
+            }
+            case 7 -> { mc.options.hideGui = true; shot(mc, "m2_machines_a"); wait = 25; }
+            case 8 -> { shot(mc, "m2_machines_b"); run(mc, "summon item 204.5 150.1 198.5 {Item:{id:\"create:brass_ingot\",count:4}}", "tp @s 204.5 150 195.2 0 5"); page = 0; wait = 30; state = 30; }
+            // A press over a depot, without and with the shader.
+            case 30 -> { shot(mc, "m2_depot_" + page + (page < 3 ? "_plain" : "_shader")); if (++page == 3) { shader(true); wait = 200; } else wait = page == 6 ? 200 : 15; state = page < 6 ? 30 : 31; }
+            case 31 -> { shot(mc, "m2_pressed"); shader(false); mc.options.hideGui = false; page = 0; wait = 60; state = 9; }
+            case 9 -> {
+                String[] open = System.getProperty("harness.open", "").split(";");
+                if (page >= open.length || open[page].isBlank()) { state = 11; return; }
+                run(mc, "gamemode survival", "setblock 200 149 196 minecraft:air", "tp @s 200.5 149 194.5 0 30", "setblock 200 149 196 " + open[page]); wait = 25;
+            }
+            case 10 -> {
+                var b = new BlockPos(200, 149, 196);
+                mc.gameMode.useItemOn(mc.player, InteractionHand.MAIN_HAND, new BlockHitResult(Vec3.atCenterOf(b).add(0, 0, -.5), Direction.NORTH, b, false));
+                wait = 25; page++; state = 20;
+            }
+            case 20 -> { String n = System.getProperty("harness.open").split(";")[page - 1]; System.out.println("HARNESS opened " + n + ": " + (mc.screen == null ? "nothing" : mc.screen.getClass().getName())); shot(mc, "m3_" + n.replaceAll("\\W.*|.*:", "")); if (mc.screen != null) mc.player.closeContainer(); state = 9; wait = 5; }
+            case 11 -> { System.out.println("HARNESS fps=" + mc.getFps()); System.out.println("HARNESS DONE"); mc.stop(); wait = 9999; }
+            default -> state = 99;
+        }
+    }
+
     private void step(Minecraft mc) {
+        if (System.getProperty("harness.join") != null) { mods(mc); return; }
         if (TOUR.length > 0 && state > 3) { tour(mc); return; }
         if (wait-- > 0) return;
         switch (state++) {
             case 0 -> { if (mc.getOverlay() != null || mc.screen == null) state = 0; else wait = 100; }
             case 1 -> {
                 shot(mc, "1_title");
-                Map<String, List<String>> keys = new TreeMap<>();
-                Set<String> ours = new HashSet<>();
-                for (KeyMapping k : mc.options.keyMappings) {
-                    if (k.getCategory().equals("Worldkeepers")) ours.add(k.getName());
-                    if (!k.isUnbound() && !k.getCategory().equals("key.categories.creative")) keys.computeIfAbsent(k.saveString(), x -> new ArrayList<>()).add(k.getName());
-                    System.out.println("HARNESS KEY " + k.getName() + " " + k.saveString());
-                }
-                keys.forEach((k, v) -> { if (v.size() > 1) System.out.println("HARNESS " + (v.stream().anyMatch(ours::contains) ? "KEY CLASH " : "shared key ") + k + " " + v); });
+                keys(mc);
                 mc.createWorldOpenFlows().createFreshLevel("packtest", new LevelSettings("packtest", GameType.SURVIVAL, false, Difficulty.NORMAL, true, new GameRules(), WorldDataConfiguration.DEFAULT),
                         new WorldOptions(7, true, false), ra -> ra.registryOrThrow(Registries.WORLD_PRESET).getHolderOrThrow(WorldPresets.NORMAL).value().createWorldDimensions(), mc.screen);
             }
@@ -324,7 +461,7 @@ def harness(cp):
     shutil.copy(ROOT / "tools/shots/src/harness/mixin/WindowMixin.java", src / "mixin")
     shutil.copy(ROOT / "tools/shots/res/harness.mixins.json", cls)
     (cls / "fabric.mod.json").write_text(json.dumps({"schemaVersion": 1, "id": "harness", "version": "1.0.0", "environment": "client", "entrypoints": {"client": ["harness.PackHarness"]}, "mixins": ["harness.mixins.json"]}))
-    subprocess.run([check.JAVA / "javac", "-proc:none", "-nowarn", "--release", "21", "-d", cls, "-cp", ":".join([*cp, str(check.OUT / "main")]), *map(str, src.rglob("*.java"))], check=True)
+    subprocess.run([check.JAVA / "javac", "-proc:none", "-nowarn", "--release", "21", "-d", cls, "-cp", ":".join([*cp, *(c for c in check.cp("client") if "/dev/lib/" in c), str(check.OUT / "main")]), *map(str, src.rglob("*.java"))], check=True)
     lib = [str(next(GRADLE.glob(f"modules-2/files-2.1/net.fabricmc/{n}/*/*/{n}-*[0-9].jar"))) for n in ("tiny-remapper", "mapping-io")] + [c for c in cp if "/org.ow2.asm/" in c]
     game = [c for c in cp if "minecraftMaven" in c]
     jar.unlink(missing_ok=True)
@@ -332,13 +469,64 @@ def harness(cp):
     return jar
 
 
-def boot(seconds, everything, tour='', jar=None, shader=True, other=None, options='', both=False, java=('-Xmx1900m', '-XX:+UseSerialGC')):
+BLOCKS = "198 149 200 create:creative_motor[facing=east];199 149 200 create:shaft[axis=x];200 149 200 create:cogwheel[axis=x];201 149 200 create:gearbox[axis=z];202 149 200 create:large_cogwheel[axis=x];196 149 198 create:basin;196 151 198 create:mechanical_mixer;204 149 198 create:depot;204 151 198 create:mechanical_press[facing=west];205 151 198 create:creative_motor[facing=west];206 149 200 create:water_wheel[facing=north];194 149 200 create:cuckoo_clock[facing=north];208 149 198 create:brass_casing;192 149 198 create:mechanical_arm;200 149 197 farmersdelight:cooking_pot;202 149 197 farmersdelight:stove[facing=north];198 149 197 tonifarming:iron_sprinkler;205 149 197 lootr:lootr_chest[facing=north];207 149 197 reinfchest:iron_chest[facing=north]"
+OPEN = "farmersdelight:cooking_pot;toms_storage:storage_terminal[facing=north];toms_storage:crafting_terminal[facing=north];toms_storage:inventory_connector;reinfchest:iron_chest[facing=north];create:stock_ticker[facing=north];create:schematicannon;create:brown_toolbox;lootr:lootr_chest;tide:angling_table;minecraft:enchanting_table;minecraft:crafting_table"
+
+
+def box(host, seconds, libs, game, mods, own):
+    """RUN is ready: the same folder goes to ~/wkproof/pack over there, with a server beside it. tools/friends/box.py made that place and sealed.sh."""
+    sh = lambda c: subprocess.run(["ssh", "-o", "BatchMode=yes", "-o", "ServerAliveInterval=20", host, c], capture_output=True, text=True)
+    top = sh("echo $HOME").stdout.strip() + "/wkproof"; far = lambda p: str(p).replace("/Users/", f"{top}/Users/")
+    (RUN / "mods/macos-input-fixes-1.17.jar").unlink(missing_ok=True)
+    side = {m["file"]: m["side"] for m in mods}; theirs = [n.name for n in (RUN / "mods").iterdir() if side.get(n.name, "both") != "client" and n.name != "harness.jar"]
+    server_jar = GRADLE / "fabric-loom/1.21.1/minecraft-extracted_server.jar"
+    new_libs = [c for c in libs if "natives-macos" not in c]; server_libs = [c for c in new_libs if c in set(check.cp("runtime"))]
+    lst = OUT / "files.txt"; lst.write_text("\n".join(str(f).lstrip("/") for f in [*new_libs, *game, server_jar, GRADLE / "fabric-loom/assets"]) + "\n")
+    subprocess.run(["rsync", "-aLr", f"--files-from={lst}", "/", f"{host}:{top}/"], check=True)
+    sh(f"mkdir -p {top}/pack/server/mods {top}/pack/server/config")
+    subprocess.run(["rsync", "-aL", "--delete", "--exclude=.fabric", f"{RUN}/", f"{host}:{top}/pack/run/"], check=True)
+    port, uuid = 25871, bytearray(hashlib.md5(b"OfflinePlayer:Dev").digest()); uuid[6] = uuid[6] & 15 | 48; uuid[8] = uuid[8] & 63 | 128; import uuid as U
+    ours = [m for m in new_mods(RUN)]
+    (OUT / "play.sh").write_text(f"""#!/bin/bash
+cd {top}/pack; J=$(ls {top}/../wkfar/jdk/bin/java)
+cd server; rm -rf world mods logs crash-reports config; mkdir -p mods config
+for f in {' '.join(repr(t) for t in theirs)}; do ln ../run/mods/"$f" mods/; done; cp -R ../run/config/yosbr config/
+printf 'online-mode=false\nserver-port={port}\nserver-ip=127.0.0.1\nlevel-type=minecraft\\:normal\nlevel-seed=7\nspawn-protection=0\nallow-flight=true\nview-distance=8\nmax-tick-time=-1\n' > server.properties
+echo '[{{"uuid":"{U.UUID(bytes=bytes(uuid))}","name":"Dev","level":4,"bypassesPlayerLimit":true}}]' > ops.json
+mkdir -p config/voicechat; printf 'port=25872\nbind_address=127.0.0.1\n' > config/voicechat/voicechat-server.properties
+$J -Xmx3g -XX:+UseSerialGC -Dlog4j2.formatMsgNoLookups=true -cp {':'.join(map(far, [*server_libs, server_jar, game[1]]))} net.fabricmc.loader.impl.launch.knot.KnotServer nogui > ../server.log 2>&1 &
+S=$!; cd ..; for i in $(seq 300); do grep -q 'Done (' server.log && break; kill -0 $S 2>/dev/null || break; sleep 1; done
+grep -q 'Done (' server.log || {{ echo "SERVER DID NOT START"; kill -9 $S; exit 3; }}
+echo "server up"; cd run; timeout {seconds} $J -Xmx4g -XX:+UseG1GC -Dharness.out={top}/pack -Dharness.join=127.0.0.1:{port} -Dharness.mods={','.join(ours)} '-Dharness.blocks={BLOCKS}' '-Dharness.open={OPEN}' -cp {':'.join([*map(far, new_libs), *(f'{top}/natives/' + n for n in sh(f'ls {top}/natives').stdout.split()), *map(far, game)])} net.fabricmc.loader.impl.launch.knot.KnotClient --username Dev --version 1.21.1 --accessToken 0 --assetIndex 1.21.1-17 --assetsDir {far(GRADLE / 'fabric-loom/assets')} --gameDir . --width 1280 --height 720 > ../game.log 2>&1
+echo "game ended with $?"; sleep 3; kill $S; for i in $(seq 40); do kill -0 $S 2>/dev/null || break; sleep 1; done; kill -9 $S 2>/dev/null; echo "server ended"
+""")
+    subprocess.run(["rsync", "-a", "--chmod=+x", str(OUT / "play.sh"), f"{host}:{top}/pack/"], check=True)
+    sh(f"rm -rf {top}/pack/screenshots {top}/pack/*.log")
+    sh(f"cp ~/worldkeepers-server/eula.txt {top}/pack/server/")  # the one its owner has accepted there, the closed session cannot see it
+    print(sh(f"MAC={str(Path.home()).lstrip('/')} {top}/sealed.sh {top}/pack/play.sh").stdout[-1500:])
+    got = OUT / "box"; shutil.rmtree(got, ignore_errors=True); got.mkdir()
+    subprocess.run(["rsync", "-a", "--include=*.log", "--include=*/", "--include=screenshots/**", "--include=server/config/**", "--include=run/config/**", "--include=crash-reports/**", "--exclude=*", "--prune-empty-dirs", f"{host}:{top}/pack/", f"{got}/"], check=True)
+    for n in ("server.log", "game.log"):
+        print(f"--- {n}"); check.report(got / n, r"HARNESS|/ERROR|/FATAL|Caused by|incompatible|conflict|Mixin apply .*failed|Exception|Done \(", 80)
+    for c in got.rglob("crash-reports/*.txt"): print("CRASH REPORT", c)
+    done = "HARNESS DONE" in (got / "game.log").read_text(errors="replace"); print("BOX PACK OK" if done else "BOX PACK FAILED", got); sys.exit(0 if done else 1)
+
+
+def new_mods(run):
+    """Ids of the mods that bring items, menus or settings of their own."""
+    import zipfile
+    ids = {json.loads(zipfile.ZipFile(j).read("fabric.mod.json"), strict=False)["id"] for j in (run / "mods").glob("*.jar")}
+    return sorted(ids & {"create", "farmersdelight", "tide", "tonifarming", "toms_storage", "reinfchest", "lootr", "emi_loot", "mr_neoenchant", "veinminer", "betterdungeons", "bettermineshafts", "rightclickharvest", "travelersbackpack"})
+
+
+def boot(seconds, everything, tour='', jar=None, shader=True, other=None, options='', both=False, java=('-Xmx1900m', '-XX:+UseSerialGC'), extra=(), packs=(), host=None):
     mods = [m for m in json.loads(LIST.read_text()) if everything or m["required"]]
     jars = [fetch(m) for m in mods]
     own = sorted((f for f in (check.MAIN / "build/libs").glob("worldkeepers-*.jar") if "sources" not in f.name), key=lambda f: f.stat().st_mtime)[-1:]
     if jar: own = [Path(jar).resolve()]
     print(f"{len(mods)} companions, our jar: {own[0] if own else 'not built'}")
     dev = check.cp("clientRuntime")
+    jars += [Path(x).resolve() for x in extra]
     keep = RUN / ".fabric"
     for f in RUN.iterdir() if RUN.exists() else []:
         if f != keep: shutil.rmtree(f) if f.is_dir() and not f.is_symlink() else f.unlink()
@@ -356,10 +544,12 @@ def boot(seconds, everything, tour='', jar=None, shader=True, other=None, option
         (RUN / "shaderpacks" / Path(other).name).symlink_to(Path(other).resolve())
         (RUN / "config/yosbr/config/iris.properties").write_text(f"enableShaders=true\nshaderPack={Path(other).name}\nmaxShadowRenderDistance=16\n")
         (RUN / f"shaderpacks/{Path(other).name}.txt").write_text(options.replace(",", "\n") + "\n")
+    for x in packs: (RUN / "resourcepacks").mkdir(exist_ok=True); (RUN / "resourcepacks" / Path(x).name).symlink_to(Path(x).resolve())
     # It throttles a window nobody sees to zero frames.
     (RUN / "config").mkdir(exist_ok=True); (RUN / "config/dynamic_fps.json").write_text('{"enabled": false}')
-    libs = [c for c in dev if "/loom-cache/" not in c and "loom.mappings" not in c and "dev-launch-injector" not in c and "/net.fabricmc.fabric-api/" not in c]
+    libs = [c for c in dev if "/loom-cache/" not in c and "/dev/lib/" not in c and "loom.mappings" not in c and "dev-launch-injector" not in c and "/net.fabricmc.fabric-api/" not in c]
     game = [GRADLE / "fabric-loom/1.21.1/minecraft-client.jar", next(GRADLE.glob("modules-2/files-2.1/net.fabricmc/intermediary/1.21.1/*/intermediary-1.21.1-v2.jar"))]
+    if host: return box(host, seconds, libs, game, [*mods, *({"file": Path(x).name, "side": "both"} for x in extra)], own)
     log = OUT / "game.log"
     with check.Slot("client", 3), open(log, "w") as f:
         try:
@@ -381,4 +571,5 @@ if __name__ == "__main__":
     if a[:1] == ["lock"]: lock(a[1:])
     else:
         after = lambda k: a[a.index(k) + 1] if k in a else None
-        boot(int(next((x for x in a if x.isdigit()), 900 if "tour" in a else 300)), "all" in a, after("tour") or "", after("--jar"), "noshader" not in a, after("--shader"), next((x for x in a if "=" in x), ""), "both" in a, *([after("--java").split()] if "--java" in a else []))
+        more = {"extra": (after("--with") or "").split(",") if "--with" in a else (), "packs": after("--pack").split(",") if "--pack" in a else (), "host": after("box")}
+        boot(int(next((x for x in a if x.isdigit()), 900 if "tour" in a else 300)), "all" in a, after("tour") or "", after("--jar"), "noshader" not in a, after("--shader"), next((x for x in a if "=" in x), ""), "both" in a, *([after("--java").split()] if "--java" in a else []), **more)

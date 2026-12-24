@@ -1,0 +1,20 @@
+{
+ "fish": "trades:ash_flounder",
+ "conditions": [
+  {
+   "type": "worldkeepers:bites",
+   "world": "buried_sun"
+  }
+ ],
+ "selection_weight": 10.0,
+ "selection_quality": 0.0,
+ "strength": 0.35,
+ "speed": 0.9,
+ "behavior": "plateau",
+ "journal_profile": {
+  "description": "Grey on top. Underneath it has kept a little fire for itself.",
+  "location": "The Buried Sun: In the Sunstream, where the light runs in a bed",
+  "rarity": "common",
+  "group": "freshwater"
+ }
+}

@@ -1,0 +1,20 @@
+{
+ "fish": "trades:long_cousin",
+ "conditions": [
+  {
+   "type": "worldkeepers:bites",
+   "world": "bone_orchard"
+  }
+ ],
+ "selection_weight": 9.0,
+ "selection_quality": 0.0,
+ "strength": 0.45,
+ "speed": 0.9,
+ "behavior": "sine",
+ "journal_profile": {
+  "description": "A worm, strictly speaking. Say good morning to both ends.",
+  "location": "The Giant's Bones: In the black loam of the beds",
+  "rarity": "common",
+  "group": "freshwater"
+ }
+}

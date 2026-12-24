@@ -1,0 +1,1 @@
+{"type":"minecraft:crafting_shaped","category":"misc","key":{"B":{"item":"seventh_expedition:welded_blade"},"R":{"item":"seventh_expedition:line_rivet"},"T":{"item":"seventh_expedition:camp_rope"}},"pattern":[" B ","RBR"," T "],"result":{"id":"seventh_expedition:set_weapon","count":1}}

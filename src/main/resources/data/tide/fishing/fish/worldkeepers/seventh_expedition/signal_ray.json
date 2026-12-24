@@ -1,0 +1,20 @@
+{
+ "fish": "trades:signal_ray",
+ "conditions": [
+  {
+   "type": "worldkeepers:bites",
+   "world": "seventh_expedition"
+  }
+ ],
+ "selection_weight": 9.0,
+ "selection_quality": 0.0,
+ "strength": 0.45,
+ "speed": 0.9,
+ "behavior": "linear",
+ "journal_profile": {
+  "description": "It means Go back. Nobody ever has.",
+  "location": "The Battlefield: In the grey slag of the Spoil",
+  "rarity": "common",
+  "group": "void"
+ }
+}

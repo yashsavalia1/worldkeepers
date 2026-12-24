@@ -25,3 +25,9 @@ __pycache__/
 /docs/round-two.md
 /docs/research/08-where-to-publish.md
 docs/next.md
+.claude/
+docs/fix-list.md
+docs/new-system.md
+# The plan is in, its workshop is not
+/design/notes/
+/design/mods/

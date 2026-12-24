@@ -3,6 +3,7 @@ package dev.worldkeepers.skills;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import dev.worldkeepers.core.Content;
+import dev.worldkeepers.core.Design;
 import net.minecraft.nbt.CompoundTag;
 
 import java.io.IOException;
@@ -39,24 +40,23 @@ public final class Tree {
 
     public record Ability(String id, String name, String world, String icon, int cd, String text) {}
 
-    /** Source, how many points it can give, and what the character sheet calls it. */
+    /** Source and how many points it can give. Places and worlds are counted in the plan. */
     public static final Map<String, Integer> SOURCES = new LinkedHashMap<>();
     public static final Map<String, Clazz> CLASSES = new LinkedHashMap<>();
     public static final Map<String, Ability> ABILITIES = new LinkedHashMap<>();
     public static final int MAX_LEVEL = 40;
-    /** On top of the first level: together enough for Basic Training and a first technique. All together stays 100. */
-    private static final int START = 3, MOST = 100;
+    /** START to begin with: together with the first level enough for Basic Training and a first technique. ALL_TRIALS on top once every class trial is done. */
+    public static final int START = 3, ALL_TRIALS = 3;
     /** Small nodes a technique needs, by its step. */
     private static final int[] SMALL_NEEDED = {0, 2, 5, 10};
     /** Technique a small node needs, by its step. */
     private static final int[] TECH_NEEDED = {0, 0, 1, 1, 1, 2, 2, 2, 2, 2};
 
     static {
-        SOURCES.put("level", 40);
-        SOURCES.put("boss", 20);
-        SOURCES.put("collect", 15);
-        SOURCES.put("class", 15);
-        SOURCES.put("story", 10);
+        SOURCES.put("level", MAX_LEVEL);
+        SOURCES.put("dungeon", places("dungeon"));
+        SOURCES.put("final", places("boss"));
+        SOURCES.put("class", Design.section("worlds").size() + ALL_TRIALS);
         JsonObject root;
         try (Reader in = new InputStreamReader(Objects.requireNonNull(Tree.class.getResourceAsStream("/wk_skills.json")), StandardCharsets.UTF_8)) {
             root = JsonParser.parseReader(in).getAsJsonObject();
@@ -94,6 +94,11 @@ public final class Tree {
 
     private Tree() {}
 
+    private static int places(String kind) {
+        JsonObject worlds = Design.section("worlds");
+        return (int) worlds.keySet().stream().flatMap(w -> Content.objects(Content.obj(worlds, w), "places").stream()).filter(p -> Content.str(p, "kind", "").equals(kind)).count();
+    }
+
     private static Node node(JsonObject o, Kind kind, String branch, int step, String id, String text) {
         String fx = Content.str(o, "fx", "");
         if (fx.contains(">heal:") || fx.contains(">absorb:")) text += " In a fight with the very big ones, almost nothing.";
@@ -114,7 +119,12 @@ public final class Tree {
     }
 
     public static int total(CompoundTag keeper) {
-        return Math.min(MOST, START + SOURCES.keySet().stream().mapToInt(s -> points(keeper, s)).sum());
+        return START + SOURCES.keySet().stream().mapToInt(s -> points(keeper, s)).sum();
+    }
+
+    /** Points this character can still get. */
+    public static int left(CompoundTag keeper) {
+        return START + SOURCES.values().stream().mapToInt(i -> i).sum() - total(keeper);
     }
 
     public static int spent(CompoundTag keeper) {
@@ -153,8 +163,7 @@ public final class Tree {
         if (n.step == 0) return owns(keeper, "basic") ? null : "Needs Basic Training.";
         if (!owns(keeper, b.techs.get(n.step - 1).id)) return "Needs " + b.techs.get(n.step - 1).name + ".";
         int have = (int) b.small.stream().filter(s -> owns(keeper, s.id)).count(), need = SMALL_NEEDED[n.step];
-        if (have < need) return "Needs " + (need - have) + " more small node" + (need - have == 1 ? "" : "s") + " of this branch.";
-        return n.step == 3 && !keeper.getCompound("flags").getBoolean("final_technique") ? "Somebody in the Empty Throne teaches this." : null;
+        return have < need ? "Needs " + (need - have) + " more small node" + (need - have == 1 ? "" : "s") + " of this branch." : null;
     }
 
     /** Whether any technique was bought, not only training and small nodes. */

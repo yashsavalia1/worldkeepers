@@ -1,0 +1,20 @@
+{
+ "fish": "trades:sender_eel",
+ "conditions": [
+  {
+   "type": "worldkeepers:bites",
+   "world": "borrowed_moon"
+  }
+ ],
+ "selection_weight": 8.0,
+ "selection_quality": 0.5,
+ "strength": 0.45,
+ "speed": 0.9,
+ "behavior": "sine",
+ "journal_profile": {
+  "description": "Has been sent back from eleven districts and is getting rather well travelled.",
+  "location": "The Moon: Up",
+  "rarity": "uncommon",
+  "group": "freshwater"
+ }
+}

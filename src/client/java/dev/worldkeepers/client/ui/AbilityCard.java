@@ -97,7 +97,7 @@ public final class AbilityCard {
     }
 
     private static boolean visible(Minecraft mc) {
-        return calm >= CALM && mc.screen == null && !mc.options.hideGui && !mc.player.isSpectator() && !Hud.arriving() && !Hud.naming() && !Hud.praising();
+        return calm >= CALM && mc.screen == null && !mc.options.hideGui && !mc.player.isSpectator() && !Hud.arriving() && !Hud.naming();
     }
 
     private static void render(GuiGraphics g) {

@@ -1,0 +1,20 @@
+{
+ "fish": "trades:jar_roach",
+ "conditions": [
+  {
+   "type": "worldkeepers:bites",
+   "world": "buried_sun"
+  }
+ ],
+ "selection_weight": 11.0,
+ "selection_quality": 0.0,
+ "strength": 0.35,
+ "speed": 0.9,
+ "behavior": "sine",
+ "journal_profile": {
+  "description": "Children in Stoke keep one in a jar by the bed, and let it go in spring.",
+  "location": "The Buried Sun: In the Sunstream, where the light runs in a bed",
+  "rarity": "common",
+  "group": "freshwater"
+ }
+}

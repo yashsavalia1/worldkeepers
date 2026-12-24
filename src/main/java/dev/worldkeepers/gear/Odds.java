@@ -71,7 +71,7 @@ final class Odds {
             SHARP.put(p.getUUID(), level.getGameTime() + 20 * 45);
             Fx.sound(level, p.position(), SoundEvents.GRINDSTONE_USE, .8f, 1.3f);
             Blows.puff(p, p.position().add(0, 1.2, 0), ParticleTypes.CRIT, 20, .4, .3);
-            Mechanics.say(p, "Sharp. For three quarters of a minute.");
+            GearSystem.say(p, "Sharp for 45 seconds.");
             return true;
         });
         CombatSystem.MORE.add(p -> SHARP.getOrDefault(p.getUUID(), 0L) > p.level().getGameTime() ? List.of(KEEN) : List.of());
@@ -144,7 +144,7 @@ final class Odds {
             n++;
         }
         if (n > 0) {
-            Mechanics.say(p, n == 1 ? "One customer." : n + " customers, all satisfied.");
+            GearSystem.say(p, n + " sheep shorn.");
             return true;
         }
         if (pos == null) return false;
@@ -164,22 +164,22 @@ final class Odds {
         LivingEntity first = Blows.aim(p, 64);
         for (LivingEntity e : seen) e.addEffect(new MobEffectInstance(MobEffects.GLOWING, 300, 0, true, false));
         Fx.sound(level, p.position(), SoundEvents.SPYGLASS_USE, 1, 1);
-        Mechanics.say(p, first != null ? first.getName().getString() + ", " + Math.round(first.getHealth()) + " of " + Math.round(first.getMaxHealth()) + " health, " + Math.round(first.distanceTo(p)) + " blocks" : seen.isEmpty() ? "Nobody. Suspicious." : seen.size() + " of them out there.");
+        GearSystem.say(p, first != null ? first.getName().getString() + ", " + Math.round(first.getHealth()) + " of " + Math.round(first.getMaxHealth()) + " health, " + Math.round(first.distanceTo(p)) + " blocks" : seen.isEmpty() ? "Nobody there." : seen.size() + " out there.");
         return true;
     }
 
     private static boolean compass(ServerPlayer p, ServerLevel level, BlockPos pos, ItemStack s) {
         var last = p.getLastDeathLocation().orElse(null);
         if (last == null) {
-            Mechanics.say(p, "No regrets so far.");
+            GearSystem.say(p, "You haven't died yet.");
             return true;
         }
         if (!last.dimension().equals(level.dimension())) {
-            Mechanics.say(p, "What you regret is in another world.");
+            GearSystem.say(p, "You last died in another world.");
             return true;
         }
         Vec3 to = Vec3.atCenterOf(last.pos());
-        Mechanics.say(p, "Your last mistake is " + Math.round(to.distanceTo(p.position())) + " blocks away.");
+        GearSystem.say(p, "You last died " + Math.round(to.distanceTo(p.position())) + " blocks away.");
         Fx.sound(level, p.position(), SoundEvents.LODESTONE_COMPASS_LOCK, 1, .8f);
         Blows.repeat(p, 10, 12, (now, i) -> {
             Vec3 from = now.getEyePosition().add(0, -.5, 0), way = to.subtract(from);
@@ -195,10 +195,10 @@ final class Odds {
             a.setDamageValue(Math.max(0, a.getDamageValue() - a.getMaxDamage() / 4));
         }
         if (!torn) {
-            Mechanics.say(p, "Not a loose thread on you.");
+            GearSystem.say(p, "You aren't hurt.");
             return false;
         }
-        Mechanics.say(p, "This will sting. Keep still.");
+        GearSystem.say(p, "You heal for six seconds.");
         Blows.repeat(p, 8, 15, (now, i) -> {
             now.heal(now.getMaxHealth() * .05f);
             Fx.sound(level, now.position(), Sounds.get("sfx.pop"), .3f, 1.6f + i * .05f);
@@ -266,7 +266,7 @@ final class Odds {
         return true;
     }
 
-    /** Ovens, brews, crops and marrow buds around get half a minute ahead. Machines of the story do not. */
+    /** Ovens, brews and crops around get half a minute ahead. Machines of the story do not. */
     private static boolean timer(ServerPlayer p, ServerLevel level, BlockPos pos, ItemStack s) {
         BlockPos mid = pos == null ? p.blockPosition() : pos;
         List<BlockPos> work = new ArrayList<>();
@@ -275,7 +275,7 @@ final class Odds {
             if (kitchen(level.getBlockEntity(b)) || (st.getBlock() instanceof CropBlock || st.getBlock() instanceof StemBlock || st.getBlock() instanceof SaplingBlock) && !GearSystem.careful(p, b)) work.add(b.immutable());
         }
         if (work.isEmpty()) {
-            Mechanics.say(p, "Nothing here is cooking, brewing or growing.");
+            GearSystem.say(p, "Nothing here is cooking, brewing or growing.");
             return false;
         }
         Blows.repeat(p, 30, 1, (now, i) -> {
@@ -295,7 +295,7 @@ final class Odds {
     }
 
     private static boolean kitchen(BlockEntity e) {
-        return e instanceof AbstractFurnaceBlockEntity || e instanceof BrewingStandBlockEntity || e instanceof CampfireBlockEntity || e instanceof Bud.Entry;
+        return e instanceof AbstractFurnaceBlockEntity || e instanceof BrewingStandBlockEntity || e instanceof CampfireBlockEntity;
     }
 
     @SuppressWarnings("unchecked")

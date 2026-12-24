@@ -30,7 +30,7 @@ final class WheelScreen extends Screen {
 
     @Override
     public void render(GuiGraphics g, int mx, int my, float partial) {
-        int cx = width / 2, cy = height / 2, r = Math.min(72, height / 2 - 30);
+        int cx = width / 2, cy = height / 2, r = Math.min(84, height / 2 - 30);
         double dx = mx - cx, dy = my - cy;
         over = all.isEmpty() || Math.hypot(dx, dy) < 18 ? -1 : Math.floorMod((int) Math.round((Math.atan2(dy, dx) + Math.PI / 2) / (Math.PI * 2) * all.size()), all.size());
         for (int i = 0; i < all.size(); i++) {
@@ -41,7 +41,7 @@ final class WheelScreen extends Screen {
             g.renderOutline(x, y, 22, 22, i == over ? Paper.RED : chosen ? Paper.GOLD : Paper.BLUE);
             g.renderItem(SkillClient.icon(all.get(i).icon), x + 3, y + 3);
         }
-        String title = all.isEmpty() ? "Every world teaches one ability." : over < 0 ? dev.worldkeepers.client.ui.UiOptions.now.toggle ? "Point at one and press again" : "Point at one and let go" : all.get(over).name;
+        String title = all.isEmpty() ? "Class trials teach abilities. You have none yet." : over < 0 ? dev.worldkeepers.client.ui.UiOptions.now.toggle ? "Point at one and press again" : "Point at one and let go" : all.get(over).name;
         int w = Math.max(over < 0 ? 0 : 104, (int) Paper.lettersWidth(title, 10) + 18), lines = over < 0 ? 0 : font.split(Component.literal(all.get(over).text), 96).size();
         Paper.panel(g, cx - w / 2, cy - 9 - lines * 5, w, 18 + lines * 10);
         Paper.title(g, title, cx, cy - 4 - lines * 5);

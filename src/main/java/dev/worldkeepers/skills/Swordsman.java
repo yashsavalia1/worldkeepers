@@ -53,7 +53,7 @@ final class Swordsman extends Kit {
             case "elemental_edge" -> coat(p, s);
             case "arcane_slash" -> {
                 p.swing(p.getUsedItemHand(), true);
-                wave(p, p.getEyePosition().subtract(0, .5, 0), p.getLookAngle(), s.on("elemental_edge") ? s.coat : "", tune(p, "arcane_slash.length", 10), 1.3);
+                wave(p, p.getEyePosition().subtract(0, .5, 0), p.getLookAngle(), s.on("elemental_edge") ? s.coat : "", tune(p, "arcane_slash.length", 10), 1.1);
             }
             case "reality_sever" -> {
                 Vec3 from = p.position(), to = from.add(flat(p.getLookAngle()).scale(tune(p, "reality_sever.length", 24)));
@@ -62,7 +62,7 @@ final class Swordsman extends Kit {
                 later(p, 20, () -> {
                     List<LivingEntity> all = onLine(p, from, to, 1.4);
                     for (LivingEntity e : all) {
-                        hit(p, e, 5);
+                        hit(p, e, 4);
                         if (s.on("elemental_edge")) element(p, e, s.coat, .3);
                         level.sendParticles(ParticleTypes.SWEEP_ATTACK, e.getX(), mid(e).y, e.getZ(), 4, .5, .5, .5, 0);
                     }
@@ -131,10 +131,10 @@ final class Swordsman extends Kit {
         }
         sound(level, p.position(), SoundEvents.PLAYER_ATTACK_SWEEP, 1.2f, .7f);
         word(p, p, "ROUND!", RED, 1.1f);
-        later(p, 1, () -> foes(p, p.position().add(0, 1, 0), r).forEach(e -> {
-            hit(p, e, .8);
+        later(p, 1, () -> as("bloodlust", () -> foes(p, p.position().add(0, 1, 0), r).forEach(e -> {
+            hit(p, e, .5);
             away(e, p.position(), .3);
-        }));
+        })));
     }
 
     private static final float Mth90 = (float) Math.PI / 2;
@@ -146,7 +146,7 @@ final class Swordsman extends Kit {
         if (chain > 0 && !s.on("chain")) s.count.remove("chain");
         chain = s.n("chain");
         boolean full = chain >= CHAIN;
-        attribute(p, Attributes.ATTACK_SPEED, "technique", chain * .08, Operation.ADD_MULTIPLIED_BASE);
+        attribute(p, Attributes.ATTACK_SPEED, "technique", chain * .045, Operation.ADD_MULTIPLIED_BASE);
         attribute(p, Attributes.KNOCKBACK_RESISTANCE, "technique", full && has(p, "frenzy") ? 1 : 0, Operation.ADD_VALUE);
         if (full && p.tickCount % 5 == 0) level.sendParticles(ParticleTypes.LAVA, p.getX(), p.getY() + 1, p.getZ(), 1, .3, .4, .3, 0);
         if (s.on("elemental_edge") && p.tickCount % 3 == 0) {
@@ -173,7 +173,10 @@ final class Swordsman extends Kit {
         LivingEntity t = h.target();
         ServerLevel level = p.serverLevel();
         float m = 1;
-        if (has(p, "bloodlust")) {
+        // One swing is one step, however many it meets.
+        boolean first = s.swung != now;
+        s.swung = now;
+        if (has(p, "bloodlust") && first) {
             int chain = Math.min(CHAIN, s.add("chain", 1));
             s.count.put("chain", chain);
             running(p, "chain", (int) tune(p, "bloodlust.time", 50));
@@ -191,7 +194,7 @@ final class Swordsman extends Kit {
             s.end("riposte");
             later(p, 1, () -> {
                 if (!t.isAlive()) return;
-                harm(p, t, power(p) * 1.4, true);
+                as("riposte", () -> harm(p, t, power(p) * 3, true));
                 level.sendParticles(ParticleTypes.ENCHANTED_HIT, t.getX(), mid(t).y, t.getZ(), 30, .2, .4, .2, .6);
                 sound(level, t.position(), SoundEvents.TRIDENT_HIT, 1, .8f);
                 word(p, t, "RIPOSTE!", GOLD, 1.3f);
@@ -201,34 +204,37 @@ final class Swordsman extends Kit {
         }
         if (has(p, "executioner") && t.getHealth() - h.amount() <= t.getMaxHealth() * tune(p, "executioner.below", .2)) {
             if (tough(t)) m *= 1.5f;
-            else later(p, 1, () -> {
-                if (t.isAlive()) harm(p, t, t.getMaxHealth() * 50, true);
-                // The others saw that.
-                for (LivingEntity e : foes(p, t.position(), 7)) {
-                    if (e == t) continue;
-                    daze(e, 25);
-                    away(e, t.position(), .35);
-                }
-                Fx.ring(level, ParticleTypes.DAMAGE_INDICATOR, t.position().add(0, .4, 0), 4, 30);
-                word(p, t, "DONE.", RED, 1.3f);
-                sound(level, t.position(), SoundEvents.ANVIL_PLACE, .5f, .6f);
-                level.sendParticles(ParticleTypes.SWEEP_ATTACK, t.getX(), mid(t).y, t.getZ(), 5, .4, .4, .4, 0);
-                s.count.put("chain", CHAIN);
-                running(p, "chain", (int) tune(p, "bloodlust.time", 50) * 2);
-            });
+            else if (s.felled != now) {
+                s.felled = now;
+                later(p, 1, () -> {
+                    if (t.isAlive()) as("executioner", () -> harm(p, t, t.getMaxHealth() * 50, true));
+                    // The others saw that.
+                    for (LivingEntity e : foes(p, t.position(), 7)) {
+                        if (e == t) continue;
+                        daze(e, 25);
+                        away(e, t.position(), .35);
+                    }
+                    Fx.ring(level, ParticleTypes.DAMAGE_INDICATOR, t.position().add(0, .4, 0), 4, 30);
+                    word(p, t, "DONE.", RED, 1.3f);
+                    sound(level, t.position(), SoundEvents.ANVIL_PLACE, .5f, .6f);
+                    level.sendParticles(ParticleTypes.SWEEP_ATTACK, t.getX(), mid(t).y, t.getZ(), 5, .4, .4, .4, 0);
+                    s.count.put("chain", CHAIN);
+                    running(p, "chain", (int) tune(p, "bloodlust.time", 50) * 2);
+                });
+            }
         }
         if (s.on("elemental_edge")) {
             String coat = s.coat;
-            boolean burst = has(p, "mana_infusion") && s.every("infusion", (int) tune(p, "mana_infusion.every", 4));
+            boolean burst = first && has(p, "mana_infusion") && s.every("infusion", (int) tune(p, "mana_infusion.every", 4));
             later(p, 1, () -> {
-                if (t.isAlive()) element(p, t, coat, .3);
+                if (first && t.isAlive()) as("elemental_edge", () -> element(p, t, coat, .3));
                 if (!burst) return;
                 double r = tune(p, "mana_infusion.radius", 3);
                 Fx.sphere(level, particle(coat), mid(t), r * .8, 60);
                 sound(level, t.position(), SoundEvents.GENERIC_EXPLODE.value(), .5f, 1.6f);
                 word(p, t, "FWOOM!", Fight.color(coat), 1.1f);
                 for (LivingEntity e : foes(p, t.position(), r)) {
-                    hit(p, e, .7);
+                    as("mana_infusion", () -> hit(p, e, .55));
                     if (e != t) element(p, e, coat, 0);
                 }
                 fire(p, "burst", t);
@@ -244,7 +250,7 @@ final class Swordsman extends Kit {
 
     @Override
     float soften(ServerPlayer p, State s, DamageSource src) {
-        return s.n("chain") >= CHAIN && has(p, "frenzy") ? (float) (1 - tune(p, "frenzy.guard", .2)) : 1;
+        return s.n("chain") >= CHAIN && has(p, "frenzy") ? (float) (1 - tune(p, "frenzy.guard", .1)) : 1;
     }
 
     @Override
@@ -282,6 +288,7 @@ final class Swordsman extends Kit {
         daze(attacker, (int) tune(p, "perfect_parry.stagger", 30));
         if (attacker.distanceTo(p) < 5) away(attacker, p.position(), .35);
         s.target = attacker;
+        Trials.touch(p, attacker, "perfect_parry");
         if (has(p, "riposte")) running(p, "riposte", (int) tune(p, "riposte.time", 60));
         if (has(p, "unbroken_chain")) {
             s.count.put("chain", Math.min(CHAIN, s.n("chain") + 2));
@@ -293,7 +300,7 @@ final class Swordsman extends Kit {
             for (LivingEntity e : foes(p, p.position(), r)) {
                 Fx.line(level, ParticleTypes.SOUL_FIRE_FLAME, mid(p), mid(e), .4);
                 level.sendParticles(ParticleTypes.SWEEP_ATTACK, e.getX(), mid(e).y, e.getZ(), 3, .3, .3, .3, 0);
-                hit(p, e, 1.5);
+                as("phantom_dance", () -> hit(p, e, 2.5));
             }
             Fx.ring(level, ParticleTypes.SOUL_FIRE_FLAME, p.position().add(0, .5, 0), r, 50);
             sound(level, p.position(), SoundEvents.PHANTOM_SWOOP, 1, 1.4f);
@@ -314,6 +321,7 @@ final class Swordsman extends Kit {
             p.connection.teleport(p.getX(), p.getY(), p.getZ(), p.getYRot() + 180, p.getXRot());
             stepped(p, mine);
         }
+        Trials.touch(p, t, "counterattack");
         daze(t, (int) tune(p, "counterattack.daze", 40));
         word(p, t, "WRONG WAY", 0xB9C7FF, 1);
     }

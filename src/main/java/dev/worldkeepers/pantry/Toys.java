@@ -4,7 +4,6 @@ import dev.worldkeepers.combat.*;
 import dev.worldkeepers.core.*;
 import dev.worldkeepers.mob.WkMob;
 import dev.worldkeepers.mob.WkShot;
-import dev.worldkeepers.ui.Feats;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.component.DataComponents;
@@ -73,10 +72,8 @@ final class Toys {
         Vec3 cup = CUPS.entrySet().stream().filter(e -> e.getValue()[0] > now(p) && e.getKey().distanceTo(hit) < 8).map(Map.Entry::getKey).findFirst().orElse(null);
         Vec3 at = cup != null ? cup : Blows.ground(p, hit), sky = at.add(0, 6.5, 0);
         float power = power(p) * (cup != null ? 1.6f : 1);
-        if (cup != null) {
-            word(level, at.add(0, 3, 0), "A STORM IN A TEACUP!", GOLD, 2.2f);
-            Feats.earn(p, "pantry:storm_in_teacup");
-        } else word(level, at.add(0, 2.5, 0), "KRAKA-BOOM!", BLUE, 1.5f);
+        if (cup != null) word(level, at.add(0, 3, 0), "A STORM IN A TEACUP!", GOLD, 2.2f);
+        else word(level, at.add(0, 2.5, 0), "KRAKA-BOOM!", BLUE, 1.5f);
         sound(level, at, "sfx.shatter", 1, 1);
         Blows.repeat(p, 80, 1, (o, i) -> {
             if (i % 2 == 0) {
@@ -272,7 +269,7 @@ final class Toys {
         sound(level, at, "voice.laugh", 1, 1.2f);
         List<LivingEntity> all = new ArrayList<>();
         Map<LivingEntity, Entity> hats = new HashMap<>();
-        for (LivingEntity e : Blows.around(p, at, 5.5)) if (!big(e, "I do not dance. My foot does that by itself.")) {
+        for (LivingEntity e : Blows.around(p, at, 5.5)) if (!big(e, "I don't dance. My foot does that by itself.")) {
             all.add(e);
             Blows.stun(e, 100);
             if (e instanceof Mob m) hold(m, 100, 0, false);

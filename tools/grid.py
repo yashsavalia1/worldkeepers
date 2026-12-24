@@ -536,6 +536,9 @@ class Grid:
     def mark(g, name, x, y, z):
         """See Marks in docs/CONTENT.md. The cell a person's feet are in."""
         import wk; line = wk.where()
+        if not isinstance(name, str): name, x, y, z = z, name, x, y
+        kind, _, side = name.partition(':'); own = kind in ('gacha', 'waystation') and side in ('', *DIRS) and wk.load('worldkeepers').draw.get(f'worldkeepers:{kind}_{wk.cur.ns}')
+        if own: o = Grid(own[1], own[2]); own[0](o); g.paste(o, x, y - 1, z, (NAMES.index(side or 'south') - 2) % 4); return
         if not (0 <= x < g.size[0] and 0 <= y < g.size[1] and 0 <= z < g.size[2]): wk.err(f'mark {name!r} at {x},{y},{z} is outside the grid {g.size}', line)
         g.marks.append(dict(k=wk.mark_id(name, line), p=[math.floor(x), math.floor(y), math.floor(z)], raw=name))
     def light(g, x, y, z, level=14): g.soft(x, y, z, f'light[level={level}]')

@@ -1,24 +1,30 @@
 package dev.worldkeepers.story;
 
-import net.minecraft.Util;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.*;
 import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.level.saveddata.SavedData;
 
 import java.util.*;
 
-/** The story of a save. Everybody who plays in it shares this. */
+/** The quests of a save. Everybody who plays in it shares {@link #all}. The first quests of all everybody does alone. */
 final class Save extends SavedData {
     static final class Quest {
         boolean done;
-        UUID starter = Util.NIL_UUID;
+        /** What was counted while the quest was open, by "step key". */
         final Map<String, Integer> have = new HashMap<>();
         final Set<String> steps = new LinkedHashSet<>();
     }
 
-    /** Something that lies in the world for each player separately. kind: collect, item, sign. */
+    static final class Book {
+        final Map<String, Quest> quests = new LinkedHashMap<>();
+        /** What ever happened, also before a quest asked for it. */
+        final Map<String, Integer> seen = new HashMap<>();
+    }
+
+    /** Something that lies in the world for each player separately (item, sign), or a place to find (find). */
     record Spot(String kind, String arg, String ns, BlockPos pos) {
         String key() {
             return ns + "|" + pos.asLong();
@@ -27,37 +33,30 @@ final class Save extends SavedData {
 
     private static final Factory<Save> FACTORY = new Factory<>(Save::new, Save::read, null);
 
-    final Map<String, Quest> quests = new LinkedHashMap<>();
-    /** How often each signal ever came, before a quest asked for it too. */
-    final Map<String, Integer> seen = new HashMap<>();
-    final Map<String, String> votes = new LinkedHashMap<>();
-    /** Quests that were handed out before their needs were met. */
-    final Set<String> pending = new LinkedHashSet<>();
+    final Book all = new Book();
+    final Map<UUID, Book> own = new HashMap<>();
     final List<Spot> spots = new ArrayList<>();
-    /** One-of-a-kind items that anybody in this save has held. */
-    final Set<String> had = new HashSet<>();
+    /** Keys of the places somebody has found. */
+    final Set<String> found = new HashSet<>();
 
     static Save of(MinecraftServer server) {
         return server.overworld().getDataStorage().computeIfAbsent(FACTORY, "worldkeepers_story");
     }
 
+    Book own(ServerPlayer p) {
+        return own.computeIfAbsent(p.getUUID(), u -> new Book());
+    }
+
     private static Save read(CompoundTag tag, HolderLookup.Provider lookup) {
         Save s = new Save();
-        CompoundTag quests = tag.getCompound("quests");
-        for (Tag t : tag.getList("order", Tag.TAG_STRING)) {
-            CompoundTag q = quests.getCompound(t.getAsString());
-            Quest quest = new Quest();
-            quest.done = q.getBoolean("done");
-            if (q.hasUUID("starter")) quest.starter = q.getUUID("starter");
-            ints(q.getCompound("have"), quest.have);
-            q.getList("steps", Tag.TAG_STRING).forEach(x -> quest.steps.add(x.getAsString()));
-            s.quests.put(t.getAsString(), quest);
+        book(tag, s.all);
+        CompoundTag own = tag.getCompound("own");
+        for (String id : own.getAllKeys()) {
+            Book b = new Book();
+            book(own.getCompound(id), b);
+            s.own.put(UUID.fromString(id), b);
         }
-        ints(tag.getCompound("seen"), s.seen);
-        CompoundTag votes = tag.getCompound("votes");
-        votes.getAllKeys().forEach(k -> s.votes.put(k, votes.getString(k)));
-        tag.getList("pending", Tag.TAG_STRING).forEach(x -> s.pending.add(x.getAsString()));
-        tag.getList("had", Tag.TAG_STRING).forEach(x -> s.had.add(x.getAsString()));
+        tag.getList("found", Tag.TAG_STRING).forEach(x -> s.found.add(x.getAsString()));
         for (Tag t : tag.getList("spots", Tag.TAG_COMPOUND)) {
             CompoundTag c = (CompoundTag) t;
             s.spots.add(new Spot(c.getString("kind"), c.getString("arg"), c.getString("ns"), BlockPos.of(c.getLong("pos"))));
@@ -65,25 +64,26 @@ final class Save extends SavedData {
         return s;
     }
 
+    private static void book(CompoundTag tag, Book b) {
+        CompoundTag quests = tag.getCompound("quests");
+        for (Tag t : tag.getList("order", Tag.TAG_STRING)) {
+            CompoundTag q = quests.getCompound(t.getAsString());
+            Quest quest = new Quest();
+            quest.done = q.getBoolean("done");
+            ints(q.getCompound("have"), quest.have);
+            q.getList("steps", Tag.TAG_STRING).forEach(x -> quest.steps.add(x.getAsString()));
+            b.quests.put(t.getAsString(), quest);
+        }
+        ints(tag.getCompound("seen"), b.seen);
+    }
+
     @Override
     public CompoundTag save(CompoundTag tag, HolderLookup.Provider lookup) {
-        CompoundTag quests = new CompoundTag();
-        this.quests.forEach((id, q) -> {
-            CompoundTag t = new CompoundTag();
-            t.putBoolean("done", q.done);
-            t.putUUID("starter", q.starter);
-            t.put("have", ints(q.have));
-            t.put("steps", strings(q.steps));
-            quests.put(id, t);
-        });
-        tag.put("quests", quests);
-        tag.put("order", strings(this.quests.keySet()));
-        tag.put("seen", ints(seen));
-        CompoundTag votes = new CompoundTag();
-        this.votes.forEach(votes::putString);
-        tag.put("votes", votes);
-        tag.put("pending", strings(pending));
-        tag.put("had", strings(had));
+        book(all, tag);
+        CompoundTag own = new CompoundTag();
+        this.own.forEach((id, b) -> own.put(id.toString(), book(b, new CompoundTag())));
+        tag.put("own", own);
+        tag.put("found", strings(found));
         ListTag spots = new ListTag();
         for (Spot s : this.spots) {
             CompoundTag c = new CompoundTag();
@@ -94,6 +94,21 @@ final class Save extends SavedData {
             spots.add(c);
         }
         tag.put("spots", spots);
+        return tag;
+    }
+
+    private static CompoundTag book(Book b, CompoundTag tag) {
+        CompoundTag quests = new CompoundTag();
+        b.quests.forEach((id, q) -> {
+            CompoundTag t = new CompoundTag();
+            t.putBoolean("done", q.done);
+            t.put("have", ints(q.have));
+            t.put("steps", strings(q.steps));
+            quests.put(id, t);
+        });
+        tag.put("quests", quests);
+        tag.put("order", strings(b.quests.keySet()));
+        tag.put("seen", ints(b.seen));
         return tag;
     }
 

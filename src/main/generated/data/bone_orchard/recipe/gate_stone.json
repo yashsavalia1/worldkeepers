@@ -1,0 +1,1 @@
+{"type":"minecraft:crafting_shaped","category":"misc","key":{"B":{"item":"bone_orchard:long_bone"},"S":{"item":"bone_orchard:bone_steel"}},"pattern":[" B ","BSB"," B "],"result":{"id":"bone_orchard:gate_stone","count":4}}

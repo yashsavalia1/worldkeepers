@@ -40,8 +40,8 @@ public final class CoreTests implements FabricGameTest {
     /** Most tests walk through these lists. Through an empty one they would walk in a second, and be green. */
     @GameTest(template = EMPTY_STRUCTURE)
     public void thereIsSomethingToLookAt(GameTestHelper t) {
-        t.assertTrue(Content.namespaces().size() >= 18, Content.namespaces().size() + " worlds");
-        Map.of("items", 570, "blocks", 860, "builds", 860, "mobs", 400, "npcs", 380, "quests", 210, "recipes", 480, "gear", 200, "feats", 180, "families", 90)
+        t.assertTrue(Content.namespaces().size() >= 19, Content.namespaces().size() + " worlds");
+        Map.of("items", 740, "blocks", 590, "builds", 880, "mobs", 225, "npcs", 90, "quests", 182, "families", 90, "sites", 50, "spread", 37, "dungeons", 31)
                 .forEach((list, least) -> t.assertTrue(Content.all(list).size() >= least, "only " + Content.all(list).size() + " " + list));
         t.succeed();
     }
@@ -67,6 +67,25 @@ public final class CoreTests implements FabricGameTest {
         BuiltInRegistries.ENTITY_TYPE.forEach(e -> { if (ours.contains(BuiltInRegistries.ENTITY_TYPE.getKey(e).getNamespace()) && !e.getDescriptionId().equals("entity.worldkeepers.npc") && !text.has(e.getDescriptionId())) bad.add(e.getDescriptionId()); });
         BuiltInRegistries.MOB_EFFECT.forEach(e -> { if (ours.contains(BuiltInRegistries.MOB_EFFECT.getKey(e).getNamespace()) && !text.has(e.getDescriptionId())) bad.add(e.getDescriptionId()); });
         t.assertTrue(bad.isEmpty(), "no name: " + bad);
+        t.succeed();
+    }
+
+    /** A block a building names in a way the game does not know stays away, and nobody sees that it is missing. */
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void everyBlockOfEveryBuildingIsKnown(GameTestHelper t) throws Exception {
+        Set<String> bad = new TreeSet<>();
+        int seen = 0;
+        for (String id : Content.all("builds").keySet()) try (var in = CoreTests.class.getResourceAsStream("/wk/builds/" + id.replace(':', '/') + ".wkb")) {
+            byte[] raw = new java.util.zip.GZIPInputStream(Objects.requireNonNull(in, id)).readAllBytes();
+            var palette = JsonParser.parseString(new String(raw, 4, java.nio.ByteBuffer.wrap(raw).getInt(), java.nio.charset.StandardCharsets.UTF_8)).getAsJsonObject().getAsJsonArray("palette");
+            for (var b : palette) try {
+                seen++;
+                net.minecraft.commands.arguments.blocks.BlockStateParser.parseForBlock(BuiltInRegistries.BLOCK.asLookup(), b.getAsString(), false);
+            } catch (com.mojang.brigadier.exceptions.CommandSyntaxException e) {
+                bad.add(id + " " + b.getAsString());
+            }
+        }
+        t.assertTrue(seen > 10000 && bad.isEmpty(), seen + " looked at, unknown: " + bad);
         t.succeed();
     }
 

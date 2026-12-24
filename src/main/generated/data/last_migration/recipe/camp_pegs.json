@@ -1,0 +1,1 @@
+{"type":"minecraft:crafting_shaped","category":"misc","key":{"F":{"item":"last_migration:felt_sheet"},"S":{"item":"last_migration:hook_strap"},"N":{"item":"last_migration:hobnail"}},"pattern":[" F ","FSF","N N"],"result":{"id":"last_migration:camp_pegs","count":1}}

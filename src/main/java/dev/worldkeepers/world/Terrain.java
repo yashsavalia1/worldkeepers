@@ -21,7 +21,7 @@ import java.util.concurrent.ConcurrentHashMap;
 
 /** The shape of one world, a pure function of its content and the seed. */
 final class Terrain implements Land {
-    record Zone(String id, JsonObject json, String where, double a, double b, double base, double amp, BlockState top, BlockState under, BlockState stone, boolean mirror, double wild) {}
+    record Zone(String id, JsonObject json, String where, double a, double b, double base, double amp, BlockState top, BlockState under, BlockState stone, boolean mirror, double wild, boolean[] around) {}
 
     /** One column of the world: up to four solid spans, bottom to top. */
     static final class Column {
@@ -60,6 +60,8 @@ final class Terrain implements Land {
     private final long seed;
     private final int cx, cz;
     private final double[] share;
+    private final Spread.Points points;
+    private final ThreadLocal<double[]> nearest;
     /** Some zones begin or end at a height. */
     private final boolean layered;
     /** Height and swing of each plot of a quilt. */
@@ -107,6 +109,9 @@ final class Terrain implements Land {
         islands = kind.equals("islands");
         cavern = kind.equals("cavern");
         solidBelow = quilt || cavern || kind.equals("hills") || kind.equals("sea");
+        List<String> places = Spread.names(ns);
+        points = new Spread.Points(this.seed, places.size(), ns.equals("firstmark") ? 0 : Spread.hub(ns));
+        nearest = ThreadLocal.withInitial(() -> new double[places.size()]);
         zones = Content.objects(world, "zones").stream().map(z -> {
             JsonObject w = Content.obj(z, "where");
             String type = Content.str(w, "type", "");
@@ -121,7 +126,7 @@ final class Terrain implements Land {
             String own = Content.str(z, "stone", "");
             return new Zone(Content.str(z, "id", ""), z, type, a, b, Content.num(z, "base", base), Content.num(z, "amp", amp),
                     Build.state(Content.str(z, "top", "minecraft:grass_block")), under, own.isEmpty() ? stone : Build.state(own), Content.flag(z, "mirror", false),
-                    Content.num(z, "drama", Mth.clamp((Content.num(z, "amp", amp) - 2) / 9, 0, 1.3)));
+                    Content.num(z, "drama", Mth.clamp((Content.num(z, "amp", amp) - 2) / 9, 0, 1.3)), around(ns, z, places));
         }).toArray(Zone[]::new);
         // Weights up to 1 are shares of what is left. Larger ones compete with each other, the default zone counting as 1.
         share = new double[zones.length];
@@ -138,6 +143,20 @@ final class Terrain implements Land {
         layered = tall;
         RandomSource r = RandomSource.create(this.seed);
         for (int i = 0; i < n.length; i++) n[i] = new SimplexNoise(r);
+    }
+
+    private static boolean[] around(String ns, JsonObject zone, List<String> places) {
+        List<String> own = Content.strings(Content.obj(zone, "where"), "places");
+        boolean[] out = new boolean[places.size()];
+        for (String o : own) {
+            if (places.contains(o)) out[places.indexOf(o)] = true;
+            else dev.worldkeepers.Worldkeepers.LOG.error("{}: zone {} lies around {}, which is no dungeon() or spread()", ns, Content.str(zone, "id", ""), o);
+        }
+        return out;
+    }
+
+    Spread.Points points() {
+        return points;
     }
 
     void plan(Plan p) {
@@ -180,6 +199,7 @@ final class Terrain implements Land {
         }
         double r = Math.sqrt(qx * qx + qz * qz), angle = turnBy(Math.toDegrees(Math.atan2(qx, -qz))), rest = 1;
         int last = -1;
+        double[] far = null;
         for (int i = 0; i < zones.length; i++) {
             Zone o = zones[i];
             w[i] = 0;
@@ -196,6 +216,13 @@ final class Terrain implements Land {
                     if (quilt) yield Rnd.unit(Rnd.hash(seed, (int) qx, (int) qz, 60 + i)) < share[i] ? 1 : 0;
                     double u = .5 + .55 * (.8 * n[2].getValue(qx / 150 + i * 37.7, qz / 150 - i * 11.3) + .2 * n[3].getValue(qx / 41 - i * 9.1, qz / 41));
                     yield soft((share[i] - u) * 110);
+                }
+                case "around" -> {
+                    if (far == null) points.near(qx + cx, qz + cz, far = nearest.get());
+                    double own = 1e9, other = 1e9;
+                    for (int k = 0; k < far.length; k++) if (o.around[k]) own = Math.min(own, far[k]);
+                    else other = Math.min(other, far[k]);
+                    yield own > 1e8 ? 0 : soft((other - own) / 2);
                 }
                 case "below", "above" -> 0;
                 default -> 1;

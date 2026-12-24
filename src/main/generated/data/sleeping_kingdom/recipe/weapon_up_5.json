@@ -1,0 +1,1 @@
+{"type":"minecraft:crafting_shaped","category":"misc","key":{"M":{"item":"sleeping_kingdom:silver_mirror"},"P":{"item":"sleeping_kingdom:bed_spring"},"C":{"item":"sleeping_kingdom:bell_clapper"},"H":{"item":"sleeping_kingdom:black_horsehair"}},"pattern":["MPM","PCP","MHM"],"result":{"id":"sleeping_kingdom:weapon_up_5","count":1}}

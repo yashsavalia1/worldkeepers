@@ -27,7 +27,6 @@ public final class WeatherTests implements FabricGameTest {
         MinecraftServer s = t.getLevel().getServer();
         Probes.end(s);
         Facts.set(s, EventsSystem.SWITCH, null);
-        if (!ns.equals("firstmark")) Facts.set(s, ns + ":resolution", "keep");
         ServerLevel level = ns.equals("firstmark") ? s.overworld() : EmptyThroneTests.open(s, ns);
         BlockPos mid = new BlockPos(600, HIGH, 600);
         for (int x = -18; x <= 18; x++) for (int z = -18; z <= 18; z++) {
@@ -60,7 +59,7 @@ public final class WeatherTests implements FabricGameTest {
         Weather.steady(q, true);
         t.assertTrue(Weather.journal(p) != null && Weather.journal(q) != null, "not in the journal");
         ServerLevel there = p.serverLevel();
-        var neighbour = MobSystem.spawn(there, "events:linus", p.blockPosition().offset(2, 0, 3));
+        var neighbour = MobSystem.spawn(there, "events:visit_quill", p.blockPosition().offset(2, 0, 3));
         Weather.hurry(s, false);
         int[] step = {0};
         boolean[] heard = {false}, odd = {false};
@@ -98,7 +97,6 @@ public final class WeatherTests implements FabricGameTest {
             t.assertTrue(EventsSystem.what(s).isEmpty(), "still on");
             t.assertTrue(Probes.staged(s) == 0, Probes.staged(s) + " things left behind");
             t.assertTrue("none".equals(Facts.get(s, "events:weather")) && Facts.get(s, "events:sky").equals(Facts.UNKNOWN), "the sky stayed");
-            if (!ns.equals("firstmark")) Facts.set(s, ns + ":resolution", null);
             CombatTests.leave(p);
             CombatTests.leave(q);
             if (neighbour != null) neighbour.discard();
@@ -106,17 +104,17 @@ public final class WeatherTests implements FabricGameTest {
         });
     }
 
-    @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 100, batch = "weather_no")
-    public void itCanBeSentAwayAndKeepsToSettledWorlds(GameTestHelper t) {
+    @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 100, batch = "weather_where")
+    public void itOnlyComesWhereSomebodyIs(GameTestHelper t) {
         ServerPlayer p = CombatTests.player(t);
         MinecraftServer s = p.server;
+        EventsTests.alone(p);
         Probes.end(s);
         Facts.set(s, EventsSystem.SWITCH, null);
-        Facts.set(s, "buried_sun:resolution", null);
-        t.assertTrue(!Weather.force(s, "buried_sun"), "weather in a world that is not settled");
-        t.assertTrue(Weather.force(s, "firstmark"), "no weather in Firstmark");
-        Hooks.signal(p, "events:weather_no");
-        t.assertTrue(EventsSystem.what(s).isEmpty() && Probes.wait(s, "weather") > 0, "cannot be declined");
+        t.assertTrue(!Weather.force(s, "buried_sun"), "weather in a world where nobody is");
+        t.assertTrue(Weather.force(s, "firstmark"), "no weather in the Overworld");
+        Probes.end(s);
+        t.assertTrue(EventsSystem.what(s).isEmpty() && Probes.wait(s, "weather") > 0, "does not end");
         CombatTests.leave(p);
         t.succeed();
     }

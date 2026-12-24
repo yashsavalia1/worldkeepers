@@ -114,11 +114,12 @@ final class House {
             h.putBoolean("out", false);
             return no(p, "Your house is somewhere that no longer is. A new one is on its way.");
         }
-        if (h.getBoolean("busy")) return no(p, "It is folding already. It only has to find the corners.");
+        // A time, not a flag: a server that stops meanwhile would leave the flag for ever.
+        if (h.getLong("busy") > level.getGameTime()) return no(p, "It is folding already. It only has to find the corners.");
         level.getChunkSource().addRegionTicket(TicketType.PORTAL, new ChunkPos(o), 3, o);
         if (there(level, o)) return fold(p, h, level, o);
         // What lies on its floor is loaded later than the floor.
-        h.putBoolean("busy", true);
+        h.putLong("busy", level.getGameTime() + 400);
         tell(p, "Far away, a house begins to fold itself up.");
         wait(p, h, level, o, 60);
         return true;
@@ -133,7 +134,7 @@ final class House {
             }
             h.remove("busy");
             if (there) fold(p, h, level, o);
-            else no(p, "Your house did not hear you. Try again.");
+            else no(p, "Your house didn't hear you. Try again.");
         });
     }
 

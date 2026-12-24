@@ -1,0 +1,1 @@
+{"type":"minecraft:crafting_shaped","category":"misc","key":{"T":{"item":"workshop:tacksteel"},"S":{"item":"workshop:toy_spring"},"P":{"item":"workshop:pine_board"}},"pattern":[" T "," T ","PS "],"result":{"id":"workshop:set_weapon","count":1}}

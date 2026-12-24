@@ -1,0 +1,1 @@
+{"fabric:load_conditions":[{"condition":"fabric:all_mods_loaded","values":["create"]}],"type":"create:mixing","ingredients":[{"item":"false_heaven:waitfruit"},{"item":"false_heaven:waitfruit"},{"item":"false_heaven:waitfruit"},{"item":"false_heaven:marble_dust"},{"item":"false_heaven:marble_dust"}],"results":[{"id":"false_heaven:bell_polish"}]}

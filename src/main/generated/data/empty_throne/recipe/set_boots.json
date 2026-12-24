@@ -1,0 +1,1 @@
+{"type":"minecraft:crafting_shaped","category":"misc","key":{"W":{"item":"empty_throne:white_fur"},"G":{"item":"empty_throne:gold_sheet"}},"pattern":["W W","G G"],"result":{"id":"empty_throne:set_boots","count":1}}

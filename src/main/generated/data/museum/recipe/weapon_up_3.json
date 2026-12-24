@@ -1,0 +1,1 @@
+{"type":"minecraft:crafting_shaped","category":"misc","key":{"A":{"item":"museum:sea_amber"},"S":{"item":"museum:clock_spring"},"O":{"item":"museum:clock_oil"},"G":{"item":"museum:clock_gear"}},"pattern":["ASA","OGO"," S "],"result":{"id":"museum:weapon_up_3","count":1}}

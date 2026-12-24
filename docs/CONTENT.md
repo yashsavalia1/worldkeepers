@@ -81,7 +81,7 @@ A relic is a finished thing. `lore` says who made it or why the boss keeps it. B
 - Good tips at y: dagger 14, sword 24, greatsword, hammer 28 to 35, spear, staff, scythe 30 to 34, down to -10 (-16 for long shafts). Larger is allowed and drawn smaller.
 - `B(..., glow=True)` shines in the dark. `B(..., turn=('z', 45))` turns a box around its own middle: x, y or z, 22.5 or 45 or minus that. Diamonds, crossed blades and curves come from this.
 - `gen.py <ns> look`, part "In the hand": the picture in the inventory and what you see while you hold it. Look at it. Without a model you get a plain one of that type.
-- The first time somebody carries it: fanfare, name, a line to everybody. It can be lifted at the forge like any weapon. Lost ones can be made again there, at the tier they had, for the price of a family weapon. Never put a relic into `recipe()`.
+- The first time somebody carries it: fanfare, name, a line to everybody. Never put a relic into `recipe()`.
 
 ```java
 Relic.add("buried_sun:kettle", new Power() { ... });   // in init() of your world. All moments: combat/Power.java
@@ -89,9 +89,7 @@ Relic.add("buried_sun:kettle", new Power() { ... });   // in init() of your worl
 
 `skill` returns true when it did something, only then the cooldown starts. Tools: `Blows` (who is hit, damage, push, stun, shots, `later`, `repeat`, `count(p, "slam", 3)` for every third, `keep(p, "key", ArrayList::new)` to remember things until death) and `Vis` (light). `Relic.refresh(p, s)` makes the skill ready at once. A thrown thing: `Shot.ITEM` with `shot.item(stack)`, size .5 is a knife, 1.8 an anvil. Press X, in the test `CombatTests` every skill runs once on dummies.
 
-Every family also has a scythe, gauntlets, a flail and a cannon. Their names are in `MORE` in `tools/wk.py`, a name given to `family()` wins. `WK_BENCH=1 python3 check test Forge` plays every weapon, relic and quirk on dummies and prints good hits per second on one, on three together, and the hardest blow (`BENCH` in build/gametest.log). It fails when a weapon is worth less than half or more than twice the usual.
-
-**Quirks** (`combat/Quirks.java`) are what the former owner left in a found weapon or piece of armour: a habit, a repair, never a magic word. Each belongs to the duty of one world, and things from there have it more often. `Quirks.find(player, "buried_sun", act, quality)` gives a finished find, quality 0 to 2. `Quirks.roll(stack, random, luck)` puts one to three on an item, `Quirks.of(stack)` reads them. At the forge coins buy new ones. Chests, elites, minibosses and encores already give them, and a dropped one gets its light and sound by itself.
+Every family also has a scythe, gauntlets, a flail and a cannon. `WK_BENCH=1 python3 check test Forge` plays every weapon, relic and quirk on dummies and prints good hits per second on one, on three together, and the hardest blow (`BENCH` in build/gametest.log). It fails when a weapon is worth less than half or more than twice the usual.
 
 ## Creatures
 
@@ -134,8 +132,9 @@ Presets (all take colours and return a list you can add to): `person(skin,hair,t
 | `dark` | ticks=80 |
 | `custom` | hook='ns:name' |
 
-**Bosses:** `boss(id, name, title='', body, hits=150, phases=[phase(at=1.0, attacks=[...], traits=[], say='')...], start='line', end='line', drops=[...], music='boss', arena=16, first=[('solar_core',2)], point=True, pair=None, mercy=False, **mob fields)`. `at` = share of health where the phase begins. Minibosses: `miniboss(...)`, same fields, `hits=45`.
-A boss waits at its mark `boss:<id>`, wakes when a player comes near or a quest says so, and can be fought again by using the arena stone the engine puts at `mark('rematch:<id>')`.
+**Bosses:** `boss(id, name, title='', body, hits=150, phases=[phase(at=1.0, attacks=[...], traits=[], say='')...], start='line', end='line', drops=[...], music='boss', arena=16, pair=None, **mob fields)`. `at` = share of health where the phase begins. Minibosses: `miniboss(...)`, same fields, `hits=45`. For the 45 bosses of the plan name, tip, title and drops come from the plan, whatever stands here. Which creature plays which boss: `boss/Bosses.java`.
+
+**Final boss:** mark `altar` in his building. The item of the plan floats above it, whoever lays it on calls him, as often as they like. An empty cell gets the block Altar, anything else the author draws there (bed, throne, table) is the altar itself. `boss:<id>` within 64 blocks says where he stands. **Miniboss:** mark `miniboss` in a dungeon room of at least 2 by 2 cells, nothing else. He wakes when somebody walks in and stays dead in that dungeon. No win sets a fact or opens anything: the signal `won:<ns>/<place>` goes to every player who fought.
 
 ## Buildings
 
@@ -157,7 +156,7 @@ Untouched cells keep the landscape. `air` carves. A material is an id with state
 | Life | table chair bed shelf stove lamp_post hanging_lamp crates barrels rug banner fountain market_stall garden tree(kind,h) bush rocks |
 | Meta | mark(name,x,y,z) light(x,y,z) rotate mirror paste(other_grid,x,y,z) noise erode |
 
-**Marks:** `npc:<id>` `boss:<id>` `rematch:<id>` `mob:<id>[:n]` `chest:<loot>` `point:<name>` `item:<id>` (lies there, for quests) `gate:<ns>` `sign:<text>` `spawn` (players arrive here).
+**Marks:** `npc:<id>` `altar` `miniboss` `boss:<id>` `mob:<id>[:n]` `chest:<loot>` `point:<name>` `item:<id>` (lies there, for quests) `gate:<ns>` `sign:<text>` `spawn` (players arrive here).
 
 - `site(build, name, dist, bearing=None, y='surface'|number|'roof'|'floor', pad=10, icon='tower', hint='', safe=False, known=False)`: exactly once within 1,000 blocks of arrival. Bearing 0 is north in every save, and a site stands within about 4 degrees of its bearing, up to 24 where the land forces it, so texts may name directions. Leave 120 degrees or 250 blocks between big ones.
 - `repeat(build, every=14, zones=None, chance=.6, y='surface')`: anywhere, about one per `every`×`every` chunks, never on a site.
@@ -179,7 +178,7 @@ npc('oda', 'Oda Brenn', 'Furnace keeper', look=person(...), at='mark', voice=.9,
 
 - The first node whose `when` is true opens. Named nodes open only by `goto`. At most three short sentences per node.
 - `when` keys: a fact `'buried_sun:resolution': 'free'` (or a list, or `'unknown'`), `'quest:<id>': 'new'|'active'|'done'|'step:<step>'`, `'item:<id>': 3`, `'level': 10`, `'class': 'mage'`, `'flag:<x>': True` (per player).
-- `do`: `start:<quest>` `signal:<id>` `set:<fact>=<value>` `flag:<x>` `give:<item>*2` `take:<item>*2` `xp:50` `shop` `vote:<id>` `wake:<boss>` `warp:<ns or site>` `sound:<id>` `popup:<text>` `say:<text>` `spawn:<mob>*3` `effect:<name>:<sec>:<amp>` `resident:<npc>` (moves to the workshop)
+- `do`: `start:<quest>` `signal:<id>` `set:<fact>=<value>` `flag:<x>` `give:<item>*2` `take:<item>*2` `xp:50` `shop` `wake:<boss>` `warp:<ns or site>` `sound:<id>` `popup:<text>` `say:<text>` `spawn:<mob>*3` `effect:<name>:<sec>:<amp>` `resident:<npc>` (moves to the workshop)
 
 ## Quests
 
@@ -190,10 +189,9 @@ quest('cold_line', 'The Cold Line', cat='main', giver='oda', why='One sentence w
   reward=['embersteel*8','xp:200'], then='two_leads', needs={...})
 ```
 
-- cat: main world class discovery mastery. Goals: `talk:<npc>` `kill:<mob>*5` `boss:<id>` `have:<item>*4` `bring:<item>*4>npc` `craft:<item>` `visit:<site or point>` `use:<block>` `signal:<id>*n` `fact:<k>=<v>` `vote:<id>`.
+- cat: main world class discovery mastery. Goals: `talk:<npc>` `kill:<mob>*5` `boss:<id>` `have:<item>*4` `bring:<item>*4>npc` `craft:<item>` `visit:<site or point>` `use:<block>` `signal:<id>*n` `fact:<k>=<v>`.
 - `any=True` on two neighbouring steps: both open at once.
 - `part='pump_handle'`: a thing that lies at an `item:` mark and is used up in this step. The light leads there for as long as a player has none, then to the pin.
-- The main quest of a world ends in `vote:<id>`. `vote('egg', 'What happens to the egg?', keep=choice('Contain it','what happens','who pays'), free=..., share=..., fact='resolution', do={'free':[...]})`.
 - `collect(id, name, [item texts or npc names...], shape, colors, n=24, reward=[...], text='')` makes a collectible set with one skill point, hidden at `point:` marks and in chests.
 
 ## What changes afterwards

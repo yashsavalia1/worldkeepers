@@ -1,0 +1,1 @@
+{"type":"minecraft:crafting_shaped","category":"misc","key":{"F":{"item":"bone_orchard:giant_fork"},"S":{"item":"bone_orchard:giant_stew"},"P":{"item":"bone_orchard:giant_pie"},"L":{"item":"bone_orchard:giant_plate"}},"pattern":["FSP"," L "],"result":{"id":"bone_orchard:giants_dinner","count":1}}

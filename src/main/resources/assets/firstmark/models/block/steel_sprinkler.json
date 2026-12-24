@@ -1,0 +1,7 @@
+{
+ "parent": "tonifarming:block/sprinkler",
+ "textures": {
+  "metal": "firstmark:block/steel_sprinkler",
+  "base": "minecraft:block/polished_deepslate"
+ }
+}

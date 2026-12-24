@@ -1,0 +1,1 @@
+{"fabric:load_conditions":[{"condition":"fabric:all_mods_loaded","values":["create"]}],"type":"create:filling","ingredients":[{"item":"buried_sun:slag_glass"},{"type":"neoforge:single","fluid":"buried_sun:carp_oil","amount":250}],"results":[{"id":"buried_sun:fire_glass"}]}

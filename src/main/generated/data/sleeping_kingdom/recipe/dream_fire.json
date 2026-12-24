@@ -1,0 +1,1 @@
+{"type":"minecraft:crafting_shaped","category":"misc","key":{"L":{"item":"sleeping_kingdom:lavender"},"C":{"item":"minecraft:campfire"},"T":{"item":"sleeping_kingdom:dream_thread"}},"pattern":[" L ","LCL","TTT"],"result":{"id":"sleeping_kingdom:dream_fire","count":1}}

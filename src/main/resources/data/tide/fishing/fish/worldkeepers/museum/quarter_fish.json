@@ -1,0 +1,20 @@
+{
+ "fish": "trades:quarter_fish",
+ "conditions": [
+  {
+   "type": "worldkeepers:bites",
+   "world": "museum"
+  }
+ ],
+ "selection_weight": 9.0,
+ "selection_quality": 0.0,
+ "strength": 0.35,
+ "speed": 0.9,
+ "behavior": "sine",
+ "journal_profile": {
+  "description": "It has been a quarter to closing on this one since it was an egg.",
+  "location": "The Clock Museum: In the sand of the Dry Sea",
+  "rarity": "common",
+  "group": "freshwater"
+ }
+}

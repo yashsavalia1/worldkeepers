@@ -37,7 +37,7 @@ import java.util.Map;
 
 /** Keys, camera and what is shown of everybody who glides, swings or rides. */
 public final class RideClient {
-    public static final KeyMapping DODGE = key("Dodge roll", InputConstants.KEY_LALT), HOOK = holdKey("Hook on a line (hold to swing)", InputConstants.KEY_Y), MOUNT = holdKey("Whistle for your mount (hold to choose)", InputConstants.KEY_N);
+    public static final KeyMapping DODGE = key("Dodge roll", InputConstants.KEY_LALT), HOOK = holdKey("Hook on a line (hold to swing)", InputConstants.KEY_Y), MOUNT = holdKey(Ride.WHISTLE, InputConstants.KEY_N);
     /** How other players move, by entity id. */
     static final Map<Integer, RideNet.Pose> OTHERS = new HashMap<>();
     static final Map<Integer, Integer> SINCE = new HashMap<>();
@@ -118,6 +118,7 @@ public final class RideClient {
     }
 
     public static void init() {
+        dev.worldkeepers.client.travel.TravelClient.init();
         Mount.driver = MountDrive::drive;
         EntityRendererRegistry.register(Ride.MOUNT, MountRenderer::new);
         ClientPlayNetworking.registerGlobalReceiver(RideNet.Pose.TYPE, (p, ctx) -> {

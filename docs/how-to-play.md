@@ -1,174 +1,129 @@
 # How to play Worldkeepers
 
-No spoilers beyond the first hour.
+You gather, you craft, you fight. Every world gives you a better set of weapons and armor, and the last boss of a world has the parts for the portal to the next one.
 
-## Start
+**Stuck? Press U.** The game tells you what to do next and where to go.
 
-1. Install the pack: open `Worldkeepers-….mrpack` with the Modrinth App or Prism Launcher. The steps are on the page you downloaded it from.
-2. Press Play.
-3. On the title screen press **Begin** and make a new world. Worlds made without the pack do not work.
-4. Choose how hard the worlds may lean on you: **Gentle, Fair, Cruel or Merciless.** Escape means Fair. You can change it at any time: J, then the cog wheel at the top. In a group the host or an operator decides.
-5. You wake up in the city of Firstmark. A short page says what this is about. Then the note at the top left says what to do, the compass at the top and a light in the world show where. Press **U** any time you are unsure.
-6. The first twenty minutes teach one thing at a time: a meal, your class and its weapon, your first technique, a small fight, your first better weapon, a backpack, a glider and the map. Then comes the first boss, and a note says what you should have with you.
+## The first half hour
 
-With others? See [Playing with friends](#playing-with-friends).
+1. Install the pack, press **Begin** and create a world. Pick a difficulty: **Gentle, Fair, Cruel or Merciless**. Fair is a good start. To change it later, press J and click the gear.
+2. You are in Firstmark Town. Go into the big inn and right-click **Bram**. He gives you food and a bed.
+3. Go to **Marta**, the smith. Choose your class: Swordsman, Archer, Mage, Assassin, Guardian or Summoner. Press **K** and learn your first skill.
+4. Marta helps you make your first real weapon. **Tolly**, the mapmaker, shows you the map and the **Paper Glider**.
+5. Craft the Steel Armor. Then go to the Bandit Fort.
 
-## Keys
+## Every world works like this
 
-| Key | Does |
-| --- | --- |
-| **U** | **What now?** The next step, where it is, how far. Press it again for the journal. With nothing to do it says who has something for you |
-| M | The drawn map: places, your quest, your own pins (right click) |
-| J | Journal and logbook: your quests, your goals, your abilities, your papers |
-| K | Your character: class, skill tree, points, what you wear |
-| R, G, V, C | Your four techniques |
-| X | The skill of the relic in your hand |
-| B | Travel ability of the worlds. Hold it to choose another one |
-| Left Alt | Dodge. Tapping A, S or D twice does it too |
-| Y | Hook, once you have one. Tap: pull yourself there. Hold: swing |
-| N | Call your mount or send it home. Hold it to choose another one |
-| I | Use the pantry thing on your belt. Hold it for the wheel of four |
-| H | Backpack, when you wear one |
-| Caps Lock | Push to talk, if voice chat is on. O opens the voice settings |
+1. Craft a **map** of your world to find the dungeons and the boss.
+2. Mine, farm, fish and hunt. Starting in world 2, search wrecks and heaps too.
+3. Craft this world's **weapon and armor** at level 1.
+4. Go into the **dungeons**. A closed door shows a picture of its key. Beat the miniboss at the end.
+5. Upgrade your weapon and armor to **level 5**.
+6. Craft the item that **calls the final boss**, and beat the boss.
+7. Craft the **portal** from what the boss drops.
 
-Without a key: **jump in the air** opens the glider, **sneak while sprinting** slides, **jump beside a wall** jumps off it. **Right click at the last moment** with a sword, hammer or shield is a parry. With most weapons you swing by hand, **every third hit in a row** is the heavy one.
+You don't need to memorize recipes. Click an item in the list beside your bag (EMI) to see how to make it. The journal (**J**) shows your next level, portals and extra weapons.
 
-Everything can be changed under Options, Controls. Search for "Worldkeepers".
+## The forge
 
-## The way through
+Craft weapons and armor at a crafting table. Upgrade them at a forge. There's one in every town.
 
-| Act | Worlds | Needed |
-| --- | --- | --- |
-| Prologue | Firstmark, the Museum of Tomorrow, the Workshop | all |
-| I | The Buried Sun, the Last Migration, the Sleeping Kingdom | two of three |
-| II | The Bone Orchard, the Borrowed Moon, the Seventh Expedition | two of three |
-| III | The False Heaven | yes |
-| IV | The Empty Throne | yes |
+- Craft the upgrade, for example **Steel Weapon Level 2**. Right-click the forge and choose it.
+- The level applies to **all** weapons in the set, even ones you craft later. Armor has its own level.
+- Each world has three upgrades. Each one improves your pickaxe, axe, shovel and hoe at once. The first lets you mine the world's second ore.
+- When you make the next set, the forge moves your enchantments over, for free.
 
-Doors to the next act stand in your Workshop. Skipped worlds stay open. One of the four endings needs all of them.
+## Where metals come from
 
-Every world ends with a question: **keep, free or share?** Once you have answered, that world is *settled*. It changes for good, in front of you, and people elsewhere will talk about it. There is no right answer, and on the way through there is no undo.
+Mine ore for your first set. After that, **dungeons** are your best source of metal. Check the chests and beat the minibosses for more. Still short? Try another dungeon of the same kind.
 
-## What to go for
+Your first metal is Firstmark Steel. Grind Coal in a Millstone, mix the Coal Dust with Iron Ingots, and melt the Steel Mix in a Blast Furnace. Later metals need more machines from Create. Quests introduce them one at a time. You can also buy materials in every world.
 
-Press J and open **Goals**, the second tab. **Your next step** shows the upgrade that helps you most now, what you have of it and where to get the rest. Below, every world is a tree: whom to beat, what it drops, what you make from it and what that opens. Gold is next. Click a picture for more. **Keep it on the screen** pins one goal under your quest.
+## The final boss
 
-Every quest shows its reward before you do it. After the first win over a boss a page shows what you got and what you can make now.
+You need one item to call each final boss. In world 1, it's the **Road Horn**. Craft it, go to the altar at the Giant's Rest and right-click while holding the horn. The altar shows which item you need.
 
-**Every item says what it is for:** quest, crafting, gear, or safe to sell or throw away. Letters, quest things and keepsakes do not fill your bag: they are in the journal under **Papers**, and quests find them there. Quests also count what is in the backpack you wear.
+- **Move out of colored shapes on the ground.** They warn you before each heavy attack. Dodge with **Left Alt**.
+- Want more boss drops? Craft the item again.
 
-## Nine small places
+## Getting around
 
-Beside the armour you wear an amulet, two rings, a belt and three charms. Two more places are for your glider and your hook. Right click a small thing to wear it, or put it on in the inventory (E). A full place swaps. They stay on if you fall.
+- **Waystations** are in towns, at dungeons and along roads. Light them with a **torch**. Travel for free between lit lamps in the same world. The big lamp in town also takes you to towns in any world you've visited.
+- **Return Stone** (world 1): hold it and stand still for two seconds. It takes you to your last Waystation or to town.
+- **Travel Stone** (world 3): travel from anywhere to any lit Waystation in your current world.
+- **Home Lamp** (world 1): a Waystation of your own. Craft it, put it up at home and give it a name.
+- **M** opens the map. Right-click it to set a pin. You see the pin as a beam of light.
 
-K opens the character page, which shows them. Some things belong together and do more as a pair. The logbook, Gear, shows what belongs together.
+## Bag and chests
 
-Hold a ring, amulet, belt or charm in your hand and click the Polishing Bench to make it better, up to five times. The bench is oak planks, two gold ingots and an amethyst shard.
+- The **backpack** (H) comes with your class. Upgrade it at the forge in worlds 1, 2 and 3 without losing anything inside.
+- **All chests on one screen:** put chests side by side, put an **Inventory Connector** on them and a **Storage Terminal** on that. In world 3 the **Advanced Wireless Terminal** (Z) opens it from anywhere.
 
-## Tools and artifacts
+## Enchanting
 
-Each world's metal makes a set of tools with one trick of its own. Make them by hand from that metal and sticks. The forge raises them like weapons and keeps the name.
+Every town has an **Enchanting Table**. Put your item in and choose from the list. Nothing is random. You pay only in experience levels. Add **Bookshelves** around the table to unlock higher levels. With 15, you can get everything.
 
-They never break for good. When they are spent they dig like a stick until you mend them with their metal at an anvil. Bell Metal tools and the last tool do not wear at all.
+## Marks and the capsule machines
 
-Crouch to take one block. In a place of the story a tool also takes one block at a time, unless it is ore.
+Marks are money. 100 Copper Marks equal 1 Silver Mark, and 100 silver equal 1 Gold Mark. Earn them from quests and bosses or find them in chests. Craft the **Purse** early. It collects marks automatically.
 
-There are also useful things that last: a rod that pulls, shears for a whole hedge, a spyglass that names what you look at, and others. The logbook lists them.
+**If you die, you lose half your marks.** Wear the **Money Amulet** (world 1) to keep them all. Your other items stay in a grave where you died. Go back and click it.
 
-An artifact is a ring, amulet, belt or charm that changes how you play. The tooltip says what it does. Press Shift over a piece to compare it with what you wear.
+In every world, look for **Lucky** in a red and white tent. The **capsule machine** has one banner for materials, one for books and one for gear. White light means common, green is better, blue is rare and gold is best. Marks are optional. They save time.
 
-## Things that are used up
+## Optional events
 
-Drinks, jars, bombs, tickets, chalk, dishes: each works once, because nobody can finish a new idea any more. They lie in chests, some beaten enemies carry them, and Pell Quickly sells what belongs to roads you have opened. Ring his bell. Everything can also be made, most of it with a material from one of the worlds.
+Events start automatically. One line in chat tells you where, and the journal (J) shows the way. Skip them without losing anything. To turn them off, press J, click the gear and choose **Visitors**.
 
-Key **I** uses the chosen one. Hold I for a wheel of four. Right click a place on the wheel to put something else there.
+- **Raids:** thieves want nine sacks of food. Stop their three waves and you get marks and metal, more for every sack you save.
+- **Hunts:** follow the footprints to a giant beast. Beat it for marks and metal, and a trophy the first time.
+- **The fair:** play four small games outside Firstmark Town for half an hour. Trade the tickets you win for prizes.
 
-When the Workshop is settled, Pell will finish three of a kind for twelve marks. A finished one stays with you and needs longer until the next go. Tickets, maps, back pay and his own bell stay as they are.
+Raids and hunts begin after your first boss, once somebody has reached the Clock Museum.
 
-Most of the long dishes last four minutes. The tooltip says the gift.
-
-Bosses do not become hens, do not dance and do not float. They say so.
-
-## Moving
-
-The Paper Glider opens when you jump in the air. Look down for speed, up to spend it. Jump again flaps, sneak folds. Warm air lifts you. Silk Canvas and Storm Canvas make it a better wing.
-
-Tolly gives you the Paper Glider with the map. Missed it? It comes at level 10, or in the first world after Firstmark, or if you make one. The hook comes with the first world of Act I, at level 10, or if you make one. Both lie in places of their own in the inventory (E). The journal, **Abilities**, lists everything you can do and the key for it.
-
-When a world is settled, the person who kept an animal there lets it go. N whistles. Hold N to choose another one, or a colour. On the bigger ones, friends sit behind the owner. They go home when a boss is near.
-
-## The Night Shift
-
-After the Attendant is beaten, a door opens under the museum's Rotunda. The stairs lead down to it. After closing time the museum keeps the futures that nobody prevented.
-
-Punch the clock in the staff room. Whoever stands near comes along. Each round is one hall, then a choice of three doors that say what is behind them.
-
-If everybody falls, the shift is over and you wake where you clocked in, with everything you had. In a group, one who falls sits out until the hall is done. The Punch Card takes you there when nothing is after you. During a shift, sneak and use it twice to go home. Overtime is paid in slips at the end, and the Lost Property Clerk sells things for them.
-
-It does not end. You can stop at any door.
-
-## Three trades, and fishing
-
-In Firstmark, Marta Hask teaches smithing, Bram Odel teaches cooking, and Nettie Odel teaches finding. Each trade has five steps. Do the errand, come back, and you learn a recipe or a trick.
-
-Smith: take things apart, turn a weapon into another of the same family, a forge that folds, move a habit from one find to another, put a second weapon on the handle.
-
-Cook: one more of whatever you cook, eat standing, feed people with a dish, two long dishes at once, the Long Pot.
-
-Finder: listen for lost things, labels that bring a lost thing back once, the Nosy Twig, a second bottom in a chest you open first, and a lost thing in every world that is too big to knock.
-
-Any rod will fish. Hold bait in the other hand: each fish likes one thing. Every world has its own water, and not always a river. Throw, wait, strike, then pull when the fish gives up. Each world has one big one, and two dishes from what swims there.
-
-## What comes along
-
-Raids, a fair, a hunt and rare weather visit your world, one at a time, after your first boss. You may always say no. A raid asks first, a hunt waits on the board until you take it, the fair and the weather simply turn up and can be sent away. Effie Loud stands by the notice board in Firstmark and writes it down, because she has no voice left.
-
-A raid wants the nine sacks of Firstmark. Hold the stores, ask them to come tomorrow, or wave them off. Barricades, night lamps, a cake and a bell help.
-
-A hunt is a name on the board. A witness waits beside a road. Three things left behind lead to the den. The prints stay fresh for about an hour.
-
-The Nearly Fair camps outside the wall, with four games and a stall. Two marks a go. Tickets buy prizes.
-
-Firstmark has one rare weather, and so does each world of Acts I to III once it is settled. Bring something home from it.
-
-The host can turn all of this off: J, then the cog wheel, Visitors.
-
-## How hard it is, and how it feels
-
-Gentle leans lightly. Fair warns you first. Cruel leans hard. Merciless uses the whole weight, including extra attacks on bosses.
-
-The settings page (J, then the cog wheel) also has: larger talk; press, do not hold; less flashing; no camera shake; the picture stays upright on ceilings; clear warnings for colour-blind eyes; a low health warning; the size of the story's own notes and bars on the screen.
+**The Night Shift** opens when you beat the Museum Guard. Explore endless halls under the Clock Museum with one to four players. After each hall, choose one of three doors.
 
 ## Playing with friends
 
-Everybody needs the same pack. At home, one of you opens the world, Esc, then Open to LAN. The others press **Friends** on the title screen. A server that stays on is in `Worldkeepers-server-….zip`.
+Everyone needs the same version of the pack. One player opens the world, presses Esc and chooses *Open to LAN*. Everyone else presses **Friends** on the title screen. There's a separate download for a server that stays online.
 
-The story, the quests and the votes belong to everybody. Class, level, skills, what you wear and your mount are yours. Bosses get stronger with every fighter near them. If one of you falls, the others go on. Everybody goes through doors alone.
+- **Shared:** quests, lit lamps, portals and bookshelves.
+- **Your own:** class, level, sets, tools, marks and rewards. Everyone gets their own loot from dungeon chests. Everyone who fights a boss gets the drops.
+- Friends in the light of a Waystation travel with you.
 
-Keep `allow-flight=true` on a server. Mounts, hooks and springs keep people in the air.
+## Keys
 
-## The logbook (J, right-hand tabs)
+| Key | Use |
+| --- | --- |
+| **U** | What now? |
+| **J**, **M**, **K** | Journal, map, your class and skills |
+| **R**, **G**, **V**, **C** | Your four skills |
+| **Left Alt** | Dodge |
+| **X** | Use your equipped extra weapon's skill |
+| Hold **jump** in the air | Glider |
+| **B** | Travel ability (hold to choose) |
+| **I** | Use from the belt (hold for the wheel) |
+| **Y**, **N** | Grappling hook, call your mount |
+| **H**, **Z** | Backpack, wireless storage |
 
-- **Creatures:** everybody you met, with kills, best time, what they carry and where they live. A question mark is somebody you have not met, with a hint.
-- **Trades:** how far you are with Marta, Bram and Nettie, and every fish you have caught.
-- **Gear:** weapons, relics, armour, artifacts and tools, with where to look for the missing ones. "What you wear" shows your small places and what belongs together.
-- **Feats:** things to be proud of. Some come with a title. Wear it, and everybody sees it behind your name.
-- **Records:** the best lists of all attractions, for everybody in this world.
-- **Worlds:** how much of each world you have seen, and what is missing, in words.
+Change any key under Options, then Controls.
 
-## Stuck?
+**Stuck?** Press J, open your quest and click **I am stuck**. Click it again and it takes you there.
 
-Press U. If that is not enough: J, the quest you follow, **I am stuck**. It gives back lost quest items, puts missing people back and says which way to go. Ask again within a minute and it takes you there.
+## The eleven worlds
 
-## Good to know
+Worlds 4, 5 and 6 are equally difficult. Finish all three in any order. The same goes for 7, 8 and 9.
 
-- **Coloured shapes on the ground mean: leave.** Every heavy attack shows one first.
-- **Relics** are weapons with a name and a story. Each does something no other weapon can.
-- **Healing runs dry** against the very big ones. You have one full bar of it for the fight, and it comes back slowly.
-- **Dying:** a grave holds what you carried. Walk back and click it. Things of the story, rings, amulets, belts, charms, glider and hook stay with you.
-- **A note "How to beat it"** comes when a boss with a trick begins its fight. Read it, it is short.
-- **Zoom** has no key at first. Options, Controls, search for "Zoom".
-- **Bosses again:** right click the stone near the place. **Sneak and right click,** and the museum shows it once more: harder, louder, better paid.
-- **Bigger creatures with a name of their own** stood too close to a blank place, and know one extra trick. The name tells which, and they carry more.
-- **Gear:** press Shift over a piece to compare it with what you wear. EMI, on the right of every inventory, shows how to make anything.
-- **Small map or voice chat unwanted?** In a world press Esc, then Mods, and open its settings.
+| World | What you get there | How you get to the next one |
+| --- | --- | --- |
+| 1. The Overworld | Firstmark Steel, Steel Set, Paper Glider | Museum Portal: build it anywhere in this world and click it with the Museum Key |
+| 2. The Clock Museum | Clock Brass, Clock Set, Stop Watch, mine whole veins of ore | Workshop Portal: build it anywhere in this world and click it with the Workshop Key |
+| 3. The Workshop | Tack Steel, Spring Set, Grappling Hook, dig three by three blocks | Three Worlds Portal in the Workshop. Use the Sun Key for world 4, the Road Key for world 5 and the Dream Key for world 6 |
+| 4. The Buried Sun | Embersteel, Solheart Set, Sun Lantern, Silk Glider | Four Sun Stones and the Sun Seal |
+| 5. The Walking Town | Walker Wool, Wheel Iron, Runner Set, Walker Whistle, Silk Glider | Four Walker Stones and the Walker Seal |
+| 6. The Dream Kingdom | Dream Cloth, Dream Silver, Dream Set, Dream Lantern, Silk Glider | Four Sleep Stones and the Dream Seal. Use parts from worlds 4, 5 and 6 to build the Second Three Worlds Portal in the Workshop. Worlds 7, 8 and 9 each have their own key |
+| 7. The Giant's Bones | Giant Iron, Bone Set, Bone Grower, Storm Glider | Four Rib Stones and the Bone Seal |
+| 8. The Moon | Moon Iron, Moon Set, Moon Springs, Storm Glider | Four Corded Tiles and the Moon Seal |
+| 9. The Battlefield | War Steel, War Set, Shield Banner, Storm Glider | Four Cannon Blocks and the War Seal. Use parts from worlds 7, 8 and 9 to build the Sky Portal in the Workshop. Open it with the Sky Key |
+| 10. The Sky City | Sky Gold, Angel Set, Sky Wings | Palace Portal: build it anywhere in this world and click it with the Palace Key |
+| 11. The Royal Palace | Royal Gold, Royal Set | The last world. Here you craft the Throne of All Worlds. It takes you to any world |

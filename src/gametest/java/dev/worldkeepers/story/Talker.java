@@ -13,6 +13,12 @@ import java.util.Set;
 public final class Talker {
     private Talker() {}
 
+    /** How far this is counted for the quests of this player, after the count that runs every second. */
+    public static int seen(ServerPlayer p, String key) {
+        Counts.second(p);
+        return Save.of(p.server).own(p).seen.getOrDefault(key, 0);
+    }
+
     /** One thing a step waits for. */
     public record Want(String key, int n) {}
 

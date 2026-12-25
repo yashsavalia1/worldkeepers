@@ -95,6 +95,74 @@ public final class ForgeTests implements FabricGameTest {
         t.succeed();
     }
 
+    /** Every upgrade of every world, taken out in every way a player can, reaches the quests that ask for it. */
+    @GameTest(template = EMPTY_STRUCTURE, batch = "forge", timeoutTicks = 400)
+    public void everyWayOutCounts(GameTestHelper t) {
+        var at = t.absolutePos(new net.minecraft.core.BlockPos(1, 2, 1));
+        t.getLevel().setBlockAndUpdate(at, BuiltInRegistries.BLOCK.get(ResourceLocation.parse("worldkeepers:forge")).defaultBlockState());
+        List<String> wrong = new ArrayList<>();
+        int[] n = {0, 0};
+        Object[][] ways = {{"click", 0, net.minecraft.world.inventory.ClickType.PICKUP}, {"right-click", 1, net.minecraft.world.inventory.ClickType.PICKUP}, {"Shift-click", 0, net.minecraft.world.inventory.ClickType.QUICK_MOVE},
+                {"number key", 4, net.minecraft.world.inventory.ClickType.SWAP}, {"offhand key", 40, net.minecraft.world.inventory.ClickType.SWAP}, {"Q", 0, net.minecraft.world.inventory.ClickType.THROW}};
+        for (int w = 0; w < ways.length; w++) {
+            Object[] way = ways[w];
+            t.runAfterDelay(1 + w * 5L, () -> {
+                ServerPlayer p = CombatTests.player(t);
+                p.getAbilities().instabuild = false;
+                p.moveTo(at.getX() + .5, at.getY(), at.getZ() + 1.8);
+                java.util.function.BiFunction<ItemStack, String, ItemStack> forge = (thing, up) -> {
+                    p.getInventory().clearContent();
+                    p.gameMode.useItemOn(p, t.getLevel(), ItemStack.EMPTY, InteractionHand.MAIN_HAND, new net.minecraft.world.phys.BlockHitResult(at.getCenter(), net.minecraft.core.Direction.UP, at, false));
+                    var menu = p.containerMenu;
+                    menu.getSlot(0).set(thing);
+                    menu.getSlot(1).set(new ItemStack(item(up)));
+                    ItemStack out = menu.getSlot(2).getItem().copy();
+                    if (out.isEmpty()) wrong.add(up + " makes nothing of " + thing);
+                    menu.clicked(2, (int) way[1], (net.minecraft.world.inventory.ClickType) way[2], p);
+                    if (menu.getSlot(2).hasItem()) wrong.add(up + " is still there after " + way[0]);
+                    p.closeContainer();
+                    n[0]++;
+                    return out;
+                };
+                ItemStack pick = new ItemStack(net.minecraft.world.item.Items.STONE_PICKAXE);
+                for (String ns : Design.section("worlds").keySet()) {
+                    for (String track : List.of("weapon", "armor")) {
+                        List<ItemStack> have = new ArrayList<>();
+                        for (String piece : track.equals("weapon") ? List.of("weapon") : List.of("helmet", "chest", "legs", "boots")) have.add(new ItemStack(item(ns + ":set_" + piece)));
+                        p.getInventory().clearContent();
+                        have.forEach(s -> p.getInventory().add(s.copy()));
+                        Probe.look(p);
+                        for (int level = 2; level <= 5; level++) {
+                            String up = Sets.needs(ns, track, level);
+                            have.replaceAll(s -> forge.apply(s, up));
+                            check(p, track + ":" + ns, level, (String) way[0], wrong, n);
+                        }
+                    }
+                    for (int step = 1; step <= 3; step++) {
+                        String kit = ns + ":tools_kit_" + step;
+                        if (!BuiltInRegistries.ITEM.containsKey(ResourceLocation.parse(kit))) wrong.add("no " + kit);
+                        pick = forge.apply(pick, kit);
+                        check(p, "tools:" + ns, step, (String) way[0], wrong, n);
+                    }
+                }
+                CombatTests.leave(p);
+            });
+        }
+        t.runAfterDelay(60, () -> {
+            System.out.println("FORGE " + n[0] + " taken out, " + n[1] + " counts looked at, wrong " + wrong.size() + " " + wrong.stream().limit(40).toList());
+            t.getLevel().getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, new net.minecraft.world.phys.AABB(at).inflate(12)).forEach(net.minecraft.world.entity.Entity::discard);
+            t.assertTrue(wrong.isEmpty() && n[0] > 1000, wrong.size() + " wrong: " + wrong.stream().limit(12).toList());
+            t.succeed();
+        });
+    }
+
+    /** A quest that asks for less than this level has it now, and one that asks for more does not. */
+    private static void check(ServerPlayer p, String key, int level, String way, List<String> wrong, int[] n) {
+        n[1]++;
+        int seen = dev.worldkeepers.story.Talker.seen(p, key);
+        if (seen != level) wrong.add(key + " is " + level + " but counts as " + seen + " after " + way);
+    }
+
     /** The way a player takes it: a click on the block, both things in by Shift-click, the result out by Shift-click. */
     @GameTest(template = EMPTY_STRUCTURE, batch = "forge")
     public void aClickOnTheForge(GameTestHelper t) {

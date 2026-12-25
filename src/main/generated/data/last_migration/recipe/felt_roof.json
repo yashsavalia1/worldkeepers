@@ -1,1 +1,1 @@
-{"type":"minecraft:crafting_shaped","category":"misc","key":{"F":{"item":"last_migration:felt_sheet"},"G":{"item":"last_migration:barley_glue"},"P":{"item":"minecraft:spruce_planks"}},"pattern":["FFF","G G","PPP"],"result":{"id":"last_migration:felt_roof","count":1}}
+{"type":"minecraft:crafting_shaped","category":"misc","key":{"F":{"item":"last_migration:felt_sheet"},"G":{"item":"last_migration:barley_glue"},"P":{"tag":"minecraft:planks"}},"pattern":["FFF","G G","PPP"],"result":{"id":"last_migration:felt_roof","count":1}}

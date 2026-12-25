@@ -1,6 +1,6 @@
 {
  "trunk": [
-  {"id": "basic", "name": "Basic Training", "icon": "wooden_sword", "cost": 1, "text": "The first lesson in Marta Hask's yard. Every fourth hit in a row lands with a thump and throws the enemy back."},
+  {"id": "basic", "name": "Basic Training", "cost": 1, "text": "The first lesson in Marta Hask's yard. Every fourth hit in a row lands with a thump and throws the enemy back."},
   {"id": "mastery1", "name": "Weapon Mastery I", "icon": "iron_ingot", "cost": 2, "text": "Your class weapons are quicker in the hand and hit a tenth harder."},
   {"id": "mastery2", "name": "Weapon Mastery II", "icon": "gold_ingot", "cost": 3, "text": "Another tenth. Whatever you hit stumbles for a moment."},
   {"id": "mastery3", "name": "Weapon Mastery III", "icon": "diamond", "cost": 4, "text": "Another tenth. Opens the heavier weapon of your class: "}
@@ -12,7 +12,7 @@
    "weapons": ["sword"],
    "heavy": "greatsword",
    "color": "#B5402F",
-   "icon": "iron_sword",
+   "icon": "firstmark:set_weapon",
    "text": "Combos, parries and close combat",
    "line": "Strong up close. Gets hit often.",
    "branches": [
@@ -21,8 +21,8 @@
      "name": "Duelist",
      "habit": "Wait",
      "techs": [
-      {"id": "perfect_parry", "name": "Perfect Parry", "icon": "shield", "cost": 3, "text": "Tap the key, or start to block, at the last moment. You take nothing and the attacker staggers.", "cd": 1.4},
-      {"id": "riposte", "name": "Riposte", "icon": "iron_sword", "cost": 7, "text": "The next hit after a parry goes through armour."},
+      {"id": "perfect_parry", "name": "Perfect Parry", "icon": "firstmark:set_shield", "cost": 3, "text": "Tap the key, or start to block, at the last moment. You take nothing and the attacker staggers.", "cd": 1.4},
+      {"id": "riposte", "name": "Riposte", "icon": "firstmark:set_weapon", "cost": 7, "text": "The next hit after a parry goes through armour."},
       {"id": "counterattack", "name": "Counterattack", "icon": "ender_pearl", "cost": 12, "text": "Parry a heavy blow. You trade places with an ordinary enemy. Against a boss you step behind them."},
       {"id": "phantom_dance", "name": "Phantom Dance", "icon": "phantom_membrane", "cost": 18, "text": "For six seconds every parry strikes everybody around you.", "cd": 40.0}
      ],
@@ -46,7 +46,7 @@
      "techs": [
       {"id": "bloodlust", "name": "Bloodlust", "icon": "redstone", "cost": 3, "text": "Each hit in a row is faster. At full speed every third one goes all the way round."},
       {"id": "frenzy", "name": "Frenzy", "icon": "blaze_powder", "cost": 7, "text": "At full speed nothing pushes you, and once a second a hit heals you. In a fight with the very big ones, almost nothing."},
-      {"id": "executioner", "name": "Executioner", "icon": "iron_axe", "cost": 12, "text": "Weak enemies fall at once and refill the chain. A boss that low takes half as much again."},
+      {"id": "executioner", "name": "Executioner", "icon": "worldkeepers:keeper_greatsword", "cost": 12, "text": "Weak enemies fall at once and refill the chain. A boss that low takes half as much again."},
       {"id": "undying_rage", "name": "Undying Rage", "icon": "totem_of_undying", "cost": 18, "text": "For five seconds you can't fall. Then the bill comes. Every kill makes it smaller.", "cd": 60.0}
      ],
      "nodes": [
@@ -98,7 +98,7 @@
    "weapons": ["bow"],
    "heavy": "crossbow",
    "color": "#5C7F3A",
-   "icon": "bow",
+   "icon": "firstmark:set_bow",
    "text": "Precision, mobility and weak points",
    "line": "Strong from far away. Weak against groups.",
    "branches": [
@@ -184,7 +184,7 @@
    "weapons": ["staff"],
    "heavy": "spellbook",
    "color": "#4A6FA5",
-   "icon": "blaze_rod",
+   "icon": "firstmark:set_staff",
    "text": "Elemental combinations and area control",
    "line": "Hits many enemies at once. Needs time.",
    "branches": [
@@ -270,7 +270,7 @@
    "weapons": ["daggers"],
    "heavy": "throwing",
    "color": "#5A4B7C",
-   "icon": "flint",
+   "icon": "firstmark:set_daggers",
    "text": "Stealth, critical hits and repositioning",
    "line": "Best against one. Weak against groups.",
    "branches": [
@@ -356,7 +356,7 @@
    "weapons": ["hammer", "shield"],
    "heavy": "spear",
    "color": "#7A6A4F",
-   "icon": "shield",
+   "icon": "firstmark:set_hammer",
    "text": "Blocking, protection and crowd control",
    "line": "Lasts the longest. Does the least damage.",
    "branches": [
@@ -365,7 +365,7 @@
      "name": "Bulwark",
      "habit": "Stand",
      "techs": [
-      {"id": "brace", "name": "Brace", "icon": "shield", "cost": 3, "text": "Hold the key. You block everything from the front. Let go, and all of it goes back. You also take less damage all the time.", "cd": 3.0, "hold": true},
+      {"id": "brace", "name": "Brace", "icon": "firstmark:set_shield", "cost": 3, "text": "Hold the key. You block everything from the front. Let go, and all of it goes back. You also take less damage all the time.", "cd": 3.0, "hold": true},
       {"id": "dome", "name": "Dome", "icon": "turtle_helmet", "cost": 7, "text": "Blocked damage becomes a shield over your friends.", "cd": 14.0},
       {"id": "behind_me", "name": "Behind Me", "icon": "lead", "cost": 12, "text": "Pull a friend out of danger to your back. Alone, you shout, and they come to you.", "cd": 10.0},
       {"id": "nobody_falls", "name": "Nobody Falls", "icon": "golden_chestplate", "cost": 18, "text": "For six seconds, hits on friends land on you, at half strength.", "cd": 50.0}
@@ -388,7 +388,7 @@
      "name": "Breaker",
      "habit": "Hit once",
      "techs": [
-      {"id": "stagger", "name": "Stagger", "icon": "iron_axe", "cost": 3, "text": "A slam breaks what the enemy was about to do.", "cd": 6.0},
+      {"id": "stagger", "name": "Stagger", "icon": "firstmark:set_hammer", "cost": 3, "text": "A slam breaks what the enemy was about to do.", "cd": 6.0},
       {"id": "crack", "name": "Crack", "icon": "cobblestone", "cost": 7, "text": "The ground stays broken after a slam. It slows, and it keeps shaking."},
       {"id": "follow_through", "name": "Follow Through", "icon": "piston", "cost": 12, "text": "A slam on a staggered ordinary enemy throws it into the others."},
       {"id": "landslide", "name": "Landslide", "icon": "anvil", "cost": 18, "text": "Three slams, each wider.", "cd": 40.0}
@@ -411,7 +411,7 @@
      "name": "Lancer",
      "habit": "Keep distance",
      "techs": [
-      {"id": "reach", "name": "Reach", "icon": "stick", "cost": 3, "text": "Longer than their arm. Every third hit sweeps the whole front."},
+      {"id": "reach", "name": "Reach", "icon": "worldkeepers:keeper_spear", "cost": 3, "text": "Longer than their arm. Every third hit sweeps the whole front."},
       {"id": "pin_down", "name": "Pin Down", "icon": "pointed_dripstone", "cost": 7, "text": "The tip holds one enemy in place.", "cd": 8.0},
       {"id": "charge", "name": "Charge", "icon": "goat_horn", "cost": 12, "text": "Take the first ordinary enemy in line with you. A boss stops the Charge.", "cd": 8.0},
       {"id": "hold_the_line", "name": "Hold the Line", "icon": "chain", "cost": 18, "text": "Nothing crosses it. Works with friends side by side.", "cd": 45.0}
@@ -442,7 +442,7 @@
    "weapons": ["catalyst"],
    "heavy": "totem",
    "color": "#3F7F74",
-   "icon": "heart_of_the_sea",
+   "icon": "firstmark:set_catalyst",
    "text": "Creatures, constructs and battlefield control",
    "line": "Helpers fight for you. Slow against groups.",
    "branches": [

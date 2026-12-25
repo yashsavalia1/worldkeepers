@@ -97,6 +97,8 @@ final class Next {
         open = -1;
         goals = List.of();
         offers = Map.of();
+        lands = List.of();
+        MapStore.aim = null;
     }
 
     /** On arrival, and when a story begins, the story of this world is the one to follow. What the player picks after that stays. */
@@ -233,16 +235,16 @@ final class Next {
         List<Goal> out = new ArrayList<>();
         JsonObject quest = UiClient.tracked();
         if (quest != null) for (JsonObject step : UiClient.openSteps(quest)) {
-            String id = creature(quest, step);
+            String id = creature(quest, step), label = Content.str(step, "label", "");
             Entity who = near.get(id);
             UiClient.Target t = UiClient.stepTarget(quest, step);
             if (who == null && (t == null || !t.ns().equals(UiClient.here()))) continue;
             if (who != null) t = new UiClient.Target(Content.str(step, "text", ""), UiClient.here(), who.getBlockX(), who.getBlockY(), who.getBlockZ(), true);
-            Goal goal = new Goal(t, who != null && !(who instanceof WkNpc) ? who.getName().getString() : name(id, t), who);
+            Goal goal = new Goal(t, who != null && !(who instanceof WkNpc) ? who.getName().getString() : label.isEmpty() ? name(id, t) : label, who);
             if (out.stream().noneMatch(o -> o.pos(1).distanceToSqr(goal.pos(1)) < 4)) out.add(goal);
         }
         if (out.isEmpty()) {
-            UiClient.Target t = gate();
+            UiClient.Target t = gate(UiClient.target());
             if (t != null) out.add(new Goal(t, t.name(), null));
         }
         // The light does not jump to and fro between two that are equally far.
@@ -251,6 +253,20 @@ final class Next {
         for (Goal o : out) news.remove(o.who);
         goals = out;
         offers = news;
+        String here = UiClient.here();
+        lands = MapStore.lands(here).stream().filter(l -> !l.icon().equals("question")).sorted(Comparator.comparingDouble(l -> Math.hypot(l.x() - mc.player.getX(), l.z() - mc.player.getZ()))).toList();
+        MapStore.aim = aim(here);
+    }
+
+    /** Landmarks of this world the player has seen, the nearest first. */
+    private static List<MapStore.Land> lands = List.of();
+
+    private static MapStore.Goal aim(String here) {
+        MapStore.Goal o = MapStore.goal;
+        UiClient.Target t = o == null ? null : gate(new UiClient.Target(o.name(), o.ns(), UiClient.side(o.ns(), o.x()), o.y(), o.z(), false));
+        if (t == null) return null;
+        String icon = o.ns().equals(here) ? lands.stream().filter(l -> l.key().equals(o.key())).map(MapStore.Land::icon).findFirst().orElse(o.icon()) : "gate";
+        return new MapStore.Goal(o.key(), t.name(), here, t.x(), t.y(), t.z(), icon, o.rgb());
     }
 
     /** Whom a step is about. The pin of a fight is often only the place. */
@@ -272,7 +288,7 @@ final class Next {
     /** A step in a few words: who and where. "" when neither has a name. */
     static String brief(JsonObject quest, JsonObject step) {
         UiClient.Target t = UiClient.stepTarget(quest, step);
-        String who = name(creature(quest, step), t), at = t == null ? "" : site(t).replaceFirst("^near ", "");
+        String label = Content.str(step, "label", ""), who = label.isEmpty() ? name(creature(quest, step), t) : label, at = t == null ? "" : site(t).replaceFirst("^near ", "");
         return who.isEmpty() || at.isEmpty() || who.equals(at) ? who.isEmpty() ? at : who : who + ", " + at;
     }
 
@@ -288,12 +304,11 @@ final class Next {
 
     /** Where to walk now. Null when nobody knows. */
     static UiClient.Target walk() {
-        return goals.isEmpty() ? gate() : goals.getFirst().at;
+        return goals.isEmpty() ? gate(UiClient.target()) : goals.getFirst().at;
     }
 
     /** The goal itself, or the portal towards it. */
-    private static UiClient.Target gate() {
-        UiClient.Target t = UiClient.target();
+    private static UiClient.Target gate(UiClient.Target t) {
         String here = UiClient.here();
         if (t == null || t.ns().equals(here)) return t;
         Portals.Frame f = door(here, t.ns());
@@ -314,7 +329,8 @@ final class Next {
         PoseStack pose = ctx.matrixStack();
         eye = ctx.camera().getPosition();
         view = new Matrix4f(ctx.projectionMatrix()).mul(ctx.positionMatrix());
-        if (pose == null || goals.isEmpty() || !shown(mc) || mc.screen instanceof PauseScreen) return;
+        // Whoever navigates somewhere has the one light there, see TravelClient.
+        if (pose == null || goals.isEmpty() || MapStore.aim != null || !shown(mc) || mc.screen instanceof PauseScreen) return;
         float partial = ctx.tickCounter().getGameTimeDeltaPartialTick(false), time = mc.level.getGameTime() % 24000 + partial;
         Goal o = goals.getFirst();
         Vec3 at = o.pos(partial).subtract(eye);
@@ -479,19 +495,41 @@ final class Next {
     /** The pose is the middle of the map. ps and pc turn it, zoom is its size of a block, w and h reach from the middle to the frame. */
     static void minimap(GuiGraphics g, double ps, double pc, double zoom, int w, int h, boolean circle) {
         Minecraft mc = Minecraft.getInstance();
-        if (!shown(mc)) return;
+        if (mc.player == null || mc.level == null || mc.options.hideGui || Hud.view() || Hud.boss(mc)) return;
         float partial = mc.getTimer().getGameTimeDeltaPartialTick(false), beat = UiOptions.now.calm ? 1 : 1 + .1f * Mth.sin((mc.level.getGameTime() % 24000 + partial) * .14f);
         Vector3f from = g.pose().last().pose().transformPosition(new Vector3f(-w, -h, 0)), to = g.pose().last().pose().transformPosition(new Vector3f(w, h, 0));
         map = new float[]{from.x, from.y, to.x, to.y};
         mapped = mc.level.getGameTime();
         g.pose().pushPose();
         g.pose().translate(0, 0, 1);
-        offers.forEach((e, mark) -> pin(g, e.getPosition(partial).subtract(mc.player.getPosition(partial)), ps, pc, zoom, w, h, circle, w * .16f, "person", false));
-        for (int i = goals.size() - 1; i >= 0; i--) {
+        Vec3 me = mc.player.getPosition(partial);
+        MapStore.Goal aim = MapStore.aim;
+        // Only what lies on the small map, never two on one spot, and not more than a dozen.
+        List<double[]> there = new ArrayList<>();
+        for (MapStore.Pin p : MapStore.pins) if (p.ns().equals(UiClient.here()) && (MapStore.goal == null || !p.key().equals(MapStore.goal.key()))) small(g, there, new Vec3(UiClient.side(p.ns(), p.x()) + .5, 0, p.z() + .5).subtract(me), ps, pc, zoom, w, h, circle, w * .2f, "pin", 0xFFFFFFFF);
+        for (MapStore.Land l : lands) if (aim == null || Math.hypot(l.x() - aim.x(), l.z() - aim.z()) > 8) small(g, there, new Vec3(l.x() + .5, 0, l.z() + .5).subtract(me), ps, pc, zoom, w, h, circle, w * .19f, l.icon(), l.dark() ? 0xB0707070 : 0xFFFFFFFF);
+        if (shown(mc)) offers.forEach((e, mark) -> pin(g, e.getPosition(partial).subtract(me), ps, pc, zoom, w, h, circle, w * .16f, "person", false));
+        if (shown(mc)) for (int i = goals.size() - 1; i >= 0; i--) {
             Goal o = goals.get(i);
-            pin(g, o.pos(partial).subtract(mc.player.getPosition(partial)), ps, pc, zoom, w, h, circle, w * (i == 0 ? .42f * beat : .28f), o.at.quest() ? "quest" : "pin", true);
+            pin(g, o.pos(partial).subtract(me), ps, pc, zoom, w, h, circle, w * (i == 0 ? .42f * beat : .28f), o.at.quest() ? "quest" : "pin", true);
+        }
+        if (aim != null) {
+            float size = w * .34f * beat;
+            Vec3 way = new Vec3(aim.x() + .5, 0, aim.z() + .5).subtract(me);
+            double[] at = onMap(way.x, way.z, ps, pc, zoom, w - size * .4, h - size * .4, circle);
+            float x = (float) at[0], y = (float) at[1], r = size * .62f;
+            diamond(g, x, y, r + w * .03f, Paper.INK);
+            diamond(g, x, y, r, 0xFF000000 | aim.rgb());
+            Paper.icon(g, aim.icon(), x - size / 2, y - size / 2, size, 0xFFFFFFFF);
         }
         g.pose().popPose();
+    }
+
+    private static void small(GuiGraphics g, List<double[]> there, Vec3 to, double ps, double pc, double zoom, int w, int h, boolean circle, float size, String icon, int tint) {
+        double[] at = onMap(to.x, to.z, ps, pc, zoom, w - size * .5, h - size * .5, circle);
+        if (at[2] != 0 || there.size() >= 12 || there.stream().anyMatch(o -> Math.hypot(o[0] - at[0], o[1] - at[1]) < size * .8)) return;
+        there.add(at);
+        Paper.icon(g, icon, (float) at[0] - size / 2, (float) at[1] - size / 2, size, tint);
     }
 
     private static void pin(GuiGraphics g, Vec3 to, double ps, double pc, double zoom, int w, int h, boolean circle, float size, String icon, boolean edge) {

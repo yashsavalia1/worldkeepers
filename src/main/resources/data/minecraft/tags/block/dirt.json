@@ -1,0 +1,72 @@
+{
+ "values": [
+  {
+   "id": "firstmark:pale_grass",
+   "required": false
+  },
+  {
+   "id": "museum:clipped_lawn",
+   "required": false
+  },
+  {
+   "id": "museum:flowerbed_soil",
+   "required": false
+  },
+  {
+   "id": "buried_sun:pale_moss",
+   "required": false
+  },
+  {
+   "id": "last_migration:dusk_grass",
+   "required": false
+  },
+  {
+   "id": "last_migration:shelf_earth",
+   "required": false
+  },
+  {
+   "id": "sleeping_kingdom:quilted_turf",
+   "required": false
+  },
+  {
+   "id": "sleeping_kingdom:seam_turf",
+   "required": false
+  },
+  {
+   "id": "sleeping_kingdom:pine_litter",
+   "required": false
+  },
+  {
+   "id": "sleeping_kingdom:sewn_lawn",
+   "required": false
+  },
+  {
+   "id": "bone_orchard:black_loam",
+   "required": false
+  },
+  {
+   "id": "bone_orchard:deep_mud",
+   "required": false
+  },
+  {
+   "id": "borrowed_moon:sewn_turf",
+   "required": false
+  },
+  {
+   "id": "seventh_expedition:trodden_mud",
+   "required": false
+  },
+  {
+   "id": "empty_throne:night_lawn",
+   "required": false
+  },
+  {
+   "id": "empty_throne:heights_turf",
+   "required": false
+  },
+  {
+   "id": "empty_throne:hollow_moss",
+   "required": false
+  }
+ ]
+}

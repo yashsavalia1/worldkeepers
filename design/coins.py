@@ -32,6 +32,14 @@ SHOPS = dict(
     empty_throne=dict(marta='gilt_seam rough_ruby', bess='dock_leaf evening_poppy tape_eel sealing_perch', nora='mc:feather livery_cloth candle_wax chalk_cord coach_handle old_costume loose_string rose_window silver_tray lamp_wick'),
 )
 SMITH = dict(museum='otto', workshop='huff', buried_sun='ruth', last_migration='lina', sleeping_kingdom='barnaby', bone_orchard='quin', borrowed_moon='corr', seventh_expedition='greta', false_heaven='clement', empty_throne='marta')
+R = 'regions_unexplored:'
+MORE = dict(  # ordinary things beside the rest: what one needs early and only finds with luck, and plants for the garden
+    firstmark=dict(joan='mc:string*2 mc:leather*2', hettie=f'{R}maple_sapling*1 {R}silver_birch_sapling*1 {R}purple_lupine*4'),
+    museum=dict(winnie=f'{R}blue_magnolia_sapling*1 {R}white_snowbelle*4'), workshop=dict(bert=f'{R}pine_sapling*1 {R}larch_sapling*1 {R}day_lily*2'),
+    buried_sun=dict(marn=f'{R}golden_larch_sapling*1 {R}yellow_snowbelle*4'), last_migration=dict(dob=f'{R}joshua_sapling*1 {R}orange_coneflower*4'),
+    sleeping_kingdom=dict(augusta=f'{R}lavender_wisteria_sapling*1 {R}hyssop*2'), bone_orchard=dict(barney=f'{R}orange_maple_sapling*1 {R}red_maple_sapling*1 {R}tsubaki*4'),
+    borrowed_moon=dict(joss=f'{R}white_magnolia_sapling*1 {R}light_blue_snowbelle*4'), seventh_expedition=dict(olga=f'{R}willow_sapling*1 {R}fireweed*4'),
+    false_heaven=dict(tuck=f'{R}pink_magnolia_sapling*1 {R}pink_lupine*4'), empty_throne=dict(bess=f'{R}blackwood_sapling*1 {R}blue_lupine*4'))
 BASICS = ('mc:raw_iron', 'mc:raw_copper', 'mc:coal')  # every smith after world 1 has these too, still at the price of world 1
 
 # --- the gacha: one person in every world, the same red and white tent with the same big machine full of capsules ---
@@ -83,6 +91,7 @@ def shop(w):
     for who, things in SHOPS[w].items():
         rows = []
         for i in map(plan.full, things.split()): k = raws[i]['kind']; p = copper(WORTH[k] * PORTION[k], w); rows.append((i, PORTION[k], p, max(1, int(p * SELL))))
+        for i, n in (x.split('*') for x in MORE.get(w, {}).get(who, '').split()): p = copper(WORTH['plant' if i.endswith('sapling') else 'common'] * int(n), w); rows.append((plan.full(i), int(n), p, max(1, int(p * SELL))))
         if SMITH.get(w) == who: p = copper(WORTH['ore'] * PORTION['ore'], 'firstmark'); rows += [(plan.full(i), PORTION['ore'], p, int(p * SELL)) for i in BASICS]
         out.append((who, rows))
     return out

@@ -259,7 +259,7 @@ public final class MobTests implements FabricGameTest {
             b.finish(p);
             var wins = Keeper.of(p).sub("bosses");
             t.assertTrue(wins.getInt(d.id) == 1 && wins.getInt(other) == 1, "both wins expected, got " + wins);
-            for (var s : Bosses.by(d.id).drops()) t.assertTrue(p.getInventory().countItem(s.getItem()) == s.getCount(), "not paid once: " + s);
+            for (var s : Bosses.by(d.id).drops()) t.assertTrue(p.getInventory().countItem(s.getItem()) == s.getCount(), "not paid once: " + s + ", has " + p.getInventory().countItem(s.getItem()) + " beside " + p.getInventory().items.stream().filter(i -> !i.isEmpty()).toList());
             leave(p);
             t.succeed();
         });
@@ -301,9 +301,9 @@ public final class MobTests implements FabricGameTest {
     }
 
     @GameTest(template = EMPTY_STRUCTURE, batch = "crowd")
-    public void fewFoesForNewcomers(GameTestHelper t) {
+    public void oursComeWithMinecraftsOwn(GameTestHelper t) {
         ServerPlayer p = player(t, new BlockPos(4, 1, 4));
-        Trials.crowd(t, p);
+        Trials.lists(t, p);
         leave(p);
         t.succeed();
     }

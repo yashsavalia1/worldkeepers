@@ -1,35 +1,41 @@
 package dev.worldkeepers.mixin.world;
 
-import dev.worldkeepers.core.Content;
+import dev.worldkeepers.Worldkeepers;
 import dev.worldkeepers.mob.Spawner;
-import dev.worldkeepers.world.WorldSystem;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Holder;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.util.random.WeightedRandomList;
+import net.minecraft.world.Difficulty;
 import net.minecraft.world.entity.MobCategory;
-import net.minecraft.world.level.LightLayer;
 import net.minecraft.world.level.NaturalSpawner;
 import net.minecraft.world.level.StructureManager;
+import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.biome.MobSpawnSettings;
 import net.minecraft.world.level.chunk.ChunkGenerator;
+import net.minecraft.world.level.chunk.LevelChunk;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.ModifyVariable;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
-/** Zombies do not appear in the city's kitchens, and before the first boss only in caves. */
+/** Our creatures come with Minecraft's own, and none of them that attack in a safe place. */
 @Mixin(NaturalSpawner.class)
 abstract class NaturalSpawnerMixin {
-    @Inject(method = "isValidSpawnPostitionForType", at = @At("HEAD"), cancellable = true)
+    @Inject(method = "mobsAt", at = @At("RETURN"), cancellable = true)
+    private static void worldkeepers$ours(ServerLevel level, StructureManager structures, ChunkGenerator generator, MobCategory category, BlockPos pos, Holder<Biome> biome, CallbackInfoReturnable<WeightedRandomList<MobSpawnSettings.SpawnerData>> cir) {
+        cir.setReturnValue(Spawner.mobs(level, cir.getReturnValue(), category, pos));
+    }
+
+    @Inject(method = "isValidSpawnPostitionForType", at = @At("RETURN"), cancellable = true)
     private static void worldkeepers$safe(ServerLevel level, MobCategory category, StructureManager structures, ChunkGenerator generator, MobSpawnSettings.SpawnerData data, BlockPos.MutableBlockPos pos, double distance, CallbackInfoReturnable<Boolean> cir) {
-        if (category != MobCategory.MONSTER) return;
-        // An emptied dungeon stays empty.
-        dev.worldkeepers.world.Spread.Spot spot = dev.worldkeepers.world.Spread.at(level, pos);
-        if (dev.worldkeepers.travel.Waystations.safe(level, pos) || spot != null && spot.dungeon()) {
-            cir.setReturnValue(false);
-            return;
-        }
-        WorldSystem.Site site = WorldSystem.siteAt(level, pos, 12);
-        if (site != null && Content.flag(site.json(), "safe", false)) cir.setReturnValue(false);
-        else if ((level.getBrightness(LightLayer.SKY, pos) > 7 || pos.getY() >= level.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.OCEAN_FLOOR, pos.getX(), pos.getZ())) && Spawner.newcomers(level)) cir.setReturnValue(false);
+        if (cir.getReturnValue() && (category == MobCategory.MONSTER || category == MobCategory.AMBIENT) && Spawner.safe(level, pos.immutable())) cir.setReturnValue(false);
+    }
+
+    /** On Peaceful ours still walk around, for what they carry and for the quests. They do not start anything, and Minecraft's refuse by themselves. */
+    @ModifyVariable(method = "spawnForChunk", at = @At("HEAD"), argsOnly = true, ordinal = 1)
+    private static boolean worldkeepers$peaceful(boolean monsters, ServerLevel level, LevelChunk chunk, NaturalSpawner.SpawnState state, boolean friends, boolean foes, boolean rare) {
+        return monsters || level.getDifficulty() == Difficulty.PEACEFUL && !Worldkeepers.ns(level).isEmpty();
     }
 }

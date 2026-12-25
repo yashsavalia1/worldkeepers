@@ -178,19 +178,19 @@ quest('map', 'Welcome to the Moon', 'pim', 'Careful! Don\'t jump so high! Our ne
 quest('blue_fire', 'Blue Fire', 'corr', 'Moon Iron laughs at normal fire. It needs blue fire. And for that, my burner wants cake. I\'m serious.',
       [('Get Lamp Oil on the Lamp Street and make a Blaze Cake.', 'create:blaze_cake'), ('Wash Rusty Staples and melt them over the blue fire. You get Moon Iron.', 'staple_iron')], 80, 'A Lava Bucket before you start. Corr refills it whenever it\'s empty')
 quest('gear1', 'The Moon Set', 'corr', 'Good iron! But Moon Iron alone is too heavy for jumping. Ships from the Earth wrecked by the sea have thin, strong plates. Take a look!',
-      [('Search the six ships in the Ship Graveyard for Bent Ship Plates.', 'bent_ship_plate'), ('Press them flat. Craft the Moon Weapon and all four pieces of the Moon Armor.', 'weapon1 armor1'), ('Put the Moon Iron Tool Upgrade on your tools and mine Moonstone in the Crack.', 'tools1 moonstone')], 90)
+      [('Search the six ships in the Ship Graveyard for Bent Ship Plates.', 'bent_ship_plate'), ('Press them flat. Craft the Moon Weapon and all four pieces of the Moon Armor.', 'weapon1 armor1'), ('Put on the Moon Iron Tool Upgrade at the forge. Mine Moonstone in the Crack.', 'tools1 moonstone')], 90)
 quest('farm', 'The Giant Rooster', 'joss', 'See the farm up there? That\'s mine. My rooster grew as big as the barn and threw me out. Please send him to bed.',
       [('Walk up a chain to the Floating Farm and beat the Giant Rooster.', 'beat:farm')], 120, '1 skill point for your first time in this dungeon', points=1)
 quest('gear2', 'Heavy Weapon, Strong Chain', 'corr', 'Chain Links! Hang them on your weapon with a few Cod Stones. It\'ll be heavy enough to knock anyone down.',
-      [('Bring your weapon to level 3.', 'weapon2 weapon3'), ('Bring your armor to level 2.', 'armor2'), ('Put the Moonstone Tool Upgrade on your tools.', 'tools2')], 90)
+      [('Bring your weapon to level 3 at the forge.', 'weapon2 weapon3'), ('Bring your armor to level 2 at the forge.', 'armor2'), ('Put the Moonstone Tool Upgrade on your tools at the forge.', 'tools2')], 90)
 quest('tunnels', 'The Noise Under My Bed', 'ines', 'Every night a machine underground staples more land to the moon. I can\'t sleep! The door is stapled shut, but a Rooster Claw should do the trick.',
       [('Craft the Staple Puller. The door shows a picture of it.', 'staple_puller'), ('Beat the Big Stapler in the Staple Tunnels.', 'beat:tunnels')], 130, '1 skill point for your first time in this dungeon', points=1)
 quest('springs', 'Three, Two, One, Jump!', 'pim', 'You found springs! Put them under your boots and you\'ll jump higher than my house. Corr can use the rest for your armor. I\'ll count!',
-      [('Craft the Moon Springs.', 'moon_springs'), ("Jump onto the roof of Pim's house.", ''), ('Bring your armor to level 4.', 'armor3 armor4')], 80, 'The Moon Springs bring you up to the High Harbour')
+      [('Craft the Moon Springs.', 'moon_springs'), ("Jump onto the roof of Pim's house.", ''), ('Bring your armor to level 4 at the forge.', 'armor3 armor4')], 80, 'The Moon Springs bring you up to the High Harbour')
 quest('harbour', 'Help the Old Whale', 'ster', 'She\'s not bad. She\'s in pain! Someone put four anchors in her back. I\'m too old to jump that high. Please pull them out.',
       [('Jump up to the High Harbour and pull all four anchors out of the Old Whale.', 'beat:harbour')], 150, '1 skill point for your first time in this dungeon', points=1)
 quest('maxed', 'An Anchor and a Staple', 'corr', 'Two anchors for your weapon, one giant staple for your armor. That\'s the best I can do. Then there\'s just the Moon Thief.',
-      [('Bring your weapon to level 5.', 'weapon4 weapon5'), ('Bring your armor to level 5.', 'armor5'), ('Put the Bright Tool Upgrade on your tools.', 'tools3')], 110)
+      [('Bring your weapon to level 5 at the forge.', 'weapon4 weapon5'), ('Bring your armor to level 5 at the forge.', 'armor5'), ('Put the Bright Tool Upgrade on your tools at the forge.', 'tools3')], 110)
 quest('little_earth', 'The Little Earth', 'ines', 'My boss is the Moon Thief. She wants every piece of the Earth. Let\'s build her a little one. She\'ll come running.',
       [('Craft the Diamond Fishing Rod and catch a Glowing Starfish in the Standing Sea.', 'tide:diamond_fishing_rod loose_star'), ('Craft the Little Earth. Its picture shows every part.', 'little_earth')], 110)
 quest('thief', 'The Moon Thief', 'ines', 'Top floor. Eat something and stay heavy. Her floor tilts. I\'ll wait down here and hold the door. That\'s important too.',

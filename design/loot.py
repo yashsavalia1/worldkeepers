@@ -8,8 +8,13 @@ IN_CHESTS = 2 / 3  # the rest is with the miniboss
 METAL = dict(firstmark=['firstmark_steel', 'signal_crystal'], museum=['afterbrass', 'sea_amber'], workshop=['tacksteel', 'graphite'], buried_sun=['embersteel', 'frost_quartz'], last_migration=['treadwool', 'wheel_iron'],
              sleeping_kingdom=['dream_thread', 'dream_silver'], bone_orchard=['giantiron_ingot', 'bone_amber', 'long_bone'], borrowed_moon=['staple_iron', 'moonstone'], seventh_expedition=['proofsteel', 'battle_sulfur'],
              false_heaven=['bell_metal', 'raw_sky_gold', 'hanging_stone'], empty_throne=['gilt_lead', 'rough_ruby'])
+METAL['firstmark'] += ['minecraft:raw_copper']; METAL['workshop'] += ['create:raw_zinc']
+SEARCH = .2  # and so much of it lies in the small places with chests or heaps, all of them together: nobody has to mine for a later level
+SMALL = dict(firstmark='watchtower pond barley_farm', museum='ferry yards', workshop='toy_dump', buried_sun='winter_garden', last_migration='lost_property toll_house', sleeping_kingdom='pine maze',
+             bone_orchard='giants_coat gardens orchard footprint_pond rib_hills', borrowed_moon='ship_graveyard lamp_street grey_fields', seventh_expedition='army_camps no_mans_land flooded_trench', false_heaven='sewing_house gardens fountain broken_stairs', empty_throne='coach_house puppet_theatre')
+EARLY = dict(firstmark=dict(barley_farm={'mc:string': 4, 'mc:leather': 4}, fort={'mc:string': 4, 'mc:leather': 4}))  # what the first recipes need lies in the first chests
 FROM = dict(ore='mine', loot='dungeon', miniboss='dungeon', boss='dungeon', scavenge='search', drop='hunt', fish='fish', crop='grow', plant='grow')  # everything else: ordinary things like wood
-MINE, DUNGEON = (.14, .20), .40  # what all worlds together shall take from mining, and at least from dungeons and searching
+MINE, DUNGEON = (.08, .16), .40  # what all worlds together shall take from mining, and at least from dungeons and searching
 MOST = .27  # and no world more than this from mining
 
 
@@ -34,16 +39,21 @@ def raws(run, things, stop=()):
     return out
 
 
+def full(w, i): return i if ':' in i else f'{w}:{i}'
+
+
 def spoils(run, w):
-    """{dungeon: (chests, miniboss)}, each {id: how many}, for one player and one visit."""
+    """{dungeon: (chests, miniboss)}, each {id: how many}, for one player and one visit. After the dungeons the small places: (chests or heaps, nothing)."""
     import plan
-    metal = [f'{w}:{i}' for i in METAL[w]]; use = raws(run, wanted(run, w)[1], metal); dung = [p['id'] for p in plan.WORLDS[w]['places'] if p['kind'] == 'dungeon']; out = {d: ({}, {}) for d in dung}
+    metal = [full(w, i) for i in METAL[w]]; use = raws(run, wanted(run, w)[1], metal); dung = [p['id'] for p in plan.WORLDS[w]['places'] if p['kind'] == 'dungeon']; out = {d: ({}, {}) for d in dung}
     for i in metal:
         all_ = math.ceil(use[i] * COVER)
         for k, d in enumerate(dung):
             n = (all_ + k) // len(dung); c = round(n * IN_CHESTS)
             if c: out[d][0][i] = c
             if n - c: out[d][1][i] = n - c
+    for d in SMALL[w].split(): out[d] = ({i: math.ceil(use[i] * SEARCH / len(SMALL[w].split())) for i in metal}, {})
+    for d, things in EARLY.get(w, {}).items(): out.setdefault(d, ({}, {}))[0].update({plan.full(i): n for i, n in things.items()})
     return out
 
 
@@ -63,7 +73,7 @@ def check(run, worlds):
     for w in worlds:
         s = shares(run, w); total += s; n = sum(s.values())
         for i in METAL[w]:
-            if f'{w}:{i}' not in run.got: bad.append(f'{w}: {i} for the dungeons does not exist')
+            if full(w, i) not in run.got: bad.append(f'{w}: {i} for the dungeons does not exist')
         if s['mine'] < 0: bad.append(f'{w}: more metal in the dungeons than one needs')
         if s['mine'] / n > MOST: bad.append(f'{w}: {s["mine"] / n:.0%} of all things are mined, {MOST:.0%} at most')
         if s['mine'] >= s['dungeon'] + s['search']: bad.append(f'{w}: more from mining than from dungeons')

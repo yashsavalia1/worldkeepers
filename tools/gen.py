@@ -326,7 +326,7 @@ def data(w, d, files):
     g, s = W['gen'], W['sky']; num = lambda c, o: int((c or o)[1:], 16)
     js('dimension/world', {'type': f'{ns}:world', 'generator': {'type': 'worldkeepers:world', 'ns': ns, 'biome_source': {'type': 'worldkeepers:zones', 'ns': ns}}})
     js('dimension_type/world', {'ultrawarm': False, 'natural': False, 'piglin_safe': True, 'respawn_anchor_works': False, 'bed_works': True, 'has_raids': False, 'has_skylight': g['kind'] != 'cavern', 'has_ceiling': False, 'coordinate_scale': 1, 'ambient_light': max(s['light'], .1), 'min_y': g['min_y'], 'height': g['height'], 'logical_height': g['height'],
-        'infiniburn': '#minecraft:infiniburn_overworld', 'effects': f'{ns}:world', 'monster_spawn_light_level': 15, 'monster_spawn_block_light_limit': 15, **({'fixed_time': int(s['time'])} if s['time'] is not None else {})})
+        'infiniburn': '#minecraft:infiniburn_overworld', 'effects': f'{ns}:world', 'monster_spawn_light_level': {'type': 'minecraft:uniform', 'min_inclusive': 0, 'max_inclusive': 7}, 'monster_spawn_block_light_limit': 0, **({'fixed_time': int(s['time'])} if s['time'] is not None else {})})
     for z in W['zones']:
         ef = {'fog_color': num(s['fog'], ''), 'sky_color': num(s['sky'], ''), 'water_color': num(z['water'], '#3f76e4'), 'water_fog_color': num(z['water'], '#050533')}
         if z['grass']: ef['grass_color'] = ef['foliage_color'] = num(z['grass'], '')

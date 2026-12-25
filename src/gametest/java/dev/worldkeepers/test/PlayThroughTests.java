@@ -168,6 +168,7 @@ public final class PlayThroughTests implements FabricGameTest {
         final long began = System.nanoTime();
         int age, ticks;
         boolean over;
+        String marker = "";
 
         Game(GameTestHelper t, String ns, String next) {
             this.t = t;
@@ -234,6 +235,11 @@ public final class PlayThroughTests implements FabricGameTest {
         void tick() {
             if (over) return;
             ticks++;
+            if (ticks % 20 == 0 && p != null) {
+                String now = Talker.marker(p);
+                if (!now.isEmpty() && !now.equals(marker)) say("MARKER " + now + " | walker " + p.blockPosition().toShortString());
+                marker = now;
+            }
             if (System.nanoTime() - began > LONGEST) {
                 bad("out of time in: " + todo.stream().limit(4).map(Step::name).toList());
                 end();

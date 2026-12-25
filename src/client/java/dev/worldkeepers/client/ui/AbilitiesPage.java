@@ -73,14 +73,13 @@ public final class AbilitiesPage {
         out.add(gear("glider", "glider" + (glider > 1 ? glider : ""), glider, jump));
         out.add(gear("hook", "hook", ride.getInt("hook"), key(RideClient.HOOK)));
         out.add(new Entry("slide", "", null, "Slide", "minecraft:packed_ice", sneak, "Press " + sneak + " while you run.", true, ""));
-        out.add(new Entry("wall", "", null, "Wall jump", "minecraft:ladder", jump, "Jump at a wall and press " + jump + " again when you touch it.", true, ""));
 
         Tree.Clazz c = Tree.of(k);
         String plan = key("Character and construction plan");
         for (int i = 0; i < 4; i++) {
             Tree.Node n = c == null ? null : c.nodes().get(k.getCompound("bar").getString("" + i));
             String slot = key("Technique " + (i + 1)), head = i == 0 ? "Fighting" : null;
-            out.add(n != null ? new Entry("tech" + i, "technique", head, n.name(), "minecraft:" + n.icon(), slot, n.text(), true, "Press " + plan + " to learn more or to change what is on this key.")
+            out.add(n != null ? new Entry("tech" + i, "technique", head, n.name(), n.icon(), slot, n.text(), true, "Press " + plan + " to learn more or to change what is on this key.")
                     : new Entry("tech" + i, "", head, "Technique " + (i + 1), "", slot, "A strong move of your class.", false, c == null ? "Choose a class first." : "Press " + plan + ", learn a technique and put it on this key."));
         }
         ItemStack held = mc.player.getMainHandItem();

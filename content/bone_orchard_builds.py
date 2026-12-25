@@ -51,7 +51,7 @@ def land(g, height, top=TURF, under=LOAM, deep=4, clear=0):
     for c in range(1, clear + 1): g.put(X, H + c, Z, 'air')
 
 
-SOFT = {'air', 'poppy', 'rosemary', 'fern', 'oxeye_daisy', 'short_grass', 'leaf_litter', 'heap_cap', 'lantern', LAMP, 'chain', 'light', 'jaw_lantern', 'spruce_door', 'ribwood_door'}
+SOFT = {'air', 'poppy', 'rosemary', 'fern', 'oxeye_daisy', 'regions_unexplored:orange_coneflower', 'short_grass', 'leaf_litter', 'heap_cap', 'lantern', LAMP, 'chain', 'light', 'jaw_lantern', 'spruce_door', 'ribwood_door'}
 
 
 def posts(g, *at):
@@ -222,7 +222,7 @@ def gardens(g):
     g.house(47, G, 15, 62, 24, h=5, wall='red_terracotta', frame='ribwood_log', roof='leaf_thatch', base='marl_brick', floor='ribwood', door='south', wood='spruce', furnish=False, smoke=False); g.box(53, Y, 24, 56, Y + 3, 24, 'air'); g.box(48, Y, 16, 51, Y + 2, 17, 'hay_block'); g.box(58, Y, 16, 61, Y, 18, 'hay_block'); g.crates(59, Y, 21, 3, spread=0); g.set(52, Y, 16, 'barrel[facing=up]'); g.hanging_lamp(50, G + 6, 20, 1, LAMP); g.hanging_lamp(59, G + 6, 20, 1, LAMP); g.mark('npc:barley', 54, Y, 27)
     g.set(62, Y, 30, 'giant_pumpkin'); g.box(60, G, 28, 64, G, 32, 'bone_soil'); g.box(13, Y, 58, 15, Y, 58, 'ribwood'); [g.set(x, Y + 1, 58, 'beehive[facing=north,honey_level=5]') for x in (13, 15)]; g.box(34, Y, 52, 34, Y + 1, 52, 'spruce_fence'); g.set(34, Y + 2, 52, 'hay_block'); g.set(34, Y + 3, 52, 'carved_pumpkin[facing=south]'); g.set(33, Y + 2, 52, 'red_wool'); g.set(35, Y + 2, 52, 'red_wool')
     g.box(43, Y, 38, 44, Y, 39, 'water_cauldron[level=3]'); [medlar_at(g, x, Y, z, 7) for x, z in ((20, 68), (56, 68), (70, 44))]; bone_tree_at(g, 5, Y, 34, 8, AUTUMN)
-    [g.soft(x, Y, z, m) for x, z, m in ((36, 16, 'poppy'), (41, 18, 'oxeye_daisy'), (35, 30, 'poppy'), (41, 31, 'rosemary'), (35, 45, 'oxeye_daisy'), (42, 55, 'rosemary'), (36, 58, 'poppy'))]; [g.mark('foe:marrow_grub', x, Y, z) for x, z in ((30, 66), (46, 66), (38, 70))]
+    [g.soft(x, Y, z, m) for x, z, m in ((36, 16, 'poppy'), (41, 18, 'regions_unexplored:orange_coneflower'), (35, 30, 'poppy'), (41, 31, 'rosemary'), (35, 45, 'regions_unexplored:orange_coneflower'), (42, 55, 'rosemary'), (36, 58, 'poppy'))]; [g.mark('foe:marrow_grub', x, Y, z) for x, z in ((30, 66), (46, 66), (38, 70))]
     posts(g, (3, -20), (-3, -10), (3, 4), (-3, 16), (3, 24), (-16, 0), (16, 2), (24, 16), (-26, 22), (-6, 31), (8, 31), (-20, -9), (0, 27))
 
 

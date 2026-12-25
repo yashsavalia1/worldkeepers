@@ -57,7 +57,7 @@ public final class DungeonTests implements FabricGameTest {
             t.assertTrue(Dungeons.closed(level, s), "it opened without a key");
             StorySystem.give(p, StorySystem.stack("firstmark:cellar_key"));
             Hooks.USES.get("worldkeepers:dungeon_door").use(p, level, s.door(), ItemStack.EMPTY);
-            t.assertTrue(!Dungeons.closed(level, s) && StorySystem.count(p, "firstmark:cellar_key") == 1, "the key did not open it, or is gone");
+            t.assertTrue(!Dungeons.closed(level, s) && StorySystem.count(p, "firstmark:cellar_key") == 1, "the key did not open it, or is gone: closed " + Dungeons.closed(level, s) + ", bag " + p.getInventory().items.stream().filter(i -> !i.isEmpty()).toList());
             Map<String, Integer> found = new HashMap<>();
             for (Spread.Mark m : s.marks()) {
                 if (!m.key().equals("chest") && !m.key().startsWith("extra:")) continue;

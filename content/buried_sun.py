@@ -11,10 +11,10 @@ W = world('buried_sun', 'The Buried Sun', act=1, subtitle='A huge cave with a sm
     sky=sky(day=True, time=6000, fog='#4a2d22', sky='#1e1a1d', light=.22, sun=False, fog_near=130, fog_far=440),
     zones=[
         zone('city', 'Stoke, the Warm City', ring(0, 120), top='ash', under='ash', amp=4, base=112, particles='ash', sound='wind',
-             scatter=[sc('ember_rock', .5, 2), sc('light_lily', .3, 2), sc('cinder_grass', .8, 14, on='ash'), sc('waymark', .15), sc('icicle', .4, 2, y='roof'), sc('sootcap', .35, 4)],
+             scatter=[sc('ember_rock', .2), sc('light_lily', .3, 2), sc('cinder_grass', .8, 14, on='ash'), sc('waymark', .15), sc('icicle', .4, 2, y='roof'), sc('sootcap', .35, 4)],
              spawns=[sp('soot_hen', 8, (2, 4)), sp('lantern_snail', 5, (1, 2))]),
         zone('slag_fields', 'The Slag Fields', around('mines', 'slag_fields'), top='scorched_slag', under='slagstone', amp=17, base=112, particles='flame', sound='lava',
-             scatter=[sc('slag_pool', .3), sc('ember_rock', .35), sc('ember_crystal', .4, 2), sc('slag_heap', .5), sc('ember_spire', .4), sc('steam_vent', .35), sc('basalt_organ', .3), sc('old_cart', .12), sc('sootcap', .5, 5), sc('chain_stump', .12), sc('cinder_grass', .5, 8)],
+             scatter=[sc('slag_pool', .3), sc('ember_rock', .2), sc('ember_crystal', .4, 2), sc('slag_heap', .5), sc('ember_spire', .4), sc('steam_vent', .35), sc('basalt_organ', .3), sc('old_cart', .12), sc('sootcap', .5, 5), sc('chain_stump', .12), sc('cinder_grass', .5, 8)],
              spawns=[sp('cinderling', 14, (2, 4)), sp('stoker', 7, 1), sp('bellows_toad', 6, 1), sp('slagback', 9, (1, 3))]),
         zone('ice_edge', 'The Ice Edge', around('kings_stair', 'winter_garden', 'ice_edge'), top='snow_block', under='packed_ice', stone='packed_ice', amp=14, base=115, particles='snow', sound='wind',
              scatter=[sc('quartz_rock', .35), sc('ice_spike', .5, 3), sc('icicle', .9, 5, y='roof'), sc('frozen_cart', .1), sc('buried_house', .12), sc('waymark', .15), sc('snow', .9, 40)],
@@ -53,7 +53,7 @@ block('lift_down', 'Lift, Down', 'circuit', [BRASS, '#a9cfe0', '#4b3a26'], hard=
 block('sun_tile', 'Sun Tile', 'tiles', ['#efe3c4', '#d8c79c', '#fff6df'], hard=3)
 block('sun_tile_hot', 'Glowing Sun Tile', 'tiles', [EMBER, '#ffb347', '#c03a10'], hard=3, light=10, glow=True, drops='sun_tile')
 block('rime_ice', 'Slippery Ice', 'ice', [RIME, '#cfe8f2', '#86b4cc'], slip=.97)
-block('embersteel_ore', 'Embersteel Ore', 'ore', [SLAG, '#ff7a2a', '#ffb060'], hard=3, light=4, ore=('raw_embersteel', 20, 150, 9))
+block('embersteel_ore', 'Embersteel Ore', 'ore', [SLAG, '#ff7a2a', '#ffb060'], hard=3, light=4, ore=('raw_embersteel', 20, 150, 5))
 block('washing', 'Washing', 'cloth', ['#e8e2d4', '#c4573a', '#5a86a0'], shape='pane', hard=.2, solid=False)
 block('washing_red', 'Red Washing', 'cloth', ['#c4573a', '#a8432c', '#e08a6a'], shape='pane', hard=.2, solid=False)
 block('washing_blue', 'Blue Washing', 'cloth', ['#5a86a0', '#436a82', '#8ab0c4'], shape='pane', hard=.2, solid=False)

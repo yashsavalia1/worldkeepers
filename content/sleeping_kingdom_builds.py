@@ -862,7 +862,7 @@ def kings_house(g0, p):
     for z in range(18, 28, 2): [S(x, P + 1, z, 'spruce_stairs[facing=north]') for x in (35, 36, 37, 39, 40, 41)]
     for x in range(36, 41): S(x, P + 1, 30, 'smooth_quartz'); S(x, P + 2, 30, 'candle[candles=2,lit=true]' if x % 2 else 'air')
     for z in (17, 23, 29): S(38, P + 12, z, 'lantern[hanging=true]')
-    Q = ('blue_wool', 'cornflower', 'white_tulip', 'pink_tulip', 'azure_bluet', 'allium')  # a garden sewn like a quilt
+    Q = ('blue_wool', 'cornflower', 'white_tulip', 'pink_tulip', 'regions_unexplored:purple_lupine', 'regions_unexplored:pink_snowbelle')  # a garden sewn like a quilt
     for x, z in rect(11, 23, 29, 35):
         if (x - 11) % 6 == 0 or (z - 23) % 6 == 0: S(x, P + 1, z, LEAF('oak') if not ((x - 14) % 6 == 0 or (z - 26) % 6 == 0) else 'air')
         else: S(x, P, z, 'grass_block'); S(x, P + 1, z, Q[1 + ((x - 11) // 6 + (z - 23) // 6 * 2) % 5])

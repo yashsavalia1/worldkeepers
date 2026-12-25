@@ -103,10 +103,12 @@ public final class MobSystem {
                 MobData.of(server).tick(server);
                 Fight.sweep();
             }
-            Spawner.tick(server);
             Show.tick(server);
         });
-        net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents.SERVER_STOPPED.register(server -> Show.reset());
+        net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents.SERVER_STOPPED.register(server -> {
+            Show.reset();
+            Spawner.reset();
+        });
         net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents.AFTER_DEATH.register((e, source) -> {
             if (e instanceof ServerPlayer p) fell(p);
         });
@@ -141,10 +143,11 @@ public final class MobSystem {
 
     private static void register(MobDef d) {
         ResourceLocation id = ResourceLocation.parse(d.id);
-        EntityType<WkMob> type = Registry.register(BuiltInRegistries.ENTITY_TYPE, id, EntityType.Builder.<WkMob>of(WkMob::new, MobCategory.MISC)
+        EntityType<WkMob> type = Registry.register(BuiltInRegistries.ENTITY_TYPE, id, EntityType.Builder.<WkMob>of(WkMob::new, Spawner.category(d))
                 .sized(d.width, d.height).eyeHeight(d.height * .85f).clientTrackingRange(d.boss() ? 10 : d.width >= 6 ? 14 : 6).updateInterval(2).build(KNOWN));
         MobDef.ALL.put(d.id, d);
         MobDef.TYPES.put(type, d);
+        Spawner.place(type, d);
         FabricDefaultAttributeRegistry.register(type, WkMob.attributes(d));
         int tint = Content.color(Content.str(Content.world(d.ns), "tint", null), 0x8090A0), spot = Mth.hsvToRgb((d.id.hashCode() & 255) / 255f, .6f, .95f);
         EGGS.put(d.id, Registry.register(BuiltInRegistries.ITEM, ResourceLocation.fromNamespaceAndPath(d.ns, d.path + "_spawn_egg"), new SpawnEggItem(type, 0xFF000000 | tint, 0xFF000000 | spot, new Item.Properties()) {

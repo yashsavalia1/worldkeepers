@@ -1,0 +1,128 @@
+{
+  "version": 1,
+  "displayDebugData": false,
+  "enabled": true,
+  "leafSize": 5,
+  "leafLifespan": 200,
+  "leafSpawnRate": 6,
+  "coniferLeafSpawnRate": 2,
+  "cherrySpawnRate": 8,
+  "snowflakeSpawnRate": 8,
+  "dropFromPlayerPlacedBlocks": true,
+  "leavesOnBlockHit": true,
+  "minimumFreeSpaceBelow": 1,
+  "windEnabled": true,
+  "windlessDimensions": [
+    "minecraft:the_end",
+    "minecraft:the_nether"
+  ],
+  "leafSettings": {
+    "regions_unexplored:pine_leaves": {
+      "spawnRateFactor": 1.0,
+      "isConiferBlock": true,
+      "spawnBreakingLeaves": true
+    },
+    "regions_unexplored:dead_pine_leaves": {
+      "spawnRateFactor": 1.0,
+      "isConiferBlock": true,
+      "spawnBreakingLeaves": true
+    },
+    "regions_unexplored:larch_leaves": {
+      "spawnRateFactor": 1.0,
+      "isConiferBlock": true,
+      "spawnBreakingLeaves": true
+    },
+    "regions_unexplored:golden_larch_leaves": {
+      "spawnRateFactor": 1.0,
+      "isConiferBlock": true,
+      "spawnBreakingLeaves": true
+    },
+    "regions_unexplored:redwood_leaves": {
+      "spawnRateFactor": 1.0,
+      "isConiferBlock": true,
+      "spawnBreakingLeaves": true
+    },
+    "regions_unexplored:cypress_leaves": {
+      "spawnRateFactor": 1.0,
+      "isConiferBlock": true,
+      "spawnBreakingLeaves": true
+    },
+    "regions_unexplored:blackwood_leaves": {
+      "spawnRateFactor": 1.0,
+      "isConiferBlock": true,
+      "spawnBreakingLeaves": true
+    },
+    "minecraft:spruce_leaves": {
+      "spawnRateFactor": 1.0,
+      "isConiferBlock": true,
+      "spawnBreakingLeaves": true
+    },
+    "regions_unexplored:maple_leaves": {
+      "spawnRateFactor": 1.6,
+      "isConiferBlock": false,
+      "spawnBreakingLeaves": true
+    },
+    "regions_unexplored:red_maple_leaves": {
+      "spawnRateFactor": 1.6,
+      "isConiferBlock": false,
+      "spawnBreakingLeaves": true
+    },
+    "regions_unexplored:orange_maple_leaves": {
+      "spawnRateFactor": 1.6,
+      "isConiferBlock": false,
+      "spawnBreakingLeaves": true
+    },
+    "regions_unexplored:silver_birch_leaves": {
+      "spawnRateFactor": 1.6,
+      "isConiferBlock": false,
+      "spawnBreakingLeaves": true
+    },
+    "bone_orchard:rust_leaves": {
+      "spawnRateFactor": 1.6,
+      "isConiferBlock": false,
+      "spawnBreakingLeaves": true
+    },
+    "bone_orchard:ember_leaves": {
+      "spawnRateFactor": 1.6,
+      "isConiferBlock": false,
+      "spawnBreakingLeaves": true
+    },
+    "bone_orchard:gold_leaves": {
+      "spawnRateFactor": 1.6,
+      "isConiferBlock": false,
+      "spawnBreakingLeaves": true
+    },
+    "regions_unexplored:palm_leaves": {
+      "spawnRateFactor": 0.0,
+      "isConiferBlock": false,
+      "spawnBreakingLeaves": true
+    },
+    "firstmark:clipped_hedge": {
+      "spawnRateFactor": 0.0,
+      "isConiferBlock": false,
+      "spawnBreakingLeaves": true
+    },
+    "false_heaven:clipped_hedge": {
+      "spawnRateFactor": 0.0,
+      "isConiferBlock": false,
+      "spawnBreakingLeaves": true
+    },
+    "sleeping_kingdom:seam_hedge": {
+      "spawnRateFactor": 0.0,
+      "isConiferBlock": false,
+      "spawnBreakingLeaves": true
+    },
+    "sleeping_kingdom:dream_hedge": {
+      "spawnRateFactor": 0.0,
+      "isConiferBlock": false,
+      "spawnBreakingLeaves": true
+    }
+  },
+  "leafSpawners": [],
+  "fallSpawnRateFactor": 1.8,
+  "winterSpawnRateFactor": 0.1,
+  "startingSpawnRadius": 0,
+  "decaySpawnRateFactor": 2.6,
+  "maxDecayLeaves": 9,
+  "registerParticles": true
+}

@@ -1,6 +1,6 @@
 """bridge.py   the plan (design/) as items, blocks, ores, crops, liquids and recipes. wk.load() calls extend() after every content file, gen.py calls files() and missing().
 What content/ or an owner's own file defines stays, only its name and text come from the plan. Every id of the plan is the id in the game."""
-import functools, json, re, sys, zlib
+import functools, json, math, re, sys, zlib
 from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 
@@ -14,6 +14,13 @@ ORES = {'firstmark:signal_crystal': (-60, 0, 6), 'museum:cloudy_amber': (30, 78,
 MORE_ORES = {'workshop': [('zinc_ore', 'Zinc Ore', 'create:raw_zinc', ['#f2efe8', '#8fb0a4'], (40, 130, 7)), ('copper_ore', 'Copper Ore', 'minecraft:raw_copper', ['#f2efe8', '#d0744a'], (40, 130, 7))]}
 # Ore blocks of today that give something else now. None: not an ore any more.
 GIVES = {'museum:buried_crate': 'museum:brass_scrap', 'last_migration:trodden_seam': 'last_migration:dirty_wool', 'sleeping_kingdom:dream_vein': 'sleeping_kingdom:dream_thread', 'sleeping_kingdom:feather_seam': None, 'borrowed_moon:staple_scrap': 'borrowed_moon:staple_scrap', 'empty_throne:gilt_seam': 'empty_throne:gilt_seam'}
+# Rocks on the open land with ore in them, so that the first set needs no tunnels: name, stone, the ore blocks in it, how often in a chunk, and the areas (none: all, a leading ! leaves one out). What has none here has rocks of its own in content/.
+ROCKS = {'firstmark': [('iron_rock', 'stone', {'iron_ore': 6, 'coal_ore': 3}, .07, '!fields')],
+         'workshop': [('tack_rock', 'chalk_rock', {'tack_ore': 8}, .3, ''), ('zinc_rock', 'chalk_rock', {'zinc_ore': 4, 'copper_ore': 4}, .06, ''), ('graphite_rock', 'chalk_rock', {'graphite_ore': 7}, .12, 'paper_islands')],
+         'last_migration': [('wheel_iron_rock', 'shelf_rock', {'raw_wheel_iron_ore': 8}, .1, 'dry_shelf')],
+         'sleeping_kingdom': [('vein_rock', 'chalkstone', {'dream_vein': 7}, .1, ''), ('silver_rock', 'chalkstone', {'dream_silver_ore': 8}, .1, '_dream')],
+         'bone_orchard': [('giantiron_rock', 'marl', {'giantiron_ore': 8}, .1, ''), ('amber_rib', 'weathered_bone', {'bone_amber_ore': 7}, .12, 'rib_hills')],
+         'seventh_expedition': [('gun_ore_rock', 'yard_rock', {'scale_ore': 7}, .15, '')]}
 NO_VEIN = {'bone_orchard:long_bone', 'false_heaven:hanging_stone', 'borrowed_moon:staple_scrap', 'museum:buried_crate'}
 # Crops of the plan: the ground they grow on besides a field, the ripe plant (None: another block grows out of it).
 CROPS = {'museum:late_thyme': (), 'workshop:ladder_beans': (), 'buried_sun:sunwort': (), 'last_migration:barley': (), 'sleeping_kingdom:lavender': (), 'bone_orchard:marrowfat_peas': ('!bone_orchard:bone_soil',), 'bone_orchard:giants_seed': ('!bone_orchard:bone_soil',),
@@ -29,7 +36,7 @@ ELSEWHERE = {'reinfchest': (['firstmark:steel_chest', 'museum:brass_chest', 'wor
                              ['firstmark:steel_watering_can', 'museum:brass_watering_can', 'museum:brass_tiller', 'museum:brass_sickle', 'workshop:tack_watering_can', 'workshop:tack_tiller', 'workshop:tack_sickle'])}
 OWNER = {i: mod for mod, lists in ELSEWHERE.items() for l in lists for i in l}
 # What stands for a whole family in a recipe.
-TAGS = {'minecraft:oak_planks': 'minecraft:planks', 'minecraft:oak_trapdoor': 'minecraft:wooden_trapdoors', 'minecraft:white_wool': 'minecraft:wool', 'minecraft:chest': 'c:chests/wooden'}
+TAGS = {'minecraft:oak_planks': 'minecraft:planks', 'minecraft:spruce_planks': 'minecraft:planks', 'minecraft:oak_trapdoor': 'minecraft:wooden_trapdoors', 'minecraft:white_wool': 'minecraft:wool', 'minecraft:chest': 'c:chests/wooden'}
 # Already there with the very same recipe.
 USUAL = {('minecraft:iron_ingot', 'minecraft:raw_iron'), ('minecraft:copper_ingot', 'minecraft:raw_copper'), ('minecraft:book', 'minecraft:paper'), ('minecraft:bookshelf', 'minecraft:oak_planks'), ('create:zinc_ingot', 'create:raw_zinc')}
 # Recipes of other mods that go away, by id. Their things carry the same ids and are hidden in the recipe book.
@@ -123,6 +130,22 @@ def extend(w):
         gives = str(b['ore'][0]) if b.get('ore') else b['id']; k = things().get(gives if ':' in gives else f'{ns}:{gives}')
         if k and k.get('kind') == 'ore' and 'tools1' in k['need']: b['need'] = f'{ns}:1'
 
+    for id, stone, ores, often, area in ROCKS.get(ns, []):
+        wk.prefab(id, (7, 6, 7), base=(3, 1, 3))(functools.partial(rock, stone, [o for o, n in ores.items() for _ in range(n)]))
+        for z in data['world']['zones']:
+            if area.lstrip('!') in z['id'] and area[:1] != '!' or area[:1] == '!' and area[1:] not in z['id']: z['scatter'].append(wk.sc(id, often))
+
+
+def rock(stone, ores, g):
+    """A round rock, half a block of it in the ground, with a slanting vein of exactly these blocks on its outside."""
+    body = {(x, y, z) for x in range(7) for y in range(6) for z in range(7) if (x - 3) ** 2 + ((y - 2) * 1.1) ** 2 + (z - 3) ** 2 < 9.6}
+    skin = [c for c in body if c[1] > 1 and any((c[0] + a, c[1], c[2] + d) not in body for a, d in ((1, 0), (-1, 0), (0, 1), (0, -1)))]
+    turn = lambda c: math.atan2(c[2] - 3, c[0] - 3) % math.tau; slant = lambda c: abs(c[1] - 3 - .8 * math.sin(turn(c)))
+    skin = sorted(skin, key=lambda c: (slant(c) > .9, turn(c), slant(c))); vein = [c for c in skin if slant(c) <= .9]  # a band around it, evenly shared by all four sides
+    skin = [vein[k * len(vein) // len(ores)] for k in range(len(ores))]
+    for c in body: g.set(*c, stone)
+    for c, o in zip(skin, ores): g.set(*c, o)
+
 
 def create(w, wk, id, x):
     """A thing nobody has defined."""
@@ -191,8 +214,14 @@ def shared():
     out = {f'data/minecraft/tags/block/incorrect_for_{m}_tool.json': tag(ids('needs_tools')) for m in ('wooden', 'stone', 'iron', 'gold', 'diamond', 'netherite')} | {f'data/worldkeepers/tags/block/needs_tools/{ns}.json': tag([{'id': f'#{ns}:needs_tools', 'required': False}]) for ns in places()}
     made = sorted({r['out'] for ns in places() for r in recipes(ns) if r['out'].split(':')[0] not in ('minecraft', *places(), 'worldkeepers')} - BESIDE)
     listed = [dict(id=i, out=r['out'], n=r['n'], how=r['how'], ins=[k for k, _ in r['ins']], **({'grid': r['grid'], 'key': r['key']} if r['how'] == 'craft' else {}), mods=mods(r)) for ns in places() for i, r in written(ns)]
-    for i, x in things().items():  # what nobody can craft has a page in the recipe book that says where it comes from
-        if 'how' in x: out[f'assets/emi/recipe/additions/wk_{i.replace(":", "_")}.json'] = json.dumps({'type': 'emi:info', 'stacks': [f'item:{i}'], 'text': [x['how'].replace('%', '%%')]}, ensure_ascii=False)
+    lies = {}  # the metal of a world lies in its dungeons and small places as well, see design/loot.py
+    for ns, at in plan()['spoils'].items():
+        called = {p['id']: p['name'] for p in places()[ns]['places']}
+        for d, (chests, mini) in at.items():
+            for i in chests: lies.setdefault(i, []).append(called[d])
+    for i in sorted({*lies, *(i for i, x in things().items() if 'how' in x)}):  # a page in the recipe book that says where it comes from
+        x = things().get(i, {}); text_ = ' '.join([*([x['how']] if 'how' in x else []), *(['Also in the chests here: ' + ', '.join(lies[i]) + '.'] if i in lies else [])])
+        out[f'assets/emi/recipe/additions/wk_{i.replace(":", "_")}.json'] = json.dumps({'type': 'emi:info', 'stacks': [f'item:{i}'], 'text': [text_.replace('%', '%%')]}, ensure_ascii=False)
     out['data/create/tags/block/fan_processing_catalysts/haunting.json'] = tag([{'id': 'sleeping_kingdom:dream_fire', 'required': False}])
     return out | {'data/c/tags/block/ores.json': tag(ids('ores')), 'data/worldkeepers/tags/block/vein_ores.json': tag([{'id': '#c:ores', 'required': False}, *ids('ores')]), 'wk/gone.json': json.dumps(dict(recipes=listed, out=[*made, 'minecraft:paper'], ids=[*GONE, *CLASH])),
                   'assets/emi/index/stacks/worldkeepers.json': json.dumps({'filters': [f'/^{i}$/' for i in [*GONE, '.*:unfinished_.*']]})}

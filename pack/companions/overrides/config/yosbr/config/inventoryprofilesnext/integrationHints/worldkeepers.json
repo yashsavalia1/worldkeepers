@@ -1,0 +1,233 @@
+{
+    "dev.worldkeepers.client.enchanting.EnchantScreen": {
+        "ignore": true
+    },
+    "com.li64.tide.client.gui.screens.AnglingTableScreen": {
+        "playerSideOnly": true
+    },
+    "com.tom.storagemod.screen.StorageTerminalScreen": {
+        "playerSideOnly": true,
+        "buttonHints": {
+            "SORT": {
+                "horizontalOffset": 18,
+                "bottom": 0
+            },
+            "SORT_COLUMNS": {
+                "horizontalOffset": 18,
+                "bottom": 0
+            },
+            "SORT_ROWS": {
+                "horizontalOffset": 18,
+                "bottom": 0
+            }
+        }
+    },
+    "com.tom.storagemod.screen.CraftingTerminalScreen": {
+        "playerSideOnly": true,
+        "buttonHints": {
+            "SORT": {
+                "horizontalOffset": 18,
+                "bottom": 0
+            },
+            "SORT_COLUMNS": {
+                "horizontalOffset": 18,
+                "bottom": 0
+            },
+            "SORT_ROWS": {
+                "horizontalOffset": 18,
+                "bottom": 0
+            }
+        }
+    },
+    "com.tom.storagemod.screen.FilingCabinetScreen": {
+        "playerSideOnly": true
+    },
+    "com.tom.storagemod.screen.ItemFilterScreen": {
+        "playerSideOnly": true
+    },
+    "com.tom.storagemod.screen.TagItemFilterScreen": {
+        "playerSideOnly": true
+    },
+    "com.simibubi.create.content.logistics.filter.FilterScreen": {
+        "playerSideOnly": true,
+        "buttonHints": {
+            "SORT": {
+                "horizontalOffset": 8,
+                "bottom": 8
+            },
+            "SORT_COLUMNS": {
+                "horizontalOffset": 8,
+                "bottom": 8
+            },
+            "SORT_ROWS": {
+                "horizontalOffset": 8,
+                "bottom": 8
+            }
+        }
+    },
+    "com.simibubi.create.content.logistics.filter.AttributeFilterScreen": {
+        "playerSideOnly": true,
+        "buttonHints": {
+            "SORT": {
+                "horizontalOffset": 22,
+                "bottom": 8
+            },
+            "SORT_COLUMNS": {
+                "horizontalOffset": 22,
+                "bottom": 8
+            },
+            "SORT_ROWS": {
+                "horizontalOffset": 22,
+                "bottom": 8
+            }
+        }
+    },
+    "com.simibubi.create.content.logistics.filter.PackageFilterScreen": {
+        "playerSideOnly": true,
+        "buttonHints": {
+            "SORT": {
+                "horizontalOffset": 11,
+                "bottom": 8
+            },
+            "SORT_COLUMNS": {
+                "horizontalOffset": 11,
+                "bottom": 8
+            },
+            "SORT_ROWS": {
+                "horizontalOffset": 11,
+                "bottom": 8
+            }
+        }
+    },
+    "com.simibubi.create.content.logistics.packagePort.PackagePortScreen": {
+        "playerSideOnly": true,
+        "buttonHints": {
+            "SORT": {
+                "horizontalOffset": 13,
+                "bottom": 0
+            },
+            "SORT_COLUMNS": {
+                "horizontalOffset": 13,
+                "bottom": 0
+            },
+            "SORT_ROWS": {
+                "horizontalOffset": 13,
+                "bottom": 0
+            }
+        }
+    },
+    "com.simibubi.create.content.equipment.toolbox.ToolboxScreen": {
+        "playerSideOnly": true,
+        "buttonHints": {
+            "SORT": {
+                "horizontalOffset": 41,
+                "bottom": 6
+            },
+            "SORT_COLUMNS": {
+                "horizontalOffset": 41,
+                "bottom": 6
+            },
+            "SORT_ROWS": {
+                "horizontalOffset": 41,
+                "bottom": 6
+            }
+        }
+    },
+    "com.simibubi.create.content.equipment.blueprint.BlueprintScreen": {
+        "playerSideOnly": true,
+        "buttonHints": {
+            "SORT": {
+                "horizontalOffset": 3,
+                "bottom": 8
+            },
+            "SORT_COLUMNS": {
+                "horizontalOffset": 3,
+                "bottom": 8
+            },
+            "SORT_ROWS": {
+                "horizontalOffset": 3,
+                "bottom": 8
+            }
+        }
+    },
+    "com.simibubi.create.content.logistics.redstoneRequester.RedstoneRequesterScreen": {
+        "playerSideOnly": true,
+        "buttonHints": {
+            "SORT": {
+                "horizontalOffset": 58,
+                "bottom": 3
+            },
+            "SORT_COLUMNS": {
+                "horizontalOffset": 58,
+                "bottom": 3
+            },
+            "SORT_ROWS": {
+                "horizontalOffset": 58,
+                "bottom": 3
+            }
+        }
+    },
+    "com.simibubi.create.content.schematics.table.SchematicTableScreen": {
+        "playerSideOnly": true,
+        "buttonHints": {
+            "SORT": {
+                "horizontalOffset": 8,
+                "bottom": 8
+            },
+            "SORT_COLUMNS": {
+                "horizontalOffset": 8,
+                "bottom": 8
+            },
+            "SORT_ROWS": {
+                "horizontalOffset": 8,
+                "bottom": 8
+            }
+        }
+    },
+    "com.simibubi.create.content.schematics.cannon.SchematicannonScreen": {
+        "playerSideOnly": true,
+        "buttonHints": {
+            "SORT": {
+                "horizontalOffset": 8,
+                "bottom": 8
+            },
+            "SORT_COLUMNS": {
+                "horizontalOffset": 8,
+                "bottom": 8
+            },
+            "SORT_ROWS": {
+                "horizontalOffset": 8,
+                "bottom": 8
+            }
+        }
+    },
+    "com.tom.storagemod.screen.LevelEmitterScreen": {
+        "playerSideOnly": true
+    },
+    "com.simibubi.create.content.logistics.stockTicker.StockKeeperRequestScreen": {
+        "ignore": true
+    },
+    "com.simibubi.create.content.logistics.stockTicker.StockKeeperCategoryScreen": {
+        "ignore": true
+    },
+    "com.simibubi.create.content.logistics.factoryBoard.FactoryPanelSetItemScreen": {
+        "ignore": true
+    },
+    "com.simibubi.create.content.redstone.link.controller.LinkedControllerScreen": {
+        "playerSideOnly": true,
+        "buttonHints": {
+            "SORT": {
+                "horizontalOffset": 2,
+                "bottom": 8
+            },
+            "SORT_COLUMNS": {
+                "horizontalOffset": 2,
+                "bottom": 8
+            },
+            "SORT_ROWS": {
+                "horizontalOffset": 2,
+                "bottom": 8
+            }
+        }
+    }
+}

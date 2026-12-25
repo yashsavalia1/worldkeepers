@@ -59,7 +59,7 @@ import java.util.*;
 public final class Ride {
     static final class Rider {
         String mode = "";
-        int level, target, tuck, dodged = -99, calm, jumped = -99, warmed = -999, loose;
+        int level, target, tuck, dodged = -99, calm, warmed = -999, loose;
         long rest;
         Vec3 at = Vec3.ZERO;
         Mount mount;
@@ -309,12 +309,6 @@ public final class Ride {
         return false;
     }
 
-    /** away: flat, one long, pointing from the wall. */
-    private static boolean wall(ServerPlayer p, Vec3 away) {
-        if (Math.abs(away.y) > .01 || Math.abs(away.lengthSqr() - 1) > .01) return false;
-        return !p.level().noCollision(p, p.getBoundingBox().deflate(0, .3, 0).expandTowards(away.scale(-.7)));
-    }
-
     /** How hard the air rises here: fire, lava, embers, a hot stove, up to 26 blocks below, in a column three wide. */
     public static double warmth(Entity p) {
         BlockPos.MutableBlockPos c = new BlockPos.MutableBlockPos();
@@ -418,14 +412,6 @@ public final class Ride {
                 if (!r.mode.equals("glide") || p.onGround() || time - r.warmed < 150 || warmth(p) <= 0) return;
                 r.warmed = time;
                 Hooks.signal(p, "ride:updraft");
-            }
-            case "wall" -> {
-                if (p.onGround() || p.isPassenger() || time - r.jumped < 3 || !wall(p, d.at())) return;
-                r.jumped = time;
-                p.resetFallDistance();
-                level.sendParticles(ParticleTypes.CLOUD, p.getX() - d.at().x * .4, p.getY() + .4, p.getZ() - d.at().z * .4, 6, .1, .1, .1, .03);
-                sound(p, "sfx.hit_soft", .8f, 1.4f);
-                Hooks.signal(p, "ride:walljump");
             }
             case "hook" -> hook(p, r, d);
             case "whistle" -> whistle(p, r);

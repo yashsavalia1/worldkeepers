@@ -55,7 +55,7 @@ class Game:
         self.name, self.log = name, OUT / f"{NOW}_{name}.log"
         self.answers, self.events = {}, queue.Queue()
         self.out = open(self.log, "a")
-        self.p = subprocess.Popen(list(map(str, cmd)), cwd=cwd, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, errors="replace")
+        self.p = subprocess.Popen(list(map(str, cmd)), cwd=cwd, env={**os.environ, "ALSOFT_DRIVERS": "null"}, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, errors="replace")
         Game.all.append(self)
         threading.Thread(target=self.read, daemon=True).start()
 

@@ -21,7 +21,6 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.level.Level;
 
 import java.util.*;
-import java.util.function.BiFunction;
 import java.util.function.Function;
 import java.util.stream.Stream;
 
@@ -31,11 +30,6 @@ import static dev.worldkeepers.core.Content.*;
 public final class Quests {
     /** Things to do that can happen again and so are no quests, in the form of a {@link #journal} entry. */
     public static final List<Function<ServerPlayer, List<JsonObject>>> ALSO = new ArrayList<>();
-    /** World to a function that sends somebody to another place first, for example to a bridge that is not built yet. */
-    public static final Map<String, BiFunction<ServerPlayer, GlobalPos, GlobalPos>> DETOUR = new HashMap<>();
-    /** Where a step leads right now, for things that move, by "quest id step id". null: its pin. */
-    public static final Map<String, Function<ServerPlayer, GlobalPos>> MOVES = new HashMap<>();
-
     /** The first thing a step waits for, for pages that name items. kind: have or signal. extra is always empty and goes with LastMigrationTests. */
     public record Goal(String kind, String id, int n, String extra) {}
 
@@ -80,7 +74,7 @@ public final class Quests {
         return flag(quest, "own", false);
     }
 
-    private static Save.Book book(ServerPlayer p, JsonObject quest) {
+    static Save.Book book(ServerPlayer p, JsonObject quest) {
         Save save = Save.of(p.server);
         return own(quest) ? save.own(p) : save.all;
     }
@@ -203,14 +197,14 @@ public final class Quests {
         return key.startsWith("kill:") || key.startsWith("did:") || key.startsWith("in:");
     }
 
-    private static int value(Save.Book b, Save.Quest q, String step, String key) {
+    static int value(Save.Book b, Save.Quest q, String step, String key) {
         if (fresh(key)) return q == null ? 0 : q.have.getOrDefault(step + " " + key, 0);
         int n = b.seen.getOrDefault(key, 0);
         if (key.startsWith("got:")) for (String made : List.of("craft:", "made:")) n = Math.max(n, b.seen.getOrDefault(made + key.substring(4), 0));
         return n;
     }
 
-    private static boolean met(Save.Book b, Save.Quest q, String step, Want w) {
+    static boolean met(Save.Book b, Save.Quest q, String step, Want w) {
         return w.keys.stream().anyMatch(k -> value(b, q, step, k) >= w.n);
     }
 
@@ -407,6 +401,7 @@ public final class Quests {
             return home != null ? home : WorldSystem.locate(p.server, pin);
         }
         ResourceKey<Level> world = Worldkeepers.dimension(pin.substring(0, cut));
+        for (JsonObject o : objects(Design.world(pin.substring(0, cut)), "places")) if (str(o, "kind", "").equals("town") && str(o, "id", "").equals(pin.substring(cut + 1))) return Ways.town(p.server, pin.substring(0, cut));
         ServerLevel level = p.server.getLevel(world);
         BlockPos at = level == null ? null : p.level() == level ? Dungeons.next(p, pin) : null;
         if (at == null && level != null) at = Dungeons.nearest(level, pin, p.level() == level ? p.blockPosition() : BlockPos.ZERO);
@@ -419,15 +414,14 @@ public final class Quests {
         return id.getPath().equals("world") ? id.getNamespace() : at.dimension() == Level.OVERWORLD ? "firstmark" : "";
     }
 
-    private static void light(ServerPlayer p, JsonObject t, String key, String pin) {
-        GlobalPos there = MOVES.getOrDefault(key, x -> null).apply(p);
-        if (there == null) there = where(p, pin);
-        pin = pin.replace('/', ':');
-        var detour = there == null ? null : DETOUR.get(ns(there));
-        if (detour != null) there = detour.apply(p, there);
-        // The client reads the world from the pin.
+    private static void light(JsonObject t, Ways.Way way, String ns) {
+        if (!way.label().isEmpty()) t.addProperty("label", way.label());
+        if (!way.line().isEmpty()) t.addProperty("text", str(t, "text", "") + "\n" + way.line());
+        GlobalPos there = way.at();
+        String pin = way.pin().replace('/', ':');
+        // The client reads the world from the pin. Without a place there is no pin either: it would look for a person of that name.
         if (there != null && (pin.isEmpty() || Worldkeepers.dimension(pin.substring(0, pin.indexOf(':'))) != there.dimension())) pin = ns(there) + ":" + pin.substring(pin.indexOf(':') + 1);
-        t.addProperty("pin", pin);
+        t.addProperty("pin", there == null ? ns + ":" : pin);
         if (there == null) return;
         JsonArray pos = new JsonArray();
         for (int i : new int[]{there.pos().getX(), there.pos().getY(), there.pos().getZ()}) pos.add(i);
@@ -444,7 +438,7 @@ public final class Quests {
             JsonObject who = Content.get("npcs", str(q, "giver", "")), o = entry(q, "active"), t = step("0", "Right-click " + str(who, "name", "") + ", " + low(str(who, "job", "")) + ". " + str(who, "where", "") + ".", 1, 0, false, true);
             o.addProperty("offer", true);
             o.addProperty("why", str(who, "name", "") + " has something new for you.");
-            light(p, t, "", str(q, "giver", ""));
+            light(t, new Ways.Way(where(p, str(q, "giver", "")), str(q, "giver", ""), "", ""), world(q));
             JsonArray steps = new JsonArray();
             steps.add(t);
             o.add("steps", steps);
@@ -469,7 +463,7 @@ public final class Quests {
                     JsonArray items = new JsonArray();
                     for (Want w : wants) if (w.keys.getFirst().startsWith("got:") && !met(b, q, sid, w)) items.add(w.keys.getFirst().substring(4));
                     if (!items.isEmpty()) t.add("items", items);
-                    if (first) light(p, t, id + " " + sid, str(s, "pin", ""));
+                    if (first) light(t, Ways.of(p, json, s), world(json));
                     first = false;
                 }
                 steps.add(t);

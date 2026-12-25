@@ -5,6 +5,9 @@ import com.google.gson.JsonObject;
 import dev.worldkeepers.Worldkeepers;
 import dev.worldkeepers.core.Content;
 import dev.worldkeepers.world.Plan.Place;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.util.RandomSource;
+import net.minecraft.world.level.levelgen.feature.ConfiguredFeature;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -440,21 +443,81 @@ final class Decor {
                 if (id.isEmpty()) continue;
                 SplittableRandom r = random(terrain.seed(), x0 >> 4, z0 >> 4, salt);
                 if (r.nextDouble() > Content.num(s, "chance", .3)) continue;
-                BlockState state = Build.state(id);
+                // A slash means something that grows as a whole: a tree, a bush, a patch of flowers.
+                boolean whole = id.indexOf('/') > 0, ground = Content.str(s, "y", "surface").equals("ground");
+                ConfiguredFeature<?, ?> grows = whole ? level.registryAccess().registryOrThrow(Registries.CONFIGURED_FEATURE).get(ResourceLocation.parse(id)) : null;
+                if (whole && grows == null) continue;
+                BlockState state = whole ? Blocks.AIR.defaultBlockState() : Build.state(id);
                 Set<Block> on = on(s.get("on"));
                 for (int k = Content.integer(s, "count", 1); k > 0; k--) {
                     int x = x0 + r.nextInt(16), z = z0 + r.nextInt(16);
+                    if (whole) {
+                        // A slope or a tall plant is in the way of many a tree: look for another place in this chunk.
+                        boolean stands = grow(grows, id, x, z, i, around, on, r);
+                        for (int more = id.contains(":tree/") ? 7 : 0; !stands && more > 0; more--) stands = grow(grows, id, x0 + r.nextInt(16), z0 + r.nextInt(16), i, around, on, r);
+                        continue;
+                    }
+                    if (ground) {
+                        earth(state, x0 + 5 + r.nextInt(6), z0 + 5 + r.nextInt(6), i, around, r);
+                        continue;
+                    }
                     int built = pads.stream().mapToInt(p -> p.what(x, z)).max().orElse(0);
                     if (built == Foot.BUILT || built == Foot.LAWN && !state.getCollisionShape(level, BlockPos.ZERO).isEmpty()) continue;
                     if (plan.wild) {
-                        int g = chunk.getHeight(Heightmap.Types.WORLD_SURFACE_WG, x & 15, z & 15);
-                        if (terrain.zoneIndex(x, g, z) == i) plant(state, x, g + 1, z, false, on, r);
+                        Spot at = open(x, z, i, around, r);
+                        if (at != null) plant(state, x, at.y + 1, z, false, on, r);
                         continue;
                     }
                     Spot at = spot(x, z, Content.str(s, "y", "surface"), around, r, i);
                     if (at != null && built == Foot.LAWN && !lawn(x + shift, at.y, z, i)) continue;
                     if (at != null) plant(state, x + shift, at.down ? at.y - 1 : at.y + 1, z, at.down, on, r);
                 }
+            }
+        }
+    }
+
+    private boolean grow(ConfiguredFeature<?, ?> grows, String id, int x, int z, int zone, Roads.Near around, Set<Block> on, SplittableRandom r) {
+        boolean tree = id.contains(":tree/");
+        double room = !tree ? 2.5 : id.matches(".*(big|large|giant|mega|ultra|redwood|kapok).*") ? 10 : 6;
+        for (Pad p : around.pads()) if (!p.roof && p.outline(x, z) < room) return false;
+        Roads.Hit h = Roads.hit(around.ways(), x, z);
+        if (h != null && h.d() < Roads.HALF + (tree ? room - 2 : 1)) return false;
+        Spot at = open(x, z, zone, around, r);
+        if (at == null) return false;
+        BlockState holds = get(x + shift, at.y, z), here = get(x + shift, at.y + 1, z);
+        if (tree && (!holds.is(BlockTags.DIRT) && holds.getBlock() != terrain.zones[zone].top().getBlock() || !here.isAir() && !here.canBeReplaced() || !here.getFluidState().isEmpty())) return false;
+        if (!on.isEmpty() && !on.contains(holds.getBlock())) return false;
+        // Our places stay as they are: the guard around them counts for what grows.
+        boolean own = SiteFeature.OWN.get();
+        SiteFeature.OWN.set(false);
+        try {
+            return grows.place(level, level.getLevel().getChunkSource().getGenerator(), RandomSource.create(r.nextLong()), new BlockPos(x + shift, at.y + 1, z));
+        } finally {
+            SiteFeature.OWN.set(own);
+        }
+    }
+
+    /** The open ground of a zone. In the Overworld nothing of ours grows in snow or in the desert. */
+    private Spot open(int x, int z, int zone, Roads.Near around, SplittableRandom r) {
+        if (!plan.wild) return spot(x, z, "surface", around, r, zone);
+        int g = chunk.getHeight(Heightmap.Types.WORLD_SURFACE_WG, x & 15, z & 15);
+        float warm = level.getBiome(new BlockPos(x, g, z)).value().getBaseTemperature();
+        return warm < .2 || warm > 1.2 || terrain.zoneIndex(x, g, z) != zone ? null : new Spot(g, false);
+    }
+
+    /** A round spot of other earth. It never reaches into the next chunk. */
+    private void earth(BlockState s, int cx, int cz, int zone, Roads.Near around, SplittableRandom r) {
+        Spot at = open(cx, cz, zone, around, r);
+        if (at == null) return;
+        Block top = terrain.zones[zone].top().getBlock();
+        double size = 2 + r.nextDouble() * 3;
+        for (int x = cx - 5; x <= cx + 5; x++) for (int z = cz - 5; z <= cz + 5; z++) {
+            double d = Math.hypot(x - cx, z - cz) + r.nextDouble() * 1.4;
+            int px = x, pz = z;
+            if (d > size || !inside(x, z) || around.pads().stream().anyMatch(p -> p.what(px, pz) != 0)) continue;
+            for (int y = at.y + 3; y > at.y - 4; y--) if (get(x + shift, y, z).getBlock() == top) {
+                if (!get(x + shift, y + 1, z).canOcclude()) set(x + shift, y, z, s);
+                break;
             }
         }
     }

@@ -10,7 +10,7 @@ What a task waits for ("want", all of them), counted for the save:
   kill:<mob>*n, did:<counter>*n, in:<ns>    only what happens while the quest is open
   chest:<ns>/<place>*n   chests opened there      find:<ns>/<name>*n   marks "find:<name>" somebody came close to
   anything else is a signal. a|b: one of them is enough"""
-import json, re, sys
+import array, gzip, json, re, sys
 from pathlib import Path
 ALIAS = {'mc': 'minecraft', 'fd': 'farmersdelight', 'farm': 'tonifarming', 'toms': 'toms_storage'}
 SAME = {}  # items of the plan that have another id in the game
@@ -41,8 +41,8 @@ MANY = {
     'false_heaven': {'metal': 'unfinished_coat*5'}, 'empty_throne': {'coach': 'coach_spring*4'},
 }
 # --- where the light leads, when neither the words of a task nor what it waits for name a place ----------------------------
-PINS = {'firstmark': {'map 3': 'firstmark/town', 'enchant 2': 'firstmark:tolly'}, 'museum': {'map 1': 'museum/lawns', 'press 1': 'museum/lawns'}, 'workshop': {'house 1': 'workshop/house', 'beans 1': 'workshop/house'},
-        'seventh_expedition': {'drill 1': 'seventh_expedition/camp', 'map 1': 'seventh_expedition/camp'}, 'false_heaven': {'map 1': 'false_heaven/town'}, 'empty_throne': {'geese 1': 'empty_throne/garden'}, 'bone_orchard': {'welcome 1': 'bone_orchard/village'}}
+PINS = {'firstmark': {'map 3': 'firstmark/town'}, 'museum': {'trial 1': 'museum/yards', 'map 1': 'museum/lawns', 'press 1': 'museum/lawns'}, 'workshop': {'house 1': 'workshop/house', 'beans 1': 'workshop/house', 'beans 2': 'workshop/house'}, 'buried_sun': {'supper 1': 'buried_sun/city', 'trial 1': 'buried_sun/slag_fields'}, 'borrowed_moon': {'springs 2': 'borrowed_moon/town'},
+        'seventh_expedition': {'drill 1': 'seventh_expedition/camp', 'map 1': 'seventh_expedition/camp'}, 'false_heaven': {'map 1': 'false_heaven/town', 'trial 1': 'false_heaven/broken_stairs'}, 'empty_throne': {'geese 1': 'empty_throne/garden'}, 'bone_orchard': {'welcome 1': 'bone_orchard/village'}}
 # --- what one gets: before the quest starts / when it is done. What a boss drops, skill points, experience and marks come from their owners --------
 BEFORE = {
     'firstmark': {'forge': 'create:cogwheel create:andesite_casing'},
@@ -160,23 +160,22 @@ def who(ns, plan, npcs):
 
 def quests(ns, plan, ids):
     """All quests of a world, ready for the game."""
-    W = plan['worlds'].get(ns) or plan['gates'][ns]; home = world_of(ns); G = lambda t: t.get(ns, {}); L = plan['layer']; out = []; mains = [q['id'] for q in W['quests'] if q['kind'] == 'main']
-    raws = {r['id']: r['where'] for r in W['raws']}; places = {p['id'] for p in W['places']}; foes = {}; smith = next((p['id'] for p in W['people'] if 'smith' in p['job'] or 'bellows' in p['job'] or 'clockmaker' in p['job'] or 'weaver' in p['job']), None)
+    W = plan['worlds'].get(ns) or plan['gates'][ns]; G = lambda t: t.get(ns, {}); L = plan['layer']; out = []; mains = [q['id'] for q in W['quests'] if q['kind'] == 'main']
+    raws = {r['id']: r['where'] for r in W['raws']}; places = {p['id'] for p in W['places']}; foes = {}
     for p in W['places']: [foes.setdefault(f'{ns}:{f}', p['id']) for f in p['foes']]
     def pin(w):
         k, _, i = w.split('*')[0].split('|')[0].partition(':')
         if k == 'won' or k in ('chest', 'place'): return i
-        if k in ('weapon', 'armor', 'tools'): return ids[smith] if smith else ''
         if k == 'kill': return f'{ns}/{foes[i]}' if i in foes else ''
         if k == 'in': return 'workshop/house'
         if w == 'last_migration:town': return 'last_migration/yonder'
         if k == 'got': return f'{ns}/{raws[i]}' if raws.get(i) in places else ''
         return ''
-    def said(text, by):
-        """The place or person a task names."""
+    def said(text):
+        """The place a task names. Never a person: whoever has nothing to say gets no light. story/Ways.java finds the table, the machine, the forge or what is missing."""
         for p in sorted(W['places'], key=lambda p: -len(p['name'])):
             if p['name'].removeprefix('The ') in text: return f'{ns}/{p["id"]}'
-        name = next((p['name'] for p in plan['worlds'][home]['people'] if p['id'] == by), '-'); return ids[by] if re.search(rf'\b{name}\b|in town|[Mm]y crane', text) else ''
+        return ''
     for q in W['quests']:
         many = dict(x.split('*') for x in [full(G(MANY)[q['id']], ns)]) if q['id'] in G(MANY) else {}; steps = []
         for n, t in enumerate(q['tasks'], 1):
@@ -189,7 +188,7 @@ def quests(ns, plan, ids):
             for m in more.lstrip('+ ').split(): i, _, k = m.partition('*'); want[i] = int(k or 1)
             assert want, f'{ns}:{at} has nothing to wait for'
             want = [f'{k}*{v}' if v > 1 else k for k, v in want.items()]; first = want[0]
-            s = dict(id=str(n), text=t['text'], goal='have:' + first[4:] if first.startswith('got:') else 'signal:' + first.split('*')[0].split('|')[0], want=want, pin=G(PINS).get(at) or said(t['text'], q['by']) or next(filter(None, map(pin, want)), ''))
+            s = dict(id=str(n), text=t['text'], goal='have:' + first[4:] if first.startswith('got:') else 'signal:' + first.split('*')[0].split('|')[0], want=want, pin=G(PINS).get(at) or said(t['text']) or next(filter(None, map(pin, want)), ''))
             if at in G(TALK): say, ask = G(TALK)[at]; s.update(say=say or q['says'], ask=[dict(text=a, do=do, when=w[0] if w else {}) for a, do, *w in ask], pin=ids[q['by']])
             if at == 'class 3' and ns == 'firstmark': s['pin'] = 'firstmark:well'
             steps.append(s)
@@ -202,6 +201,32 @@ def quests(ns, plan, ids):
         if q['id'] in G(ALONE): e['alone'] = True
         out.append(e)
     return out
+
+
+# --- what story/Ways.java can lead to in a town ---------------------------------------------------------------------------
+STANDS = {'worldkeepers:forge'} | {f'minecraft:{x}' for x in ('crafting_table', 'furnace', 'blast_furnace', 'smoker')} | {f'farmersdelight:{x}' for x in ('cutting_board', 'cooking_pot')} | {'sleeping_kingdom:dream_fire'} | {
+    f'create:{x}' for x in ('millstone', 'mechanical_press', 'encased_fan', 'basin', 'mechanical_mixer', 'mechanical_saw', 'blaze_burner', 'mechanical_crafter', 'item_drain', 'spout', 'deployer', 'crushing_wheel')}
+
+
+def town(GEN, d):
+    """Where tables, machines and some marks stand in the town of a world, measured from the middle of its building."""
+    build = d['world'].get('arrival') or ''; site = next((s['id'] for s in d['sites'] if build in (s['id'], s.get('build'))), None); f = GEN / f'wk/builds/{build.replace(":", "/")}.wkb'
+    if not site or not f.exists(): return None
+    raw = gzip.decompress(f.read_bytes()); n = int.from_bytes(raw[:4], 'big'); h = json.loads(raw[4:4 + n]); sx, sy, sz = h['size']; bx, by, bz = h['base']; cells = array.array('H'); cells.frombytes(raw[4 + n:4 + n + 2 * sx * sy * sz]); out = {}
+    if sys.byteorder == 'big': cells.byteswap()
+    air = {0} | {i for i, p in enumerate(h['palette'], 1) if p.split('[')[0] in ('minecraft:air', 'minecraft:cave_air')}
+    for v, p in enumerate(h['palette'], 1):
+        name = re.split(r'[\[\t]', p)[0]; i = -1
+        while name in STANDS:
+            try: i = cells.index(v, i + 1)
+            except ValueError: break
+            x, z, y = i % sx, i // sx % sz, i // (sx * sz); near = [(x + a, z + b) for a, b in ((1, 0), (-1, 0), (0, 1), (0, -1)) if 0 <= x + a < sx and 0 <= z + b < sz]
+            # Somebody has to be able to stand in front of a table.
+            if name.startswith('minecraft:') and not any(cells[(y * sz + c) * sx + a] in air for a, c in near): continue
+            out.setdefault(name, []).append([x - bx, y - by, z - bz])
+    for m in h['marks']:
+        if m['k'].split(':')[0] in ('enchanting', 'waystation', 'find'): out.setdefault(m['k'], []).append([m['p'][0] - bx, m['p'][1] - by, m['p'][2] - bz])
+    return dict(site=site, stands=out)
 
 
 def tied(when): return any(k.endswith((':resolution', ':ending')) or k.startswith(('quest:', 'links:')) or k == 'overworld:road' for k in when)
@@ -219,6 +244,7 @@ def patch(GEN, write):
     for ns, d in done.items():
         d['votes'] = []; d['changes'] = [c for c in d['changes'] if not tied(c['when'])]; lang = GEN / f'assets/{ns}/lang/en_us.json'; L = json.loads(lang.read_text())
         for n in d['npcs']: n['talk'] = []
+        if ns != 'links': d['town'] = town(GEN, d)
         if ns == 'links': d['quests'] = []
         else:
             ids = every[ns]; have = {n['id']: n for n in d['npcs']}; d['quests'] = quests(ns, plan, ids)

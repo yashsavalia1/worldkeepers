@@ -75,7 +75,21 @@ public final class Farming {
             if (!earth || own.contains(id) || !Content.str(b, "use", "").isEmpty() || !Content.str(b, "text", "").isEmpty() || !Content.str(b, "shape", "cube").equals("cube")) continue;
             BuiltInRegistries.BLOCK.getOptional(ResourceLocation.parse(id)).ifPresent(SOILS::add);
         }
-        SOILS.forEach(b -> TillableBlockRegistry.register(b, HoeItem::onlyIfAirAbove, Blocks.FARMLAND.defaultBlockState()));
+        // Registered by another mod, which may start after ours.
+        net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents.SERVER_STARTING.register(server -> {
+            for (Block b : BuiltInRegistries.BLOCK) {
+                ResourceLocation id = BuiltInRegistries.BLOCK.getKey(b);
+                if (id.getNamespace().equals("regions_unexplored") && id.getPath().matches("(peat|silt)_(dirt|grass_block|podzol|dirt_path)|ashen_dirt|(chalk|alpha)_grass_block")) SOILS.add(b);
+            }
+            SOILS.forEach(b -> TillableBlockRegistry.register(b, HoeItem::onlyIfAirAbove, field(b)));
+        });
+        SOILS.forEach(b -> TillableBlockRegistry.register(b, HoeItem::onlyIfAirAbove, field(b)));
+    }
+
+    /** What a hoe or a tiller makes of this ground: peat and silt have fields of their own. */
+    public static BlockState field(Block soil) {
+        ResourceLocation id = BuiltInRegistries.BLOCK.getKey(soil);
+        return BuiltInRegistries.BLOCK.getOptional(id.withPath(id.getPath().split("_")[0] + "_farmland")).orElse(Blocks.FARMLAND).defaultBlockState();
     }
 
     /** The fish of the plan with this id, or null: where it bites and which rod it needs stand there. */

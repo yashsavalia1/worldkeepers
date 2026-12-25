@@ -3,6 +3,7 @@ package dev.worldkeepers.client;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
+import com.mojang.blaze3d.platform.NativeImage;
 import com.mojang.blaze3d.systems.RenderSystem;
 import dev.worldkeepers.Worldkeepers;
 import net.minecraft.client.Minecraft;
@@ -34,6 +35,7 @@ public final class Paper {
     private static JsonObject letters;
     private static final Map<Character, int[]> GLYPHS = new HashMap<>();
     private static final Map<String, Integer> ICON_INDEX = new HashMap<>();
+    private static final Map<String, float[]> ICON_MIDDLE = new HashMap<>();
 
     private Paper() {}
 
@@ -238,9 +240,24 @@ public final class Paper {
             });
             JsonArray names = JsonParser.parseReader(b).getAsJsonArray();
             for (int i = 0; i < names.size(); i++) ICON_INDEX.put(names.get(i).getAsString(), i);
+            try (var in = Minecraft.getInstance().getResourceManager().open(ICONS); NativeImage all = NativeImage.read(in)) {
+                for (int i = 0; i < names.size(); i++) ICON_MIDDLE.put(names.get(i).getAsString(), middle(all, i % 8 * 32, i / 8 * 32));
+            }
         } catch (Exception e) {
             Worldkeepers.LOG.warn("No drawn letters", e);
         }
+    }
+
+    /** Where the middle of what is drawn lies in a cell of 32 x 32. */
+    private static float[] middle(NativeImage all, int x0, int y0) {
+        int left = 32, top = 32, right = 0, low = 0;
+        for (int i = 0; i < 1024; i++) if ((all.getPixelRGBA(x0 + i % 32, y0 + i / 32) >>> 24) > 60) {
+            left = Math.min(left, i % 32);
+            right = Math.max(right, i % 32 + 1);
+            top = Math.min(top, i / 32);
+            low = Math.max(low, i / 32 + 1);
+        }
+        return new float[]{(left + right) / 2f, (top + low) / 2f};
     }
 
     // ---------------------------------------------------------------- icons, bars, tooltips
@@ -320,12 +337,13 @@ public final class Paper {
         EditBox box = new EditBox(Minecraft.getInstance().font, x + 5, y + (h - 8) / 2, w - 10, 10, Component.literal(hint)) {
             @Override
             public void renderWidget(GuiGraphics g, int mx, int my, float partial) {
+                int x = getX() - 5, y = getY() - (h - 8) / 2;
                 sprite(g, isFocused() ? "field_on" : "field", x, y, w, h);
                 // Vanilla draws a shadow under every text. Dark text on white is only readable without it.
                 Font font = Minecraft.getInstance().font;
                 String shown = getValue();
                 while (font.width(shown) > w - 14) shown = shown.substring(1);
-                if (shown.isEmpty() && !isFocused()) g.drawString(font, hint, x + 5, y + (h - 8) / 2, FAINT, false);
+                if (shown.isEmpty()) g.drawString(font, hint, x + 5, y + (h - 8) / 2, FAINT, false);
                 else g.drawString(font, shown, x + 5, y + (h - 8) / 2, INK, false);
                 int hidden = getValue().length() - shown.length(), at = Mth.clamp(getCursorPosition() - hidden, 0, shown.length());
                 if (isFocused() && net.minecraft.Util.getMillis() / 400 % 2 == 0) {
@@ -336,6 +354,7 @@ public final class Paper {
 
             @Override
             public boolean isMouseOver(double mx, double my) {
+                int x = getX() - 5, y = getY() - (h - 8) / 2;
                 return visible && mx >= x && mx < x + w && my >= y && my < y + h;
             }
         };
@@ -347,11 +366,26 @@ public final class Paper {
     /** Draws a vanilla button in our style, without text when label is null. blue: white lines on a blueprint instead of ink on paper. */
     public static void skin(GuiGraphics g, Component label, int x, int y, int w, int h, boolean active, boolean hover, boolean blue) {
         sprite(g, (blue ? "blue" : "button") + (!active ? "_off" : hover ? "_on" : ""), x, y, w, h);
-        if (label == null) return;
+        if (label != null) middle(g, null, 0, 0, label, x, y, w, h, blue ? active ? 0xFFFFFFFF : 0xFF9DB2C4 : active ? INK : FAINT);
+    }
+
+    /** What stands on a button: a picture, words or both, together in the exact middle. icon may be null, the label empty. */
+    public static void middle(GuiGraphics g, String icon, int size, int tint, Component label, int x, int y, int w, int h, int color) {
+        load();
         Font font = Minecraft.getInstance().font;
-        int color = blue ? active ? 0xFFFFFFFF : 0xFF9DB2C4 : active ? INK : FAINT;
-        if (font.width(label) > w - 8) centered(g, label.getString(), x + 4, y + (h - 8) / 2, w - 8, color);
-        else g.drawString(font, label, x + (w - font.width(label)) / 2, y + (h - 8) / 2, color, false);
+        // A letter has an empty column behind it and stands in 7 rows.
+        int full = font.width(label), gap = size > 0 && full > 0 ? 3 : 0, wide = full == 0 ? 0 : Math.min(full - 1, w - 6 - size - gap);
+        float left = x + (w - size - gap - wide) / 2f, k = (float) Minecraft.getInstance().getWindow().getGuiScale();
+        if (icon != null) {
+            float[] at = ICON_MIDDLE.getOrDefault(icon, new float[]{16, 16});
+            icon(g, icon, left + size / 2f - at[0] * size / 32, y + h / 2f - at[1] * size / 32, size, tint);
+        }
+        if (full == 0) return;
+        g.pose().pushPose();
+        g.pose().translate(Math.round((left + size + gap) * k) / k, Math.round((y + (h - 7) / 2f) * k) / k, 0);
+        if (full - 1 > wide) centered(g, label.getString(), 0, 0, wide, color);
+        else g.drawString(font, label, 0, 0, color, false);
+        g.pose().popPose();
     }
 
     private static final class Sketch extends Button {
@@ -368,15 +402,7 @@ public final class Paper {
         protected void renderWidget(GuiGraphics g, int mx, int my, float partial) {
             boolean on = selected.getAsBoolean();
             sprite(g, !active ? "button_off" : on || isHoveredOrFocused() ? "button_on" : "button", getX(), getY(), width, height);
-            Font font = Minecraft.getInstance().font;
-            int color = !active ? FAINT : on ? BLUE : INK, room = Math.max(0, width - 8 - (icon == null ? 0 : 15));
-            String label = getMessage().getString();
-            int size = Math.min(16, height - 2), left = getX() + (width - Math.min(room, font.width(label)) - (icon == null ? 0 : label.isEmpty() ? size : size + 3)) / 2;
-            if (icon != null) {
-                icon(g, icon, left, getY() + (height - size) / 2f, size, active ? 0xFFFFFFFF : 0x80FFFFFF);
-                left += size + 3;
-            }
-            if (!label.isEmpty()) centered(g, label, left, getY() + (height - 8) / 2, Math.min(room, font.width(label)), color);
+            middle(g, icon, icon == null ? 0 : Math.min(16, height - 2), active ? 0xFFFFFFFF : 0x80FFFFFF, getMessage(), getX(), getY(), width, height, !active ? FAINT : on ? BLUE : INK);
         }
     }
 

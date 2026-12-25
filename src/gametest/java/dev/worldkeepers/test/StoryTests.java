@@ -26,4 +26,12 @@ public final class StoryTests implements FabricGameTest {
     public void things(GameTestHelper t) {
         Play.things(t);
     }
+
+    @GameTest(template = EMPTY_STRUCTURE, batch = "story5")
+    public void ways(GameTestHelper t) {
+        // Many steps lead into other worlds, so all of them have to be there.
+        var s = t.getLevel().getServer();
+        for (String ns : dev.worldkeepers.core.Design.section("worlds").keySet()) if (dev.worldkeepers.Worldkeepers.level(s, ns) == null) EmptyThroneTests.open(s, ns);
+        Play.ways(t);
+    }
 }

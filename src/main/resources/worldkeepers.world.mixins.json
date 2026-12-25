@@ -9,6 +9,8 @@
     "CeilingEntityMixin",
     "CeilingJumpMixin",
     "MinecraftServerMixin",
+    "EnderManMixin",
+    "ExplosionMixin",
     "NaturalSpawnerMixin",
     "WorldGenRegionMixin"
   ],

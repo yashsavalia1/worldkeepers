@@ -242,7 +242,7 @@ def town(g):
     [g.lamp_post(x, G + 1, z, 4, 'riveted_beam') for x, z in ((81, 80), (92, 104), (84, 122), (92, 140), (66, 97), (118, 97), (142, 84))]
     for z in (108, 122, 134):
         for s in (-1, 1): x = 88 + s * 6; g.box(x - 1, G, z - 3, x, G, z + 3, 'coarse_dirt'); [g.set(x - i % 2, G + 1, z - 3 + i // 2, ('evening_bell', 'milk_clover', 'rivet_thistle', 'ember_fern')[(i + z) % 4]) for i in range(14)]
-    strew(g, H, mix(('short_grass', 6), ('cupmoss', 1), ('raincress', 1), ('oxeye_daisy', 1), ('dandelion', 1)), .09); crumbs(g, 88, G, 80, 82, ROCK, 'grass_block', 16, 7); firm(g)
+    strew(g, H, mix(('short_grass', 6), ('cupmoss', 1), ('raincress', 1), ('oxeye_daisy', 1), ('regions_unexplored:purple_coneflower', 1)), .09); crumbs(g, 88, G, 80, 82, ROCK, 'grass_block', 16, 7); firm(g)
 
 
 # front is where somebody looks who arrives: at the house. Bridges: north to the pines, east to the Toy Dump, west to the ropes, south-east to the paper.
@@ -268,7 +268,7 @@ def dump(g, c, G, cz):
     for x, col, h in ((-9, 'red', 5), (-2, 'yellow', 3), (5, 'light_blue', 3)): g.box(c + x, G + 2, cz - 9, c + x + 5, G + 1 + h, cz - 5, f'{col}_concrete'); [g.ring(c + a, G + 2, cz + b, 1.4, 'black_concrete', axis='z') for a in (x + 1, x + 4) for b in (-10, -4)]; g.box(c + x + 6, G + 2, cz - 7, c + x + 6, G + 2, cz - 7, 'riveted_beam')
     g.cyl(c - 8, G + 7, cz - 7, 1, 3, 'black_concrete'); g.stairs(c + 13, G + 1, cz - 7, 3, 'pine_board', 'west', 3); g.box(c + 11, G + 1, cz - 8, c + 11, G + 4, cz - 6, 'pine_board'); g.box(c + 4, G + 4, cz - 8, c + 4, G + 4, cz - 6, 'pine_board'); g.box(c - 3, G + 4, cz - 8, c - 3, G + 4, cz - 6, 'pine_board'); g.set(c - 3, G + 5, cz - 6, 'pine_board')
     # the doll house: its front is open above, below one goes in through a small door
-    x, z = c - 4, cz + 1; g.box(x, G + 1, z, x + 10, G + 8, z + 7, 'pink_concrete'); g.box(x + 1, G + 1, z + 1, x + 9, G + 3, z + 6, 'air'); g.box(x + 1, G + 5, z, x + 9, G + 7, z + 6, 'air'); g.box(x + 1, G, z + 1, x + 9, G, z + 6, 'birch_planks'); g.box(x + 1, G + 4, z + 1, x + 9, G + 4, z + 6, 'birch_planks'); g.gable(x, G + 9, z, x + 10, z + 7, 'red_concrete' if False else 'shingle', 'x', 1, 1, wall='pink_concrete')
+    x, z = c - 4, cz + 1; g.box(x, G + 1, z, x + 10, G + 8, z + 7, 'pink_concrete'); g.box(x + 1, G + 1, z + 1, x + 9, G + 3, z + 6, 'air'); g.box(x + 1, G + 5, z, x + 9, G + 7, z + 6, 'air'); g.box(x + 1, G, z + 1, x + 9, G, z + 6, 'regions_unexplored:larch_planks'); g.box(x + 1, G + 4, z + 1, x + 9, G + 4, z + 6, 'regions_unexplored:larch_planks'); g.gable(x, G + 9, z, x + 10, z + 7, 'red_concrete' if False else 'shingle', 'x', 1, 1, wall='pink_concrete')
     g.box(x + 5, G + 1, z, x + 5, G + 2, z, 'air'); g.box(x + 9, G + 4, z + 6, x + 9, G + 4, z + 6, 'air'); g.ladder(x + 9, G + 1, z + 6, 4, 'west'); g.set(x + 2, G + 1, z + 5, 'paper_lamp'); g.set(x + 7, G + 5, z + 5, 'paper_lamp'); g.box(x + 3, G + 5, z + 3, x + 4, G + 5, z + 4, 'white_concrete'); g.mark('extra:workshop:other_down', x + 2, G + 5, z + 5)
     for q in ((14, 1, -3, 3, 'lime'), (15, 4, -2, 2, 'orange'), (-22, 1, 2, 3, 'blue')): block(*q)
     g.sphere(c + 11, G + 4, cz + 6 + 14, 3, 'red_wool') if False else g.sphere(c - 15, G + 4, cz - 11, 3, 'red_wool')

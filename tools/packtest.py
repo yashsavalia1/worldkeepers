@@ -553,9 +553,9 @@ def boot(seconds, everything, tour='', jar=None, shader=True, other=None, option
     log = OUT / "game.log"
     with check.Slot("client", 3), open(log, "w") as f:
         try:
-            code = subprocess.run([check.JAVA / "java", "-XstartOnFirstThread", *java, f"-Dharness.out={OUT}", f"-Dharness.tour={tour}", f"-Dharness.both={str(both).lower()}", "-cp", ":".join(map(str, [*libs, *game])), "net.fabricmc.loader.impl.launch.knot.KnotClient",
+            code = subprocess.run([check.JAVA / "java", "-XstartOnFirstThread", f"-Xbootclasspath/a:{ROOT / 'dev/silent.jar'}", *java, f"-Dharness.out={OUT}", f"-Dharness.tour={tour}", f"-Dharness.both={str(both).lower()}", "-cp", ":".join(map(str, [*libs, *game])), "net.fabricmc.loader.impl.launch.knot.KnotClient",
                                    "--username", "Dev", "--version", "1.21.1", "--accessToken", "0", "--assetIndex", "1.21.1-17", "--assetsDir", GRADLE / "fabric-loom/assets", "--gameDir", RUN, "--width", "1280", "--height", "720"],
-                                  cwd=RUN, stdout=f, stderr=subprocess.STDOUT, timeout=seconds).returncode
+                                  env={**os.environ, "ALSOFT_DRIVERS": "null"}, cwd=RUN, stdout=f, stderr=subprocess.STDOUT, timeout=seconds).returncode
         except subprocess.TimeoutExpired: code = f"stopped after {seconds} s"
     for p in (OUT / "screenshots").glob("*.png"): p.rename(OUT / p.name)
     check.report(log, r"HARNESS (?!KEY (?!CLASH))|/ERROR|/FATAL|Caused by|incompatible|conflict|Mixin apply .*failed|Exception", 60)

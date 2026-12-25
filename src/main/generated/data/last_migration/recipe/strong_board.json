@@ -1,1 +1,1 @@
-{"fabric:load_conditions":[{"condition":"fabric:all_mods_loaded","values":["create"]}],"type":"create:deploying","ingredients":[{"item":"minecraft:spruce_planks"},{"item":"last_migration:brass_corner"}],"results":[{"id":"last_migration:strong_board"}]}
+{"fabric:load_conditions":[{"condition":"fabric:all_mods_loaded","values":["create"]}],"type":"create:deploying","ingredients":[{"tag":"minecraft:planks"},{"item":"last_migration:brass_corner"}],"results":[{"id":"last_migration:strong_board"}]}

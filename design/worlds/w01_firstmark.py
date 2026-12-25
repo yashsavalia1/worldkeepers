@@ -14,14 +14,14 @@ place('cellar', 'The Root Cellar', 'dungeon', 3, ['ditcher', 'candlesnipe'], 'Da
 place('giants_rest', "The Giant's Rest", 'boss', 5, ['rutback'], 'A round stone plaza on the hill with an altar in the middle. You can see it from town.', need='road_horn', boss='The Road Giant', trick='It counts 3, 2, 1. Run out of the ring, then hit it while it\'s down.', was='The Lost Mile at the Turnaround')
 
 # --- what you gather ---
-raw('mc:raw_iron', 'Raw Iron', 'ore', 'Mine it in any cave.')
+raw('mc:raw_iron', 'Raw Iron', 'ore', 'Mine it in any cave, or from the gray rocks in the hills and woods.')
 raw('mc:raw_copper', 'Raw Copper', 'ore', 'Mine it in any cave.')
 raw('mc:coal', 'Coal', 'ore', 'Mine it in the hills.')
 raw('signal_crystal', 'Signal Crystal', 'ore', 'Blue crystals deep underground. They glow, so you can spot them from far away.', where='caves below height 0', need='tools1', new=True)
 raw('mc:wheat', 'Wheat', 'crop', 'Grow it, or take it from the Old Farm.', where='barley_farm')
 raw('mc:sugar_cane', 'Sugar Cane', 'crop', 'Grows beside water.')
 raw('rope_eel', 'Rope Eel', 'fish', 'Fish in the Square Pond. Any rod will do.', where='pond')
-raw('rut_hide', 'Thick Hide', 'drop', 'From Rutbacks, the big boars on the old roads.')
+raw('rut_hide', 'Thick Hide', 'drop', 'From Rutbacks, the big boars outside the town, by day and by night.')
 raw('tallow', 'Candle Wax', 'drop', 'From Candlesnipes, the birds that put out lamps at night.')
 raw('black_feather', 'Black Feather', 'drop', 'From Tattlers, the loud black birds.')
 raw('old_gears', 'Old Gears', 'loot', 'In the chests of the Bandit Fort.', where='fort', new=True)
@@ -228,32 +228,32 @@ quest('food', 'Something to Eat', 'bram', 'You look hungry! Sit down and eat. Th
 quest('class', 'Choose Your Class', 'marta', 'Six weapons hang on my wall. Take the one that feels right. Then show me what you can do.',
       [('Choose: Swordsman, Archer, Mage, Assassin, Guardian or Summoner.', ''), ('Press K and learn your first skill in the skill tree.', ''), ('Beat the three practice enemies at the well.', '')], 20, 'Your class weapon, leather armor and a backpack')
 quest('forge', 'Your First Upgrade', 'marta', 'That old thing\'s just for practice. Let\'s make a real one out of steel. I\'ll give you the first parts for a Millstone.',
-      [('Craft the Purse with three Thick Hides and some string. Put it on.', 'purse'), ('Build a Millstone and make Firstmark Steel.', 'firstmark_steel'), ('Craft the Steel Weapon for your class at the forge.', 'weapon1')], 25, 'A Cogwheel and an Andesite Casing, before you start')
+      [('Craft the Purse from three Thick Hides and one String. Joan sells String. Put it on.', 'purse'), ('Build a Millstone and make Firstmark Steel.', 'firstmark_steel'), ('Craft the Steel Weapon for your class at a crafting table.', 'weapon1')], 25, 'A Cogwheel and an Andesite Casing, before you start')
 quest('map', 'The Mapmaker', 'tolly', 'I draw all the roads here, but I\'m out of paper. Help me and I\'ll show you how to fly.',
-      [('Craft the Overworld Map with Tolly.', 'world_map'), ('Craft the Paper Glider and jump off her roof.', 'glider'), ('Use a torch to light the Road House lamp at the town gate.', '')], 25, 'The map shows every dungeon and the boss. You can travel between lit lamps')
+      [('Craft the Overworld Map at a crafting table.', 'world_map'), ('Craft the Paper Glider and jump off the roof of Tolly\'s map shop.', 'glider'), ('Use a torch to light the Road House lamp at the town gate.', '')], 25, 'The map shows every dungeon and the boss. You can travel between lit lamps')
 quest('ready', 'Ready for a Fight', 'marta', 'A weapon alone won\'t keep you alive. You need armor and a good pickaxe.',
-      [('Craft all four pieces of the Steel Armor.', 'armor1'), ('Put the Steel Tool Upgrade on your tools and mine Signal Crystal.', 'tools1 signal_crystal'), ('Craft the Return Stone. It always brings you back.', 'return_stone')], 25)
+      [('Craft all four pieces of the Steel Armor.', 'armor1'), ('Put the Steel Tool Upgrade on your tools at the forge. Mine Signal Crystal deep underground.', 'tools1 signal_crystal'), ('Craft the Return Stone. It always brings you back.', 'return_stone')], 25)
 quest('fort', 'The Bandit Fort', 'joan', 'Bandits took the old fort. Their chief carries a ring of keys. I want to know what they open.',
       [('Beat the Bandit Chief in the Bandit Fort.', 'beat:fort')], 35, '1 skill point for your first time in this dungeon', points=1)
 quest('gears', 'Gears in a Sword?', 'marta', 'Old Gears! Don\'t laugh. They make weapons faster. Bring me enough and we\'ll go up two levels.',
-      [('Upgrade your weapon and armor to level 3.', 'weapon2 weapon3 armor2 armor3'), ('Put the Geared Tool Upgrade on your tools.', 'tools2')], 25)
+      [('Upgrade your weapon and armor to level 3 at the forge.', 'weapon2 weapon3 armor2 armor3'), ('Put the Geared Tool Upgrade on your tools at the forge.', 'tools2')], 25)
 quest('cellar', 'Under the Giant Tree', 'joan', 'One of those keys is for the door under the giant tree. Something moves down there at night.',
       [('Craft the Cellar Key. The door shows a picture of it.', 'cellar_key'), ('Beat the Root Monster in the Root Cellar.', 'beat:cellar')], 35, '1 skill point for your first time in this dungeon', points=1)
 quest('maxed', 'As Good as It Gets', 'marta', 'A heart that still beats and roots that glow. That\'s all I need for the last two levels. Then there\'s just the giant.',
-      [('Upgrade your weapon and armor to level 5.', 'weapon4 weapon5 armor4 armor5'), ('Put the Glowing Tool Upgrade on your tools.', 'tools3')], 30)
+      [('Upgrade your weapon and armor to level 5 at the forge.', 'weapon4 weapon5 armor4 armor5'), ('Put the Glowing Tool Upgrade on your tools at the forge.', 'tools3')], 30)
 quest('horn', 'The Road Horn', 'tolly', 'I found it in an old book: a giant sleeps on that hill. Only one horn can wake it. We can build it.',
       [('Craft the Road Horn. Its picture shows every part.', 'road_horn')], 30)
 quest('giant', 'Wake the Giant', 'joan', 'The whole town can see that hill. Eat something first. Then blow the horn. We\'re all watching.',
       [("Blow the horn at the Giant's Rest and beat the Road Giant.", 'beat:giants_rest')], 60, '1 skill point, 4 Road Cores and his stones', points=1)
 quest('portal', 'The Way Out', 'tolly', 'Look what it left behind! That\'s enough stone for the old portal. Where does it go? Tell me when you\'re back.',
-      [('Build the Museum Portal and open it with the Museum Key.', 'portal_key portal_stone portal_lamp')], 25)
+      [('Build the Museum Portal anywhere in the Overworld and open it with the Museum Key.', 'portal_key portal_stone portal_lamp')], 25)
 
 quest('trial', 'Your Class Trial', 'marta', 'Every class has its own trial. Finish yours and I\'ll teach you something extra.',
       [('Use your first skill on ten enemies.', '')], 15, '1 skill point', kind='class', points=1)
 quest('pie', "My Father's Eel Pie", 'bram', 'Nobody makes Eel Pie like my father did. Bring me one and you\'ll eat here for free. Forever.',
-      [('Craft an Iron Fishing Rod and catch a Rope Eel.', 'tide:iron_fishing_rod rope_eel'), ('Cook an Eel Pie.', 'eel_pie')], 10, 'Free food at the inn. The pie also heals you in the boss fight', kind='side')
+      [('Craft an Iron Fishing Rod and catch a Rope Eel in the Square Pond.', 'tide:iron_fishing_rod rope_eel'), ('Cook an Eel Pie.', 'eel_pie')], 10, 'Free food at the inn. The pie also heals you in the boss fight', kind='side')
 quest('enchant', 'The Table on the Square', 'tolly', 'Do you see the table with the floating book? You tell it what your sword should do, and then your sword does it. Try it!',
-      [('Put your Steel Weapon into the Enchanting Table in town and pick an enchantment.', ''), ('Add two more Bookshelves to unlock higher levels.', 'mc:bookshelf')], 15, 'Four more Bookshelves for the table', kind='side')
+      [('Put your Steel Weapon into the Enchanting Table in town and pick an enchantment.', ''), ('Put two more Bookshelves next to the Enchanting Table to unlock higher levels.', 'mc:bookshelf')], 15, 'Four more Bookshelves for the table', kind='side')
 quest('birds', 'The Loud Black Birds', 'hettie', 'Those birds eat every seed I plant. Get rid of five and you can plant here too.',
       [('Beat five Tattlers at the Old Farm.', '')], 10, 'A Copper Watering Can, onion, cabbage and tomato seeds, and your own field', kind='side')
 quest('towers', 'The Old Watchtowers', 'joan', 'Five towers stand on the hills. Nobody has been up there for years. Take what you find.',

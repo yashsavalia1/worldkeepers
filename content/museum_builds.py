@@ -241,7 +241,7 @@ def rotunda(g):
     # the forecourt, with the big lamp
     g.box(CX - 20, G, CZ + 73, CX + 20, G, CZ + 92, 'clipped_lawn'); g.box(CX - 4, G, CZ + 73, CX + 4, G, CZ + 92, 'marble_floor'); g.box(CX + 5, G, CZ + 77, CX + 17, G, CZ + 87, 'plinth_stone'); g.mark('waystation', CX + 12, G + 1, CZ + 82)
     for z in (CZ + 78, CZ + 88): g.lamp_post(CX - 6, G + 1, z, 4, 'brass_rail', 'lantern', foot='plinth_stone')
-    g.garden(CX - 18, G, CZ + 77, CX - 9, CZ + 81, ('red_tulip', 'white_tulip', 'pink_tulip'), 'flowerbed_soil', density=.8); g.garden(CX - 18, G, CZ + 85, CX - 9, CZ + 89, ('late_thyme_plant', 'oxeye_daisy', 'late_thyme_plant'), 'flowerbed_soil', density=.8)
+    g.garden(CX - 18, G, CZ + 77, CX - 9, CZ + 81, ('red_tulip', 'white_tulip', 'regions_unexplored:pink_lupine', 'regions_unexplored:blue_lupine'), 'flowerbed_soil', density=.8); g.garden(CX - 18, G, CZ + 85, CX - 9, CZ + 89, ('late_thyme_plant', 'oxeye_daisy', 'late_thyme_plant'), 'flowerbed_soil', density=.8)
     # --- the town ---
     F = G + 1; g.mark('point:hall', CX, F, CZ); g.mark('spawn', CX, F, CZ + 18)
     if 'portal_back' in PLAIN: g.mark('portal_back', CX + 9, F, CZ + 21)
@@ -317,7 +317,7 @@ def tea_garden(g):
     g.set(x, B + 2, z + 1, 'create:water_wheel[facing=east]'); g.box(x + 1, B + 2, z + 1, x + 5, B + 2, z + 1, 'create:shaft[axis=x]'); g.box(x + 3, B, z - 1, x + 8, B, z + 3, 'spruce_planks'); g.box(x + 3, 1, z - 1, x + 8, B - 1, z + 3, 'spruce_planks'); g.box(x + 3, B + 1, z + 1, x + 3, B + 1, z + 1, 'spruce_fence'); g.set(x + 8, B + 1, z - 1, 'spruce_fence'); g.set(x + 8, B + 2, z - 1, 'lantern')
     for x, z in ((c - 13, 20), (c - 12, 31), (c - 5, 38)): g.table(x, B + 1, z, 1, 1, 'birch'); g.box(x, B + 2, z, x, B + 5, z, 'birch_fence'); g.disc(x, B + 6, z, 2, 'pink_wool')
     for a in range(0, 360, 30): x, z = c + 21 * math.cos(math.radians(a)), 25 + 21 * math.sin(math.radians(a)); a != 90 and (g.box(x, B + 1, z, x, B + 4, z, 'birch_fence'), g.set(x, B + 5, z, 'lantern'))
-    g.garden(6, B, 35, 13, 41, ('late_thyme_plant', 'late_thyme_plant', 'oxeye_daisy'), 'flowerbed_soil'); g.box(c - 13, B, 42, c - 5, B, 50, 'plinth_stone'); g.box(c - 13, 0, 42, c - 5, B - 1, 50, 'coarse_dirt'); g.mark('waystation', c - 9, B + 1, 46)
+    g.garden(6, B, 35, 13, 41, ('late_thyme_plant', 'late_thyme_plant', 'regions_unexplored:felicia_daisy'), 'flowerbed_soil'); g.box(c - 13, B, 42, c - 5, B, 50, 'plinth_stone'); g.box(c - 13, 0, 42, c - 5, B - 1, 50, 'coarse_dirt'); g.mark('waystation', c - 9, B + 1, 46)
 
 def wreck(g, ox, oz, seed=0):
     """A ferry on its side: the deck is a wall now, the walls are floors. Five cabins, two floors, 44 long. The deck looks south."""
@@ -424,7 +424,7 @@ def small(id, size):
 @small('topiary_ball', (5, 7, 5))
 def f(g): g.box(2, 1, 2, 2, 2, 2, 'oak_log'); g.sphere(2, 4, 2, 2, 'azalea_leaves[persistent=true]')
 @small('topiary_peacock', (11, 9, 5))
-def f(g): g.box(3, 1, 2, 3, 2, 2, 'oak_log'); g.sphere(4, 3, 2, 1.7, 'azalea_leaves[persistent=true]'); g.box(2, 4, 2, 2, 6, 2, 'azalea_leaves[persistent=true]'); g.set(1, 6, 2, 'azalea_leaves[persistent=true]'); g.where(5, 3, 2, 10, 8, 2, lambda X, Y, Z: np.hypot(X - 5, Y - 3) < 5.2, 'flowering_azalea_leaves[persistent=true]')
+def f(g): g.box(3, 1, 2, 3, 2, 2, 'oak_log'); g.sphere(4, 3, 2, 1.7, 'azalea_leaves[persistent=true]'); g.box(2, 4, 2, 2, 6, 2, 'azalea_leaves[persistent=true]'); g.set(1, 6, 2, 'azalea_leaves[persistent=true]'); g.where(5, 3, 2, 10, 8, 2, lambda X, Y, Z: np.hypot(X - 5, Y - 3) < 5.2, 'regions_unexplored:blue_magnolia_leaves[persistent=true]')
 def figure(g, m, foot='plinth_stone'): g.box(0, 1, 0, 2, 2, 2, foot); g.box(1, 3, 1, 1, 5, 1, m); g.box(0, 5, 1, 2, 5, 1, m + '_slab[type=top]' if m == 'marble' else m); g.set(1, 6, 1, 'empty_plinth')
 @small('statue', (3, 8, 3))
 def f(g): figure(g, 'marble')

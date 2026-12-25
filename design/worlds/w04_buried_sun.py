@@ -188,21 +188,21 @@ person('hob', 'Hob', 'the old miner', 'The entrance of the Royal Mines', was='Ho
 quest('arrive', 'Come In, It\'s Warm', 'oda', 'You look frozen! Warm up by my furnace. It\'s free. Then make a map. It\'s too cold in the snow and too hot near the slag.',
       [('Right-click Oda. She gives you two bowls of soup.', ''), ('Mine Raw Embersteel next to the city and craft the Buried Sun Map.', 'raw_embersteel world_map')], 40, 'Two bowls of Sunwort Soup. The map shows every dungeon and the boss')
 quest('first_set', 'Hot Metal', 'ruth', "Embersteel stays warm for a week. Good for swords, bad for pockets. For armor, we patch up what the king's guards left in the first mine tunnels.",
-      [('Grind Raw Embersteel, melt the dust and craft the Solheart Weapon.', 'embersteel weapon1'), ('Find Old Guard Armor in the Royal Mines, mend it and craft the Solheart Armor.', 'guard_armor armor1'), ("Put on the Ember Tool Upgrade, eat Oda's soup and mine Frost Quartz.", 'tools1 pipe_soup frost_quartz')], 80)
+      [('Grind Raw Embersteel, melt the dust and craft the Solheart Weapon.', 'embersteel weapon1'), ('Find Old Guard Armor in the Royal Mines, mend it and craft the Solheart Armor.', 'guard_armor armor1'), ("Put on the Ember Tool Upgrade. Eat Oda's soup. Mine Frost Quartz in the Ice Edge.", 'tools1 pipe_soup frost_quartz')], 80)
 quest('pipes', 'Two Empty Spots', 'oda', 'Our workshop pipes are missing two parts. The drain draws liquid from an item. The spout pours it onto another. Build both!',
-      [('Build the Item Drain and the Spout.', 'create:item_drain create:spout'), ('Drain a Wick Eel and pour the oil on an Embersteel Plate.', 'wick_eel hard_plate')], 60, 'Two Copper Casings and a pump, before you start')
+      [('Build the Item Drain and the Spout.', 'create:item_drain create:spout'), ('Drain a Wick Eel from the Light River and pour the oil on an Embersteel Plate.', 'wick_eel hard_plate')], 60, 'Two Copper Casings and a pump, before you start')
 quest('mines', 'The Machine That Never Stops', 'hob', 'We all went home long ago. The Drill Machine didn\'t. Now it tries to drill through anyone who comes in. Please stop it. I want my mine back.',
       [('Beat the Drill Machine in the Royal Mines.', 'beat:mines')], 80, '1 skill point for your first time in this dungeon', points=1)
 quest('brass', 'Good Old Brass', 'ruth', 'Brass rings from the mines! Keep them. Sew them between guard plates to make ring mail. In a sword, they hold the hot glass. That\'s two more levels.',
-      [('Upgrade your weapon and armor to level 3.', 'weapon2 weapon3 armor2 armor3'), ('Press a Brass Ring into a Brass Gear. Put on the Brass Ring Tool Upgrade.', 'brass_gear tools2')], 60)
+      [('Upgrade your weapon and armor to level 3 at the forge.', 'weapon2 weapon3 armor2 armor3'), ('Press a Brass Ring into a Brass Gear. Put on the Brass Ring Tool Upgrade.', 'brass_gear tools2')], 60)
 quest('library', 'The Locked Library', 'tam', 'I need a drawing from the old library. But I lost the key, and one of the bookshelves walks around in there. Yes. It walks.',
       [('Craft the Library Key. The door shows a picture of it.', 'library_key'), ('Beat the Walking Bookshelf in the Locked Library.', 'beat:library')], 80, '1 skill point for your first time in this dungeon', points=1)
 quest('lantern', 'A Little Sun to Carry', 'oda', 'Take an old lamp from the library and fill it with oil from a Boiler Carp. That fire never goes out. You\'ll never freeze again.',
-      [('Craft the Blazing Fishing Rod and catch a Boiler Carp in the burning slag.', 'tide:blazing_fishing_rod boiler_carp'), ('Craft the Empty Sun Lantern and fill it with Carp Oil.', 'sun_lantern'), ('Fill Slag Glass with the same oil and bring your weapon to level 4.', 'fire_glass weapon4')], 70)
+      [('Craft the Blazing Fishing Rod and catch a Boiler Carp in the burning slag.', 'tide:blazing_fishing_rod boiler_carp'), ('Craft the Empty Sun Lantern and fill it with Carp Oil.', 'sun_lantern'), ('Fill Slag Glass with the same oil. Bring your weapon to level 4 at the forge.', 'fire_glass weapon4')], 70)
 quest('king', 'The Ice Door', 'wim', 'I\'m eighty and I want to see snow. But a king up there is holding the door shut. Tell him to move. Loudly.',
       [("Melt the ice door with the Sun Lantern and beat the Frozen King.", 'beat:kings_stair')], 80, '1 skill point for your first time in this dungeon', points=1)
 quest('maxed', 'Hot Sword, Cold Armor', 'ruth', 'Swords that never get warm and a broken crown! That\'s all we need for your armor. Trust me, the Drill Head goes in your weapon. Then only the Sunkeeper is left.',
-      [('Bring your armor to level 5 with Frozen Blades and two Crown Pieces.', 'armor4 armor5'), ('Bring your weapon to level 5 with a Drill Head.', 'weapon5'), ('Put the Sunlight Tool Upgrade on your tools.', 'tools3')], 80)
+      [('Bring your armor to level 5 at the forge with Frozen Blades and two Crown Pieces.', 'armor4 armor5'), ('Bring your weapon to level 5 at the forge with a Drill Head.', 'weapon5'), ('Put the Sunlight Tool Upgrade on your tools at the forge.', 'tools3')], 80)
 quest('bell', 'The Noon Bell', 'tam', 'The drawing shows a bell! When it rings, the Sunkeeper has to come. It takes four parts. You\'ve been to all the places you\'ll find them.',
       [('Make the Bell Body, the Burning Clapper, the Striker and the Cold Handle.', 'bell_body burning_clapper striker cold_handle'), ('Craft the Noon Bell from the four parts and the Bell Plan.', 'noon_bell')], 70)
 quest('sunkeeper', 'Ring the Bell', 'oda', 'The Sunkeeper keeps all the heat for herself, and our homes keep getting colder. Ring the bell at her altar. Come back, please. I\'m making tea.',
@@ -211,7 +211,7 @@ quest('portal', 'A Piece of the Sun', 'ruth', 'A Solar Core! Never touch it with
       [('Make four Sun Stones and the Sun Seal.', 'gate_stone gate_seal'), ('Go back to the Workshop. Take the next key, or build the second portal.', '')], 70, 'One of the three pieces of the second portal')
 
 quest('trial', 'No Hugs', 'ruth', 'Cinderlings are little burning coals, and they want to hug you. Don\'t let them! Use your skills and I\'ll teach you something extra.',
-      [('Beat eight Cinderlings with your skills without letting any touch you.', '')], 40, '1 skill point', kind='class', points=1)
+      [('Beat eight Cinderlings in the Slag Fields with your skills. Let none of them touch you.', '')], 40, '1 skill point', kind='class', points=1)
 quest('supper', 'Forty People, One Pot', 'marn', 'Without my soup, your nose will fall off in the snow. Forty people are coming for dinner and my pot\'s empty. Help me and you\'ll never pay for soup again.',
       [('Plant Sunwort in the city field and harvest it.', 'sunwort'), ('Cook three bowls of Sunwort Soup for the inn.', 'pipe_soup')], 35, 'Your own field in the city with onions and mushrooms, and free Sunwort Soup at the inn', kind='side')
 quest('moths', 'Who Put Out My Lamp?', 'tam', 'Moths! As big as a door! They drink the light from my lamps, and I\'m in the middle of a good book.',

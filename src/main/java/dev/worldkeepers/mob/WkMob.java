@@ -19,6 +19,7 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.tags.DamageTypeTags;
 import net.minecraft.util.Mth;
+import net.minecraft.world.DifficultyInstance;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.damagesource.DamageSource;
@@ -32,6 +33,7 @@ import net.minecraft.world.entity.ai.navigation.*;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.ServerLevelAccessor;
 import net.minecraft.world.level.pathfinder.PathType;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.level.block.state.BlockState;
@@ -1025,12 +1027,31 @@ public class WkMob extends PathfinderMob {
         return InteractionResult.sidedSuccess(level().isClientSide);
     }
 
+    /** What the game itself has put here is one of its own from now on, and leaves like one. */
+    @Override
+    public @Nullable SpawnGroupData finalizeSpawn(ServerLevelAccessor level, DifficultyInstance luck, MobSpawnType why, @Nullable SpawnGroupData group) {
+        if (why == MobSpawnType.NATURAL) {
+            natural = true;
+            Spawner.chance(this);
+        }
+        return group;
+    }
+
+    /** Bosses, dungeon guards and all that somebody has called stay, and take nobody's room. */
+    @Override
+    public boolean requiresCustomPersistence() {
+        return !natural || super.requiresCustomPersistence();
+    }
+
     @Override
     public void checkDespawn() {
-        if (isNoAi() || !natural) return;
-        Player near = level().getNearestPlayer(this, -1);
-        double d = near == null ? 1e9 : near.distanceToSqr(this);
-        if (d > 80 * 80 || d > 44 * 44 && random.nextInt(500) == 0) discard();
+        if (!isNoAi()) super.checkDespawn();
+    }
+
+    /** Herds are bigger than packs. */
+    @Override
+    public int getMaxSpawnClusterSize() {
+        return def().mood.equals("hostile") ? 4 : 8;
     }
 
     @Override

@@ -1,5 +1,5 @@
 """The language content files are written in, see docs/CONTENT.md. Calls check their arguments and collect plain JSON; ids are resolved at the end."""
-import difflib, functools, importlib, inspect, io, json, os, re, sys, traceback, zipfile, zlib
+import runpy, difflib, functools, importlib, inspect, io, json, os, re, sys, traceback, zipfile, zlib
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -251,14 +251,17 @@ def below(y): return dict(type='below', y=num(y, 'y', -64, 400))
 def above(y): return dict(type='above', y=num(y, 'y', -64, 400))
 @dsl
 def sc(block_or_prefab, chance, count=1, on=None, y='surface'):
-    one(y, ('surface', 'roof', 'any'), 'y')
+    one(y, ('surface', 'roof', 'any', 'ground'), 'y')
     return dict(what=Ref(block_or_prefab, 'prefab', 'block'), chance=num(chance, 'chance', 0, 1), count=num(count, 'count', 1, 200), on=[Ref(o, 'block') for o in ([on] if isinstance(on, str) else on)] if on else None, y=y)
 @dsl
 def sp(mob, weight, group=(1, 3), night=False):
     return dict(mob=Ref(mob, 'mob'), weight=num(weight, 'weight', 0, 1000), group=[num(g, 'group', 1, 30) for g in (group if isinstance(group, (tuple, list)) else (group, group))], night=bool(night))
+@functools.cache
+def wild(): return runpy.run_path(str(ROOT / 'design/wild.py'))['GROWS']
 @dsl
 def zone(id, name, where, top, under, stone=None, amp=None, base=None, grass=None, water=None, scatter=[], spawns=[], particles=None, sound=None, mirror=False, drama=None, road=None):
     if where is not None and not isinstance(where, dict): err('where must be ring() sector() patch() below() above() or None')
+    scatter = [*map(dict, wild().get(cur.ns, {}).get(id, [])), *scatter]  # trees need room, so they come before the tall grass
     return dict(id=cur.add('zone', id), name=txt(name, 'name'), where=where, top=Ref(top, 'block'), under=Ref(under, 'block'), stone=stone and Ref(stone, 'block'), amp=amp, base=base, grass=grass and col(grass, 'grass'), water=water and col(water, 'water'), scatter=seq(scatter, 'scatter'), spawns=seq(spawns, 'spawns'), particles=None if particles is None else [particle(particles[0]), num(particles[1], 'particle density', 0, 1)] if isinstance(particles, (list, tuple)) else particle(particles), sound=sound, **opt_(mirror=mirror), **given(drama=None if drama is None else num(drama, 'drama', 0, 3), road=refs(road, 'road')))
 @dsl
 def gauge(id, name, low=0, high=100, start=0, colors=('#5aa0ff', '#e0e0e0', '#ff7040'), text=('Low', '', 'High')):
@@ -638,7 +641,7 @@ HIDDEN = WORDS('waterlogged persistent distance powered level open lit in_wall o
 
 
 def split_state(s):
-    m = re.fullmatch(r'([a-z0-9_:]+)(?:\[(.*)\])?', s)
+    m = re.fullmatch(r'([a-z0-9_:/]+)(?:\[(.*)\])?', s)
     return (m[1], dict(kv.partition('=')[::2] for kv in m[2].replace(' ', '').split(',') if kv) if m[2] else {}) if m else (s, {})
 
 
@@ -646,6 +649,7 @@ def split_state(s):
 def load(ns):
     """Runs a content file (its helpers are imported by it) and returns its World, without drawing."""
     global cur
+    if ns in MODS: return World(ns)
     if ns in loaded: return loaded[ns]
     w = loaded[ns] = World(ns); old, cur = cur, w; path = CONTENT / f'{ns}.py'
     if str(CONTENT) not in sys.path: sys.path.insert(0, str(CONTENT))
@@ -671,7 +675,7 @@ def twin(w, id):
     return next((f'{n}:{id}' for n in dict.fromkeys((w.ns, 'worldkeepers')) if n == w.ns or (CONTENT / f'{n}.py').exists() for k in ('item', 'block') if id in (w if n == w.ns else load(n)).ids.get(k, {})), None)
 
 
-MODS = WORDS('create farmersdelight tide tonifarming toms_storage')
+MODS = WORDS('create farmersdelight tide tonifarming toms_storage regions_unexplored')
 @functools.cache
 def mod_items(m): return json.loads((ROOT / f'design/mods/{m}.json').read_text())
 

@@ -61,21 +61,24 @@ public final class Trials {
         m.discard();
     }
 
-    /** One at a time in the valley, before the first boss and after it, and nobody joins while somebody is fighting. */
-    public static void crowd(GameTestHelper t, ServerPlayer p) {
+    /** Boars by day and by night, the ones of the night only then, and Minecraft's monsters are still in the same list. */
+    public static void lists(GameTestHelper t, ServerPlayer p) {
         ServerLevel level = t.getLevel();
-        String fact = dev.worldkeepers.boss.Bosses.fact("firstmark/giants_rest"), was = dev.worldkeepers.core.Facts.get(p.server, fact);
-        int[] seen = new int[3];
-        for (int round = 0; round < 3; round++) {
-            Spawner.foes(p).forEach(Entity::discard);
-            dev.worldkeepers.core.Facts.set(p.server, fact, round == 0 ? "no" : "yes");
-            if (round == 2) MobSystem.spawn(level, plain().id, p.blockPosition().offset(6, 0, 0)).setTarget(p);
-            for (int i = 0; i < 400; i++) Spawner.around(p, true);
-            seen[round] = Spawner.foes(p).size();
+        long was = level.getDayTime();
+        BlockPos at = new BlockPos(p.getBlockX() + 40, level.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, p.getBlockX() + 40, p.getBlockZ()), p.getBlockZ());
+        var theirs = level.getBiome(at).value().getMobSettings().getMobs(net.minecraft.world.entity.MobCategory.MONSTER);
+        for (boolean night : new boolean[]{false, true}) {
+            level.setDayTime(night ? 18000 : 6000);
+            level.updateSkyBrightness();
+            var all = Spawner.mobs(level, theirs, net.minecraft.world.entity.MobCategory.MONSTER, at);
+            List<String> who = all.unwrap().stream().map(s -> net.minecraft.world.entity.EntityType.getKey(s.type).toString()).toList();
+            t.assertTrue(all == Spawner.mobs(level, theirs, net.minecraft.world.entity.MobCategory.MONSTER, at), "a new list each time, the game would refuse everybody in it");
+            t.assertTrue(who.contains("firstmark:rutback"), "no boar, night " + night + ": " + who);
+            t.assertTrue(who.contains("firstmark:candlesnipe") == night, "night " + night + ": " + who);
+            t.assertTrue(all.unwrap().containsAll(theirs.unwrap()), "Minecraft's own are gone: " + who);
         }
-        Spawner.foes(p).forEach(Entity::discard);
-        dev.worldkeepers.core.Facts.set(p.server, fact, was);
-        t.assertTrue(seen[0] == 1 && seen[1] == 1 && seen[2] == 1, "round a newcomer, later, in a fight: " + Arrays.toString(seen));
+        level.setDayTime(was);
+        level.updateSkyBrightness();
     }
 
     /** Ordinary creatures leave a player's sight alone, only bosses take it. */

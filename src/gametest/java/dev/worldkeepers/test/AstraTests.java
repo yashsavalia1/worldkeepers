@@ -88,7 +88,7 @@ public final class AstraTests implements FabricGameTest {
         ServerPlayer p = player(t);
         List<String> earned = new java.util.ArrayList<>();
         dev.worldkeepers.core.Hooks.onSignal((who, id, n) -> {
-            if (who == p && (id.equals("ride:walljump") || id.equals("ride:updraft"))) earned.add(id);
+            if (who == p && id.equals("ride:updraft")) earned.add(id);
         });
         Ride.act(p, new RideNet.Do("mode", "hang", 0, Vec3.ZERO));
         t.runAfterDelay(12, () -> {
@@ -103,13 +103,10 @@ public final class AstraTests implements FabricGameTest {
         var air = net.minecraft.world.level.block.Blocks.AIR.defaultBlockState();
         p.teleportTo(base.getX() + .5, base.getY(), base.getZ() + .5);
         p.setOnGround(false);
-        Ride.act(p, new RideNet.Do("wall", "", 0, new Vec3(-1, 0, 0)));
         Ride.act(p, new RideNet.Do("updraft", "", 0, Vec3.ZERO));
-        t.assertTrue(earned.isEmpty(), "credit with no wall and no heat: " + earned);
+        t.assertTrue(earned.isEmpty(), "credit with no heat: " + earned);
         for (int y = 0; y <= 1; y++) level.setBlockAndUpdate(base.east().above(y), net.minecraft.world.level.block.Blocks.STONE.defaultBlockState());
         p.setOnGround(false);
-        Ride.act(p, new RideNet.Do("wall", "", 0, new Vec3(-1, 0, 0)));
-        t.assertTrue(earned.equals(List.of("ride:walljump")), "a real wall jump was not counted: " + earned);
         Ride.act(p, new RideNet.Do("mode", "hang", 0, new Vec3(1, 0, 0)));
         t.assertTrue(Ride.mode(p).equals("hang"), "a real ledge was refused");
         t.runAfterDelay(10, () -> {
@@ -177,5 +174,24 @@ public final class AstraTests implements FabricGameTest {
             a.server.getPlayerList().remove(a);
             b.server.getPlayerList().remove(b);
         });
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE, batch = "astra")
+    public void keysChangePlacesOnce(GameTestHelper t) throws java.io.IOException {
+        String bag = "key_key.travelersbackpack.inventory:key.keyboard.", ability = "key_Travel ability (hold to choose):key.keyboard.", rest = "fov:0.0\nkey_key.jump:key.keyboard.space\n";
+        String old = rest + bag + "h\n" + ability + "b\n", now = rest + bag + "b\n" + ability + "h\n";
+        for (String[] c : new String[][]{{old, now}, {now, now}, {rest + bag + "home\n" + ability + "b\n", null}, {rest + bag + "h\n" + ability + "j\n", null}, {rest, null}}) {
+            var dir = java.nio.file.Files.createTempDirectory("wk_keys");
+            var file = dir.resolve("options.txt");
+            java.nio.file.Files.writeString(file, c[0]);
+            dev.worldkeepers.core.OldSettings.swapKeys(dir, dir);
+            String is = java.nio.file.Files.readString(file), want = c[1] == null ? c[0] : c[1];
+            t.assertTrue(is.equals(want), "keys are " + is + " and not " + want);
+            // Somebody who sets the old keys again keeps them.
+            java.nio.file.Files.writeString(file, old);
+            dev.worldkeepers.core.OldSettings.swapKeys(dir, dir);
+            t.assertTrue(java.nio.file.Files.readString(file).equals(old), "changed a second time");
+        }
+        t.succeed();
     }
 }

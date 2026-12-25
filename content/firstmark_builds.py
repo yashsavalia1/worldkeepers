@@ -26,7 +26,7 @@ LANE = mix(('dirt_path', 6), ('coarse_dirt', 3), ('gravel', 2))
 LAWN = mix(('grass_block', 20), ('moss_block', 1), ('coarse_dirt', 1))
 
 
-FLOWERS = ['poppy', 'dandelion', 'cornflower', 'oxeye_daisy', 'azure_bluet', 'red_tulip', 'orange_tulip', 'allium', 'short_grass', 'short_grass']
+FLOWERS = ['poppy', 'dandelion', 'cornflower', 'oxeye_daisy', 'azure_bluet', 'red_tulip', 'orange_tulip', 'allium', 'regions_unexplored:purple_lupine', 'regions_unexplored:pink_lupine', 'regions_unexplored:daisy', 'regions_unexplored:felicia_daisy', 'regions_unexplored:salmon_poppy_bush', 'regions_unexplored:orange_coneflower', 'short_grass', 'short_grass']
 
 
 class F:
@@ -57,7 +57,7 @@ THINGS = {k: [(1, v)] for k, v in {
     'chest': 'chest[facing=%]', 'furnace': 'furnace[facing=%]', 'smoker': 'smoker[facing=%]', 'blast': 'blast_furnace[facing=%]', 'loom': 'loom[facing=%]', 'bench': 'crafting_table', 'wash': 'water_cauldron[level=3]',
     'lectern': 'lectern[facing=%]', 'chair': 'spruce_stairs[facing=^]', 'grind': 'grindstone[face=floor,facing=%]', 'anvil': 'anvil[facing=%]', 'maps': 'cartography_table', 'fletch': 'fletching_table', 'cutter': 'stonecutter[facing=%]',
     'compost': 'composter', 'hay': 'hay_block', 'jukebox': 'jukebox', 'note': 'note_block', 'pot': 'decorated_pot[facing=%]', 'barrel': 'barrel[facing=up]', 'books': 'bookshelf', 'pumpkin': 'pumpkin', 'bees': 'beehive[facing=%]', 'melon': 'melon'}.items()} | {
-    'shelf': [(1, 'bookshelf'), (2, 'bookshelf')], 'barrels': [(1, 'barrel[facing=%]'), (2, 'barrel[facing=%]')], 'plant': [(1, TABLE), (2, 'potted_fern')], 'poppy': [(1, TABLE), (2, 'potted_poppy')], 'tulip': [(1, TABLE), (2, 'potted_orange_tulip')],
+    'shelf': [(1, 'bookshelf'), (2, 'bookshelf')], 'barrels': [(1, 'barrel[facing=%]'), (2, 'barrel[facing=%]')], 'plant': [(1, TABLE), (2, 'regions_unexplored:potted_maple_sapling')], 'poppy': [(1, TABLE), (2, 'potted_poppy')], 'tulip': [(1, TABLE), (2, 'regions_unexplored:potted_pink_lupine')],
     'candles': [(1, TABLE), (2, 'candle[candles=3,lit=true]')], 'cake': [(1, TABLE), (2, 'cake')], 'brew': [(1, TABLE), (2, 'brewing_stand')], 'wool': [(1, 'white_wool'), (2, 'orange_wool')], 'yarn': [(1, 'light_blue_wool'), (2, 'white_carpet')],
     'cabinet': [(1, 'barrel[facing=%]'), (2, 'spruce_slab[type=bottom]')], 'clay': [(1, TABLE), (2, 'flower_pot')], 'wood': [(1, 'spruce_log[axis=@w]'), (2, 'spruce_log[axis=@w]')], 'eggs': [(1, 'hay_block'), (2, 'turtle_egg[eggs=3]')]}
 
@@ -584,7 +584,7 @@ def trim(g, y, keep=4, seed=0):
     X, Z = np.meshgrid(np.arange(g.size[0]), np.arange(g.size[2]), indexing='ij'); g.a[np.broadcast_to((d > keep + g.noise(X, Z, 5, seed) * 2.5)[:, None, :], g.a.shape)] = 0
 
 
-BOARDS = mix(('spruce_planks', 5), ('dark_oak_planks', 1))
+BOARDS = mix(('spruce_planks', 5), ('dark_oak_planks', 1), ('regions_unexplored:maple_planks', 1))
 
 
 def windmill(g, x, y, z):

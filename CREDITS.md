@@ -6,7 +6,7 @@ Worldkeepers would be slower, darker and harder to use without the work of these
 
 **We copy none of these files, with three exceptions: [Create](#create), and Ponder and Flywheel, which it needs. Both of those are under the MIT license.** For all others the pack contains only a list: for each file its link to where its author put it (Modrinth, for a few GitHub or the maven of the Create Team), its name, its size and two checksums. Your launcher fetches the file from where its author put it. The server download does the same with a small script. The settings in `pack/companions/overrides` are our own choices for these mods.
 
-Authors as written in the files themselves, licences as shown on Modrinth or in the project itself. All 74 were compared with the files and the pages on 24 December 2026.
+Authors as written in the files themselves, licences as shown on Modrinth or in the project itself. All 77 were compared with the files and the pages on 24 December 2026.
 
 | Mod | By | Licence |
 | --- | --- | --- |
@@ -33,6 +33,9 @@ Authors as written in the files themselves, licences as shown on Modrinth or in 
 | [Explorer's Compass](https://modrinth.com/mod/explorers-compass) | ChaosTheDude (MattCzyr) | CC-BY-NC-SA-4.0 |
 | [You're in Grave Danger](https://modrinth.com/mod/yigd) | b1n_ry | MIT |
 | [Leaves Be Gone](https://modrinth.com/mod/leaves-be-gone) | Fuzs | MPL-2.0 |
+| [Regions Unexplored](https://modrinth.com/mod/regions-unexplored) | Apollo, UHQ_Games (with KelloVerra, KirboSoftware, voidsongdragonfly) | MIT |
+| [Lithostitched](https://modrinth.com/mod/lithostitched) | Apollo | MIT |
+| [Falling Leaves](https://modrinth.com/mod/fallingleaves) | Fourmisain, BrekiTomasson, RandomMcSomethin | MIT |
 | [Jade](https://modrinth.com/mod/jade) | Snownee | CC-BY-NC-SA-4.0 |
 | [AppleSkin](https://modrinth.com/mod/appleskin) | squeek502 | Unlicense |
 | [Neat](https://modrinth.com/mod/neat) | Vazkii, williewillus, Alwinfy, Uraneptus | CC-BY-NC-SA-3.0 |

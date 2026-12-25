@@ -6,6 +6,10 @@ import dev.worldkeepers.client.story.StoryClient;
 import com.mojang.blaze3d.platform.InputConstants;
 import dev.worldkeepers.client.Paper;
 import dev.worldkeepers.client.Scenes;
+import dev.worldkeepers.client.combat.CombatClient;
+import dev.worldkeepers.client.combat.HandScenes;
+import dev.worldkeepers.combat.Relic;
+import dev.worldkeepers.combat.Weapon;
 import dev.worldkeepers.core.Keeper;
 import dev.worldkeepers.skills.SkillNet.Act;
 import dev.worldkeepers.skills.SkillNet.Bar;
@@ -31,7 +35,9 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.Vec3;
 
+import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.function.Consumer;
 
@@ -44,7 +50,7 @@ public final class SkillClient {
     }
 
     static final KeyMapping[] SLOTS = {key("Technique 1", InputConstants.KEY_R), key("Technique 2", InputConstants.KEY_G), key("Technique 3", InputConstants.KEY_V), key("Technique 4", InputConstants.KEY_C)};
-    static final KeyMapping ABILITY = dev.worldkeepers.client.ride.RideClient.holdKey("Travel ability (hold to choose)", InputConstants.KEY_B);
+    static final KeyMapping ABILITY = dev.worldkeepers.client.ride.RideClient.holdKey("Travel ability (hold to choose)", InputConstants.KEY_H);
     static final KeyMapping PLAN = key("Character and construction plan", InputConstants.KEY_K);
     private static final Map<String, Timer> COOL = new HashMap<>(), RUN = new HashMap<>();
     private static final Map<String, Integer> FILL = new HashMap<>();
@@ -58,6 +64,8 @@ public final class SkillClient {
     private static int held;
     /** The first page: 0 not asked for, 1 waits for the screen to be free, 2 was read. */
     private static int welcome;
+    /** Upper end of the action bar. */
+    static int top;
 
     private SkillClient() {}
 
@@ -73,8 +81,10 @@ public final class SkillClient {
         return Util.getMillis() < slowUntil;
     }
 
-    static ItemStack icon(String id) {
-        return ICONS.computeIfAbsent(id, k -> new ItemStack(BuiltInRegistries.ITEM.get(ResourceLocation.withDefaultNamespace(k))));
+    /** The picture of a skill. Without one of its own it is the weapon of the class. */
+    public static ItemStack icon(String id) {
+        Tree.Clazz c = id.isEmpty() ? Tree.of(Keeper.local) : null;
+        return ICONS.computeIfAbsent(c == null ? id : c.icon(), k -> k.isEmpty() ? ItemStack.EMPTY : new ItemStack(BuiltInRegistries.ITEM.get(ResourceLocation.parse(k))));
     }
 
     static boolean practises() {
@@ -187,13 +197,19 @@ public final class SkillClient {
         CompoundTag k = Keeper.local;
         Tree.Clazz c = Tree.of(k);
         if (mc.options.hideGui || mc.player == null || mc.player.isSpectator() || mc.screen instanceof SkillScreen || mc.screen instanceof ClassScreen) return;
-        int x = g.guiWidth() - 5 * 23 - 3, y = g.guiHeight() - 25;
+        Weapon extra = mc.player.getMainHandItem().getItem() instanceof Weapon w && w.family instanceof Relic ? w : null;
+        Tree.Ability a = Tree.ABILITIES.get(k.getString("ability"));
+        // How many squares there are beside the hotbar. In a small window the sixth goes on top, in the smallest one all of them go above the hearts.
+        int room = (g.guiWidth() - 97 - g.guiWidth() / 2) / 23;
+        boolean both = extra != null && a != null, high = both && room < 6;
+        int x = g.guiWidth() - (both && !high ? 6 : 5) * 23 - 3, y = g.guiHeight() - (room < 5 ? 72 : 25);
+        top = y - (high ? 32 : 0);
         if (c != null && k.getCompound("bar").size() > 0) for (int i = 0; i < 4; i++) {
             Tree.Node n = c.nodes().get(k.getCompound("bar").getString("" + i));
             slot(g, x + i * 23, y, n == null ? null : n.id(), n == null ? null : n.icon(), keyName(SLOTS[i]), Util.getMillis() - FLASH[i] < 120);
         }
-        Tree.Ability a = Tree.ABILITIES.get(k.getString("ability"));
-        if (a != null) slot(g, x + 4 * 23 + 2, y, a.id(), a.icon(), keyName(ABILITY), false);
+        if (extra != null) slot(g, x + 4 * 23, y, mc.player.getMainHandItem(), keyName(CombatClient.RELIC), CombatClient.skilled(), 0, CombatClient.resting(extra), CombatClient.rest(extra), 0);
+        if (a != null) slot(g, x + (both && !high ? 5 : 4) * 23 + (both && high ? 0 : 2), top, a.id(), a.icon(), keyName(ABILITY), false);
         // The chain of the Berserker and what else runs without a slot.
         Timer chain = RUN.get("chain"), fade = RUN.get("fade");
         int cx = g.guiWidth() / 2;
@@ -212,22 +228,25 @@ public final class SkillClient {
 
     /** One square of the action bar: paper, icon, key, a shade that sinks while it cools down. */
     static void slot(GuiGraphics g, int x, int y, String id, String icon, String key, boolean pressed) {
+        Timer run = id == null ? null : RUN.get(id), cool = id == null ? null : COOL.get(id);
+        slot(g, x, y, icon == null ? ItemStack.EMPTY : icon(icon), key, pressed, run == null ? 0 : run.left(), cool == null ? 0 : cool.left(), cool == null ? 0 : cool.ticks, id == null ? 0 : FILL.getOrDefault(id, 0));
+    }
+
+    /** run: what is left of the time it works, left: what is left of the rest of ticks, both 1 to 0. fill: percent. */
+    private static void slot(GuiGraphics g, int x, int y, ItemStack icon, String key, boolean pressed, float run, float left, int ticks, int fill) {
         Font font = Minecraft.getInstance().font;
         g.fill(x, y, x + 21, y + 21, pressed ? 0xFFFFFFFF : 0xE8EFE9DC);
-        Timer run = id == null ? null : RUN.get(id), cool = id == null ? null : COOL.get(id);
-        boolean on = run != null && run.left() > 0;
-        g.renderOutline(x, y, 21, 21, on ? Paper.GOLD : Paper.BLUE);
-        if (icon != null) g.renderItem(icon(icon), x + 2, y + 2);
+        g.renderOutline(x, y, 21, 21, run > 0 ? Paper.GOLD : Paper.BLUE);
+        if (!icon.isEmpty()) g.renderItem(icon, x + 2, y + 2);
         g.pose().pushPose();
         g.pose().translate(0, 0, 200);
-        float left = cool == null ? 0 : cool.left();
         if (left > 0) {
             g.fill(x + 1, y + 20 - (int) (19 * left), x + 20, y + 20, 0xA0302E2A);
-            int s = (int) Math.ceil(left * cool.ticks / 20);
-            if (cool.ticks > 40) g.drawString(font, "" + s, x + 11 - font.width("" + s) / 2, y + 7, 0xFFFFFFFF, true);
+            int s = (int) Math.ceil(left * ticks / 20);
+            if (ticks > 40) g.drawString(font, "" + s, x + 11 - font.width("" + s) / 2, y + 7, 0xFFFFFFFF, true);
         }
-        if (on) g.fill(x + 1, y + 18, x + 1 + (int) (19 * run.left()), y + 20, Paper.GOLD);
-        if (id != null && FILL.getOrDefault(id, 0) > 0) g.fill(x + 1, y + 1, x + 1 + 19 * Math.min(100, FILL.get(id)) / 100, y + 3, 0xFF5BA3D9);
+        if (run > 0) g.fill(x + 1, y + 18, x + 1 + (int) (19 * run), y + 20, Paper.GOLD);
+        if (fill > 0) g.fill(x + 1, y + 1, x + 1 + 19 * Math.min(100, fill) / 100, y + 3, 0xFF5BA3D9);
         g.fill(x, y - 8, x + font.width(key) + 3, y + 1, Paper.BLUE);
         g.drawString(font, key, x + 2, y - 7, 0xFFFFFFFF, false);
         g.pose().popPose();
@@ -241,6 +260,32 @@ public final class SkillClient {
             mc.setScreen(new SkillScreen());
         }, 30);
         Scenes.add("class_choice", mc -> mc.setScreen(new ClassScreen()), 10);
+        // The class page and the action bar: normal window, middle one, the smallest there is.
+        List<HandScenes.Shot> page = new ArrayList<>(), bars = new ArrayList<>();
+        for (int[] size : new int[][]{{1280, 720, 2}, {854, 480, 2}, {640, 480, 2}}) {
+            String at = "_" + size[0];
+            page.add(new HandScenes.Shot(mc -> {
+                HandScenes.window(mc, size[0], size[1], size[2]);
+                mc.setScreen(new ClassScreen());
+            }, 8, "class" + at + "_none"));
+            for (int i : new int[]{0, 4}) page.add(new HandScenes.Shot(mc -> ((ClassScreen) mc.screen).pick(i), 4, "class" + at + "_" + i));
+            for (String kind : new String[]{"plain", "ready", "resting", "both"}) bars.add(new HandScenes.Shot(mc -> {
+                mc.setScreen(null);
+                if (kind.equals("plain")) HandScenes.window(mc, size[0], size[1], size[2]);
+                hero(mc, p -> {
+                    if (!kind.equals("both")) Keeper.of(p).tag().putString("ability", "");
+                    CompoundTag bar = Keeper.of(p).sub("bar");
+                    List<String> own = List.of("perfect_parry", "riposte", "counterattack", "elemental_edge");
+                    for (int i = 0; i < 4; i++) bar.putString("" + i, own.get(i));
+                    Keeper.of(p).sync();
+                });
+                Scenes.command(mc, "item replace entity @s weapon.mainhand with " + (kind.equals("plain") ? "firstmark:set_weapon" : "firstmark:wrong_turn"));
+                if (kind.equals("ready")) CombatClient.rested((Weapon) BuiltInRegistries.ITEM.get(ResourceLocation.parse("firstmark:wrong_turn")), 400, 400);
+                else CombatClient.rested((Weapon) BuiltInRegistries.ITEM.get(ResourceLocation.parse("firstmark:wrong_turn")), 160, 400);
+            }, 16, "bar" + at + "_" + kind));
+        }
+        HandScenes.roll("class_pages", page);
+        HandScenes.roll("skill_bars", bars);
         Scenes.add("action_bar", mc -> {
             mc.setScreen(null);
             hero(mc, p -> {

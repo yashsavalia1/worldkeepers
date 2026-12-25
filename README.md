@@ -42,7 +42,7 @@ World 4 is **The Buried Sun**, a huge cave with one small sun hanging from the c
 - **Always a next step.** Press **U** and the game says what to do next. The journal shows your next level and every portal.
 - **Its own sound.** <!--n:music-->35<!--/--> pieces of music made for this game.
 - **Comfort.** A grave keeps your items safe when you die. Options include larger dialogue text, less flashing, no camera shake, colorblind warnings and custom keys.
-- **<!--n:companions-->74<!--/--> other mods, shaders and libraries** for machines, farming, speed, sorting, recipes, a small map, controllers and voice chat. All of them are in the [credits](CREDITS.md), among them [Xaero's Minimap](https://modrinth.com/mod/xaeros-minimap).
+- **<!--n:companions-->77<!--/--> other mods, shaders and libraries** for machines, farming, speed, sorting, recipes, a small map, controllers and voice chat. All of them are in the [credits](CREDITS.md), among them [Xaero's Minimap](https://modrinth.com/mod/xaeros-minimap).
 
 ## Install in three steps
 

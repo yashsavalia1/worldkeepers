@@ -604,11 +604,12 @@ public final class Hud {
         }
         String here = UiClient.here();
         UiClient.Target goal = UiClient.target(), t = Next.walk();
+        MapStore.Goal mine = MapStore.goal, aim = MapStore.aim;
         JsonObject map = Content.obj(Content.obj(UiClient.map, "maps"), here);
         for (JsonObject s : Content.objects(map, "sites")) {
             int sx = UiClient.side(here, Content.integer(s, "x", 0)), sz = Content.integer(s, "z", 0);
             double far = Math.hypot(sx - mc.player.getX(), sz - mc.player.getZ());
-            if (!Content.flag(s, "found", false) || far > 260 || far < 12 || t != null && Math.abs(t.x() - sx) + Math.abs(t.z() - sz) < 8) continue;
+            if (!Content.flag(s, "found", false) || far > 260 || far < 12 || t != null && Math.abs(t.x() - sx) + Math.abs(t.z() - sz) < 8 || aim != null && Math.abs(aim.x() - sx) + Math.abs(aim.z() - sz) < 8) continue;
             float off = toward(mc, sx, sz, yaw);
             if (Math.abs(off) < 62) Paper.icon(g, Content.str(s, "icon", "tower"), cx + off - 4, y + 2, 8, alpha(0xFFFFFF, .85f - (float) far / 520));
         }
@@ -619,18 +620,30 @@ public final class Hud {
             if (Math.abs(off) < 62) Paper.icon(g, "person", cx + off - 4, y + 2, 8, 0xFFFFFFFF);
         }
         g.fill(cx, y - 2, cx + 1, y + 2, Paper.RED);
-        if (goal == null) return;
-        String label = goal.ns().equals(here) ? "" : "in " + UiClient.worldName(goal.ns());
+        if (goal == null && mine == null) return;
+        String label = goal == null || goal.ns().equals(here) ? "" : "in " + UiClient.worldName(goal.ns());
         if (t != null) {
             float off = Mth.clamp(toward(mc, t.x(), t.z(), yaw), -half + 4, half - 4);
             Paper.icon(g, t.quest() ? "quest" : "pin", cx + off - 5, y + 1, 10, 0xFFFFFFFF);
-            int dy = t.y() - mc.player.getBlockY();
-            double far = t.distance(mc);
-            if (label.isEmpty()) label = far < 6 && Math.abs(dy) < 5 ? "here" : Math.round(far) + " m" + (far < 60 && Math.abs(dy) > 7 ? dy > 0 ? ", up" : ", down" : "");
+            if (label.isEmpty()) label = far(mc, t.distance(mc), t.y());
         }
-        int lw = mc.font.width(label);
+        if (aim != null) {
+            float off = Mth.clamp(toward(mc, aim.x(), aim.z(), yaw), -half + 5, half - 5);
+            int left = Math.round(cx + off) - 6;
+            g.fill(left - 1, y - 1, left + 13, y + h + 1, Paper.INK);
+            g.fill(left, y, left + 12, y + h, 0xFF000000 | aim.rgb());
+            Paper.icon(g, aim.icon(), left, y, 12, 0xFFFFFFFF);
+            label = aim.name() + ", " + far(mc, Math.hypot(aim.x() + .5 - mc.player.getX(), aim.z() + .5 - mc.player.getZ()), aim.y());
+        } else if (mine != null) label = mine.name() + ", in " + UiClient.worldName(mine.ns());
+        if (label.isEmpty()) return;
+        int lw = Math.min(half * 2, mc.font.width(label));
         g.fill(cx - lw / 2 - 4, y + h, cx + lw / 2 + 4, y + h + 11, 0xB0EFE9DC);
-        g.drawString(mc.font, label, cx - lw / 2, y + h + 1, Paper.INK, false);
+        Paper.centered(g, label, cx - lw / 2, y + h + 1, lw, Paper.INK);
+    }
+
+    private static String far(Minecraft mc, double far, int y) {
+        int dy = y - mc.player.getBlockY();
+        return far < 6 && Math.abs(dy) < 5 ? "here" : Math.round(far) + " m" + (far < 60 && Math.abs(dy) > 7 ? dy > 0 ? ", up" : ", down" : "");
     }
 
     private static float toward(Minecraft mc, double x, double z, float yaw) {

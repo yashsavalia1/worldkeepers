@@ -42,7 +42,7 @@ public final class CombatClient {
     /** Faces with this tint are drawn at full light, see tools/model.py held(). */
     public static final int GLOW = 77;
     private static final Map<String, Rest> RESTS = new HashMap<>();
-    private static long ticks, readyAt = -99, swungAt = -99, loadedAt = -99;
+    private static long ticks, skilledAt = -99, swungAt = -99, loadedAt = -99;
 
     /** Until then the picture stands still, see TimerMixin. */
     public static long stopUntil;
@@ -101,6 +101,7 @@ public final class CombatClient {
         dev.worldkeepers.client.gear.GearClient.LIT.add(p -> Sets.trackOf(p.getMainHandItem()).equals("weapon") && Sets.worldOf(p.getMainHandItem()).equals("firstmark") && Sets.level(p.getMainHandItem()) >= 3);
         scenes();
         SetScenes.init();
+        HandScenes.init();
     }
 
     /** The creature a player looks like right now, or null. */
@@ -119,11 +120,11 @@ public final class CombatClient {
         Jumps.tick(p);
         ItemStack held = p.getMainHandItem();
         Rest rest = held.getItem() instanceof Weapon w && w.family instanceof Relic ? RESTS.get(w.family.id) : null;
-        if (rest != null && rest.until == ticks) {
-            readyAt = ticks;
-            mc.getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.NOTE_BLOCK_CHIME.value(), 1.6f, .5f));
+        if (rest != null && rest.until == ticks) mc.getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.NOTE_BLOCK_CHIME.value(), 1.6f, .5f));
+        while (RELIC.consumeClick()) if (mc.screen == null && !p.isSpectator() && held.getItem() instanceof Weapon w && w.family instanceof Relic && resting(w) <= 0) {
+            skilledAt = ticks;
+            ClientPlayNetworking.send(new CombatNet.Skill());
         }
-        while (RELIC.consumeClick()) if (mc.screen == null && !p.isSpectator() && held.getItem() instanceof Weapon w && w.family instanceof Relic && resting(w) <= 0) ClientPlayNetworking.send(new CombatNet.Skill());
         if (scene > 0 && scene-- > 0) {
             if (scene == 15) want = 4;
             if (scene == 10) p.getInventory().selected = helperSlot;
@@ -167,21 +168,29 @@ public final class CombatClient {
         return r == null ? 0 : Math.clamp((r.until - ticks) / (float) r.all, 0, 1);
     }
 
-    /** The key under the crosshair, filling up from below while the skill rests, and the shade on the item in the hotbar. */
-    private static void relic(GuiGraphics g, Minecraft mc, LocalPlayer p, int cx, int cy) {
+    /** How long the whole rest is, in ticks. */
+    public static int rest(Weapon w) {
+        Rest r = RESTS.get(w.family.id);
+        return r == null ? 0 : r.all;
+    }
+
+    /** The key of the extra weapon was pressed just now. */
+    public static boolean skilled() {
+        return ticks - skilledAt < 3;
+    }
+
+    /** The shade on an extra weapon in the hotbar while its skill rests. */
+    private static void relic(GuiGraphics g, LocalPlayer p) {
         for (int i = 0; i < 9; i++) {
             if (!(p.getInventory().getItem(i).getItem() instanceof Weapon w) || resting(w) <= 0) continue;
             int x = g.guiWidth() / 2 - 88 + i * 20, y = g.guiHeight() - 19, h = (int) Math.ceil(16 * resting(w));
             g.fill(net.minecraft.client.renderer.RenderType.guiOverlay(), x, y + 16 - h, x + 16, y + 16, 0x80FFFFFF);
         }
-        if (!(p.getMainHandItem().getItem() instanceof Weapon w) || !(w.family instanceof Relic)) return;
-        String key = RELIC.getTranslatedKeyMessage().getString().toUpperCase(Locale.ROOT);
-        float rest = resting(w);
-        int wide = Math.max(11, mc.font.width(key) + 6), x = cx + 25, y = cy - 4, color = 0xFF000000 | w.family.bright;
-        boolean flash = ticks - readyAt < 8;
-        g.fill(x, y, x + wide, y + 12, 0xA0000000);
-        g.fill(x + 1, y + 1 + (int) (10 * rest), x + wide - 1, y + 11, rest > 0 ? 0x60FFFFFF : flash ? 0xFFFFFFFF : color);
-        g.drawString(mc.font, key, x + (wide - mc.font.width(key) + 1) / 2, y + 2, rest > 0 ? 0xFFC8C8C8 : 0xFF20181C, false);
+    }
+
+    /** For pictures: the skill of this weapon was used so many ticks ago. */
+    public static void rested(Weapon w, int since, int all) {
+        RESTS.put(w.family.id, new Rest(ticks + all - since, all));
     }
 
     private static void hud(GuiGraphics g) {
@@ -189,7 +198,7 @@ public final class CombatClient {
         LocalPlayer p = mc.player;
         if (p == null || mc.options.hideGui || p.isSpectator()) return;
         int cx = g.guiWidth() / 2, cy = g.guiHeight() / 2 + 13;
-        relic(g, mc, p, cx, cy);
+        relic(g, p);
         ItemStack s = p.getMainHandItem();
         if (s.getItem() instanceof Weapon w) {
             int charge = w.family.charge(s), color = 0xFF000000 | w.family.bright;

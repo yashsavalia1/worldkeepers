@@ -13,7 +13,6 @@ import dev.worldkeepers.core.Design;
 import dev.worldkeepers.core.Keeper;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.nbt.CompoundTag;
 
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -152,18 +151,9 @@ final class WorldPage {
         if (!news.has("x")) return ty;
         int x = Content.integer(news, "x", 0), y = Content.integer(news, "y", 64), z = Content.integer(news, "z", 0);
         ty = Pages.note(g, "arrow", (kind.equals("dungeon") ? "The next one: " : "") + Next.where(Minecraft.getInstance(), new UiClient.Target(name, ns, UiClient.side(ns, x), y, z, false)), px, ty, pw, Paper.GOLD);
-        String auto = "world:" + ns + "/" + id + "@" + x + "," + z;
-        if (MapStore.pins.stream().anyMatch(o -> o.auto().equals(auto))) return Pages.note(g, "pin", "A beam of light stands there. The map takes it away.", px, ty, pw, Paper.FAINT) + 2;
-        return Pages.linkLeft(g, "Put a beam of light there", px + 15, ty, mx, my, () -> {
-            CompoundTag t = new CompoundTag();
-            t.putString("n", name.length() > 24 ? name.substring(0, 24) : name);
-            t.putString("ns", ns);
-            t.putString("auto", auto);
-            t.putInt("x", x);
-            t.putInt("y", y);
-            t.putInt("z", z);
-            TravelClient.ask("pin", t);
-        });
+        MapStore.Goal to = new MapStore.Goal("world:" + ns + "/" + id + "@" + x + "," + z, name, ns, x, y, z, "flag", 0);
+        boolean on = MapStore.goal != null && MapStore.goal.key().equals(to.key());
+        return Pages.linkLeft(g, on ? "Stop navigating" : "Navigate there", px + 15, ty, mx, my, () -> TravelClient.goal(to));
     }
 
     /** What the plan puts here: things to gather and scavenge, chests, the drop of the boss, metal and extra weapons. */

@@ -26,7 +26,7 @@ final class PointsSign {
         Minecraft mc = Minecraft.getInstance();
         if (points < 1 || mc.player == null || mc.options.hideGui || mc.player.isSpectator() || mc.getDebugOverlay().showDebugScreen() || mc.screen != null && !(mc.screen instanceof ChatScreen)) return;
         String key = SkillClient.keyName(SkillClient.PLAN), text = points + (points == 1 ? " skill point" : " skill points");
-        int cap = mc.font.width(key) + 5, w = cap + mc.font.width(text) + 9, x = g.guiWidth() - w - 3, y = g.guiHeight() - 50;
+        int cap = mc.font.width(key) + 5, w = cap + mc.font.width(text) + 9, x = g.guiWidth() - w - 3, y = SkillClient.top - 25;
         g.fill(x, y, x + w, y + 13, 0xF0EFE9DC);
         g.renderOutline(x, y, w, 13, Paper.GOLD);
         g.fill(x + 2, y + 2, x + 2 + cap, y + 11, Paper.BLUE);

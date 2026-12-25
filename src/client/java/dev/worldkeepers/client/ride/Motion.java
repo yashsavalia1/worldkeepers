@@ -43,7 +43,7 @@ final class Motion {
     static int target;
 
     private static final int ROLL = 9, COOLDOWN = 20;
-    private static Vec3 dir = Vec3.ZERO, wall = Vec3.ZERO, lastWall = Vec3.ZERO, vel = Vec3.ZERO;
+    private static Vec3 dir = Vec3.ZERO, wall = Vec3.ZERO, vel = Vec3.ZERO;
     private static boolean jump, sneak, sprint, airDodge, zip;
     private static int air, noLedge, mantle, forward, held, blocked, tapDir = -1, tapAge, warm;
     private static double length, top;
@@ -232,7 +232,6 @@ final class Motion {
         Vec3 v = p.getDeltaMovement().scale(1.06);
         p.setDeltaMovement(hop ? new Vec3(v.x * .75, Math.max(.46, v.y), v.z * .75) : v);
         airDodge = false;
-        lastWall = Vec3.ZERO;
         cooldown = Math.max(cooldown, 4);
         target = 0;
         sound(p, "sfx.whoosh", .4f, 1.3f);
@@ -250,7 +249,6 @@ final class Motion {
         air = ground ? 0 : air + 1;
         if (ground) {
             airDodge = false;
-            lastWall = Vec3.ZERO;
         }
         if (!free(p) || p.isInWater() || p.onClimbable()) {
             if (!mode.isEmpty()) set(p, "");
@@ -289,11 +287,6 @@ final class Motion {
         }
         if (ledge(p)) return hang(p, false, false);
         if (jumped && air > 1) {
-            Vec3 away = wall(p);
-            if (away != null && away.distanceToSqr(lastWall) > .01) {
-                wallJump(p, away);
-                return false;
-            }
             if (Jumps.jump(p)) return false;
             if (glider() > 0 && !p.getAbilities().mayfly && !chestFlies(p)) {
                 open(p);
@@ -363,36 +356,7 @@ final class Motion {
         return true;
     }
 
-    // --- walls and ledges ---------------------------------------------------------------------------------------------
-
-    /** Away from the wall within reach, or null. Fences and the like count, thin air at the feet does not. */
-    private static Vec3 wall(LocalPlayer p) {
-        AABB b = p.getBoundingBox().deflate(0, .3, 0);
-        Vec3 wish = wish(p), best = null;
-        double most = -2;
-        for (Direction d : Direction.Plane.HORIZONTAL) {
-            Vec3 n = Vec3.atLowerCornerOf(d.getNormal());
-            double score = n.dot(wish == Vec3.ZERO ? look(p) : wish);
-            if (score > most && !p.level().noCollision(p, b.move(n.scale(.3)))) {
-                most = score;
-                best = n.scale(-1);
-            }
-        }
-        return best;
-    }
-
-    private static void wallJump(LocalPlayer p, Vec3 away) {
-        Vec3 v = p.getDeltaMovement(), along = v.subtract(away.scale(v.dot(away))).multiply(1, 0, 1), wish = wish(p);
-        p.setDeltaMovement(along.scale(1.05).add(away.scale(.36)).add(wish.scale(.08)).add(0, .52 / Math.sqrt(Math.max(.5, weight(p))) * Math.min(1, weight(p) + .3), 0));
-        lastWall = away;
-        air = 1;
-        airDodge = false;
-        noLedge = 4;
-        p.resetFallDistance();
-        RideClient.send("wall", "", 0, away);
-        sound(p, "sfx.hit_soft", .7f, 1.4f);
-        tilt += (float) away.dot(look(p).yRot(-Mth.HALF_PI)) * 5;
-    }
+    // --- ledges -------------------------------------------------------------------------------------------------------
 
     /** True when the hands found an edge. */
     private static boolean ledge(LocalPlayer p) {

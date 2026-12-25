@@ -61,8 +61,7 @@ public final class JournalScreen extends Screen {
         protected void renderWidget(GuiGraphics g, int mx, int my, float partial) {
             boolean on = tab == of;
             Paper.sprite(g, on || isHoveredOrFocused() ? "button_on" : "button", getX(), getY(), width, height);
-            Paper.icon(g, of.icon, getX() + (named ? 4 : (width - 13) / 2f), getY() + 2, 13, on || isHoveredOrFocused() ? 0xFFFFFFFF : 0xC0FFFFFF);
-            if (named) g.drawString(Minecraft.getInstance().font, of.label, getX() + 19, getY() + 5, on ? Paper.RED : Paper.BLUE, false);
+            Paper.middle(g, of.icon, 13, on || isHoveredOrFocused() ? 0xFFFFFFFF : 0xC0FFFFFF, named ? getMessage() : Component.empty(), getX(), getY(), width, height, on ? Paper.RED : Paper.BLUE);
         }
     }
 

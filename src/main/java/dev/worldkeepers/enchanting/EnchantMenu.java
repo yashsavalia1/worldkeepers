@@ -31,7 +31,7 @@ import java.util.Map;
 /** One item, the bag, and the number of bookshelves. What one picks stays with the client until the button is pressed. */
 public final class EnchantMenu extends AbstractContainerMenu {
     public static final MenuType<EnchantMenu> TYPE = Registry.register(BuiltInRegistries.MENU, Worldkeepers.id("enchanting"), new MenuType<>((id, bag) -> new EnchantMenu(id, bag, ContainerLevelAccess.NULL), FeatureFlags.VANILLA_SET));
-    public static final int ITEM_X = 9, ITEM_Y = 46, BAG_X = 18, BAG_Y = 148;
+    public static final int ITEM_X = 18, ITEM_Y = 62, BAG_X = 9, BAG_Y = 156;
 
     /** Enchantment to level: how the item shall be. */
     public record Wish(int menu, Map<ResourceLocation, Integer> want) implements CustomPacketPayload {

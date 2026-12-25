@@ -111,8 +111,23 @@ public final class Hands {
             pose.translate(-side * .3f + Mth.cos(a) * .14f, .42f, -.1f + Mth.sin(a) * .14f);
             pose.mulPose(Axis.YP.rotation(-a));
             pose.mulPose(Axis.ZP.rotationDegrees(62));
+        } else if (w.type == Type.GREATSWORD) {
+            // Swung back over the shoulder. The game then aims it like a trident, blade at the sky; the second half undoes that.
+            pose.translate(-side * .2f, .1f, -.2f);
+            pose.mulPose(Axis.ZP.rotationDegrees(side * -12));
+            pose.mulPose(Axis.XP.rotationDegrees(12));
+            pose.mulPose(Axis.YP.rotationDegrees(side * 45));
+            pose.mulPose(Axis.ZP.rotationDegrees(side * 9.785f));
+            pose.mulPose(Axis.YP.rotationDegrees(side * -35.3f));
+            pose.mulPose(Axis.XP.rotationDegrees(55));
+            pose.translate(side * .5f, -.7f, -.1f);
         } else if (w.type == Type.SHIELD) pose.translate(-side * .45f, .22f, .1f);
-        else if (w.type.guard > 0) {
+        else if (w.type == Type.HAMMER) {
+            // Lower than a sword: the head is too thick for the middle of the screen.
+            pose.translate(-side * .3f, -.08f, -.15f);
+            pose.mulPose(Axis.YP.rotationDegrees(side * 25));
+            pose.mulPose(Axis.ZP.rotationDegrees(side * 50));
+        } else if (w.type.guard > 0) {
             pose.translate(-side * .22f, .16f, .1f);
             pose.mulPose(Axis.YP.rotationDegrees(side * 20));
             pose.mulPose(Axis.ZP.rotationDegrees(side * 62));

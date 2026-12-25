@@ -289,6 +289,16 @@ public final class TravelTests implements FabricGameTest {
         return c;
     }
 
+    private static CompoundTag goal(String key) {
+        CompoundTag c = pin(500, "Goal");
+        c.putString("key", key);
+        return c;
+    }
+
+    private static String goal(ServerPlayer p) {
+        return Keeper.of(p).sub("travel").getCompound("goal").getString("key");
+    }
+
     private static List<CompoundTag> pins(ServerPlayer p) {
         return Keeper.of(p).sub("travel").getList("pins", Tag.TAG_COMPOUND).stream().map(c -> (CompoundTag) c).toList();
     }
@@ -301,18 +311,34 @@ public final class TravelTests implements FabricGameTest {
         for (int i = 0; i < 7; i++) Pins.ask(p, "pin", pin(100 + i, "Pin number " + i));
         Pins.ask(p, "pin", pin(100, "Twice"));
         t.assertTrue(pins(p).size() == 7, "seven pins, none twice: " + pins(p));
-        t.assertTrue(pins(p).stream().filter(c -> c.getBoolean("on")).count() == Pins.MOST && !pins(p).getFirst().getBoolean("on"), "five beams, the oldest are out");
         CompoundTag last = pins(p).getLast(), i = new CompoundTag();
         i.putInt("i", last.getInt("i"));
         Pins.ask(p, "share", i);
         t.assertTrue(pins(friend).size() == 1 && pins(friend).getFirst().getString("n").equals("Pin number 6") && !pins(friend).getFirst().getString("from").isEmpty(), "one click and the friend has it: " + pins(friend));
-        Pins.ask(p, "on", i);
-        t.assertTrue(!last.getBoolean("on") && pins(friend).getFirst().getBoolean("on"), "off for me only");
+        CompoundTag called = i.copy();
+        called.putString("n", "Iron");
+        Pins.ask(p, "call", called);
+        t.assertTrue(last.getString("n").equals("Iron") && pins(friend).getFirst().getString("n").equals("Pin number 6"), "a new name, for me only");
         int color = last.getInt("c");
         Pins.ask(p, "color", i);
         t.assertTrue(last.getInt("c") != color, "another color");
+        t.assertTrue(goal(p).isEmpty(), "a new pin is no goal by itself");
+        Pins.ask(p, "goal", goal("site:firstmark:city"));
+        t.assertTrue(goal(p).equals("site:firstmark:city") && pins(p).size() == 7, "the place itself is the goal, without a pin");
+        Pins.ask(p, "goal", goal("site:firstmark:city"));
+        t.assertTrue(goal(p).isEmpty(), "the same one again ends it");
+        Pins.ask(p, "goal", goal("site:firstmark:city"));
+        Pins.ask(p, "goal", goal("pin:" + last.getInt("i")));
+        t.assertTrue(goal(p).equals("pin:" + last.getInt("i")), "only one goal, the last one chosen");
+        CompoundTag bad = goal("site:nowhere");
+        bad.putString("ns", "nowhere");
+        CompoundTag saved = Keeper.of(p).sub("travel").getCompound("goal").copy();
+        t.assertTrue(saved.getInt("x") == 500 && saved.getString("ns").equals("firstmark"), "it is kept with the character: " + saved);
         Pins.ask(p, "drop", i);
-        t.assertTrue(pins(p).size() == 6, "gone");
+        t.assertTrue(pins(p).size() == 6 && goal(p).isEmpty(), "gone, and nobody navigates to it");
+        Pins.ask(p, "goal", bad);
+        t.assertTrue(goal(p).isEmpty(), "no goal in a world that is not there");
+        Pins.ask(p, "goal", goal("lamp:x"));
         Hooks.signal(p, "place:firstmark/cellar");
         Hooks.signal(p, "place:firstmark/cellar");
         Hooks.signal(p, "won:firstmark/cellar");
@@ -323,6 +349,7 @@ public final class TravelTests implements FabricGameTest {
         t.runAfterDelay(5, () -> {
             again[0] = p.server.getPlayerList().respawn(p, false, net.minecraft.world.entity.Entity.RemovalReason.KILLED);
             t.assertTrue(Keeper.of(again[0]).sub("travel").getCompound("death").getString("ns").equals("firstmark"), "a pin where one died");
+            t.assertTrue(goal(again[0]).equals("lamp:x"), "the goal is still there after that");
             again[0].setPos(a.getX() + .5, a.getY(), a.getZ() + .5);
         });
         t.runAfterDelay(60, () -> {

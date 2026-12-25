@@ -51,7 +51,7 @@ def cabinet(g, x, y, z, f, h=3, w=3):
 
 # --- small things for the park ----------------------------------------------------------------------------------------
 @prefab('hedge_ball', (5, 6, 5))
-def hedge_ball(g): g.sphere(2, 3, 2, 2.2, 'azalea_leaves[persistent=true]'); g.set(2, 1, 2, 'oak_log'); g.set(2, 5, 2, 'flowering_azalea_leaves[persistent=true]')
+def hedge_ball(g): g.sphere(2, 3, 2, 2.2, 'azalea_leaves[persistent=true]'); g.set(2, 1, 2, 'oak_log'); g.set(2, 5, 2, 'regions_unexplored:blue_magnolia_leaves[persistent=true]')
 @prefab('park_bench', (5, 3, 3))
 def park_bench(g): [g.set(x, 1, 1, 'waxed_parquet_stairs[facing=south]') for x in (1, 2, 3)]; g.set(0, 1, 1, 'gilt_moulding_wall'); g.set(4, 1, 1, 'gilt_moulding_wall')
 @prefab('park_lamp', (3, 7, 3))
@@ -75,7 +75,7 @@ def chimney_alone(g):
 @prefab('bed_on_the_lawn', (5, 5, 6))
 def bed_on_the_lawn(g): g.set(2, 1, 1, face('ward_bed', N) if g.rng.random() < .5 else face('ward_bed_empty', N)); g.set(3, 1, 3, 'barrel[facing=up]'); g.set(3, 2, 3, CANDLES); g.set(1, 1, 3, 'evening_poppy')
 @prefab('night_willow', (13, 13, 13))
-def night_willow(g): g.tree(6, 1, 6, 'willow', 8, leaves='flowering_azalea_leaves'); g.set(6, 1, 5, 'evening_poppy')
+def night_willow(g): g.tree(6, 1, 6, 'willow', 8, leaves='regions_unexplored:sky_wisteria'); g.set(6, 1, 5, 'evening_poppy')
 @prefab('candle_ring', (5, 3, 5))
 def candle_ring(g): [g.set(2 + a, 1, 2 + b, CANDLES) for a, b in ((2, 0), (-2, 0), (0, 2), (0, -2), (1, 1), (-1, -1))]; g.set(2, 1, 2, 'petition_heap')
 @prefab('signpost', (5, 8, 5))
@@ -408,7 +408,7 @@ def garden(g):
     for x, z in ((6, 26), (6, 38), (60, 26), (60, 38), (22, 6), (44, 6), (22, 61), (45, 61)): g.paste(small(hedge_ball, (5, 6, 5)), x, G, z)
     for x, z in ((26, 56), (40, 56), (18, 10), (48, 10), (12, 33), (54, 33)): g.paste(small(park_lamp, (3, 7, 3)), x, G, z)
     for x, z in ((20, 58), (46, 58), (c, 9)): g.paste(small(park_bench, (5, 3, 3)), x, G, z)
-    for x, z in ((18, 20), (50, 48), (48, 18)): g.tree(x, G + 1, z, 'willow', 9, leaves='flowering_azalea_leaves')
+    for x, z in ((18, 20), (50, 48), (48, 18)): g.tree(x, G + 1, z, 'willow', 9, leaves='regions_unexplored:blue_magnolia')
     # the paper has eaten a corner, and somebody is painting it green again
     X, Z = np.meshgrid(np.arange(46, 66), np.arange(50, 66), indexing='ij'); m = (np.hypot(X - 60, Z - 62) + 3 * g.noise(X, Z, 5) < 8) & (g.a[X, G, Z] > 1); g.put(X[m], np.full(m.sum(), G), Z[m], 'margin_paper'); g.box(50, G, 60, 54, G, 63, 'green_paint')
     g.mark('npc:basil', 52, G + 1, 61); g.set(50, G + 1, 62, 'cauldron'); g.set(54, G + 1, 60, 'cauldron'); g.set(53, G + 1, 63, 'hall_light')
@@ -517,7 +517,7 @@ def poppy_hollow(g):
         if 3 < d < 16 and not (x > 24 and z > 24): y = G if d < 8 else G + 1; g.free(x, y, z) and not g.free(x, y - 1, z) and g.set(x, y, z, 'evening_poppy')
     g.cyl(c, G, c, 1, 3, 'gilt_moulding'); g.ring(c, G + 2, c, 4, 'gilt_moulding'); g.line((c - 4, G + 2, c), (c + 4, G + 2, c), 'gilt_moulding'); g.line((c, G + 2, c - 4), (c, G + 2, c + 4), 'gilt_moulding')
     for k in range(8): a = k * math.pi / 4; g.set(round(c + 4 * math.cos(a)), G + 3, round(c + 4 * math.sin(a)), 'hall_light' if k % 2 else CANDLES)
-    for x, z in ((8, 9), (30, 8), (7, 29)): g.tree(x, G + 1, z, 'willow', 8, leaves='flowering_azalea_leaves')
+    for x, z in ((8, 9), (30, 8), (7, 29)): g.tree(x, G + 1, z, 'willow', 8, leaves='regions_unexplored:blue_magnolia')
     for id, x, z in (('train', 11, 19), ('train', 26, 14), ('candlecrab', 19, 27), ('candlecrab', 14, 12)): g.mark(f'foe:{id}', x, G + 1, z)
     g.box(26, G, 26, 34, G, 34, 'ledger_brick'); g.box(26, G + 1, 26, 34, G + 14, 34, 'air'); g.mark('waystation', 30, G + 1, 30)
 

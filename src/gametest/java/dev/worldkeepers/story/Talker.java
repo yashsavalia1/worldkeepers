@@ -1,6 +1,7 @@
 package dev.worldkeepers.story;
 
 import com.google.gson.JsonObject;
+import dev.worldkeepers.core.Content;
 import dev.worldkeepers.core.Hooks;
 import net.minecraft.server.level.ServerPlayer;
 
@@ -29,6 +30,19 @@ public final class Talker {
 
     public static JsonObject answer(ServerPlayer p, int i) {
         return Talks.answer(p, i);
+    }
+
+    /** What the player sees of the followed quest: the open step, the line under it, and where the marker stands. */
+    public static String marker(ServerPlayer p) {
+        String now = dev.worldkeepers.core.Keeper.of(p).tag().getString("tracked");
+        for (var e : Quests.journal(p)) {
+            JsonObject q = e.getAsJsonObject();
+            if (Content.str(q, "id", "").equals(now)) for (JsonObject s : Content.objects(q, "steps")) if (Content.flag(s, "open", false)) {
+                var at = Content.list(s, "at");
+                return now + " | " + Content.str(s, "text", "").replace("\n", " // ") + " | " + (at.isEmpty() ? "no marker" : (Content.str(s, "label", "") + " " + Content.str(s, "pin", "") + " at " + at).trim());
+            }
+        }
+        return now.isEmpty() ? "" : now + " | nothing open";
     }
 
     /** Only to go on after something was found broken. */

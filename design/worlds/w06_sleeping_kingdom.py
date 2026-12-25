@@ -16,7 +16,7 @@ place('kings_house', "The King's Castle", 'boss', 5, ['big_teddy', 'yawn'], "The
 
 # --- what you gather ---
 raw('dream_thread', 'Dream Thread', 'ore', 'Mine it from Dream Veins, the violet stripes in rocks and caves.', where='rocks and caves everywhere')
-raw('dream_silver', 'Dream Silver', 'ore', 'Only appears in the dream. Switch with the Dream Lantern, then mine the shining silver.', where='caves, only in the dream', need='tools1 dream_lantern', new=True)
+raw('dream_silver', 'Dream Silver', 'ore', 'Only appears in the dream. Switch with the Dream Lantern, then mine the shining silver.', where='rocks and caves, only in the dream', need='tools1 dream_lantern', new=True)
 raw('lavender', 'Lavender', 'crop', 'Pick it in the Lavender Fields. You can plant it anywhere.', where='lavender_fields')
 raw('old_linen', 'Old Bed Sheet', 'drop', 'From Drapes, the walking bed sheets in the Lavender Fields. Find them both awake and in the dream.', where='lavender_fields')
 raw('moth_dust', 'Moth Powder', 'drop', 'From Linen Moths, the big moths in the Lavender Fields. They only appear when you\'re awake.', where='lavender_fields')
@@ -177,19 +177,19 @@ quest('cloth', 'Cloth from a Fire', 'barnaby', 'You need a lantern to enter the 
        ('Craft the Dream Lantern. Click to dream. Click again to wake up.', 'dream_lantern')], 70, 'An Encased Fan, a Lantern and a Sea Amber, before you start')
 quest('set', 'Soft but Strong', 'barnaby', 'Everyone laughs at feathers in armor until they hit you. For a blade, search the old looms in my mill. I left good knives in there. Rusty, but good.',
       [('Search the old looms on the ground floor of the Weaving Mill for Rusty Cloth Knives.', 'cloth_knife'), ('Polish them with Red Sand Paper and craft the Dream Weapon of your class.', 'create:red_sand_paper weapon1'),
-       ('Get Soft Feathers at the Tall Pine and craft all four pieces of the Dream Armor.', 'armor1'), ('Put the Dream Tool Upgrade on your tools and mine Dream Silver in the dream.', 'tools1 dream_silver')], 60, '3 Embersteel, before you start')
+       ('Get Soft Feathers at the Tall Pine and craft all four pieces of the Dream Armor.', 'armor1'), ('Put on the Dream Tool Upgrade at the forge. Mine Dream Silver in the dream.', 'tools1 dream_silver')], 60, '3 Embersteel, before you start')
 quest('mill', 'The Fish in the Mill', 'percy', 'A giant pike lives in the Weaving Mill! It ate my lunch, my hook and half my fishing rod. Can you get it out? I\'ll hold your bag.',
       [('Beat the Giant Pike in the Weaving Mill.', 'beat:mill')], 80, '1 skill point for your first time in this dungeon', points=1)
 quest('needles', 'My Good Needles', 'barnaby', 'You found my needles! Keep them. We\'ll sew silver into your gear. We need one more thing: hair from the black horses in the Hedge Maze. Better you than me.',
-      [('Press Dream Silver and put the Silver Tool Upgrade on your tools.', 'silver_sheet tools2'), ('Get Black Horse Hair in the Hedge Maze while dreaming.', 'black_horsehair'), ('Bring your weapon to level 3 and your armor to level 2.', 'weapon2 weapon3 armor2')], 60)
+      [('Press Dream Silver and put the Silver Tool Upgrade on your tools at the forge.', 'silver_sheet tools2'), ('Get Black Horse Hair in the Hedge Maze while dreaming.', 'black_horsehair'), ('Bring your weapon to level 3 and your armor to level 2 at the forge.', 'weapon2 weapon3 armor2')], 60)
 quest('tower', 'Stop That Bell', 'tibby', 'The bell in the Clock Tower never stops. Nobody can sleep! The door needs a key with a big tooth. You just met a fish with big teeth.',
       [('Craft the Clock Tower Key. The door shows a picture of it.', 'tower_key'), ('Climb the Clock Tower, switch where stairs are missing, and beat the Clock Keeper.', 'beat:belfry')], 90, '1 skill point for your first time in this dungeon', points=1)
 quest('shine', 'Make It Shine', 'barnaby', 'Rub the silver until you see your face in it. Then your dream sees it too, and helps you hit. And that bell hammer? It goes right into your weapon!',
-      [('Polish Silver Sheets with Red Sand Paper. They turn into Silver Mirrors.', 'silver_mirror'), ('Bring your weapon to level 5. That\'s the last level.', 'weapon4 weapon5'), ('Catch two Pillow Puffers beside the mill and bring your armor to level 3.', 'pillow_puffer armor3')], 60)
+      [('Polish Silver Sheets with Red Sand Paper. They turn into Silver Mirrors.', 'silver_mirror'), ('Bring your weapon to level 5 at the forge. That\'s the last level.', 'weapon4 weapon5'), ('Catch two Pillow Puffers beside the mill. Bring your armor to level 3 at the forge.', 'pillow_puffer armor3')], 60)
 quest('gatehouse', 'Ghosts at the Door', 'mabel', 'Ghosts in the old Gatehouse won\'t let anyone in. They\'ll only open the door for the right bell. The second hammer from the Clock Tower should fit.',
       [('Craft the Gate Bell and ring it at the Haunted Gatehouse.', 'gate_bell'), ('Beat the Ghost Crowd. Hit them in the dream, where they stand apart.', 'beat:shut_gate')], 100, '1 skill point for your first time in this dungeon', points=1)
 quest('maxed', 'Dressed Like a King', 'barnaby', 'Red Velvet for armor! My mother would cry. Two more levels and you\'re done, tools too. You\'ll have the best gear in the kingdom.',
-      [('Bring your armor to level 5. That\'s the last level.', 'armor4 armor5'), ('Polish a Pike Tooth and put the Tooth Tool Upgrade on your tools.', 'sharp_tooth tools3')], 70)
+      [('Bring your armor to level 5 at the forge. That\'s the last level.', 'armor4 armor5'), ('Polish a Pike Tooth and put the Tooth Tool Upgrade on your tools at the forge.', 'sharp_tooth tools3')], 70)
 quest('pillow', 'A Pillow for the King', 'barnaby', 'The king can\'t sleep, so he yells at everyone. I\'ve seen his pillow. It\'s flat as a pancake. Let\'s make him a new one.',
       [('Make the Pillow Filling: feathers, lavender and a round fish.', 'pillow_filling'), ('Make the Pillow Case and two Silver Borders.', 'pillow_case pillow_border'), ("Craft the King's Pillow. Its picture shows every part.", 'kings_pillow')], 70)
 quest('king', 'Good Night, King', 'mabel', 'Lay the pillow on his bed and be careful. He\'s tired and angry. When he yawns, step into the dream. That\'s where he sleeps.',

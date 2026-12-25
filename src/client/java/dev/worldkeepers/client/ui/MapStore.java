@@ -1,5 +1,6 @@
 package dev.worldkeepers.client.ui;
 
+import com.google.gson.JsonObject;
 import com.mojang.blaze3d.platform.NativeImage;
 import dev.worldkeepers.Worldkeepers;
 import dev.worldkeepers.client.travel.TravelClient;
@@ -36,16 +37,25 @@ import java.util.Set;
 
 /** The drawn terrain, one picture pixel for two blocks, kept in worldkeepers/map/&lt;save&gt;, and the pins as the server keeps them, see travel/Pins. */
 public final class MapStore {
-    /** auto: the lamp, portal or place on the map this pin was made from, or "". from: the friend who shared it, or "". */
-    public record Pin(int id, String name, String ns, int x, int y, int z, int color, boolean on, String from, String auto) {
-        Pin(String name, String ns, int x, int z) {
-            this(0, name, ns, x, 64, z, 0, true, "", "");
-        }
-
+    /** from: the friend who shared it, or "". */
+    public record Pin(int id, String name, String ns, int x, int y, int z, int color, String from) {
         public int rgb() {
             return Pins.COLORS[Math.floorMod(color, Pins.COLORS.length)];
         }
+
+        public String key() {
+            return "pin:" + id;
+        }
     }
+
+    /** What one navigates to. key: "pin:3", or the key of a landmark. */
+    public record Goal(String key, String name, String ns, int x, int y, int z, String icon, int rgb) {}
+
+    /** A place this player knows, x in the half of the world where they are. icon "question": only heard of, somewhere around there. */
+    record Land(String key, String icon, float size, String name, int x, int y, int z, boolean done, boolean dark, List<String> note) {}
+
+    /** The light over a landmark. That of the quest is yellow, that of a death red. */
+    private static final int LIGHT = 0xC07AF0;
 
     private static final class Tile {
         final NativeImage image;
@@ -87,6 +97,10 @@ public final class MapStore {
     private static Path folder;
     private static Level level;
     public static List<Pin> pins = new ArrayList<>();
+    /** What the player has chosen, or null. */
+    public static Goal goal;
+    /** The same as one sees it from this world: the place itself, or the portal towards it. Null when there is nothing to walk to here, see Next.look. */
+    public static Goal aim;
     private static CompoundTag known;
 
     private MapStore() {}
@@ -115,9 +129,10 @@ public final class MapStore {
         folder = null;
         known = null;
         pins = new ArrayList<>();
+        goal = aim = null;
     }
 
-    /** The lamps have changed, and a pin on a lamp is where the lamp is. */
+    /** The lamps have changed, and a goal on a lamp is where the lamp is. */
     public static void renew() {
         known = null;
     }
@@ -127,10 +142,77 @@ public final class MapStore {
         known = Keeper.local;
         pins = new ArrayList<>();
         for (Tag o : known.getCompound("travel").getList("pins", Tag.TAG_COMPOUND)) {
-            CompoundTag t = (CompoundTag) o, at = t;
-            for (CompoundTag l : TravelClient.lamps) if (t.getString("auto").equals("lamp:" + l.getString("key"))) at = l;
-            pins.add(new Pin(t.getInt("i"), t.getString("n"), t.getString("ns"), at.getInt("x"), at.getInt("y"), at.getInt("z"), t.getInt("c"), t.getBoolean("on"), t.getString("from"), t.getString("auto")));
+            CompoundTag t = (CompoundTag) o;
+            pins.add(new Pin(t.getInt("i"), t.getString("n"), t.getString("ns"), t.getInt("x"), t.getInt("y"), t.getInt("z"), t.getInt("c"), t.getString("from")));
         }
+        CompoundTag t = known.getCompound("travel").getCompound("goal"), at = t;
+        String key = t.getString("key"), name = t.getString("n");
+        for (CompoundTag l : TravelClient.lamps) if (key.equals("lamp:" + l.getString("key"))) at = l;
+        int rgb = LIGHT;
+        for (Pin p : pins) if (p.key().equals(key)) {
+            name = p.name();
+            rgb = p.rgb();
+        }
+        goal = key.isEmpty() ? null : new Goal(key, name, t.getString("ns"), at.getInt("x"), at.getInt("y"), at.getInt("z"), key.startsWith("pin:") ? "pin" : "flag", rgb);
+    }
+
+    // ---------------------------------------------------------------- landmarks
+
+    /** What the crafted map of the world knows, empty without that map. */
+    static List<JsonObject> places(String ns) {
+        if (!Content.flag(UiClient.world, "map", false) || !Content.str(UiClient.world, "ns", "").equals(ns)) return List.of();
+        return Content.objects(UiClient.world, "places").stream().filter(d -> d.has("x")).toList();
+    }
+
+    /** For a place of the plan, by its kind. */
+    static String icon(JsonObject place) {
+        return switch (Content.str(place, "kind", "")) {
+            case "town" -> "city";
+            case "dungeon" -> "door";
+            case "boss" -> "crown";
+            default -> "eye";
+        };
+    }
+
+    /** Every landmark of a world, for the map and the small map. */
+    static List<Land> lands(String ns) {
+        List<Land> out = new ArrayList<>();
+        JsonObject map = Content.obj(Content.obj(UiClient.map, "maps"), ns);
+        int eye = Minecraft.getInstance().player == null ? 64 : Minecraft.getInstance().player.getBlockY();
+        if (map.has("x")) out.add(new Land("arrival:" + ns, "bench", 12, "Where you arrived", UiClient.side(ns, Content.integer(map, "x", 0)), eye, Content.integer(map, "z", 0), false, false, List.of()));
+        for (JsonObject s : Content.objects(map, "sites")) {
+            boolean found = Content.flag(s, "found", false), beaten = UiClient.beaten(s);
+            String hint = Content.str(s, "hint", "");
+            List<String> note = new ArrayList<>(hint.isEmpty() ? List.of() : List.of(hint));
+            if (!found) note.add("Heard of. Somewhere in this circle.");
+            if (found && !Content.strings(s, "bosses").isEmpty()) note.add(beaten ? "Beaten. The arena stone lets you try again." : "Something large lives here.");
+            if (found && Content.flag(s, "safe", false)) note.add("Safe ground.");
+            out.add(new Land("site:" + Content.str(s, "id", ""), found ? Content.str(s, "icon", "tower") : "question", found ? 16 : 12, Content.str(s, "name", ""), UiClient.side(ns, Content.integer(s, "x", 0)), Content.integer(s, "y", 64), Content.integer(s, "z", 0), found && beaten, false, note));
+        }
+        // The crafted map of a world knows the next dungeon of each kind and the last boss.
+        for (JsonObject d : places(ns)) {
+            int x = Content.integer(d, "x", 0), z = Content.integer(d, "z", 0), count = Content.integer(d, "count", 0);
+            Land l = new Land("world:" + ns + "/" + Content.str(d, "id", "") + "@" + x + "," + z, icon(d), 14, Content.str(d, "name", ""), UiClient.side(ns, x), Content.integer(d, "y", 64), z, Content.flag(d, "done", false), false, count > 0 ? List.of("You cleared " + count + " of these.") : List.of());
+            if (!twice(out, l)) out.add(l);
+        }
+        // Dungeons that stand many times in a world, each one this player has found.
+        for (Tag o : Keeper.local.getCompound("travel").getList("found", Tag.TAG_COMPOUND)) {
+            CompoundTag d = (CompoundTag) o;
+            boolean won = d.getBoolean("won");
+            Land l = new Land("found:" + d.getString("id") + "@" + d.getInt("x") + "," + d.getInt("z"), "door", 14, d.getString("n"), UiClient.side(ns, d.getInt("x")), d.getInt("y"), d.getInt("z"), won, false, won ? List.of("You beat this one.") : List.of());
+            if (d.getString("ns").equals(ns) && !twice(out, l)) out.add(l);
+        }
+        for (TravelClient.Portal o : TravelClient.portals()) if (o.ns().equals(ns)) out.add(new Land("portal:" + ns + ":" + o.x() + "," + o.z(), "gate", 14, o.name(), UiClient.side(ns, o.x()), o.y(), o.z(), false, false, List.of()));
+        for (CompoundTag l : TravelClient.lamps) {
+            boolean lit = l.getBoolean("lit");
+            if (l.getString("ns").equals(ns)) out.add(new Land("lamp:" + l.getString("key"), "lamp", l.getBoolean("big") ? 15 : 12, l.getString("n"), UiClient.side(ns, l.getInt("x")), l.getInt("y"), l.getInt("z"), false, !lit, List.of(!lit ? "Dark. Light it with a torch." : l.getBoolean("home") ? "The Home Lamp of " + l.getString("by") + "." : "A lit Waystation.")));
+        }
+        return out;
+    }
+
+    /** A site, or a dungeon of the crafted map, stands there already. */
+    private static boolean twice(List<Land> all, Land l) {
+        return all.stream().anyMatch(o -> !o.key.startsWith("arrival:") && !o.key.startsWith("found:") && Math.hypot(o.x - l.x, o.z - l.z) < 40);
     }
 
     static void saveTiles() {

@@ -10,7 +10,6 @@ import dev.worldkeepers.client.ui.UiClient;
 import dev.worldkeepers.core.Facts;
 import dev.worldkeepers.core.Keeper;
 import dev.worldkeepers.portal.Portals;
-import dev.worldkeepers.travel.Pins;
 import dev.worldkeepers.travel.TravelNet;
 import dev.worldkeepers.world.WorldSystem;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
@@ -36,7 +35,7 @@ import org.lwjgl.glfw.GLFW;
 import java.util.ArrayList;
 import java.util.List;
 
-/** What the client knows of the lamps, and the beams of light over the pins. */
+/** What the client knows of the lamps, and the light over what one navigates to. */
 public final class TravelClient {
     /** {key, ns, n, by, x, y, z, big, lit, home}, lit and dark, of the worlds this player has been in. */
     public static List<CompoundTag> lamps = List.of();
@@ -69,6 +68,20 @@ public final class TravelClient {
         ClientPlayNetworking.send(new TravelNet.Ask(what, tag));
     }
 
+    /** Navigate there, and to nothing else. The same one again, or null, ends it. */
+    public static void goal(MapStore.Goal to) {
+        CompoundTag t = new CompoundTag();
+        if (to != null) {
+            t.putString("key", to.key());
+            t.putString("n", to.name());
+            t.putString("ns", to.ns());
+            t.putInt("x", to.x());
+            t.putInt("y", to.y());
+            t.putInt("z", to.z());
+        }
+        ask("goal", t);
+    }
+
     /** Facts "<world>:portal_<frame>" = "x y z". */
     public static List<Portal> portals() {
         List<Portal> out = new ArrayList<>();
@@ -95,16 +108,15 @@ public final class TravelClient {
         List<Beam> all = new ArrayList<>();
         CompoundTag d = Keeper.local.getCompound("travel").getCompound("death");
         if (d.getString("ns").equals(ns) && !ns.isEmpty()) all.add(new Beam("You died here", d.getInt("x"), d.getInt("y"), d.getInt("z"), 0xE84A4A));
-        for (MapStore.Pin p : MapStore.pins) if (p.on() && p.ns().equals(ns)) all.add(new Beam(p.name(), p.x(), p.y(), p.z(), p.rgb()));
+        // One light: over what the player navigates to. Without that it stands at the quest, see ui/Next.
+        MapStore.Goal aim = MapStore.aim;
+        if (aim != null && aim.ns().equals(ns)) all.add(new Beam(aim.name(), aim.x(), aim.y(), aim.z(), aim.rgb()));
         if (all.isEmpty()) return;
-        // The light of the quest is one of the five, see ui/Next.
-        UiClient.Target quest = UiClient.target();
-        int most = Pins.MOST - (quest != null && quest.ns().equals(ns) ? 1 : 0);
         Vec3 eye = ctx.camera().getPosition();
         MultiBufferSource.BufferSource buffers = mc.renderBuffers().bufferSource();
         // Words that would lie on each other go up: angle, half the width in degrees, step.
         List<double[]> written = new ArrayList<>();
-        for (Beam b : all.subList(0, Math.min(most, all.size()))) {
+        for (Beam b : all) {
             Vec3 to = new Vec3(side(mc, ns, b.x) + .5, b.y, b.z + .5).subtract(eye);
             double angle = Math.toDegrees(Math.atan2(to.z, to.x)), half = Math.max(30, mc.font.width(b.name)) * .125 + .5;
             int up = 0;
@@ -126,7 +138,7 @@ public final class TravelClient {
             pose.pushPose();
             pose.translate(to.x * k, to.y, to.z * k);
             Matrix4f m = pose.last().pose();
-            float sx = (float) (-to.z / real), sz = (float) (to.x / real), wide = (float) Math.max(.09, far * .0022);
+            float sx = (float) (-to.z / real), sz = (float) (to.x / real), wide = (float) Math.max(.2, far * .005);
             VertexConsumer v = buffers.getBuffer(RenderType.debugQuads());
             for (int i = 0; i < 2; i++) {
                 float w = wide * (i == 0 ? 2.4f : .8f), c = a * (i == 0 ? .3f : .9f);

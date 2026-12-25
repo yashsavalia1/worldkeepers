@@ -13,7 +13,7 @@ key_key.saveToolbarActivator:key.keyboard.unknown
 key_key.loadToolbarActivator:key.keyboard.unknown
 key_zoomify.key.zoom:key.keyboard.unknown
 key_zoomify.key.zoom.secondary:key.keyboard.unknown
-key_key.travelersbackpack.inventory:key.keyboard.h
+key_key.travelersbackpack.inventory:key.keyboard.b
 key_key.travelersbackpack.cycle_tool:key.keyboard.unknown
 key_gui.xaero_new_waypoint:key.keyboard.unknown
 key_gui.xaero_waypoints_key:key.keyboard.unknown

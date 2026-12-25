@@ -188,13 +188,13 @@ quest('boars', 'The Boar Farm', 'barney', 'That was my pumpkin farm! Then the bo
 quest('soil', 'The Best Soil There Is', 'vetch', 'Good seeds, but our soil is worn out. Compost makes it rich. Add Giant Bone Meal and you can grow a pumpkin bigger than a cow.',
       [('Make Bone Soil from Rich Soil and Giant Bone Meal.', 'bone_soil'), ('Grow Giant Peas and a Giant Pumpkin on it.', 'marrowfat_peas giant_pumpkin')], 75, 'Four Rich Soil, before you start')
 quest('better', 'Armor from the Garden', 'quin', 'Spades for the weapon, seeds and pumpkin peel for the armor. Yes, peel! Good armor grows here like a cabbage. We also need amber from the Rib Hills.',
-      [('Mine Bone Amber in the Rib Hills.', 'bone_amber'), ('Upgrade your weapon and armor to level 3.', 'weapon2 weapon3 armor2 armor3'), ('Put the Tusk Tool Upgrade on your tools.', 'tools2')], 85)
+      [('Mine Bone Amber in the Rib Hills.', 'bone_amber'), ('Upgrade your weapon and armor to level 3 at the forge.', 'weapon2 weapon3 armor2 armor3'), ('Put the Tusk Tool Upgrade on your tools at the forge.', 'tools2')], 85)
 quest('skull', 'Plant a Bridge', 'vetch', "Nobody's ever crossed the gap to the Giant's Skull. So plant a bridge! Yes, plant it. With a tusk and some bone meal, it grows by itself.",
       [('Craft the Bone Grower.', 'bone_grower'), ("Beat the Grub Queen in the Giant's Skull.", 'beat:skull'), ('Take Giant Teeth from the chests there.', 'milk_tooth')], 125, '1 skill point for your first time in this dungeon', points=1)
 quest('pit', 'Don\'t Breathe', 'tansy', 'The air in the Compost Pit is so bad that even flies turn around. My glass keeps it out of your eyes, and rosemary keeps it out of your nose.',
       [('Make Amber Glass and craft the Herb Mask.', 'amber_glass herb_mask'), ('Beat the Giant Beetle in the Compost Pit.', 'beat:compost_pit'), ('Take Warm Moss from the chests there.', 'grave_moss')], 130, '1 skill point for your first time in this dungeon', points=1)
 quest('maxed', 'Tooth, Tusk and Shell', 'quin', 'Teeth and a tusk for the weapon, moss and beetle shell for the armor. This\'ll be my best work yet! Then there\'s just the giant.',
-      [('Upgrade your weapon and armor to level 5, the last one.', 'weapon4 weapon5 armor4 armor5'), ('Put the Giant Tooth Tool Upgrade on your tools.', 'tools3')], 100)
+      [('Upgrade your weapon and armor to level 5 at the forge. That\'s the last one.', 'weapon4 weapon5 armor4 armor5'), ('Put the Giant Tooth Tool Upgrade on your tools at the forge.', 'tools3')], 100)
 quest('dinner', 'Dinner for a Giant', 'teasel', 'Every autumn the Bone Giant eats our harvest. Let\'s cook him dinner. You wait by the table. I\'m only eleven, but my pies are great.',
       [('Make the Giant Plate and the Giant Fork.', 'giant_plate giant_fork'), ("Cook the Giant's Stew and bake the Giant Pie.", 'giant_stew giant_pie'), ("Craft the Giant's Dinner from all four.", 'giants_dinner')], 110)
 quest('giant', 'Dinner Is Ready', 'vetch', 'He can smell it already. Eat some Pea Soup before you go. And when he makes copies, hit the one with the dark ring. Save our harvest!',

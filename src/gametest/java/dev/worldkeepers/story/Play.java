@@ -1,6 +1,7 @@
 package dev.worldkeepers.story;
 
 import com.google.gson.JsonObject;
+import dev.worldkeepers.Worldkeepers;
 import dev.worldkeepers.core.*;
 import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.gametest.framework.GameTestHelper;
@@ -18,12 +19,22 @@ public final class Play {
     public static ServerPlayer fresh(GameTestHelper t) {
         MinecraftServer s = t.getLevel().getServer();
         List.copyOf(s.getPlayerList().getPlayers()).forEach(p -> s.getPlayerList().remove(p));
+        clear(s);
+        return t.makeMockServerPlayerInLevel();
+    }
+
+    private static void clear(MinecraftServer s) {
         Save save = Save.of(s);
         save.all.quests.clear();
         save.all.seen.clear();
         save.own.clear();
         save.found.clear();
-        return t.makeMockServerPlayerInLevel();
+    }
+
+    /** Whoever joins a later test on this server must not be paid for the quests of this one. */
+    private static void end(GameTestHelper t) {
+        clear(t.getLevel().getServer());
+        t.succeed();
     }
 
     private static void is(GameTestHelper t, ServerPlayer p, String quest, String state) {
@@ -62,7 +73,7 @@ public final class Play {
             t.assertTrue(done.contains(w.getKey() + ":" + str(q, "id", "")), "never came up: " + w.getKey() + ":" + str(q, "id", ""));
         }
         t.assertTrue(all == done.size() && all > 180, all + " quests in the plan, " + done.size() + " in the game");
-        t.succeed();
+        end(t);
     }
 
     /** Everything a quest gives or asks for is there, as far as its mod is in this game. */
@@ -78,7 +89,42 @@ public final class Play {
             }
         });
         t.assertTrue(bad.isEmpty(), "no such thing: " + bad);
-        t.succeed();
+        end(t);
+    }
+
+    /** Every step says where to go, and none leads to somebody who has nothing to say. */
+    public static void ways(GameTestHelper t) {
+        ServerPlayer p = fresh(t);
+        Keeper.of(p).tag().putString("class", "swordsman");
+        List<String> bad = new ArrayList<>();
+        int[] n = new int[2];
+        all("quests").forEach((id, q) -> objects(q, "steps").forEach(s -> {
+            String name = id + " " + str(s, "id", ""), text = str(s, "text", "");
+            n[0]++;
+            if (text.matches(".*Craft[^.]*at the forge.*")) bad.add(name + ": weapons and armor are crafted at a crafting table");
+            for (boolean full : new boolean[]{false, true}) {
+                p.getInventory().clearContent();
+                if (full) for (Quests.Want w : Quests.wants(q, s)) Ways.parts(p, id.substring(0, id.indexOf(':')), w.keys().getFirst()).forEach((i, k) -> StorySystem.give(p, StorySystem.stack(i + "*" + k)));
+                Ways.Way way = Ways.of(p, q, s);
+                Worldkeepers.LOG.info("WAY {}{} | {} | {} | {}", name, full ? " full" : "", text, way.line(), way.at() == null ? "-" : way.pin() + way.label() + " " + way.at().pos().toShortString());
+                String who = way.pin().isEmpty() ? str(s, "pin", "") : way.pin();
+                if (Content.get("npcs", who) != null && !s.has("say")) bad.add(name + ": the marker stands on " + who + ", who has nothing to say");
+                if (way.at() == null && way.line().isEmpty()) bad.add(name + ": nobody knows where to go");
+                if (way.line().contains("null") || way.line().matches(".*: ?\\.?")) bad.add(name + ": no words: " + way.line());
+                if (way.at() != null) n[1]++;
+            }
+        }));
+        p.getInventory().clearContent();
+        // Somebody who sells what is missing may have the marker, but only for a player who can pay.
+        StorySystem.give(p, StorySystem.stack("firstmark:rut_hide*3"));
+        dev.worldkeepers.economy.Marks.give(p, 100);
+        JsonObject forge = Content.get("quests", "firstmark:forge");
+        Ways.Way buy = Ways.of(p, forge, objects(forge, "steps").getFirst());
+        if (!buy.line().contains("Joan sells it.")) bad.add("nobody says who sells String: " + buy);
+        p.getInventory().clearContent();
+        Worldkeepers.LOG.info("WAYS {} steps, {} markers", n[0], n[1]);
+        t.assertTrue(bad.isEmpty(), bad.size() + " steps: " + bad);
+        end(t);
     }
 
     /** The inn, the class, the forge, for the first player and for one who comes later. */
@@ -120,7 +166,7 @@ public final class Play {
         t.assertTrue(Keeper.of(b).tag().getString("tracked").equals("firstmark:food"), "whoever comes later starts with " + Keeper.of(b).tag().getString("tracked"));
         fulfil(a, Content.get("quests", "firstmark:map"));
         t.assertTrue(Keeper.of(b).sub("paid").getBoolean("firstmark:map"), "the friend got nothing");
-        t.succeed();
+        end(t);
     }
 
     /** Had before counts, bought does not, and somebody who comes back is paid. */
@@ -158,7 +204,7 @@ public final class Play {
         int rooms = Save.of(p.server).all.seen.getOrDefault("find:workshop/house_room", 0);
         for (ServerPlayer q : List.of(p, other)) Hooks.signal(q, "find:workshop/house_room");
         t.assertTrue(Save.of(p.server).all.seen.get("find:workshop/house_room") == rooms + 2, "two rooms in one tick count twice");
-        t.succeed();
+        end(t);
     }
 
     /** A test server is one long-lived world: whoever joins is paid for what earlier tests finished, and starts with a full bag. */

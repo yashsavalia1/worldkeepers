@@ -202,7 +202,7 @@ def report(log, pattern, limit=60):
 
 def patient(cmd, cwd, stdout, mark, seconds):
     """Runs a game. The clock starts at the log line that says it is really up; on a full Mac that alone took over four minutes."""
-    p = subprocess.Popen(cmd, cwd=cwd, stdout=stdout, stderr=subprocess.STDOUT)
+    p = subprocess.Popen(cmd, cwd=cwd, stdout=stdout, stderr=subprocess.STDOUT, env={**os.environ, "ALSOFT_DRIVERS": "null"})  # no sound device at all, the owner sits here
     end, up = time.time() + 600, False
     try:
         while p.poll() is None:
@@ -234,16 +234,17 @@ def test(main, tests, names):
 
 
 def shots(main, scenes, real):
+    assert (SHARED / 'silent.jar').exists(), 'dev/silent.jar is missing: without it the game may speak'  # owner: tests here are fine, but no volume
     S = ROOT / "build/shotrun"; H = ROOT / "tools/shots"; out = S / "classes"; run = S / "run"; pics = ROOT / "build/shots"
     for d in (out, run, pics): shutil.rmtree(d, ignore_errors=True); d.mkdir(parents=True)
     shutil.copytree(H / "res", out, dirs_exist_ok=True)
     shutil.copytree(MAIN / "pack/companions/overrides/config/yosbr/config", run / "config", dirs_exist_ok=True)  # the settings players get
     subprocess.run([JAVA / "javac", "-proc:none", "-nowarn", "--release", "21", "-d", out, "-cp", ":".join(map(str, [*cp("clientRuntime"), main])), *map(str, (H / "src").rglob("*.java"))], check=True)
     jar = re.search(r"fabric\.gameJarPath\.client=(.+)", (MAIN / ".gradle/loom-cache/launch.cfg").read_text()).group(1)
-    (run / "options.txt").write_text("onboardAccessibility:false\npauseOnLostFocus:false\ntutorialStep:none\nsoundCategory_master:0.0\nenableVsync:false\nmaxFps:60\nrenderDistance:10\nsimulationDistance:6\nguiScale:2\nskipMultiplayerWarning:true\n")
+    (run / "options.txt").write_text("version:3955\nonboardAccessibility:false\npauseOnLostFocus:false\ntutorialStep:none\nsoundCategory_master:0.0\nenableVsync:false\nmaxFps:60\nrenderDistance:10\nsimulationDistance:6\nguiScale:2\nskipMultiplayerWarning:true\n")
     log = S / "client.log"
     with Slot("client", 3), open(log, "w") as f:
-        try: code = patient([JAVA / "java", "-XstartOnFirstThread", "-Xmx2000m", *(SHARED / "jvm.args").read_text().splitlines(), f"-Dfabric.gameJarPath.client={jar}", f"-Dharness.out={pics}", f"-Dharness.scenes={scenes}", f"-Dharness.real={str(real).lower()}", "-cp", ":".join(map(str, [main, out, *cp("clientRuntime")])), "net.fabricmc.loader.impl.launch.knot.KnotClient", "--username", "Dev", "--version", "1.21.1", "--accessToken", "0", "--assetIndex", "1.21.1-17", "--assetsDir", str(Path.home() / ".gradle/caches/fabric-loom/assets"), "--gameDir", str(run), "--width", "1280", "--height", "720"], cwd=run, stdout=f, mark="joined the game", seconds=540)
+        try: code = patient([JAVA / "java", "-XstartOnFirstThread", "-Xmx2000m", f"-Xbootclasspath/a:{SHARED / 'silent.jar'}", *(SHARED / "jvm.args").read_text().splitlines(), f"-Dfabric.gameJarPath.client={jar}", f"-Dharness.out={pics}", f"-Dharness.scenes={scenes}", f"-Dharness.real={str(real).lower()}", "-cp", ":".join(map(str, [main, out, *cp("clientRuntime")])), "net.fabricmc.loader.impl.launch.knot.KnotClient", "--username", "Dev", "--version", "1.21.1", "--accessToken", "0", "--assetIndex", "1.21.1-17", "--assetsDir", str(Path.home() / ".gradle/caches/fabric-loom/assets"), "--gameDir", str(run), "--width", "1280", "--height", "720"], cwd=run, stdout=f, mark="joined the game", seconds=540)
         except subprocess.TimeoutExpired: code = "KILLED after 540 s"
     for p in (pics / "screenshots").glob("*.png"): p.rename(pics / p.name)
     report(log, r"HARNESS|/ERROR|/FATAL|Caused by|at dev\.worldkeepers|Exception|Unable to load model|Missing texture|missing model", 40)

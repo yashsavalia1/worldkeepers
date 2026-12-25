@@ -3,7 +3,6 @@ package dev.worldkeepers.mixin.farming;
 import dev.worldkeepers.farming.Farming;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.level.Level;
-import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Pseudo;
@@ -17,6 +16,6 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 public class TillerMixin {
     @Inject(method = "tilled", at = @At("RETURN"), cancellable = true, remap = false)
     private static void wk$ours(Level level, BlockPos pos, CallbackInfoReturnable<BlockState> cir) {
-        if (cir.getReturnValue() == null && level.isEmptyBlock(pos.above()) && Farming.SOILS.contains(level.getBlockState(pos).getBlock())) cir.setReturnValue(Blocks.FARMLAND.defaultBlockState());
+        if (cir.getReturnValue() == null && level.isEmptyBlock(pos.above()) && Farming.SOILS.contains(level.getBlockState(pos).getBlock())) cir.setReturnValue(Farming.field(level.getBlockState(pos).getBlock()));
     }
 }

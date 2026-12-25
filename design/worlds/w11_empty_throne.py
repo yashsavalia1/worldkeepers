@@ -198,23 +198,23 @@ person('phyllis', 'Phyllis', 'the lamp keeper', 'Under the ten big lamps, on her
 person('basil', 'Basil', 'the gardener', 'The Palace Garden, with a bucket of green paint', was='Basil Munt')
 
 quest('map', 'The Biggest House of All', 'tolly', 'There you are! More rooms in this palace than I have sheets of paper! Get me a feather from those geese and we\'ll draw the map together.',
-      [('Get a feather from the Queue Geese in the Palace Garden.', 'mc:feather'), ('Craft the Palace Map with Tolly.', 'world_map')], 100, 'The map shows the three courts and the throne')
+      [('Get a feather from the Queue Geese in the Palace Garden.', 'mc:feather'), ('Craft the Palace Map at a crafting table.', 'world_map')], 100, 'The map shows the three courts and the throne')
 quest('gold', 'Royal Gold', 'marta', 'Yes, it\'s me! I carried my hammer through ten worlds for this gold. Search the old coaches for golden handles. They\'re just right for your weapon.',
-      [('Crush, wash and melt your first Royal Gold.', 'gilt_lead'), ('Take golden handles off the old coaches in the Coach House.', 'coach_handle'), ('Craft the Royal Weapon for your class at the forge.', 'weapon1')], 180, 'Five Bell Metal and two Blaze Cakes, before you start: enough gold for the whole set')
+      [('Crush, wash and melt your first Royal Gold.', 'gilt_lead'), ('Take golden handles off the old coaches in the Coach House.', 'coach_handle'), ('Craft the Royal Weapon for your class at a crafting table.', 'weapon1')], 180, 'Five Bell Metal and two Blaze Cakes, before you start: enough gold for the whole set')
 quest('ruby', 'Red Stones, White Hills', 'basil', 'The white paper eats more of my garden every night. Please collect those red stones! Make armor first. The costumes in the old theater have real white fur. I wore one once.',
-      [('Find Old Royal Costumes in the Puppet Theatre and craft the Royal Armor.', 'old_costume armor1'), ('Put the Royal Gold Tool Upgrade on your tools.', 'tools1'), ('Mine a Rough Ruby in the Paper Land and polish it.', 'crown_ruby')], 180)
+      [('Find Old Royal Costumes in the Puppet Theatre and craft the Royal Armor.', 'old_costume armor1'), ('Put the Royal Gold Tool Upgrade on your tools at the forge.', 'tools1'), ('Mine a Rough Ruby in the Paper Land and polish it.', 'crown_ruby')], 180)
 quest('puppet', 'Never Fight Alone', 'nora', 'I fought the rulers once. Two of them and one of me. I lost. Bring a helper! The Great Puppet makes a good one once you beat it.',
       [('Beat the Great Puppet in the Puppet Theatre.', 'beat:puppet_theatre'), ('Craft the Helper Bell and ring it in a fight.', 'helper_bell')], 220, 'A miniboss that fights on your side')
 quest('coach', 'The Coach Without a Driver', 'phyllis', 'A coach drives around here with nobody in it. It hit my ladder twice, and I was on it! Get stronger first, then please stop it.',
-      [('Upgrade your weapon and armor to level 2.', 'weapon2 armor2'), ('Beat the Empty Coach behind the Coach House and take its four Coach Springs.', 'beat:coach_house coach_spring')], 220, 'Three springs for the court keys, one for the crown')
+      [('Upgrade your weapon and armor to level 2 at the forge.', 'weapon2 armor2'), ('Beat the Empty Coach behind the Coach House and take its four Coach Springs.', 'beat:coach_house coach_spring')], 220, 'Three springs for the court keys, one for the crown')
 quest('sky', 'The Court of Sky', 'bess', 'The Frost Queen freezes my soup while it\'s still on the fire. The Stone King breaks my plates. Eat something warm, then go stop them!',
       [('Craft the Sky Court Key. The door shows a picture of it.', 'sky_key'), ('Beat the Frost Queen and the Stone King.', 'beat:court_sky')], 300, '1 skill point and two Sky Jewels', points=1)
 quest('roads', 'The Court of Roads', 'nora', 'I ran through those doors for three days and always came out in the same cupboard. Follow the burning lamps. And hit the king when he sits down.',
-      [('Upgrade your weapon and armor to level 3.', 'weapon3 armor3'), ('Craft the Road Court Key. The door shows a picture of it.', 'road_key'), ('Beat the Tired King and the Loud Queen.', 'beat:court_roads')], 300, '1 skill point and two Road Jewels', points=1)
+      [('Upgrade your weapon and armor to level 3 at the forge.', 'weapon3 armor3'), ('Craft the Road Court Key. The door shows a picture of it.', 'road_key'), ('Beat the Tired King and the Loud Queen.', 'beat:court_roads')], 300, '1 skill point and two Road Jewels', points=1)
 quest('night', 'The Court of Night', 'phyllis', 'I light the lamps in there, and the Sleep Queen puts them out. Then everybody falls asleep. Stay in the light, and run when it gets dark.',
-      [('Bring your weapon to level 4 and put the Ruby Tool Upgrade on your tools.', 'weapon4 tools2'), ('Craft the Night Court Key. The door shows a picture of it.', 'night_key'), ('Beat the Sleep Queen and the Book King.', 'beat:court_night')], 300, '1 skill point and two Night Jewels', points=1)
+      [('Bring your weapon to level 4 at the forge. Add the Ruby Tool Upgrade there.', 'weapon4 tools2'), ('Craft the Night Court Key. The door shows a picture of it.', 'night_key'), ('Beat the Sleep Queen and the Book King.', 'beat:court_night')], 300, '1 skill point and two Night Jewels', points=1)
 quest('maxed', 'The Best There Is', 'marta', 'One jewel for your weapon, one for your armor, one for your tools. Even I couldn\'t make anything better. Then there\'s just the Chalk King.',
-      [('Upgrade your weapon and armor to level 5.', 'weapon5 armor4 armor5'), ('Put the Jewel Tool Upgrade on your tools.', 'tools3')], 250, 'Weapon, armor and tools are maxed out, for good')
+      [('Upgrade your weapon and armor to level 5 at the forge.', 'weapon5 armor4 armor5'), ('Put the Jewel Tool Upgrade on your tools at the forge.', 'tools3')], 250, 'Weapon, armor and tools are maxed out, for good')
 quest('crown', 'A Crown for the Chalk King', 'tolly', 'The Chalk King wants a crown more than anything. Let\'s make one and he\'ll come to us. I drew you a picture of all five parts.',
       [('Craft the Royal Crown. Its picture shows every part.', 'royal_crown')], 300)
 quest('king', 'The Empty Throne', 'nora', 'Put the crown on the throne and he\'ll come. All the lamps are lit and we\'re all behind you. This time nobody has to fight alone.',
@@ -226,9 +226,9 @@ quest('throne', 'Your Own Throne', 'marta', 'One last thing. It\'s our biggest p
 quest('trial', 'The Last Class Trial', 'nora', 'You know all your skills by now. But do you use them all? Most people only press the same button.',
       [('Beat twelve enemies, but never use the same skill twice in a row.', '')], 120, '1 skill point', kind='class', points=1)
 quest('soup', 'The Fish That Laughs', 'bess', 'There\'s a perch in the pond that laughs at every fishing rod. Catch it and I\'ll show you how to make my best soup.',
-      [('Craft the Royal Fishing Rod and catch a Royal Perch.', 'tide:netherite_fishing_rod sealing_perch'), ('Smoke the fish and make Palace Soup.', 'dock_soup')], 100, 'Free food in the kitchen. The soup also keeps frost and sleep away in the courts', kind='side')
+      [('Craft the Royal Fishing Rod and catch a Royal Perch in the Palace Garden.', 'tide:netherite_fishing_rod sealing_perch'), ('Smoke the fish and make Palace Soup.', 'dock_soup')], 100, 'Free food in the kitchen. The soup also keeps frost and sleep away in the courts', kind='side')
 quest('geese', 'Five Geese in a Row', 'basil', 'My geese walked through the wet paint and now they\'re everywhere. Get close and they\'ll follow you. Bring them back to the pond, would you?',
-      [('Walk to the pond with five Queue Geese behind you.', '')], 100, '16 feathers, enough for your armor, the crown and all the cushions on your throne', kind='side')
+      [('Walk to the pond in the Palace Garden with five Queue Geese behind you.', '')], 100, '16 feathers, enough for your armor, the crown and all the cushions on your throne', kind='side')
 quest('chandeliers', 'Lamps With Legs', 'phyllis', 'Some of my chandeliers grew legs and walked away. Now they jump on people in the Dark Valley. Look up when you go there!',
       [('Beat five Walking Chandeliers in the Dark Valley.', 'candle_wax')], 100, 'Twelve Hall Lights: lamps for your home that never go out', kind='side')
 

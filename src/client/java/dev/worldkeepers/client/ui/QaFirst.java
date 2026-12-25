@@ -26,6 +26,7 @@ public final class QaFirst {
     private QaFirst() {}
 
     public static void init() {
+        QaWild.init();
         site("town", 0, 1, 13, 0, 4, -20);
         site("town", 0, 1, 60, 0, 6, 0);
         site("town", -10, 26, 40, 10, 0, -10);

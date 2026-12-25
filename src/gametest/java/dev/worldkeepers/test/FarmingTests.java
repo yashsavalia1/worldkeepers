@@ -133,8 +133,12 @@ public final class FarmingTests implements FabricGameTest {
             fill(level, crop, 3, Blocks.AIR.defaultBlockState());
             fill(level, ground, 3, soil.defaultBlockState());
             click(p, level, ground, new ItemStack(item("workshop:tack_tiller")));
-            int n = count(level, ground, 3, s -> s.is(Blocks.FARMLAND));
+            int n = count(level, ground, 3, s -> s.getBlock() instanceof FarmBlock);
             if (n != 49) bad.add("the tiller made " + n + " of 49 fields out of " + soil);
+        }
+        for (String own : List.of("peat", "silt")) for (String crop1 : List.of("minecraft:wheat", "farmersdelight:onions", "buried_sun:sunwort_crop")) {
+            level.setBlock(ground, BuiltInRegistries.BLOCK.get(ResourceLocation.parse("regions_unexplored:" + own + "_farmland")).defaultBlockState(), 2);
+            if (!BuiltInRegistries.BLOCK.get(ResourceLocation.parse(crop1)).defaultBlockState().canSurvive(level, crop)) bad.add(crop1 + " does not grow in " + own);
         }
         if (Farming.SOILS.size() < 10) bad.add("only " + Farming.SOILS.size() + " kinds of ground");
         fill(level, ground, 3, Blocks.FARMLAND.defaultBlockState());

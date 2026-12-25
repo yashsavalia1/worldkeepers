@@ -9,7 +9,7 @@ ROCK = mix(('everwell_limestone', 7), ('calcite', 2))
 PAVE = mix((M, 7), (CB, 2), ('calcite', 1))
 WALL = mix((M, 8), ('calcite', 2), (CB, 1))
 LAWN, HEDGE, LAMP, GLASS, SHINE, CANDLE = 'grass_block', 'clipped_hedge', 'city_lamp', 'chapel_glass', 'halo_gold', 'still_candle'
-FLOWERS = ('everwell_rose', 'still_daisy', 'white_tulip', 'pink_tulip')
+FLOWERS = ('everwell_rose', 'still_daisy', 'white_tulip', 'pink_tulip', 'regions_unexplored:white_snowbelle', 'regions_unexplored:pink_lupine')
 MEANT = [('broken_stairs', None, 'loose:everwell_limestone', 'a broken piece of the stairs that floats'), ('*', None, 'loose:cloud loose:storm_cloud', 'clouds'), ('*', None, 'loose:hanging_stone loose:loose_stone', 'white rocks that float'), ('*', None, 'hangs:wind_ribbon', 'ribbons in the wind'),
          ('broken_stairs', None, 'edge loose:grass_block', 'a cliff with a stair that has no rail, that is the climb'), ('white_dome', None, 'loose:gold_tile', 'the crown over the open roof stands on slim columns'),
          ('bell_tower_ledge', None, 'loose edge', 'a ledge on a cloud, one comes there with wings'), ('bell_cloud', None, 'loose', 'the cloud below the tower')]
@@ -79,7 +79,7 @@ def upper(g, x0, y, z0, x1, z1, n, wall):
     """More floors on a cottage, each with somebody's room in it, and a golden cap. y is the floor of the first one."""
     g.box(x0 - 1, y, z0 - 1, x1 + 1, y + 16, z1 + 1, 'air'); mx, mz = (x0 + x1) // 2, (z0 + z1) // 2
     for i in range(n):
-        Y = y + i * 5; g.box(x0 - 1, Y, z0 - 1, x1 + 1, Y, z1 + 1, f'{GT}_slab[type=top]'); g.hollow(x0, Y, z0, x1, Y + 5, z1, wall if i % 2 else (WALL if wall is AP else AP), floor='birch_planks')
+        Y = y + i * 5; g.box(x0 - 1, Y, z0 - 1, x1 + 1, Y, z1 + 1, f'{GT}_slab[type=top]'); g.hollow(x0, Y, z0, x1, Y + 5, z1, wall if i % 2 else (WALL if wall is AP else AP), floor='regions_unexplored:magnolia_planks')
         for x, z in ((x0, z0), (x0, z1), (x1, z0), (x1, z1)): g.box(x, Y + 1, z, x, Y + 5, z, CB)
         for f, x, z in (('south', mx, z1), ('north', mx, z0), ('west', x0, mz), ('east', x1, mz)): g.window(x, Y + 2, z, 3 if i % 2 else 1, 2, f, GLASS, CB if i % 2 else None, style='flat')
         g.bed(x0 + 1, Y + 1, z0 + 1, 'south', ('white', 'pink', 'light_blue', 'orange')[i % 4]); g.table(mx, Y + 1, mz, 1, 1, 'birch'); g.set(mx, Y + 2, mz, CANDLE); g.shelf(x1 - 2, Y + 1, z0 + 1, 2, 3, 'south')
@@ -212,7 +212,7 @@ def sewing_house(g):
     """Three floors of cloth, thread and coats that were never finished. The attic has no stair: one climbs over the roof."""
     y = 2; x0, x1, z0, z1 = 7, 37, 7, 29; F = (y, y + 7, y + 14); top = y + 20; g.box(3, y, 3, 41, y, 33, PAVE); g.box(3, 0, 3, 41, y - 1, 33, 'dirt')
     for i, f in enumerate(F):
-        g.hollow(x0, f, z0, x1, f + 6, z1, (WALL, AP, WALL)[i], floor='birch_planks'); [g.box(x, f + 1, z, x, f + 6, z, CB) for x in (x0, 17, 27, x1) for z in (z0, z1)]; [g.box(x, f + 1, z, x, f + 6, z, CB) for x in (x0, x1) for z in (18,)]
+        g.hollow(x0, f, z0, x1, f + 6, z1, (WALL, AP, WALL)[i], floor='regions_unexplored:magnolia_planks'); [g.box(x, f + 1, z, x, f + 6, z, CB) for x in (x0, 17, 27, x1) for z in (z0, z1)]; [g.box(x, f + 1, z, x, f + 6, z, CB) for x in (x0, x1) for z in (18,)]
         g.box(x0 - 1, f + 6, z0 - 1, x1 + 1, f + 6, z1 + 1, GT); g.box(x0 + 1, f + 6, z0 + 1, x1 - 1, f + 6, z1 - 1, 'birch_planks')
         for x in (12, 22, 32): [g.window(x, f + 2, z, 3, 3, s, GLASS, CB) for z, s in ((z0, 'north'), (z1, 'south')) if not (i == 0 and x == 22 and z == z1)]
         for z in (12, 24): [g.window(x, f + 2, z, 3, 3, s, GLASS, CB) for x, s in ((x0, 'west'), (x1, 'east'))]

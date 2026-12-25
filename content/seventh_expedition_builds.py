@@ -119,7 +119,7 @@ def camp(g):
     for x, z in ((46, 52), (82, 76), (58, 24), (110, 72), (20, 70), (90, 48), (68, 96), (112, 92), (33, 22)): g.crates(x, A, z, 4)
     for k, (x, z) in enumerate(((52, 14), (90, 20), (14, 88), (112, 104), (100, 112), (24, 106), (38, 114), (88, 114), (8, 52), (120, 78))): g.tree(x, A, z, ('oak', 'birch')[k % 2], 7) if R[x, z] < 55 and g.free(x, A, z) else None
     rng = np.random.default_rng(9)
-    for x, z in rng.integers(6, 122, (500, 2)): g.get(int(x), G, int(z)) in ('grass_block', 'moss_block') and g.free(int(x), A, int(z)) and g.set(int(x), A, int(z), ('short_grass', 'short_grass', 'oxeye_daisy', 'poppy')[int(x + z) % 4])
+    for x, z in rng.integers(6, 122, (500, 2)): g.get(int(x), G, int(z)) in ('grass_block', 'moss_block') and g.free(int(x), A, int(z)) and g.set(int(x), A, int(z), ('short_grass', 'short_grass', 'regions_unexplored:fireweed', 'poppy')[int(x + z) % 4])
 
 
 def shop(g, x0, z0, x1, z1, wall, roof, open_, G=4, h=7):

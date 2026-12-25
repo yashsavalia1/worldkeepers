@@ -14,7 +14,7 @@ for to, key, name in (('bone_orchard', 'bones_key', "Giant's Bones Key"), ('borr
     portal('The Second Three Worlds Portal', to, 'SWKWD/S...D/S...D/S...D/1W2W3', light=key, S='buried_sun:gate_stone', W='last_migration:gate_stone', D='sleeping_kingdom:gate_stone', K='gate_socket',
            how=f'Build it once in the Workshop, next to the first one, five wide and five high. Click it with the {name}. You keep the key.', **{'1': 'buried_sun:gate_seal', '2': 'last_migration:gate_seal', '3': 'sleeping_kingdom:gate_seal'})
 quest('door', 'Three Pieces, One Door', 'spare', 'You brought a piece from each of the three worlds! Put them together next to the first door. I already moved the carpet.',
-      [('Build the Second Three Worlds Portal.', 'gate_socket'), ('Craft one of its three keys and click the portal with it.', '')], 0, 'The way to three new worlds')
+      [('Build the Second Three Worlds Portal in the Workshop, next to the first one.', 'gate_socket'), ('Craft one of its three keys and click the portal with it.', '')], 0, 'The way to three new worlds')
 
 gate('gate5', 5, 'The Sky Portal', look='A frame of bones, yellow tiles and cannon steel, next to the other two portals in the Workshop.',
      problem="Get a piece from all three worlds: the Giant's Bones, the Moon and the Battlefield.")
@@ -23,4 +23,4 @@ craft('sky_key', 'A S/ F /B B', A='bone_orchard:bone_amber', S='seventh_expediti
 portal('The Sky Portal', 'false_heaven', 'BMKMW/B...W/B...W/B...W/1M2M3', light='sky_key', B='bone_orchard:gate_stone', M='borrowed_moon:gate_stone', W='seventh_expedition:gate_stone', K='gate4:gate_socket',
        how='Build it once in the Workshop, next to the other two, five wide and five high. Then click it with the Sky Key.', **{'1': 'bone_orchard:gate_seal', '2': 'borrowed_moon:gate_seal', '3': 'seventh_expedition:gate_seal'})
 quest('door', 'The Door Goes Up', 'spare', 'The last three pieces! This door goes up, very far up. I looked through it. I saw clouds, and I dropped a spoon.',
-      [('Build the Sky Portal.', 'gate4:gate_socket'), ('Craft the Sky Key and click the portal with it.', 'sky_key')], 0, 'The way to the Sky City')
+      [('Build the Sky Portal in the Workshop, next to the other two.', 'gate4:gate_socket'), ('Craft the Sky Key and click the portal with it.', 'sky_key')], 0, 'The way to the Sky City')

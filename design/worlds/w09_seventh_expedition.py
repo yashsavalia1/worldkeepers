@@ -182,19 +182,19 @@ quest('map', 'The White Flag Camp', 'tib', 'Welcome! Nobody fights in here. Out 
 quest('wrecks', 'Broken Weapons', 'greta', 'Hot! Careful! Sorry. Every wreck out there is full of good steel in pieces. Bring me the pieces and we\'ll weld you a new weapon.',
       [("Search the wrecks in No Man's Land for Broken Weapons.", 'broken_weapon'), ('Weld them. Craft the War Weapon for your class. Rivets come from the iron crabs.', 'welded_blade weapon1')], 60)
 quest('padding', 'Straw Under Your Armor', 'greta', 'The armies toss every dented helmet on a pile. What a waste! We press them flat and line them with straw and wool. Yes, it itches.',
-      [('Make War Steel from Gun Ore, iron and Graphite.', 'proofsteel'), ('Search the scrap heaps in the army camps and craft the War Armor.', 'dented_armor armor1'), ('Put the War Steel Tool Upgrade on your tools and mine Battle Sulfur.', 'tools1 battle_sulfur')], 70, 'Sixteen Graphite and an Encased Fan, before you start')
+      [('Make War Steel from Gun Ore, iron and Graphite.', 'proofsteel'), ('Search the scrap heaps in the army camps and craft the War Armor.', 'dented_armor armor1'), ('Add the War Steel Tool Upgrade at the forge. Mine Battle Sulfur in No Man\'s Land.', 'tools1 battle_sulfur')], 70, 'Sixteen Graphite and an Encased Fan, before you start')
 quest('fort', 'The Dummy Hits Back', 'nibbs', 'My soldiers hit the same dummy every day for years. One morning it hit back. Now it owns the whole fort. Please help.',
       [('Beat the Giant Dummy in the Training Fort.', 'beat:training_fort')], 120, '1 skill point for your first time in this dungeon', points=1)
 quest('gearbox', 'Many Machines, One Part', 'greta', 'One machine can do one thing. But put a few in a row, and they build something really clever. Even something for a weapon that explodes!',
-      [('Turn a Small Gearbox into a Precision Mechanism using a Deployer and a Press.', 'small_gearbox create:precision_mechanism'), ('Bring your weapon to level 3.', 'weapon2 weapon3'), ('Bring your armor to level 2.', 'armor2')], 90, 'A Depot and a Deployer, before you start')
+      [('Turn a Small Gearbox into a Precision Mechanism using a Deployer and a Press.', 'small_gearbox create:precision_mechanism'), ('Bring your weapon to level 3 at the forge.', 'weapon2 weapon3'), ('Bring your armor to level 2 at the forge.', 'armor2')], 90, 'A Depot and a Deployer, before you start')
 quest('crane', 'The Crane Yard', 'olga', 'I used to cook in the Crane Yard. Then the big crane went wild and the gate fell shut. My best pots are in there!',
-      [('Craft the Powder Keg and blow the gate open.', 'powder_keg'), ('Beat the Twin Crane in the Crane Yard.', 'beat:crane_yard')], 130, '1 skill point for your first time in this dungeon', points=1)
+      [('Craft the Powder Keg and blow open the gate of the Crane Yard.', 'powder_keg'), ('Beat the Twin Crane in the Crane Yard.', 'beat:crane_yard')], 130, '1 skill point for your first time in this dungeon', points=1)
 quest('chains', 'Chains and Dog Ears', 'greta', 'Crane Chain! That goes around your armor. I also need ears from the war dogs. Don\'t ask. It works.',
-      [('Bring your armor to level 4.', 'armor3 armor4'), ('Put the Blast Tool Upgrade on your tools.', 'tools2')], 90)
+      [('Bring your armor to level 4 at the forge.', 'armor3 armor4'), ('Put the Blast Tool Upgrade on your tools at the forge.', 'tools2')], 90)
 quest('rope_fort', 'Under the Shield Banner', 'sandy', 'Captain Hask fires her cannons at everyone who comes near. I ran back twice. With a strong banner over our heads we could make it.',
       [('Craft the Shield Banner.', 'shield_banner'), ('Get past the cannon fire and beat Captain Hask in the Rope Fort.', 'beat:rope_fort')], 140, '1 skill point for your first time in this dungeon', points=1)
 quest('maxed', 'A Bucket and an Engine', 'greta', 'Still have the second bucket and the second engine? The bucket goes in your armor and the engine goes in your weapon. That\'s the best I can do.',
-      [('Bring your weapon to level 5.', 'weapon4 weapon5'), ('Bring your armor to level 5.', 'armor5'), ('Put the Crane Tool Upgrade on your tools.', 'tools3')], 110)
+      [('Bring your weapon to level 5 at the forge.', 'weapon4 weapon5'), ('Bring your armor to level 5 at the forge.', 'armor5'), ('Put the Crane Tool Upgrade on your tools at the forge.', 'tools3')], 110)
 quest('drum', 'The Loudest Drum', 'pike', 'I\'m the whole band here. That big machine can\'t even hear me. Let\'s build a drum it can\'t miss!',
       [('Make the Drum Shell, the Drum Head and the Drum Engine.', 'drum_shell drum_head drum_engine'), ('Craft the War Drum. Its picture shows every part.', 'war_drum')], 100)
 quest('machine', 'Break the War Machine', 'tib', 'Six armies want that machine, and it shoots at all of them. Eat well, beat the drum and break the machine. Then everyone can go home.',

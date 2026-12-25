@@ -284,15 +284,39 @@ def _angles(m):
 
 # From the model (shaft up, front -z, edge to +x) to the way the game draws flat weapons: tip to the upper right, edge to the upper left.
 _FLAT = _mul(_turn('z', -45), _turn('y', 180))
-# How a hand holds it: rotation, where the grip is, size. Third person: y ahead, z up, x outward. First person: as seen, tip up, away and inwards, front to the eye.
-_SEEN = _mul(_mul(_turn('z', 13), _turn('x', -30)), _turn('y', 125))
-def _blade(up=-10, size=.85, seen=.5): return (_mul(_xyz(0, -90, 45 - up), _FLAT), (0, -1.3, 1.4), size), (_SEEN, (1.13, -1.2, -.6), seen)
+# How a hand holds it: rotation, where the grip is, size. Third person: y ahead, z up, x outward. First person: Minecraft's own angle for a sword or an axe, grip low, tip up and a little back to
+# the eye, and instead of the grip where the tip is and how far below it the grip may be.
+_SEEN = _mul(_xyz(0, -90, 25), _FLAT)
+def _blade(up=-10, size=.85, seen=.5, tip=(1.13, 8.7, 2.6), long=11.4): return (_mul(_xyz(0, -90, 45 - up), _FLAT), (0, -1.3, 1.4), size), (_SEEN, tip, seen, long)
+def _long(up, size=.85, long=12): return _blade(up, size, .42, (1.13, 9, 1.2), long)
 _STAND = ((_xyz(65, 0, 0), (0, .5, 1.5), .7), (_xyz(8, 205, 0), (1, .2, -1), .42)); _GUN = ((_xyz(-90, 0, 0), (0, -1.2, -1), .85), (_xyz(-80, 0, 7), (1, .4, -1), .6))
-HOLD = dict(greatsword=_blade(35, .9, .5), hammer=_blade(35), scythe=_blade(40, .9, .46), flail=_blade(20, .85, .48), spear=_blade(12, .85, .46), staff=_blade(75, .85, .46), daggers=_blade(-10, .85, .6), throwing=_blade(-10, .85, .6), crossbow=_GUN, cannon=_GUN,
+HOLD = dict(greatsword=_long(35, .9, 13), hammer=_long(35), scythe=_long(40, .9), flail=_long(20), spear=_long(12, .85, 13), staff=_long(75), daggers=_blade(-10, .85, .66, (1.13, 7.4, 2), 9.4), throwing=_blade(-10, .85, .66, (1.13, 6.8, 2), 9), crossbow=_GUN, cannon=_GUN,
     gauntlets=((_xyz(-90, 0, 0), (0, 0, -.5), .8), (_xyz(-62, 0, 14), (.4, 1.6, -1.5), .62)),
-    bow=((_mul(_xyz(-80, 260, -40), _FLAT), (-.9, -1.6, -1.9), .8), (_mul(_xyz(0, -90, 25), _FLAT), (1.13, 2.6, -1.6), .5)),
+    bow=((_mul(_xyz(-80, 260, -40), _FLAT), (-.9, -1.6, -1.9), .8), (_SEEN, (1.13, 2.6, -1.6), .5)),
     shield=((_xyz(62, 0, 0), (1, 1.5, 1), .8), (_xyz(6, -14, 4), (1.2, .2, -2), .42)), spellbook=((_xyz(50, 180, 0), (0, 2, 2.5), .65), (_xyz(-14, 200, 0), (.6, -.6, -1), .5)), catalyst=_STAND, totem=_STAND)
+# Nothing in the hand covers more of the screen than Minecraft's iron axe does.
+MOST = .071
 
+
+def _covers(ends, rot, at, size):
+    """The part of a 16:9 screen that a resting thing in the right hand covers. ends: eight corners a box."""
+    from PIL import Image, ImageDraw
+    img = Image.new('L', (320, 180)); draw = ImageDraw.Draw(img); p = []
+    for e in ends:
+        x, y, z = (v * size + a for v, a in zip(_at(rot, e), at)); f = 90 / math.tan(math.radians(35)) / max(.8, 11.52 - z); p.append((160 + (x + 8.96) * f, 90 - (y - 8.32) * f))
+    for i in range(0, len(p), 8):
+        for q in ((0, 1, 3, 2), (4, 5, 7, 6), (0, 1, 5, 4), (2, 3, 7, 6), (0, 2, 6, 4), (1, 3, 7, 5)): draw.polygon([p[i + k] for k in q], 1)
+    return sum(img.histogram()[1:]) / 57600
+
+
+def _first(ends, rot, at, size, long=0):
+    """Where the grip is and how large, so that the tip is in its place, the lower end stays out of the picture and all of it covers no more than MOST."""
+    low, top = min(e[1] for e in ends), max(e[1] for e in ends); size = min(size, long / top) if long else size
+    while True:
+        grip = [a - v * size for a, v in zip(at, _at(rot, (0, top, 0)))] if long else at
+        if long: grip[1] = min(grip[1], -1 - _at(rot, (0, low, 0))[1] * size)
+        if size < .15 or _covers(ends, rot, grip, size) <= MOST: return rot, grip, size
+        size *= .96
 
 def hand_item(texture, boxes, type, err):
     """Picture and item model of a thing held in the hand. texture: 'ns:item/<id>'. type: a weapon type, it decides the grip."""
@@ -316,12 +340,16 @@ def held(boxes, type, name, err):
         if b['glow']: [f.update(tintindex=77) for f in e['faces'].values()]
     def show(rot, at, size, origin=(0, 0, 0)):
         s = size / k; g = _at(rot, [(o * k + p - 8) * s for o, p in zip(origin, grip)]); return {'rotation': _angles(rot), 'translation': [round(max(-79, min(79, a - v)), 2) for a, v in zip(at, g)], 'scale': [round(min(4, s), 3)] * 3}
+    def left(rot, at, size):
+        # The game mirrors this again. Without it the edge would point back at the player in the left hand.
+        d = show(rot, (-at[0], *at[1:]), size); (x, y, z), t = d['rotation'], d['translation']; return {**d, 'rotation': [x, -y, -z], 'translation': [-t[0], *t[1:]]}
     def fit(rot, room, at=(0, 0, 0), wall=False):
         p = [_at(rot, e) for e in ends]; l, h = ([f(q[i] for q in p) for i in range(3)] for f in (min, max)); mid = _at([list(c) for c in zip(*rot)], [(a + b) / 2 for a, b in zip(l, h)]); size = min(1.6, room / max(h[0] - l[0], h[1] - l[1]))
         # What lies more than a pixel behind the middle would be inside the wall that a frame hangs on.
         return show(rot, (*at[:2], at[2] - max(0, (h[2] - l[2]) / 2 * size - 1)) if wall else at, size, mid)
-    third, first = HOLD.get(type) or _blade(); up = type in ('shield', 'spellbook', 'catalyst', 'totem'); flat = _turn('y', 180) if up else _FLAT
-    return el, img, {'thirdperson_righthand': show(*third), 'firstperson_righthand': show(*first), 'gui': fit(_mul(_xyz(14, 24, 0), flat), 16.5), 'ground': fit(flat, 18, (0, 4, 0)), 'fixed': fit(_mul(_turn('y', 180), flat), 20, wall=type != 'throwing'), 'head': fit(flat, 26, (0, 12, 0))}
+    third, first = HOLD.get(type) or _blade(); first = _first(ends, *first); up = type in ('shield', 'spellbook', 'catalyst', 'totem'); flat = _turn('y', 180) if up else _FLAT
+    turned = {} if up or type in ('crossbow', 'cannon', 'gauntlets') else {'thirdperson_lefthand': left(_mul(_xyz(-80, 280, -40), _FLAT) if type == 'bow' else third[0], *third[1:]), 'firstperson_lefthand': left(*first)}
+    return el, img, {'thirdperson_righthand': show(*third), 'firstperson_righthand': show(*first), **turned, 'gui': fit(_mul(_xyz(14, 24, 0), flat), 16.5), 'ground': fit(flat, 18, (0, 4, 0)), 'fixed': fit(_mul(_turn('y', 180), flat), 20, wall=type != 'throwing'), 'head': fit(flat, 26, (0, 12, 0))}
 
 
 def plain_weapon(type, colors, style='tack'):

@@ -231,17 +231,17 @@ quest('press', 'Press It Flat', 'dora', 'All my brass is full of dents. That mac
 quest('wash', 'Wash It Clean', 'dora', 'Ugh, look at that dirt! Blow air through water and it comes off by itself. You even get twice as much brass.',
       [('Build an Encased Fan from your new sheets.', 'create:encased_fan'), ('Wash Dirty Brass with it.', 'clean_brass')], 30, 'A Shaft, an Andesite Casing and a Water Bucket, before you start')
 quest('set', 'It Ticks', 'otto', 'Tick, tock! Hit on the tick to slow your enemy down. My weapons need gears from old clocks. Search the Storage Yards and the ferry wreck.',
-      [('Search the Storage Yards for Broken Clocks. The Rope Snakes there drop Red Rope.', 'stopped_clock red_cord'), ('Take the clocks apart and craft the Clock Weapon of your class.', 'clock_gear weapon1'), ('Craft all four pieces of the Clock Armor with Red Feathers from the Dry Sea.', 'red_quill armor1'), ('Put the Brass Tool Upgrade on your tools and mine Cloudy Amber.', 'tools1 cloudy_amber')], 40)
+      [('Search the Storage Yards for Broken Clocks. The Rope Snakes there drop Red Rope.', 'stopped_clock red_cord'), ('Take the clocks apart and craft the Clock Weapon of your class.', 'clock_gear weapon1'), ('Craft all four pieces of the Clock Armor with Red Feathers from the Dry Sea.', 'red_quill armor1'), ('Put on the Brass Tool Upgrade at the forge. Mine Cloudy Amber in the Dry Sea.', 'tools1 cloudy_amber')], 40)
 quest('stores', 'The Walking Clock', 'rob', 'One of the big clocks got up and walked off. Now it sits in my Storehouse and chases everybody out. My lunch is in there!',
       [('Beat the Walking Clock in the Storehouse.', 'beat:stores')], 60, '1 skill point for your first time in this dungeon', points=1)
 quest('watch', 'The Stop Watch', 'otto', 'Three big hands from one clock! We can use one to make a watch that stops everyone. Keep the other two. Use the springs and curtains for your set.',
-      [('Wash Cloudy Amber with your Fan and craft the Stop Watch.', 'sea_amber stop_watch'), ('Upgrade your weapon and armor to level 3. The glue comes from Herrings.', 'weapon2 weapon3 armor2 armor3'), ('Put the Spring Tool Upgrade on your tools.', 'tools2')], 50)
+      [('Wash Cloudy Amber with your Fan and craft the Stop Watch.', 'sea_amber stop_watch'), ('Upgrade your weapon and armor to level 3 at the forge. The glue comes from Herrings.', 'weapon2 weapon3 armor2 armor3'), ('Put the Spring Tool Upgrade on your tools at the forge.', 'tools2')], 50)
 quest('lighthouse', 'Stop That Light', 'lew', 'That light threw my ship onto the grass. It throws people down the stairs, too. Stop it with your watch and run!',
       [('Climb the Drowned Lighthouse and beat the Lighthouse Keeper.', 'beat:lighthouse')], 65, '1 skill point for your first time in this dungeon', points=1)
 quest('gallery', 'Behind the Shutters', 'dora', 'The gallery is locked, and an old knight chases me away. Imagine the dust! Wash the lenses from the lighthouse first. Otto wants them for your weapon.',
-      [('Bring your weapon to level 4 with Clean Lenses.', 'weapon4'), ("Craft the Gallery Key from the Keeper's Keys.", 'gallery_key'), ('Beat the Old Knight in the Shuttered Gallery.', 'beat:gallery_88')], 65, '1 skill point for your first time in this dungeon', points=1)
+      [('Bring your weapon to level 4 at the forge with Clean Lenses.', 'weapon4'), ("Craft the Gallery Key from the Keeper's Keys.", 'gallery_key'), ('Beat the Old Knight in the Shuttered Gallery.', 'beat:gallery_88')], 65, '1 skill point for your first time in this dungeon', points=1)
 quest('maxed', 'Ready for the Guard', 'otto', 'A clock hand for your weapon and a helmet for your armor. That\'s the best I can do. Then all that\'s left is the Museum Guard.',
-      [('Bring your armor to level 5 with Gold Frames from the gallery.', 'armor4 armor5'), ('Bring your weapon to level 5.', 'weapon5'), ('Put the Lamp Tool Upgrade on your tools.', 'tools3')], 45)
+      [('Bring your armor to level 5 at the forge with Gold Frames from the gallery.', 'armor4 armor5'), ('Bring your weapon to level 5 at the forge.', 'weapon5'), ('Put the Lamp Tool Upgrade on your tools at the forge.', 'tools3')], 45)
 quest('alarm', 'A Very Loud Alarm Clock', 'otto', 'The Museum Guard has what you need for the portal, but he sleeps like a stone. The spare helmet makes a wonderful bell.',
       [('Craft the Clock Case, the Clock Works and the Clock Face.', 'clock_case clock_works clock_face'), ("Put them together with the Knight's Helmet to make the Alarm Clock.", 'alarm_clock')], 45)
 quest('guard', 'Wake the Guard', 'winnie', 'He\'s grumpy when he wakes up, dear. Take your Stop Watch. When he glows, he heals, so stop him right then.',
@@ -250,7 +250,7 @@ quest('portal', 'No Ship Needed', 'lew', 'My ship will never sail again. But a p
       [('Build the round frame from Portal Marble and four Portal Clocks.', 'portal_stone portal_lamp'), ('Open the Workshop Portal with the Workshop Key.', 'portal_key')], 35)
 
 quest('trial', 'Crate Practice', 'rob', 'My crates grew legs and started running around. Practice on them. They won\'t feel a thing, and I\'ll teach you something.',
-      [('Beat ten Walking Crates with your second skill.', '')], 25, '1 skill point', kind='class', points=1)
+      [('Beat ten Walking Crates in the Storage Yards with your second skill.', '')], 25, '1 skill point', kind='class', points=1)
 quest('soup', "Winnie's Pear Soup", 'winnie', 'Pears from the snow, Thyme from the lawn. After one bowl nothing slows you down, not even that awful light.',
       [('Pick a Winter Pear in the Snow Field and Thyme on the lawns.', 'winter_pear late_thyme'), ('Make Pear Soup.', 'wednesday_soup')], 20, 'Three more bowls of Pear Soup and Thyme to plant at home', kind='side')
 quest('fish', 'Fishing Without a Sea', 'lew', 'A ferryman without fish is a sad man. The sea is gone, but Winnie has a pond in her garden.',

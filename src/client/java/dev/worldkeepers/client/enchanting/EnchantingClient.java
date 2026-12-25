@@ -19,6 +19,10 @@ import net.minecraft.world.item.Items;
 import net.minecraft.world.item.enchantment.Enchantment;
 import net.minecraft.world.item.enchantment.ItemEnchantments;
 
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.TimeUnit;
+import java.util.function.Consumer;
+
 public final class EnchantingClient {
     private EnchantingClient() {}
 
@@ -66,21 +70,34 @@ public final class EnchantingClient {
             Scenes.command(mc, "setblock ~-3 ~ ~4 worldkeepers:town_anvil[facing=west]");
             for (int i = 0; i < 5; i++) for (int y = 0; y < 2; y++) Scenes.command(mc, "setblock ~" + (i - 2) + " ~" + y + " ~6 worldkeepers:town_shelf[filled=" + (i + y * 5 < 5 - y * 2 && i != 3) + "]");
         }, 60);
-        Scenes.add("enchanting", mc -> {
-            Scenes.command(mc, "experience set @s 40 levels");
-            Scenes.command(mc, "clear @s");
-            for (String item : new String[]{"diamond_sword", "bow", "diamond_chestplate", "diamond_pickaxe", "fishing_rod", "shield"}) Scenes.command(mc, "give @s minecraft:" + item);
-            Scenes.command(mc, "setblock ~2 ~ ~ worldkeepers:town_table");
-            for (int i = 0; i < 5; i++) Scenes.command(mc, "setblock ~4 ~ ~" + (i - 2) + " worldkeepers:town_shelf[filled=" + (i % 2 == 0) + "]");
-            Scenes.command(mc, "setblock ~2 ~ ~2 worldkeepers:town_anvil");
-            mc.execute(() -> {
-                var server = mc.getSingleplayerServer();
-                server.execute(() -> {
-                    var p = server.getPlayerList().getPlayers().getFirst();
-                    p.openMenu(dev.worldkeepers.enchanting.Enchanting.menu(p.level(), p.blockPosition().east(2)));
-                    p.containerMenu.quickMoveStack(p, 28);
-                });
-            });
-        }, 40);
+        scene("enchanting_empty", 360, 40, false, null);
+        scene("enchanting_poor", 360, 5, true, EnchantScreen::all);
+        scene("enchanting_small", 240, 40, true, EnchantScreen::all);
+        scene("enchanting_chosen", 360, 40, true, s -> {
+            for (int i = 0; i < 4; i++) s.pick(s.fits.get(i * 2), Math.min(i + 2, s.fits.get(i * 2).levels()));
+        });
+        scene("enchanting_done", 360, 40, true, s -> {
+            s.all();
+            s.go.onPress();
+        });
+        scene("enchanting", 360, 40, true, null);
+    }
+
+    /** The menu at a table with 15 bookshelves. Size: how many pixels of the menu fit into the height of the window, 240 is the least Minecraft allows. */
+    private static void scene(String name, int size, int levels, boolean item, Consumer<EnchantScreen> then) {
+        Scenes.add(name, mc -> {
+            mc.options.guiScale().set(mc.getWindow().getHeight() / size);
+            mc.resizeDisplay();
+            for (String c : new String[]{"gamemode survival", "experience set @s 0 points", "experience set @s " + levels + " levels", "clear @s", "fill ~1 ~ ~-2 ~5 ~1 ~2 bookshelf", "fill ~2 ~ ~-1 ~4 ~1 ~1 air", "setblock ~1 ~1 ~ air", "setblock ~3 ~ ~ enchanting_table"}) Scenes.command(mc, c);
+            for (String i : new String[]{"bow", "diamond_chestplate", "diamond_pickaxe", "fishing_rod", "shield"}) Scenes.command(mc, "give @s minecraft:" + i);
+            mc.execute(() -> mc.getSingleplayerServer().execute(() -> {
+                var p = mc.getSingleplayerServer().getPlayerList().getPlayers().getFirst();
+                p.openMenu(dev.worldkeepers.enchanting.Enchanting.menu(p.level(), p.blockPosition().east(3)));
+                if (item) p.containerMenu.getSlot(0).set(new ItemStack(Items.DIAMOND_SWORD));
+            }));
+            if (then != null) CompletableFuture.delayedExecutor(2, TimeUnit.SECONDS).execute(() -> mc.execute(() -> {
+                if (mc.screen instanceof EnchantScreen s) then.accept(s);
+            }));
+        }, 70);
     }
 }

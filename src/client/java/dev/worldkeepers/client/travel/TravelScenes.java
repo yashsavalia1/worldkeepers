@@ -1,9 +1,11 @@
 package dev.worldkeepers.client.travel;
 
+import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
 import dev.worldkeepers.client.Scenes;
 import dev.worldkeepers.client.ui.MapScreen;
 import dev.worldkeepers.client.ui.MapStore;
+import dev.worldkeepers.client.ui.UiClient;
 import dev.worldkeepers.core.Design;
 import dev.worldkeepers.core.Sched;
 import dev.worldkeepers.travel.Pins;
@@ -11,6 +13,7 @@ import dev.worldkeepers.travel.Waystations;
 import dev.worldkeepers.world.Travel;
 import dev.worldkeepers.world.WorldSystem;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.components.Button;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.nbt.CompoundTag;
@@ -25,7 +28,11 @@ import net.minecraft.world.level.levelgen.structure.BoundingBox;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
 
+import org.lwjgl.glfw.GLFW;
+
 import java.util.List;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.TimeUnit;
 import java.util.function.Consumer;
 
 /** Pictures of the lamps, the map and the beams, see ./check shots. */
@@ -37,6 +44,46 @@ final class TravelScenes {
     private static void server(Minecraft mc, Consumer<ServerPlayer> run) {
         var server = mc.getSingleplayerServer();
         if (server != null) server.execute(() -> run.accept(server.getPlayerList().getPlayers().getFirst()));
+    }
+
+    private static void later(Minecraft mc, int ms, Runnable run) {
+        CompletableFuture.delayedExecutor(ms, TimeUnit.MILLISECONDS, mc).execute(run);
+    }
+
+    private static void say(String what, boolean right) {
+        System.out.println("HARNESS NAV " + (right ? "ok   " : "WRONG ") + what);
+    }
+
+    private static void navigate(String key, String name, int x, int z, String icon) {
+        if (MapStore.goal == null || !MapStore.goal.key().equals(key) || MapStore.goal.x() != x) {
+            if (MapStore.goal != null) TravelClient.goal(null);
+            TravelClient.goal(new MapStore.Goal(key, name, "firstmark", x, Minecraft.getInstance().player.getBlockY(), z, icon, 0));
+        }
+    }
+
+    /** What a player knows of the first world after a while. */
+    private static void places(Minecraft mc) {
+        int x = mc.player.getBlockX(), z = mc.player.getBlockZ();
+        String[][] all = {{"city", "Firstmark Town", "city", "-40", "30"}, {"mill", "Old Mill", "tower", "150", "-60"}, {"yard", "Bone Yard", "skull", "-120", "-90"}, {"farm", "Rowan Farm", "farm", "60", "-40"}};
+        JsonArray sites = new JsonArray();
+        for (String[] s : all) {
+            JsonObject o = new JsonObject();
+            o.addProperty("id", "firstmark:" + s[0]);
+            o.addProperty("name", s[1]);
+            o.addProperty("icon", s[2]);
+            o.addProperty("found", true);
+            o.addProperty("x", x + Integer.parseInt(s[3]));
+            o.addProperty("y", mc.player.getBlockY());
+            o.addProperty("z", z + Integer.parseInt(s[4]));
+            sites.add(o);
+        }
+        JsonObject one = new JsonObject(), maps = new JsonObject(), map = new JsonObject();
+        one.addProperty("x", x);
+        one.addProperty("z", z + 12);
+        one.add("sites", sites);
+        maps.add("firstmark", one);
+        map.add("maps", maps);
+        UiClient.map = map;
     }
 
     /** Lamps with places of the plan, lit with a click like any other. */
@@ -94,11 +141,74 @@ final class TravelScenes {
                 p.gameMode.useItemOn(p, p.level(), p.getMainHandItem(), InteractionHand.MAIN_HAND, new BlockHitResult(Vec3.atCenterOf(lit), net.minecraft.core.Direction.UP, lit, false));
             });
         }, 80);
-        Scenes.add("travel_pins", mc -> {
+        Scenes.add("nav_map", mc -> {
+            mc.getWindow().setWindowed(1704, 960);
+            mc.options.guiScale().set(3);
+            mc.resizeDisplay();
+            server(mc, p -> {
+                if (lit == null) lamps(p);
+            });
+            later(mc, 1500, () -> {
+                places(mc);
+                navigate("site:firstmark:mill", "Old Mill", mc.player.getBlockX() + 150, mc.player.getBlockZ() - 60, "tower");
+                mc.setScreen(new MapScreen());
+            });
+        }, 70);
+        // Right click, then what a hand would do. The words in the log say whether it did.
+        Scenes.add("nav_new_pin", mc -> {
             MapScreen map = new MapScreen();
             mc.setScreen(map);
-            if (!MapStore.pins.isEmpty()) map.choose(MapStore.pins.getFirst().id());
-        }, 80);
+            int had = MapStore.pins.size();
+            map.mouseClicked(120, 210, 1);
+            map.mouseReleased(120, 210, 1);
+            later(mc, 600, () -> say("right click, a pin at once", MapStore.pins.size() == had + 1 && !MapStore.pins.getLast().name().isEmpty()));
+        }, 30);
+        Scenes.add("nav_after_click", mc -> {
+            MapScreen map = (MapScreen) mc.screen;
+            int had = MapStore.pins.size();
+            map.keyPressed(GLFW.GLFW_KEY_D, 0, 0);
+            map.charTyped('d', 0);
+            map.charTyped('o', 0);
+            map.keyPressed(GLFW.GLFW_KEY_ENTER, 0, 0);
+            later(mc, 400, () -> {
+                say("D while typing keeps the pin, Enter names it: " + MapStore.pins.getLast().name(), MapStore.pins.size() == had && MapStore.pins.getLast().name().equals("do"));
+                map.keyPressed(GLFW.GLFW_KEY_D, 0, 0);
+            });
+            later(mc, 800, () -> {
+                say("D removes the chosen pin", MapStore.pins.size() == had - 1);
+                map.mouseClicked(260, 80, 1);
+            });
+            later(mc, 1200, () -> {
+                map.keyPressed(GLFW.GLFW_KEY_ESCAPE, 0, 0);
+                say("Escape keeps the pin: " + MapStore.pins.getLast().name(), MapStore.pins.size() == had && mc.screen == map);
+                // The mouse of the pictures never moves, so whatever is lit now was left behind by the click.
+                for (var c : map.children()) if (c instanceof Button b && b.getMessage().getString().equals("+")) {
+                    mc.setLastInputType(net.minecraft.client.InputType.MOUSE);
+                    map.mouseClicked(b.getX() + 5, b.getY() + 5, 0);
+                    map.mouseReleased(b.getX() + 5, b.getY() + 5, 0);
+                    say("no light on a button after the click", b.isFocused() && !b.isHoveredOrFocused());
+                }
+            });
+        }, 60);
+        Scenes.add("nav_near", mc -> {
+            mc.setScreen(null);
+            places(mc);
+            navigate("site:firstmark:mill", "Old Mill", mc.player.getBlockX() + 30, mc.player.getBlockZ() + 45, "tower");
+            server(mc, p -> {
+                p.teleportTo(p.serverLevel(), p.getX(), p.getY(), p.getZ() - 30, -20, 0);
+                for (int i = 0; i < 2; i++) {
+                    CompoundTag t = new CompoundTag();
+                    t.putString("ns", "firstmark");
+                    t.putInt("x", p.getBlockX() - 40 + i * 60);
+                    t.putInt("y", p.getBlockY());
+                    t.putInt("z", p.getBlockZ() + 25 - i * 50);
+                    Pins.ask(p, "pin", t);
+                }
+            });
+        }, 60);
+        Scenes.add("nav_far", mc -> navigate("world:firstmark/fort@900,300", "The Bandit Fort", mc.player.getBlockX() + 500, mc.player.getBlockZ() + 700, "door"), 40);
+        Scenes.add("nav_other_world", mc -> TravelClient.goal(new MapStore.Goal("site:museum:hall", "Great Hall", "museum", 10, 64, 10, "temple", 0)), 40);
+        Scenes.add("nav_ended", mc -> TravelClient.goal(MapStore.goal), 40);
         // ./check shots travel_gate real: the big lamp of the town as a player finds it.
         Scenes.add("travel_gate", mc -> server(mc, p -> Sched.in(120, () -> Waystations.dark(p.server, "firstmark").stream().filter(Waystations.Stop::big).findFirst().ifPresent(s -> {
             p.getAbilities().flying = true;

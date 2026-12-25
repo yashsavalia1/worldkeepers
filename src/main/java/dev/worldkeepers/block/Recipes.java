@@ -76,7 +76,9 @@ public final class Recipes {
         }
         JsonObject o = new JsonObject(), result = new JsonObject();
         JsonArray parts = new JsonArray();
-        for (ItemStack s : in) for (int i = 0; i < s.getCount(); i++) parts.add(item(s));
+        // Any wood will do, except where wood is all there is: four planks are a crafting table.
+        boolean only = in.stream().allMatch(s -> wood(s) != null);
+        for (ItemStack s : in) for (int i = 0; i < s.getCount(); i++) parts.add(only ? item(s) : any(s));
         if (parts.size() > 9) {
             Worldkeepers.LOG.error("Recipe {} needs {} items, a crafting grid holds 9", r.id, parts.size());
             return out;
@@ -100,6 +102,19 @@ public final class Recipes {
         o.add("result", result);
         o.addProperty("experience", .35);
         o.addProperty("cookingtime", time);
+        return o;
+    }
+
+    private static String wood(ItemStack s) {
+        String id = BuiltInRegistries.ITEM.getKey(s.getItem()).toString();
+        return !id.matches("minecraft:(dark_)?(oak|spruce|birch|jungle|acacia|cherry|mangrove)_(planks|slab|log)") ? null : id.endsWith("planks") ? "planks" : id.endsWith("slab") ? "wooden_slabs" : "logs";
+    }
+
+    private static JsonObject any(ItemStack s) {
+        String tag = BuiltInRegistries.ITEM.getKey(s.getItem()).getPath().startsWith("oak_") ? wood(s) : null;
+        if (tag == null) return item(s);
+        JsonObject o = new JsonObject();
+        o.addProperty("tag", "minecraft:" + tag);
         return o;
     }
 

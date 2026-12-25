@@ -59,7 +59,7 @@ def cabinet(g, x0, z0, x1, z1, y, floors, face, fh=5, out=(), wall='filing_drawe
                     g.set(*f(i, k * fh, d), wall)
                     if abs(i) == 3 or d == 3: g.set(*f(i, k * fh + 1, d), wall if d < 3 or abs(i) > 1 else 'calcite')
             for i in (-1, 0, 1): g.set(*f(i, k * fh, 4), 'brass_slab[type=top]')
-            for i in (-2, 2): g.set(*f(i, k * fh + 1, 2), 'flowering_azalea_leaves[persistent=true]')
+            for i in (-2, 2): g.set(*f(i, k * fh + 1, 2), 'regions_unexplored:white_magnolia_leaves[persistent=true]')
             for j in (1, 2): g.set(*f(0, k * fh + j, 0), 'air')
         else:
             for i in ((-half // 2, half // 2 + 1) if half > 3 else (0,)):
@@ -419,7 +419,7 @@ def hay_rick(g): g.cyl(3, 1, 3, 2, 3, 'hay_block'); g.disc(3, 4, 3, 1, 'hay_bloc
 @prefab('scarecrow', (3, 6, 3))
 def scarecrow(g): g.box(1, 1, 1, 1, 3, 1, 'oak_fence'); g.set(0, 3, 1, 'oak_fence'); g.set(2, 3, 1, 'oak_fence'); g.set(1, 4, 1, 'carved_pumpkin[facing=south]')
 @prefab('field_fence', (11, 3, 3))
-def field_fence(g): g.box(0, 1, 1, 10, 1, 1, 'oak_fence'); g.set(4, 1, 1, 'air'); g.set(8, 2, 1, 'lantern'); g.set(2, 1, 2, 'cornflower')
+def field_fence(g): g.box(0, 1, 1, 10, 1, 1, 'oak_fence'); g.set(4, 1, 1, 'air'); g.set(8, 2, 1, 'lantern'); g.set(2, 1, 2, 'regions_unexplored:blue_lupine')
 @prefab('tide_pool', (11, 4, 11), base=(5, 2, 5))
 def tide_pool(g): g.cyl(5, 1, 5, 4, 1, 'sand'); g.cyl(5, 2, 5, 4, 1, 'water'); g.cyl(5, 0, 5, 5, 2, 'sandstone'); g.cyl(5, 1, 5, 3, 1, 'water'); g.set(4, 1, 4, 'sea_pickle[pickles=3,waterlogged=true]')
 @prefab('upturned_boat', (11, 5, 7))

@@ -241,11 +241,11 @@ def big_beast(g):
     P_ = np.argwhere((g.a[:, 1:, :] <= 1) & (g.a[:, :-1, :] > 1)); rng = g.rng
     ids = {g.id(n) for n in ('amble_hide', 'brown_terracotta', 'yonder_moss')}
     for x, y, z in P_:
-        if y > 44 and g.a[x, y, z] in ids and g.noise(x * 1., z * 1., 9, 3) > -.1: g.a[x, y, z] = g.id('yonder_moss'); rng.random() < .3 and y + 1 < 120 and g.set(x, y + 1, z, ('short_grass', 'fern', 'dandelion', 'short_grass')[int(rng.integers(4))])
+        if y > 44 and g.a[x, y, z] in ids and g.noise(x * 1., z * 1., 9, 3) > -.1: g.a[x, y, z] = g.id('yonder_moss'); rng.random() < .3 and y + 1 < 120 and g.set(x, y + 1, z, ('short_grass', 'fern', 'regions_unexplored:orange_coneflower', 'short_grass')[int(rng.integers(4))])
     # harness: three girdles and the deck
     for x in (52, 80, 106): g.where(x - 1, 22, 8, x + 1, 68, 68, lambda X, Y, Z: (abs((Y - 46) / 19.) ** 2.5 + abs((Z - cz) / 21.8) ** 2.5 <= 1.06) & (abs((Y - 46) / 17.5) ** 2.5 + abs((Z - cz) / 20.) ** 2.5 > .97), 'harness')
     d0, d1, e0, e1 = 24, 132, cz - 25, cz + 25; Y = DECK; oval = lambda X, Z: abs((X - 78) / 55.) ** 5 + abs((Z - cz) / 25.6) ** 5
-    g.where(d0 - 2, Y + 1, e0 - 2, d1 + 2, 121, e1 + 2, lambda X, Y_, Z: oval(X, Z) <= 1.02, 'air'); g.where(d0 - 2, Y, e0 - 2, d1 + 2, Y, e1 + 2, lambda X, Y_, Z: oval(X, Z) <= 1, mix(('spruce_planks', 6), ('oak_planks', 1), ('stripped_spruce_log[axis=x]', 1))); g.where(d0 - 2, Y - 1, e0 - 2, d1 + 2, Y - 1, e1 + 2, lambda X, Y_, Z: (oval(X, Z) <= .98) & ((X % 9 == 0) | (abs(Z - cz) % 12 == 0)), 'rope_beam[axis=z]')
+    g.where(d0 - 2, Y + 1, e0 - 2, d1 + 2, 121, e1 + 2, lambda X, Y_, Z: oval(X, Z) <= 1.02, 'air'); g.where(d0 - 2, Y, e0 - 2, d1 + 2, Y, e1 + 2, lambda X, Y_, Z: oval(X, Z) <= 1, mix(('spruce_planks', 6), ('regions_unexplored:maple_planks', 1), ('stripped_spruce_log[axis=x]', 1))); g.where(d0 - 2, Y - 1, e0 - 2, d1 + 2, Y - 1, e1 + 2, lambda X, Y_, Z: (oval(X, Z) <= .98) & ((X % 9 == 0) | (abs(Z - cz) % 12 == 0)), 'rope_beam[axis=z]')
     g.where(d0 - 2, Y, e0 - 2, d1 + 2, Y, e1 + 2, lambda X, Y_, Z: (oval(X, Z) <= 1) & (oval(X, Z) > .88), 'rope_beam[axis=x]'); g.where(d0 - 2, Y + 1, e0 - 2, d1 + 2, Y + 1, e1 + 2, lambda X, Y_, Z: (oval(X, Z) <= 1) & (oval(X, Z) > .887), 'spruce_fence')
     for x in range(30, 130, 9):                          # brackets, lamps and long cloths over the side
         for s in (-1, 1):
@@ -339,7 +339,7 @@ def yonder(g):
     hut(b, 114, Y, 15, 123, 23, 'board_blue', 'tread_felt', 'south', 4, 'x'); b.rug(116, y, 17, 121, 21, 'purple', 'blue'); b.mark('enchanting', 118, y, 18); books(b, 115, y, 16, 2, 2, 'south'); books(b, 121, y, 16, 2, 2, 'south')
     for a, z, k, door in ((114, 53, 'red', 'north'), (32, 17, 'bone', 'south'), (44, 15, 'red', 'south'), (45, 54, 'blue', 'north'), (33, 53, 'green', 'north')):
         w, r = YCOL[k]; hut(b, a, Y, z, a + 9, z + 7, w, r, door, 4, 'x'); b.bed(a + 2, y, z + 2, 'south', ('red', 'blue', 'yellow')[a % 3], side=False); table(b, a + 6, y, z + 4, 2, 1, 'spruce'); b.rug(a + 3, y, z + 3, a + 5, z + 5, 'brown')
-    b.box(39, y, 31, 49, y + 11, 45, 'air'); b.box(40, Y, 33, 48, Y, 43, 'road_slab_stone'); b.mark('gacha:east', 44, y, 38); b.garden(27, Y, 34, 35, 41, ('shelf_barley', 'kneeroot', 'poppy', 'cornflower'), 'coarse_dirt', density=.8); [b.market_stall(54, y, z, 'east', c) for z, c in ((24, ('red', 'white')), (52, ('blue', 'yellow')))]
+    b.box(39, y, 31, 49, y + 11, 45, 'air'); b.box(40, Y, 33, 48, Y, 43, 'road_slab_stone'); b.mark('gacha:east', 44, y, 38); b.garden(27, Y, 34, 35, 41, ('shelf_barley', 'kneeroot', 'poppy', 'regions_unexplored:salmon_poppy_bush'), 'coarse_dirt', density=.8); [b.market_stall(54, y, z, 'east', c) for z, c in ((24, ('red', 'white')), (52, ('blue', 'yellow')))]
     guard(b, 24, y, 10, 132, y, 66)
     # the ground on the south side, right before the big stair
     b.box(66, 2, 66, 100, 2, 77, GROUND); b.box(66, 3, 69, 100, 12, 77, 'air'); [(b.box(x, 3, 70, x, 5, 70, 'spruce_fence'), b.set(x, 6, 70, 'amber_lamp')) for x in (78, 90)]; stable(b, 50, 66, 2)

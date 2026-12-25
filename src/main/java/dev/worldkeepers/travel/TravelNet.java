@@ -25,7 +25,7 @@ public final class TravelNet {
         }
     }
 
-    /** From the client. what: go, name, or pin, on, color, drop, share for a pin. */
+    /** From the client. what: go, name, goal (navigate there), or pin, call, color, drop, share for a pin. */
     public record Ask(String what, CompoundTag tag) implements CustomPacketPayload {
         public static final Type<Ask> TYPE = new Type<>(Worldkeepers.id("travel_ask"));
         public static final StreamCodec<RegistryFriendlyByteBuf, Ask> CODEC = StreamCodec.of((buf, p) -> {

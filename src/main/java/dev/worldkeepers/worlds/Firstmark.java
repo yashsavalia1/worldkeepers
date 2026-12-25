@@ -222,7 +222,7 @@ public final class Firstmark {
         if (Keeper.of(p).flag("firstmark:packed")) return;
         // Without the mod of the backpacks there is only a kind word.
         if (BuiltInRegistries.ITEM.containsKey(ResourceLocation.parse("travelersbackpack:standard")))
-            Hooks.run(p, List.of("give:travelersbackpack:standard*1", "say:A backpack. Hold it and right-click to put it on. H opens it."));
+            Hooks.run(p, List.of("give:travelersbackpack:standard*1", "say:A backpack. Hold it and right-click to put it on. B opens it."));
         else Hooks.run(p, List.of("give:minecraft:bundle*1", "say:A bundle. It keeps many small things in one place of your bag."));
         learned(p, "packed");
     }

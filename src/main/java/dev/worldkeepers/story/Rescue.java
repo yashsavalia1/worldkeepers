@@ -130,13 +130,15 @@ public final class Rescue {
         if (json == null) return answer(p, "Nothing is open", said);
         Save.Quest q = Quests.get(p, json);
         List<JsonObject> left = q == null ? List.of() : Quests.left(json, q);
-        String id = str(json, "id", ""), giver = str(json, "giver", ""), pin = left.isEmpty() ? giver : str(left.getFirst(), "pin", "");
+        String id = str(json, "id", ""), giver = str(json, "giver", "");
+        Ways.Way way = left.isEmpty() ? null : Ways.of(p, json, left.getFirst());
         Fixer world = FIXERS.get(Quests.world(json));
         String did = world == null || left.isEmpty() ? null : world.fix(p, id, str(left.getFirst(), "id", ""));
         if (did == null && appear(p, giver)) did = str(get("npcs", giver), "name", giver) + " had wandered off and is back.";
         if (did != null) said.add(did);
         said.add(left.isEmpty() ? str(get("npcs", giver), "name", giver) + " has something new for you." : str(left.getFirst(), "text", ""));
-        GlobalPos at = Quests.where(p, pin);
+        if (way != null && !way.line().isEmpty()) said.add(way.line());
+        GlobalPos at = way == null ? Quests.where(p, giver) : way.at();
         if (at == null) return answer(p, str(json, "name", id), said);
         Integer last = ASKED.get(p.getUUID());
         String ns = Quests.world(json);
@@ -193,5 +195,6 @@ public final class Rescue {
 
     static void clear() {
         ASKED.clear();
+        Ways.clear();
     }
 }

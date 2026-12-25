@@ -274,7 +274,7 @@ def winter_garden(g):
     for i in range(6):   # roses, red and in bloom
         a = (i + .5) * TAU / 6; x, z = at(c, c, 10, a)
         if abs(off(a, TAU / 4)) < .3: continue
-        g.cyl(x, G + 1, z, 2, 1, 'palestone_brick'); g.cyl(x, G + 1, z, 1, 1, 'pale_moss'); g.line((x, G + 2, z), (x + i % 3 - 1, G + 5, z), LOG); g._cloud(x + i % 3 - 1, G + 6, z, 2.4, ('cherry_leaves', 'flowering_azalea_leaves')[i % 2], .7); [g.set(x + p, G + 2, z + q, 'rose_bush[half=lower]') or g.set(x + p, G + 3, z + q, 'rose_bush[half=upper]') for p, q in ((1, 0), (-1, 0), (0, 1))]
+        g.cyl(x, G + 1, z, 2, 1, 'palestone_brick'); g.cyl(x, G + 1, z, 1, 1, 'pale_moss'); g.line((x, G + 2, z), (x + i % 3 - 1, G + 5, z), LOG); g._cloud(x + i % 3 - 1, G + 6, z, 2.4, ('cherry_leaves', 'regions_unexplored:golden_larch_leaves')[i % 2], .7); [g.set(x + p, G + 2, z + q, 'rose_bush[half=lower]') or g.set(x + p, G + 3, z + q, 'rose_bush[half=upper]') for p, q in ((1, 0), (-1, 0), (0, 1))]
     g.cyl(c, G + 1, c, 4, 1, 'palestone_brick', t=1); g.cyl(c, G + 1, c, 3, 1, 'blue_ice'); g.cyl(c, G + 2, c, 1, 4, 'packed_ice'); [g.box(c + i, G + 5, c + j, c + i, G + 5, c + j, 'rime_glass') for i, j in ((1, 0), (-1, 0), (0, 1), (0, -1), (2, 0), (-2, 0), (0, 2), (0, -2))]; [g.box(c + i, G + 2, c + j, c + i, G + 4, c + j, 'rime_glass') for i, j in ((3, 0), (-3, 0), (0, 3), (0, -3))]; [g.set(c + i, G + 5, c + j, 'rime_glass') for i, j in ((3, 0), (-3, 0), (0, 3), (0, -3))]
     g.box(c + 6, G + 1, c + 8, c + 7, G + 1, c + 8, 'spruce_slab[type=top]'); g.set(c + 6, G + 2, c + 8, 'candle[candles=3,lit=true]'); g.set(c + 5, G + 1, c + 8, 'spruce_stairs[facing=west]'); g.set(c + 8, G + 1, c + 8, 'spruce_stairs[facing=east]')
     for x, z in ((c - 6, c + 4), (c + 7, c - 3)): g.mark('mob:rime_crab', x, G + 1, z)
@@ -293,7 +293,7 @@ def light_river_bend(g):
     for x, z in ((8, 26), (47, 18), (50, 44), (14, 48), (43, 30)): g.line((x, G + 1, z), (x + 1, G + 8, z), LOG); [g.line((x + 1, G + 8, z), (x + 1 + 3 * math.cos(a), G + 11, z + 3 * math.sin(a)), 'warm_window') for a in (0, 1.05, 2.1, 3.14, 4.2, 5.25)]; g.set(x + 1, G + 9, z, 'lamp_vein')
     for i in range(40):
         x, z = (int(v) for v in g.rng.integers(6, 57, 2))
-        if g.get(x, G, z) in ('pale_moss', 'buried_sun:pale_moss'): g.soft(x, G + 1, z, ('lampwood_sprout', 'dandelion', 'orange_tulip')[i % 3])
+        if g.get(x, G, z) in ('pale_moss', 'buried_sun:pale_moss'): g.soft(x, G + 1, z, ('lampwood_sprout', 'regions_unexplored:yellow_snowbelle', 'regions_unexplored:orange_snowbelle')[i % 3])
     g.mark('mob:light_ray', 40, G + 3, 36)
 
 

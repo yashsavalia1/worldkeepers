@@ -2,6 +2,20 @@
 
 All releases so far are early versions. 0.2.0 first appeared as 2.0.0.
 
+## 0.4.1
+
+**Everyone needs 0.4.1**, the server too. Start a new world.
+
+- **More life.** Creatures spawn the way they do in normal Minecraft now, in groups, day and night. The old limit is gone. Minecraft's own animals and monsters are back in the Overworld.
+- **More plants.** Trees, flowers and soils from Regions Unexplored grow in all eleven worlds, and leaves drift down from the trees.
+- **Less mining.** Rocks with ore stand out in the open, and dungeons give you the metal for your upgrades.
+- **A better map.** Right-click sets a pin right away. Pick any place and one beam of light shows you the way. The minimap shows your pins and landmarks.
+- **Quest markers point to the right place,** and a line below each step tells you where to get what's missing.
+- **A new enchanting menu** in the style of Minecraft.
+- **Weapons sit in your hand like in Minecraft.** The class selection shows our own weapons, and the skill of an extra weapon has its own slot in the skill bar.
+- The backpack opens with **B**, the travel ability with **H**.
+- String and leather are easy to get in the first world. Wall jumps are gone.
+
 ## 0.4.0
 
 We rebuilt the game from the ground up. Every world now follows the same steps. Gather materials, craft a better set, clear dungeons, beat the final boss and build the next portal. Play eleven worlds in sequence or in groups of three. [How to play](docs/how-to-play.md) covers it in two pages.

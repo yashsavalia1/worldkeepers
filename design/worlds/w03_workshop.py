@@ -19,7 +19,7 @@ place('yard', "The Giant's Yard", 'boss', 5, ['blunt'], 'A big yard with an alta
 # To build: copper and zinc ore in the white rock, and the Paper Islands close to the house (today they start 860 blocks out).
 raw('tack_scrap', 'Dusty Tacks', 'ore', 'Small nails. Mine the gray ore in the white rock on any island.')
 raw('create:raw_zinc', 'Raw Zinc', 'ore', 'Mine it in the white rock of every island. Raw Copper is there too.', where='all islands')
-raw('graphite', 'Graphite', 'ore', 'Black, shiny ore under the Paper Islands.', where='paper_islands', need='tools1', new=True)
+raw('graphite', 'Graphite', 'ore', 'Black, shiny ore in the white rocks of the Paper Islands.', where='paper_islands', need='tools1', new=True)
 raw('pine_heartwood', 'Pine Log', 'plant', 'Chop the tall trees on the Pine Islands.', where='pine_islands')
 raw('ladder_beans', 'Ladder Beans', 'crop', 'Tall bean plants on the Rope Islands. You can grow them in the garden by the house too.', where='rope_islands')
 raw('tack_pike', 'Tack Pike', 'fish', 'Fish from the edge of any island, down into the clouds. Any rod will do.', where='every island edge')
@@ -228,15 +228,15 @@ quest('level1', 'Springs in Your Boots', 'huff', 'Hhhff! Sorry, I\'m a bellows. 
 quest('kiln', 'A Better Fire', 'huff', 'I blow and blow, but my fire is too weak for Brass. The Burning Kiln has one that never goes out. Sadly, a monster sits in it.',
       [('Beat the Kiln Monster in the Burning Kiln.', 'beat:kiln')], 80, '1 skill point. Use one Kiln Heart for your Blaze Burner. Keep the other one', points=1)
 quest('brass', 'Real Brass', 'spare', 'You have the fire! Put it under the Basin, please. Keep it off my carpet. Now we can make Brass. I\'m made of it myself.',
-      [('Craft a Blaze Burner from the Kiln Heart and put it under your Basin.', 'create:blaze_burner'), ('Mine Graphite under the Paper Islands. Then melt Brass, Black Steel and Black Rubber.', 'graphite create:brass_ingot black_steel black_rubber'), ('Upgrade your weapon and armor to level 2.', 'weapon2 armor2')], 55, "Goggles that show how fast your machines turn")
+      [('Craft a Blaze Burner from the Kiln Heart and put it under your Basin.', 'create:blaze_burner'), ('Mine Graphite on the Paper Islands. Then melt Brass, Black Steel and Black Rubber.', 'graphite create:brass_ingot black_steel black_rubber'), ('Upgrade your weapon and armor to level 2 at the forge.', 'weapon2 armor2')], 55, "Goggles that show how fast your machines turn")
 quest('shelf', 'The Toy Shelf', 'hal', 'I kept the toys up there tidy for years. Now the Wind-Up Soldier throws me out every time. There is no bridge, so take a hook.',
-      [('Catch a Tack Pike from the edge of an island. Cut it up for Pike Teeth.', 'tack_pike pike_teeth'), ('Craft the Grappling Hook and try it on my crane.', 'grappling_hook'), ('Beat the Wind-Up Soldier on the Toy Shelf.', 'beat:shelf')], 85, '1 skill point for your first time in this dungeon', points=1)
+      [('Catch a Tack Pike from the edge of an island. Cut it up for Pike Teeth.', 'tack_pike pike_teeth'), ('Craft the Grappling Hook and try it on Hal\'s crane beside the house.', 'grappling_hook'), ('Beat the Wind-Up Soldier on the Toy Shelf.', 'beat:shelf')], 85, '1 skill point for your first time in this dungeon', points=1)
 quest('motors', 'Motors and Pencils', 'huff', 'Toy Motors! Pencils! Black Rubber! Let me take one deep breath. Hhhff. Now your weapon goes up two levels and your boots won\'t stick to paint.',
-      [('Press Pencil Lead from Graphite and Good Clay.', 'pencil_lead'), ('Bring your weapon to level 4 and your armor to level 3.', 'weapon3 weapon4 armor3'), ('Put the Pencil Tool Upgrade on your tools.', 'tools2')], 55)
+      [('Press Pencil Lead from Graphite and Good Clay.', 'pencil_lead'), ('Bring your weapon to level 4 and your armor to level 3 at the forge.', 'weapon3 weapon4 armor3'), ('Put the Pencil Tool Upgrade on your tools at the forge.', 'tools2')], 55)
 quest('painting', 'My Painting Is Alive', 'margie', 'I painted a lovely field. Then the paint stood up and painted the door shut. My teacher never told me about this!',
       [('Make Paint Remover and clean the door of the Giant Painting.', 'paint_remover'), ('Beat the Paint Monster in the Giant Painting.', 'beat:painting')], 85, '1 skill point for your first time in this dungeon', points=1)
 quest('maxed', 'The Best Gear in the House', 'huff', 'A Winding Key and Living Paint! Quick, bring your gear, before I get too excited and blow the fire out. After this, only the giant is left.',
-      [('Craft 16 Mechanical Crafters. A big recipe needs one for every part.', 'create:mechanical_crafter'), ('Upgrade your weapon and armor to level 5.', 'weapon5 armor4 armor5'), ('Put the Sticky Tool Upgrade on your tools.', 'tools3')], 65)
+      [('Craft 16 Mechanical Crafters. A big recipe needs one for every part.', 'create:mechanical_crafter'), ('Upgrade your weapon and armor to level 5 at the forge.', 'weapon5 armor4 armor5'), ('Put the Sticky Tool Upgrade on your tools at the forge.', 'tools3')], 65)
 quest('arm', 'The Missing Arm', 'spare', 'The Iron Giant has one arm and he\'s in a very bad mood. If we build the other arm, he\'ll come get it. That\'s the plan.',
       [('Make the three parts: Arm Plates, Arm Ropes and Arm Motor.', 'arm_plates arm_ropes arm_motor'), ('Craft the Iron Arm in nine Mechanical Crafters. Its picture shows every part.', 'iron_arm')], 70)
 quest('giant', 'The Iron Giant', 'hal', 'I see his yard from my crane. He throws an anvil, then a ring spreads across the floor. Jump! I\'ll shout when I see it coming.',
@@ -248,7 +248,7 @@ quest('portal', 'One Door, Three Keys', 'spare', 'Our door leads to three worlds
 quest('trial', 'Three in a Row', 'huff', 'One skill is nice. Three skills in a row? That\'s music! Show me and I\'ll teach you something extra.',
       [('Hit one enemy with three different skills in ten seconds. Do it five times.', '')], 35, '1 skill point', kind='class', points=1)
 quest('beans', 'Beans up to the Sky', 'bert', 'I\'m a scarecrow, so the birds stay away. The Gluepots don\'t. Plant some beans with me and half this garden is yours.',
-      [('Put a Tack Steel Sprinkler in the garden by the house.', 'tack_sprinkler'), ('Grow eight Ladder Beans there.', 'ladder_beans'), ('Make Bean Stew.', 'beans_on_a_rung')], 35, 'Tomato seeds, Onions and your own garden bed. The stew helps against the Iron Giant', kind='side')
+      [('Put a Tack Steel Sprinkler in the garden by the house.', 'tack_sprinkler'), ('Grow eight Ladder Beans in the garden by the house.', 'ladder_beans'), ('Make Bean Stew.', 'beans_on_a_rung')], 35, 'Tomato seeds, Onions and your own garden bed. The stew helps against the Iron Giant', kind='side')
 quest('cloud_fish', 'Fishing in the Clouds', 'hal', 'Yes, I fish in the clouds. No, I\'m not crazy. Something down there has teeth and bites through every line I own.',
       [('Catch three Tack Pikes from the edge of any island.', 'tack_pike')], 35, 'Eight Bean Rope, enough for a Safety Rope and a Grappling Hook, and Lucky Bait', kind='side')
 quest('pencils', 'Three Big Pencils', 'margie', 'I left my pencils on the Paper Islands. All three. You can\'t miss them. They\'re as tall as trees.',

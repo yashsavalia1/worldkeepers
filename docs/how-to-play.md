@@ -35,7 +35,7 @@ Craft weapons and armor at a crafting table. Upgrade them at a forge. There's on
 
 ## Where metals come from
 
-Mine ore for your first set. After that, **dungeons** are your best source of metal. Check the chests and beat the minibosses for more. Still short? Try another dungeon of the same kind.
+Mine ore for your first set: look for rocks with ore in them on the open land, and in caves. After that, **dungeons** are your best source of metal. Check the chests, beat the minibosses and search the small places. Still short? The smith sells a little every day.
 
 Your first metal is Firstmark Steel. Grind Coal in a Millstone, mix the Coal Dust with Iron Ingots, and melt the Steel Mix in a Blast Furnace. Later metals need more machines from Create. Quests introduce them one at a time. You can also buy materials in every world.
 
@@ -52,11 +52,11 @@ You need one item to call each final boss. In world 1, it's the **Road Horn**. C
 - **Return Stone** (world 1): hold it and stand still for two seconds. It takes you to your last Waystation or to town.
 - **Travel Stone** (world 3): travel from anywhere to any lit Waystation in your current world.
 - **Home Lamp** (world 1): a Waystation of your own. Craft it, put it up at home and give it a name.
-- **M** opens the map. Right-click it to set a pin. You see the pin as a beam of light.
+- **M** opens the map. Right-click it to set a pin, D removes the one you chose. Click a place and you navigate there: one beam of light stands on it, and the small map and the compass show it. Click it again to stop.
 
 ## Bag and chests
 
-- The **backpack** (H) comes with your class. Upgrade it at the forge in worlds 1, 2 and 3 without losing anything inside.
+- The **backpack** (B) comes with your class. Upgrade it at the forge in worlds 1, 2 and 3 without losing anything inside.
 - **All chests on one screen:** put chests side by side, put an **Inventory Connector** on them and a **Storage Terminal** on that. In world 3 the **Advanced Wireless Terminal** (Z) opens it from anywhere.
 
 ## Enchanting
@@ -101,10 +101,10 @@ Everyone needs the same version of the pack. One player opens the world, presses
 | **Left Alt** | Dodge |
 | **X** | Use your equipped extra weapon's skill |
 | Hold **jump** in the air | Glider |
-| **B** | Travel ability (hold to choose) |
+| **H** | Travel ability (hold to choose) |
 | **I** | Use from the belt (hold for the wheel) |
 | **Y**, **N** | Grappling hook, call your mount |
-| **H**, **Z** | Backpack, wireless storage |
+| **B**, **Z** | Backpack, wireless storage |
 
 Change any key under Options, then Controls.
 

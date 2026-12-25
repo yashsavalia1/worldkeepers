@@ -231,10 +231,7 @@ public final class MobData extends SavedData {
             if (level == null || !near(level, p.at.pos(), 80) || !loaded(level, p.at.pos())) continue;
             if (p.count > 0) {
                 if (!p.alive.isEmpty() || level.getGameTime() < p.refill || p.refill > 0 && near(level, p.at.pos(), 18)) continue;
-                // A camp has a mark for each kind, and one of each would be five.
-                if (Spawner.newcomers(level) && MobDef.of(p.id).mood.equals("hostile") && (near(level, p.at.pos(), 18)
-                    || level.players().stream().anyMatch(o -> o.blockPosition().distSqr(p.at.pos()) < 80 * 80 && Spawner.foes(o).size() >= Spawner.most(level)))) continue;
-                for (int i = 0; i < (Spawner.newcomers(level) ? 1 : p.count); i++) {
+                for (int i = 0; i < p.count; i++) {
                     WkMob m = MobSystem.create(level, p.id, p.at.pos());
                     if (m == null) break;
                     if (i > 0 || !level.noCollision(m)) for (int k = 0; k < 8; k++) {

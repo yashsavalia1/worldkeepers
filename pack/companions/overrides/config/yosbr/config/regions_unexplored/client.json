@@ -1,0 +1,11 @@
+{
+  "eucalyptus_colors": {
+    "brightness": 0.8,
+    "saturation": 0.5,
+    "transition_size": 25.0
+  },
+  "particle_rates": {
+    "leaves": 0.0,
+    "prismarite": 1.0
+  }
+}

@@ -202,13 +202,13 @@ def pack_check(src, version, mods, marks, words):
     shutil.rmtree(FILES, ignore_errors=True); FILES.mkdir(parents=True)
     shutil.copy2(pack, FILES); shutil.copy2(src / "docs/how-to-play.md", FILES)
     # Named one by one, so that nothing a started server leaves behind gets in.
-    names = ("README.txt", "start.sh", "get-mods.sh", "files.txt", "server.properties", "automodpack/server.toml", f"mods/{jar_name}", *(f"{'' if m['side'] != 'client' else GIVES + '/'}mods/{m['file']}" for m in mods if m.get("local")), *SERVER_TOO, *(f"{GIVES}/{n}" for n in overrides()))
+    names = ("README.txt", "start.sh", "get-mods.sh", "files.txt", "server.properties", "server-icon.png", "automodpack/server.toml", f"mods/{jar_name}", *(f"{'' if m['side'] != 'client' else GIVES + '/'}mods/{m['file']}" for m in mods if m.get("local")), *SERVER_TOO, *(f"{GIVES}/{n}" for n in overrides()))
     with zipfile.ZipFile(FILES / f"Worldkeepers-server-{version}.zip", "w", zipfile.ZIP_DEFLATED) as z:
         for n in names:
             z.write(server / n, f"Worldkeepers-server/{n}")
             if n.endswith(".jar"):
                 if n.endswith(jar_name) and (server / n).read_bytes() != ours: say(f"pack/server/{n}", "is another jar than pack/mods")
-            else: scan(f"pack/server/{n}", (server / n).read_bytes(), words, False)
+            else: scan(f"pack/server/{n}", (server / n).read_bytes(), words, n.endswith(".png"))
     if f"Worldkeepers {version}, server" not in (server / "README.txt").read_text() or pack.name not in (server / "README.txt").read_text(): say("pack/server/README.txt", f"is not from version {version}: run tools/pack.py")
     for p in server.rglob("*"):
         if p.is_file() and p.name != ".DS_Store" and str(p.relative_to(server)) not in names: say(f"pack/server/{p.relative_to(server)}", "is foreign, it is not in the download")

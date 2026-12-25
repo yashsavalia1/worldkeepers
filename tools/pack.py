@@ -184,6 +184,7 @@ def server(jar, mods, files):
     write("server/automodpack/server.toml", UPDATES)
     write("server/server.properties", PROPERTIES)
     write("server/start.sh", START)
+    write("server/server-icon.png", (ROOT / "tools/server-icon.png").read_bytes())
     have = [f"mods/{JAR}", *(at(m) for m in need), *(f"{GIVES}/{rel}" for rel in files)]
     write("server/files.txt", "".join(f"{n}\n" for n in sorted(have)))
     write("server/get-mods.sh", f"""#!/bin/sh

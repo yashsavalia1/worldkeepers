@@ -6,7 +6,7 @@ All releases so far are early versions. 0.2.0 first appeared as 2.0.0.
 
 **Everyone needs 0.4.3**, the server too. Your world goes on.
 
-Fixed on December 25: in the first 0.4.3 a click on the forge crashed a server. If you got 0.4.3 before that, download it again.
+Fixed on December 25: a click on the forge crashed a server, and pieces taken out with a Shift-click did not count for quests. What you already made counts at your next login. If you got 0.4.3 before that, download it again.
 
 - **A new forge.** It works like a smithing table now: put in your weapon, a piece of armor or a tool, put in its upgrade, and take out the better one. Three slots, no menus.
 - **One upgrade for each piece.** Crafting an armor or tool upgrade gives you four for the same materials. The ones you already have turn into four.

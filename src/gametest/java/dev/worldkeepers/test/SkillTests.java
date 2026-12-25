@@ -139,6 +139,26 @@ public final class SkillTests implements FabricGameTest {
         return Keeper.of(p).sub("trials").getInt(ns);
     }
 
+    /** The first trial counts the first skill of the mage, each enemy once. */
+    @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 200, batch = "points")
+    public void mageTrial(GameTestHelper t) {
+        ServerPlayer p = player(t, "mage");
+        SkillProbe.give(p, "basic", "spark_frost_flame");
+        t.runAfterDelay(SAFE, () -> {
+            Mob m = husk(t, 4, 6);
+            m.getAttribute(Attributes.MAX_HEALTH).setBaseValue(100);
+            m.setHealth(100);
+            p.lookAt(net.minecraft.commands.arguments.EntityAnchorArgument.Anchor.EYES, m.getEyePosition());
+            SkillProbe.trial(p, "firstmark");
+            t.assertTrue(SkillProbe.cast(p, "spark_frost_flame", true), "cast");
+            t.runAfterDelay(40, () -> {
+                t.assertTrue(trial(p, "firstmark") == 1, "one enemy met Spark, Frost, Flame: " + trial(p, "firstmark"));
+                CombatTests.leave(p);
+                t.succeed();
+            });
+        });
+    }
+
     /** What counts in the class trials, with a real slam of the Guardian. */
     @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 200, batch = "points")
     public void classTrials(GameTestHelper t) {

@@ -120,6 +120,20 @@ public final class ForgeTests implements FabricGameTest {
             p.closeContainer();
             t.assertTrue(p.getInventory().countItem(item(pair[1])) == 1, "closing does not give back what lies in it");
         }
+        var sets = Keeper.of(p).tag().getCompound("sets");
+        t.assertTrue(sets.getInt("firstmark:weapon") == 2 && sets.getInt("firstmark:chest") == 2 && Keeper.of(p).tag().getCompound("tools").getBoolean("firstmark:1"), "a Shift-click does not count: " + sets);
+        // The first 0.4.3 did not count them, so what is carried at the next login does.
+        p.getInventory().clearContent();
+        String[] four = {"boots", "legs", "chest", "helmet"};
+        for (int i = 0; i < 4; i++) {
+            ItemStack piece = new ItemStack(item("firstmark:set_" + four[i]));
+            piece.set(dev.worldkeepers.combat.CombatSystem.LEVEL, 3);
+            p.getInventory().armor.set(i, piece);
+        }
+        t.assertTrue(Sets.level(p, "firstmark", "armor") < 2, "armor counts too early");
+        Keeper.of(p).flag("forge:counted", false);
+        Probe.counted(p);
+        t.assertTrue(Sets.level(p, "firstmark", "armor") == 3, "the armor somebody wears does not count at login: " + Keeper.of(p).tag().getCompound("sets"));
         CombatTests.leave(p);
         t.succeed();
     }

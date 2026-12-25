@@ -52,7 +52,10 @@ public final class Forge {
             p.openMenu(new SimpleMenuProvider((id, bag, who) -> new ForgeMenu(id, bag, ContainerLevelAccess.create(level, pos)), Component.literal("Forge")));
             return true;
         });
-        ServerPlayConnectionEvents.JOIN.register((handler, sender, server) -> four(handler.player));
+        ServerPlayConnectionEvents.JOIN.register((handler, sender, server) -> {
+            four(handler.player);
+            counted(handler.player);
+        });
     }
 
     /** What lies in both slots makes this, or null. */
@@ -108,6 +111,13 @@ public final class Forge {
             s.grow(here);
             if (more > here) p.getInventory().placeItemBackInInventory(s.copyWithCount(more - here));
         }
+    }
+
+    /** The first 0.4.3 did not count what was taken out by Shift-click, so what somebody carries counts once. */
+    static void counted(ServerPlayer p) {
+        if (Keeper.of(p).flag("forge:counted")) return;
+        Keeper.of(p).flag("forge:counted", true);
+        for (Container bag : List.of(p.getInventory(), p.getEnderChestInventory())) for (int i = 0; i < bag.getContainerSize(); i++) Sets.took(p, bag.getItem(i));
     }
 
     /** How many of an upgrade are made at once: one for each tool or each piece of armor. */

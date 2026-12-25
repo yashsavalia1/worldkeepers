@@ -17,6 +17,11 @@ import java.util.List;
 public final class Probe {
     private Probe() {}
 
+    /** What a login does for somebody who made things in the first 0.4.3. */
+    public static void counted(ServerPlayer p) {
+        Forge.counted(p);
+    }
+
     public static Zombie zombie(GameTestHelper t, ServerPlayer p, double ahead) {
         Zombie z = new Zombie(EntityType.ZOMBIE, t.getLevel());
         z.getAttribute(Attributes.MAX_HEALTH).setBaseValue(1000);

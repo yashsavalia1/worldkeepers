@@ -507,7 +507,7 @@ def harness(cp, source=None):
 
 
 BLOCKS = "198 149 200 create:creative_motor[facing=east];199 149 200 create:shaft[axis=x];200 149 200 create:cogwheel[axis=x];201 149 200 create:gearbox[axis=z];202 149 200 create:large_cogwheel[axis=x];196 149 198 create:basin;196 151 198 create:mechanical_mixer;204 149 198 create:depot;204 151 198 create:mechanical_press[facing=west];205 151 198 create:creative_motor[facing=west];206 149 200 create:water_wheel[facing=north];194 149 200 create:cuckoo_clock[facing=north];208 149 198 create:brass_casing;192 149 198 create:mechanical_arm;200 149 197 farmersdelight:cooking_pot;202 149 197 farmersdelight:stove[facing=north];198 149 197 tonifarming:iron_sprinkler;205 149 197 lootr:lootr_chest[facing=north];207 149 197 reinfchest:iron_chest[facing=north]"
-OPEN = "farmersdelight:cooking_pot;toms_storage:storage_terminal[facing=north];toms_storage:crafting_terminal[facing=north];toms_storage:inventory_connector;reinfchest:iron_chest[facing=north];create:stock_ticker[facing=north];create:schematicannon;create:brown_toolbox;lootr:lootr_chest;tide:angling_table;minecraft:enchanting_table;minecraft:crafting_table"
+OPEN = "worldkeepers:forge;farmersdelight:cooking_pot;toms_storage:storage_terminal[facing=north];toms_storage:crafting_terminal[facing=north];toms_storage:inventory_connector;reinfchest:iron_chest[facing=north];create:stock_ticker[facing=north];create:schematicannon;create:brown_toolbox;lootr:lootr_chest;tide:angling_table;minecraft:enchanting_table;minecraft:crafting_table"
 
 
 def box(host, seconds, libs, game, mods, own):

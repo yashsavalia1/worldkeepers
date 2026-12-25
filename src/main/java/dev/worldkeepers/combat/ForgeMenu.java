@@ -60,6 +60,8 @@ public final class ForgeMenu extends ItemCombinerMenu {
     @Override
     protected void onTake(Player p, ItemStack out) {
         Forge.Done d = Forge.combine(inputSlots.getItem(0), inputSlots.getItem(1));
+        // A Shift-click has moved everything out of the stack before this is called.
+        if (out.isEmpty() && d != null) out = d.out();
         out.onCraftedBy(p.level(), p, out.getCount());
         ItemStack add = d != null && d.left() != null ? d.left() : inputSlots.getItem(1).copyWithCount(inputSlots.getItem(1).getCount() - 1);
         inputSlots.setItem(0, ItemStack.EMPTY);

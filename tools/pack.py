@@ -11,9 +11,10 @@ PACK = ROOT / "pack"
 PROPS = dict(l.split("=", 1) for l in (ROOT / "gradle.properties").read_text().splitlines() if "=" in l) if (ROOT / "gradle.properties").exists() else {}
 MC, LOADER, VERSION = (PROPS.get(k, d).strip() for k, d in (("minecraft_version", "1.21.1"), ("loader_version", "0.20.1"), ("mod_version", "0.1.0")))
 NAME = "Worldkeepers"
-SUMMARY = "Who keeps the worlds alive? A story RPG across eleven worlds."
+SUMMARY = "An adventure for one player or a group of friends: gather, craft and fight your way through eleven worlds, beat each one's boss, and build the portal to the next."
 JAR = f"worldkeepers-{VERSION}.jar"
 MRPACK = PACK / f"{NAME}-{VERSION}.mrpack"
+ICON = ROOT / "src/main/resources/assets/worldkeepers/icon.png"
 # The mod yosbr copies this into place once. A root options.txt would reset the player's keys on every update.
 OPTIONS_AT = "config/yosbr/options.txt"
 # yosbr runs on the server as well, but only these are for mods that do.
@@ -163,6 +164,8 @@ def mrpack(jar, mods, files):
     with zipfile.ZipFile(MRPACK, "w", zipfile.ZIP_DEFLATED) as z:
         put = lambda name, data: z.writestr(zipfile.ZipInfo(name, (2026, 1, 1, 0, 0, 0)), data, zipfile.ZIP_DEFLATED)
         put("modrinth.index.json", json.dumps(index, indent=2))
+        # The Modrinth App takes the picture of the instance from here.
+        put("client-overrides/icon.png", ICON.read_bytes())
         put(f"overrides/mods/{JAR}", jar)
         for m in mods:
             if m.get("local"): put(f"overrides/mods/{m['file']}", (LOCAL / m["file"]).read_bytes())

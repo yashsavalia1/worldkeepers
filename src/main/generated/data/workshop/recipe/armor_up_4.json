@@ -1,1 +1,1 @@
-{"type":"minecraft:crafting_shaped","category":"misc","key":{"B":{"item":"workshop:black_rubber"},"P":{"item":"workshop:bean_rope"},"T":{"item":"workshop:pike_teeth"},"O":{"item":"workshop:old_paint"}},"pattern":["BOB","PTP","BOB"],"result":{"id":"workshop:armor_up_4","count":1}}
+{"type":"minecraft:crafting_shaped","category":"misc","key":{"B":{"item":"workshop:black_rubber"},"P":{"item":"workshop:bean_rope"},"T":{"item":"workshop:pike_teeth"},"O":{"item":"workshop:old_paint"}},"pattern":["BOB","PTP","BOB"],"result":{"id":"workshop:armor_up_4","count":4}}

@@ -4,6 +4,7 @@ import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import dev.worldkeepers.combat.Extras;
+import dev.worldkeepers.combat.Forge;
 import dev.worldkeepers.combat.Sets;
 import dev.worldkeepers.core.Design;
 import dev.worldkeepers.core.Keeper;
@@ -154,7 +155,7 @@ public final class Pools {
         List<String> kits = next(u -> strings(plan, "kits").contains(str(u, "id", "")));
         String id = any(farm.isEmpty() || !kits.isEmpty() && random.nextBoolean() ? kits : farm);
         if (id == null) return null;
-        List<ItemStack> out = new ArrayList<>(stacks(id, 1)), more = forNext();
+        List<ItemStack> out = new ArrayList<>(stacks(id, Forge.batch(new ItemStack(item(id))))), more = forNext();
         if (more != null) out.addAll(more);
         return out;
     }
@@ -193,7 +194,7 @@ public final class Pools {
             case 21 -> tool();
             case 22 -> {
                 String up = any(next(u -> strings(plan, "ups").contains(str(u, "id", ""))));
-                yield up == null ? null : stacks(up, 1);
+                yield up == null ? null : stacks(up, Forge.batch(new ItemStack(item(up))));
             }
             default -> null;
         };

@@ -104,24 +104,38 @@ public final class Probe {
         Sets.look(p);
     }
 
-    public static Forge.Job job(ServerPlayer p, String key) {
-        return Forge.jobs(p, dev.worldkeepers.core.Keeper.of(p).tag()).stream().filter(o -> o.key().equals(key)).findFirst().orElse(null);
+    /** At a forge: everything in the bag and on the body that takes this upgrade gets one, as long as there are any. How many got better. */
+    public static int make(ServerPlayer p, String upgrade) {
+        int n = 0;
+        var bag = p.getInventory();
+        for (int i = 0; i < bag.getContainerSize(); i++) {
+            int at = bag.findSlotMatchingItem(new ItemStack(net.minecraft.core.registries.BuiltInRegistries.ITEM.get(net.minecraft.resources.ResourceLocation.parse(upgrade))));
+            if (at < 0) break;
+            Forge.Done d = Forge.combine(bag.getItem(i), bag.getItem(at));
+            if (d == null) continue;
+            bag.getItem(at).shrink(1);
+            bag.setItem(i, d.out());
+            Forge.taken(p, d.out());
+            n++;
+        }
+        return n;
     }
 
-    public static boolean make(ServerPlayer p, String key) {
-        return Forge.make(p, key);
-    }
-
+    /** For tests: as if the player had made everything of this set they carry that good. */
     public static void level(ServerPlayer p, String ns, String track, int level) {
         Sets.level(p, ns, track, level);
+        for (int i = 0; i < p.getInventory().getContainerSize(); i++) {
+            ItemStack s = p.getInventory().getItem(i);
+            if (Sets.worldOf(s).equals(ns) && Sets.trackOf(s).equals(track)) s.set(CombatSystem.LEVEL, level);
+        }
     }
 
     /** Every moment of a set at every level, with an ordinary enemy and one that is nearly dead. Returns what broke, or null. */
     public static String power(ServerPlayer p, String ns, Weapon w, LivingEntity z) {
         try {
             for (int level = 1; level <= Sets.MOST; level++) {
-                Sets.level(p, ns, "weapon", level);
-                Sets.level(p, ns, "armor", level);
+                level(p, ns, "weapon", level);
+                level(p, ns, "armor", level);
                 ItemStack s = new ItemStack(w);
                 s.set(CombatSystem.LEVEL, level);
                 p.setItemInHand(InteractionHand.MAIN_HAND, s);

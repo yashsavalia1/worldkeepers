@@ -202,9 +202,8 @@ public final class StorageTests implements FabricGameTest {
         t.assertTrue(Backpack.upgrade(bag).isEmpty() && Backpack.next(bag).isEmpty() && Backpack.next(new ItemStack(Items.STICK)).isEmpty(), "it goes on after the last step");
         ItemStack small = new ItemStack(item("travelersbackpack:standard"));
         t.assertTrue(dev.emi.trinkets.api.TrinketItem.equipItem(p, small), "it does not go on the back");
-        Backpack.wear(p, Backpack.next(Backpack.worn(p)));
-        t.assertTrue(slots(Backpack.worn(p)) == 45, "the one on the back did not grow: " + slots(Backpack.worn(p)));
-        System.out.println("STORAGE backpack " + way + ", worn one too");
+        t.assertTrue(dev.worldkeepers.combat.Forge.combine(Backpack.worn(p), new ItemStack(item(Backpack.upgrade(Backpack.worn(p))))) instanceof dev.worldkeepers.combat.Forge.Done d && slots(d.out()) == 45, "the forge does not make it bigger");
+        System.out.println("STORAGE backpack " + way + "");
         CombatTests.leave(p);
         t.succeed();
     }

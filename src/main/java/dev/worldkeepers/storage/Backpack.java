@@ -1,14 +1,19 @@
 package dev.worldkeepers.storage;
 
+import com.google.common.base.Suppliers;
 import com.google.gson.JsonArray;
 import com.tiviacz.travelersbackpack.handlers.RightClickHandler;
 import dev.emi.trinkets.api.TrinketsApi;
 import net.minecraft.core.component.DataComponentType;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceLocation;
-import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
+
+import java.util.Set;
+import java.util.function.Supplier;
+import java.util.stream.Collectors;
+import java.util.stream.IntStream;
 
 /** The backpack grows at the forge, one step after the other. It stays the same one with everything in it. Safe to ask without the mod. */
 public final class Backpack {
@@ -47,14 +52,12 @@ public final class Backpack {
         return out;
     }
 
+    /** Every item that makes a backpack bigger. */
+    public static final Supplier<Set<String>> UPS = Suppliers.memoize(() -> IntStream.range(0, Storage.list("steps").size()).mapToObj(Backpack::item).collect(Collectors.toSet()));
+
     /** The one on the player's back. */
     public static ItemStack worn(Player p) {
         return TrinketsApi.getTrinketComponent(p).map(c -> c.getEquipped(s -> step(s) >= 0)).filter(l -> !l.isEmpty()).map(l -> l.getFirst().getB()).orElse(ItemStack.EMPTY);
-    }
-
-    public static void wear(ServerPlayer p, ItemStack bigger) {
-        ItemStack now = worn(p);
-        if (now.is(bigger.getItem())) now.applyComponents(bigger.getComponentsPatch());
     }
 
     private static JsonArray of(int step) {

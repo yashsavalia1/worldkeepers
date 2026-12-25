@@ -1,1 +1,1 @@
-{"type":"minecraft:crafting_shaped","category":"misc","key":{"P":{"item":"bone_orchard:pumpkin_peel"},"H":{"item":"bone_orchard:beetle_shell"},"M":{"item":"bone_orchard:grave_moss"}},"pattern":["PHP","MHM","MPM"],"result":{"id":"bone_orchard:armor_up_5","count":1}}
+{"type":"minecraft:crafting_shaped","category":"misc","key":{"P":{"item":"bone_orchard:pumpkin_peel"},"H":{"item":"bone_orchard:beetle_shell"},"M":{"item":"bone_orchard:grave_moss"}},"pattern":["PHP","MHM","MPM"],"result":{"id":"bone_orchard:armor_up_5","count":4}}

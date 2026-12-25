@@ -95,6 +95,7 @@ public final class GearClient {
             }
             if (!all) own.add(Component.literal("Hold Shift to see all " + words.size() + ".").withColor(0x8FA9C4));
             Tips.wrap(own, ToolSteps.gives(s), 0xFFE08A);
+            if (!ToolSteps.next(s).isEmpty()) own.add(Component.literal("Next, at a forge: " + ToolSteps.next(s)).withColor(0x8FA9C4));
             lines.addAll(Math.min(1, lines.size()), own);
         });
         ClientTickEvents.END_CLIENT_TICK.register(GearClient::tick);

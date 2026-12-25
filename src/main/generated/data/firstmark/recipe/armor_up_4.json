@@ -1,1 +1,1 @@
-{"type":"minecraft:crafting_shaped","category":"misc","key":{"W":{"item":"firstmark:waxed_hide"},"E":{"item":"firstmark:eel_skin"},"R":{"item":"firstmark:glow_root"},"G":{"item":"firstmark:old_gears"}},"pattern":["WEW","RER","GW "],"result":{"id":"firstmark:armor_up_4","count":1}}
+{"type":"minecraft:crafting_shaped","category":"misc","key":{"W":{"item":"firstmark:waxed_hide"},"E":{"item":"firstmark:eel_skin"},"R":{"item":"firstmark:glow_root"},"G":{"item":"firstmark:old_gears"}},"pattern":["WEW","RER","GW "],"result":{"id":"firstmark:armor_up_4","count":4}}

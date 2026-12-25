@@ -42,6 +42,9 @@ def item(id, name, use, type='part', new=False):
     cur['items'].append(dict(id=full(id), name=name, use=use, type=type, new=new))
 
 
+def batch(id):
+    """How many of it one crafts at once in the game. The plan counts such a batch as one: an upgrade for each of the four tools or pieces of armor."""
+    return 4 if re.search(r':(tools_kit|armor_up)_\d$', id) else 1
 def _add(out, how, ins, **more): cur['recipes'].append(dict(out=full(out), n=num(out), how=how, ins=ins, **more))
 def craft(out, rows, note='', **key):
     """Shaped, in the grid: craft('horn*2', 'AB /CDA', A='steel', B='mc:string', ...). Rows by '/', a space is empty."""

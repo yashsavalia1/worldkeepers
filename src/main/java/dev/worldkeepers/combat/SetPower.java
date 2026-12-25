@@ -45,17 +45,17 @@ abstract class SetPower {
         for (var e : ALL.entrySet()) Hooks.effect(e.getKey() + ":set", new Hooks.Effect() {
             @Override
             public void tick(ServerPlayer p) {
-                e.getValue().worn(Fighter.of(p), p, Sets.level(p, e.getKey(), "armor"));
+                e.getValue().worn(Fighter.of(p), p, Sets.armor(p, e.getKey()));
             }
 
             @Override
             public float hurt(ServerPlayer p, DamageSource source, float damage) {
-                return e.getValue().guard(Fighter.of(p), p, source, damage, Sets.level(p, e.getKey(), "armor"));
+                return e.getValue().guard(Fighter.of(p), p, source, damage, Sets.armor(p, e.getKey()));
             }
 
             @Override
             public float hit(ServerPlayer p, LivingEntity target, float damage) {
-                return e.getValue().armed(Fighter.of(p), p, target, damage, Sets.level(p, e.getKey(), "armor"));
+                return e.getValue().armed(Fighter.of(p), p, target, damage, Sets.armor(p, e.getKey()));
             }
         });
     }
@@ -104,7 +104,7 @@ abstract class SetPower {
 
     static void dodged(ServerPlayer p, LivingEntity by) {
         ALL.forEach((ns, s) -> {
-            if (Sets.wears(p, ns, 1)) s.dodged(Fighter.of(p), p, by, Sets.level(p, ns, "armor"));
+            if (Sets.wears(p, ns, 1)) s.dodged(Fighter.of(p), p, by, Sets.armor(p, ns));
         });
     }
 
@@ -112,7 +112,7 @@ abstract class SetPower {
 
     /** One plain hit with a set of this world at the player's armor level, for what armor does to enemies. */
     static float plain(ServerPlayer p, String ns) {
-        return (float) Balance.grown(Balance.weapon(Balance.step(ns)), Math.max(1, Sets.level(p, ns, "armor")), home(p, ns));
+        return (float) Balance.grown(Balance.weapon(Balance.step(ns)), Math.max(1, Sets.armor(p, ns)), home(p, ns));
     }
 
     static boolean airborne(ServerPlayer p) {

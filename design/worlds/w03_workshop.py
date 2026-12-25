@@ -86,7 +86,7 @@ item('set_legs', 'Spring Leggings', 'Part of the Spring Set.', type='gear', new=
 craft('set_legs', 'TRT/S S', T='tack_sheet', R='rubber', S='toy_spring')
 item('set_boots', 'Spring Boots', 'Part of the Spring Set. They have springs under the soles.', type='gear', new=True)
 craft('set_boots', 'T T/S S', T='tack_sheet', S='toy_spring')
-item('tools_kit_1', 'Tack Steel Tool Upgrade', 'Put it on your tools at the forge.', new=True)
+item('tools_kit_1', 'Tack Steel Tool Upgrade', 'Use it at a forge with a pickaxe, axe, shovel or hoe. One for each tool. Any will do, stone is enough.', new=True)
 craft('tools_kit_1', 'TTT/ R ', T='tacksteel', R='bean_rope')
 upgrade('tools', 1, 'tools_kit_1', 'Your pickaxe can mine Graphite.')
 
@@ -120,41 +120,41 @@ craft('two_cup_flask', ' S /BGB', S='toy_motor', B='mc:glass_bottle', G='hot_glu
 
 # --- levels 2 to 4: more of the last things, something gathered, something from a dungeon ---
 # The weapon goes the way of the mechanic: springs, black steel, motors.
-item('weapon_up_2', 'Spring Weapon Level 2', 'Put it on your Spring Weapon at the forge.', new=True)
+item('weapon_up_2', 'Spring Weapon Level 2', 'Use it at a forge with your Spring Weapon.', new=True)
 craft('weapon_up_2', 'SBS/ B / T ', S='toy_spring', B='black_steel', T='tacksteel')
 upgrade('weapon', 2, 'weapon_up_2', 'Your first hit on every enemy counts twice.')
-item('weapon_up_3', 'Spring Weapon Level 3', 'Put it on your Spring Weapon at the forge.', new=True)
+item('weapon_up_3', 'Spring Weapon Level 3', 'Use it at a forge with your Spring Weapon.', new=True)
 craft('weapon_up_3', 'SBS/BMB/ S ', S='toy_spring', B='black_steel', M='toy_motor')
 upgrade('weapon', 3, 'weapon_up_3', 'Your hit bounces to a second nearby enemy at half strength.')
-item('weapon_up_4', 'Spring Weapon Level 4', 'Put it on your Spring Weapon at the forge.', new=True)
+item('weapon_up_4', 'Spring Weapon Level 4', 'Use it at a forge with your Spring Weapon.', new=True)
 craft('weapon_up_4', 'BLB/MSM/SBS', S='toy_spring', B='black_steel', M='toy_motor', L='pencil_lead')
 upgrade('weapon', 4, 'weapon_up_4', 'After a hit from the air you attack faster for three seconds.')
 # The armor goes the way of the Rope Islands: rubber, beans, fish, and later paint.
-item('armor_up_2', 'Spring Armor Level 2', 'Put it on your Spring Armor at the forge.', new=True)
+item('armor_up_2', 'Spring Armor Level 2', 'Use it at a forge, one for each piece of Spring Armor.', new=True)
 craft('armor_up_2', 'RPR/B B/ R ', R='rubber', P='bean_rope', B='black_rubber')
 upgrade('armor', 2, 'armor_up_2', 'Hits push you only half as far, so you stay on your island.')
-item('armor_up_3', 'Spring Armor Level 3', 'Put it on your Spring Armor at the forge.', new=True)
+item('armor_up_3', 'Spring Armor Level 3', 'Use it at a forge, one for each piece of Spring Armor.', new=True)
 craft('armor_up_3', 'BPB/T T/BP ', B='black_rubber', P='bean_rope', T='pike_teeth')
 upgrade('armor', 3, 'armor_up_3', 'Glue and paint no longer slow you down.')
-item('armor_up_4', 'Spring Armor Level 4', 'Put it on your Spring Armor at the forge.', new=True)
+item('armor_up_4', 'Spring Armor Level 4', 'Use it at a forge, one for each piece of Spring Armor.', new=True)
 craft('armor_up_4', 'BOB/PTP/BOB', B='black_rubber', P='bean_rope', T='pike_teeth', O='old_paint')
 upgrade('armor', 4, 'armor_up_4', 'Land on an enemy\'s head to hurt it and bounce back up.')
 
 # --- level 5: big recipes with a miniboss drop, the set is maxed out before the final boss ---
 machine('bigcraft', 'create:mechanical_crafter', 'Crafts big items. One for each part, all arrows toward the last one. Right-click the front to put a part in.')
 craft('create:mechanical_crafter*8', ' T /CBC/ L ', T='mc:crafting_table', C='firstmark:signal_crystal', B='create:brass_casing', L='pencil_lead', note='New recipe. 16 crafters are enough for every big recipe of this world')
-item('weapon_up_5', 'Spring Weapon Level 5', 'Put it on your Spring Weapon at the forge. This is the last level.', new=True)
+item('weapon_up_5', 'Spring Weapon Level 5', 'Use it at a forge with your Spring Weapon. This is the last level.', new=True)
 big('weapon_up_5', ' B /SBS/BLB/MKM/SMS', S='toy_spring', B='black_steel', M='toy_motor', L='pencil_lead', K='twin_key', note='Looks like a sword with the Winding Key in its handle')
 upgrade('weapon', 5, 'weapon_up_5', 'Big enemies and bosses take more damage from you.')
-item('armor_up_5', 'Spring Armor Level 5', 'Put it on your Spring Armor at the forge. This is the last level.', new=True)
+item('armor_up_5', 'Spring Armor Level 5', 'Use it at a forge, one for each piece of Spring Armor. This is the last level.', new=True)
 big('armor_up_5', 'B   B/BPVPB/OTOTO/ BPB ', B='black_rubber', P='bean_rope', T='pike_teeth', O='old_paint', V='living_paint', note='Looks like a vest')
 upgrade('armor', 5, 'armor_up_5', 'One hit in eight springs back at the enemy and does nothing to you.')
 
 # --- better tools ---
-item('tools_kit_2', 'Pencil Tool Upgrade', 'Put it on your tools at the forge.', new=True)
+item('tools_kit_2', 'Pencil Tool Upgrade', 'Use it at a forge with a pickaxe, axe, shovel or hoe. One for each tool.', new=True)
 craft('tools_kit_2', 'LBL/ M ', L='pencil_lead', B='black_steel', M='toy_motor')
 upgrade('tools', 2, 'tools_kit_2', 'Your pickaxe digs three by three blocks at once. Sneak to dig only one.')
-item('tools_kit_3', 'Sticky Tool Upgrade', 'Put it on your tools at the forge.', new=True)
+item('tools_kit_3', 'Sticky Tool Upgrade', 'Use it at a forge with a pickaxe, axe, shovel or hoe. One for each tool.', new=True)
 craft('tools_kit_3', 'BOB/GMG', B='black_steel', O='old_paint', G='hot_glue', M='toy_motor')
 upgrade('tools', 3, 'tools_kit_3', 'Everything you mine or chop flies into your bag, so nothing falls into the clouds.')
 

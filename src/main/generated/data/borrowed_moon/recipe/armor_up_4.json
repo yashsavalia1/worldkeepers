@@ -1,1 +1,1 @@
-{"type":"minecraft:crafting_shaped","category":"misc","key":{"B":{"item":"borrowed_moon:bright_moon_iron"},"M":{"item":"borrowed_moon:polished_moonstone"},"S":{"item":"borrowed_moon:big_spring"}},"pattern":["BMB","SMS","M M"],"result":{"id":"borrowed_moon:armor_up_4","count":1}}
+{"type":"minecraft:crafting_shaped","category":"misc","key":{"B":{"item":"borrowed_moon:bright_moon_iron"},"M":{"item":"borrowed_moon:polished_moonstone"},"S":{"item":"borrowed_moon:big_spring"}},"pattern":["BMB","SMS","M M"],"result":{"id":"borrowed_moon:armor_up_4","count":4}}

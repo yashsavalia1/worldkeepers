@@ -26,12 +26,14 @@ You don't need to memorize recipes. Click an item in the list beside your bag (E
 
 ## The forge
 
-Craft weapons and armor at a crafting table. Upgrade them at a forge. There's one in every town.
+Craft weapons and armor at a crafting table. Make them better at a forge. There's one in every town, and it works like a smithing table: put in the thing, put in its upgrade, take out the better one.
 
-- Craft the upgrade, for example **Steel Weapon Level 2**. Right-click the forge and choose it.
-- The level applies to **all** weapons in the set, even ones you craft later. Armor has its own level.
-- Each world has three upgrades. Each one improves your pickaxe, axe, shovel and hoe at once. The first lets you mine the world's second ore.
-- When you make the next set, the forge moves your enchantments over, for free.
+- **One upgrade for each piece.** Crafting a weapon upgrade gives you one. Crafting an armor or tool upgrade gives you four.
+- **One level at a time.** Hover over a weapon, a piece of armor or a tool to see which upgrade comes next.
+- The level is on the thing itself. You can give it to a friend, and it stays as good as it is.
+- Armor protects with every piece. What a higher level can do works when all four pieces you wear have that level.
+- **Tools:** the first upgrade of a world works on any pickaxe, axe, shovel or hoe. A stone one is enough. It lets you mine the world's second ore.
+- **Enchantments:** put in the new piece and the old one, and the new one takes the enchantments. The old one stays.
 
 ## Where metals come from
 

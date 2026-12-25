@@ -56,32 +56,41 @@ public final class ForgeTests implements FabricGameTest {
             String key = "set:" + ns + ":" + track;
             p.getInventory().clearContent();
             heard.clear();
-            t.assertTrue(Sets.level(p, ns, track) == 0 && Probe.job(p, key) == null, key + " is there before the first piece");
-            Item piece = item(ns + (track.equals("weapon") ? ":set_weapon" : ":set_chest"));
-            p.getInventory().add(new ItemStack(piece));
+            t.assertTrue(Sets.level(p, ns, track) == 0, key + " is there before the first piece");
+            List<Item> pieces = track.equals("weapon") ? List.of(item(ns + ":set_weapon")) : List.of(item(ns + ":set_helmet"), item(ns + ":set_chest"), item(ns + ":set_legs"), item(ns + ":set_boots"));
+            pieces.forEach(i -> p.getInventory().add(new ItemStack(i)));
             Probe.look(p);
             t.assertTrue(Sets.level(p, ns, track) == 1 && heard.equals(List.of(key + ":1")), key + " did not begin: " + heard);
-            ItemStack mine = p.getInventory().items.stream().filter(x -> x.is(piece)).findFirst().orElseThrow();
-            float first = CombatSystem.damage(mine);
+            float first = CombatSystem.damage(p.getInventory().getItem(0));
             for (int level = 2; level <= 5; level++) {
                 // The later ones first: they must be refused.
-                for (int wrong = 5; wrong > level; wrong--) p.getInventory().add(new ItemStack(item(Sets.needs(ns, track, wrong))));
-                t.assertFalse(Probe.make(p, key), key + " skips to a later level than " + level);
+                for (int wrong = 5; wrong > level; wrong--) {
+                    p.getInventory().setItem(20, new ItemStack(item(Sets.needs(ns, track, wrong)), 4));
+                    t.assertTrue(Probe.make(p, Sets.needs(ns, track, wrong)) == 0, key + " skips to a later level than " + level);
+                }
                 Item up = item(Sets.needs(ns, track, level));
-                p.getInventory().add(new ItemStack(up, 2));
-                t.assertTrue(Probe.make(p, key), key + " does not take " + up);
-                t.assertTrue(Sets.level(p, ns, track) == level && p.getInventory().countItem(up) == 1, key + " level " + Sets.level(p, ns, track) + ", left " + p.getInventory().countItem(up));
-                t.assertTrue(mine.getHoverName().getString().endsWith("Level " + level) && heard.contains(key + ":" + level), "the name is " + mine.getHoverName().getString());
-                p.getInventory().clearOrCountMatchingItems(x -> !x.is(piece), -1, p.inventoryMenu.getCraftSlots());
+                t.assertTrue(Forge.batch(new ItemStack(up)) == pieces.size(), "one craft makes " + Forge.batch(new ItemStack(up)) + " " + up);
+                // All but one: the armor as a whole is not there yet, and the piece that was left out stays as it is.
+                p.getInventory().setItem(20, new ItemStack(up, pieces.size()));
+                ItemStack out = p.getInventory().removeItemNoUpdate(0);
+                t.assertTrue(Probe.make(p, Sets.needs(ns, track, level)) == pieces.size() - 1 && Sets.level(p, ns, track) == level - 1 && Sets.level(out) == level - 1, key + " level " + Sets.level(p, ns, track) + " without the first piece");
+                p.getInventory().setItem(0, out);
+                Probe.look(p);
+                t.assertTrue(Sets.level(p.getInventory().getItem(0)) == level - 1, "a piece got better in the bag by itself");
+                t.assertTrue(Probe.make(p, Sets.needs(ns, track, level)) == 1 && Sets.level(p, ns, track) == level && p.getInventory().countItem(up) == 0, key + " level " + Sets.level(p, ns, track) + ", left " + p.getInventory().countItem(up));
+                t.assertTrue(p.getInventory().getItem(0).getHoverName().getString().endsWith("Level " + level) && heard.contains(key + ":" + level), "the name is " + p.getInventory().getItem(0).getHoverName().getString());
             }
-            t.assertFalse(Probe.make(p, key), key + " goes over 5");
-            t.assertTrue(!track.equals("weapon") || Math.abs(CombatSystem.damage(mine) / first - 1.6) < .01, key + " is " + CombatSystem.damage(mine) / first + " times as strong");
-            // Another piece of the same set is as good at once.
-            Item other = item(ns + (track.equals("weapon") ? ":set_bow" : ":set_boots"));
-            p.getInventory().add(new ItemStack(other));
-            Probe.look(p);
-            t.assertTrue(p.getInventory().items.stream().anyMatch(x -> x.is(other) && Sets.level(x) == 5), "a second piece of " + key + " starts anew");
+            p.getInventory().setItem(20, new ItemStack(item(Sets.needs(ns, track, 5))));
+            t.assertTrue(Probe.make(p, Sets.needs(ns, track, 5)) == 0, key + " goes over 5");
+            t.assertTrue(!track.equals("weapon") || Math.abs(CombatSystem.damage(p.getInventory().getItem(0)) / first - 1.6) < .01, key + " is " + CombatSystem.damage(p.getInventory().getItem(0)) / first + " times as strong");
         }
+        // What somebody else made keeps its level in any hand.
+        p.getInventory().clearContent();
+        ItemStack theirs = new ItemStack(item("museum:set_bow"));
+        theirs.set(CombatSystem.LEVEL, 3);
+        p.getInventory().setItem(3, theirs);
+        Probe.look(p);
+        t.assertTrue(Sets.level(p.getInventory().getItem(3)) == 3, "a shared bow is level " + Sets.level(p.getInventory().getItem(3)));
         CombatTests.leave(p);
         t.succeed();
     }

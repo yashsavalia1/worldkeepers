@@ -77,7 +77,7 @@ item('set_legs', 'Royal Leggings', 'Part of the Royal Set.', type='gear', new=Tr
 craft('set_legs', 'GWG/C C/G G', W='white_fur', G='gold_sheet', C='livery_cloth')
 item('set_boots', 'Royal Boots', 'Part of the Royal Set.', type='gear', new=True)
 craft('set_boots', 'W W/G G', W='white_fur', G='gold_sheet')
-item('tools_kit_1', 'Royal Gold Tool Upgrade', 'Put it on your tools at the forge.', new=True)
+item('tools_kit_1', 'Royal Gold Tool Upgrade', 'Use it at a forge with a pickaxe, axe, shovel or hoe. One for each tool. Any will do, stone is enough.', new=True)
 craft('tools_kit_1', 'GGG/ T ', G='gilt_lead', T='state_timber')
 upgrade('tools', 1, 'tools_kit_1', 'Your pickaxe can mine Rough Ruby.')
 
@@ -105,13 +105,13 @@ make('cook', 'dock_soup', 'smoked_perch*1', 'dock_leaf*2', 'fd:onion*1')
 
 # --- level 2, before the first court: more handles and more fur, a ruby or ghost cloth, and string from the theatre ---
 # The weapon goes the way of the jeweler and the painter: golden handles, rubies, living paint, silver, and the strong metals of the old worlds.
-item('weapon_up_2', 'Royal Weapon Level 2', 'Put it on your Royal Weapon at the forge.', new=True)
+item('weapon_up_2', 'Royal Weapon Level 2', 'Use it at a forge with your Royal Weapon.', new=True)
 craft('weapon_up_2', 'HGH/ J /SHB', H='coach_handle', G='gilt_lead', J='crown_ruby', S='loose_string', B='seventh_expedition:battle_sulfur')
 upgrade('weapon', 2, 'weapon_up_2', 'Every enemy you beat makes you hit harder for ten seconds.')
 # The armor goes the way of the tailor: fur, ghost cloth, feathers, glass, candles, and the soft and shiny things of the old worlds.
 item('ghost_cloth', 'Ghost Cloth', 'Royal Cloth treated with ghost fire from a fan. For armor and the crown.', new=True)
 make('haunt', 'ghost_cloth', 'livery_cloth')
-item('armor_up_2', 'Royal Armor Level 2', 'Put it on your Royal Armor at the forge.', new=True)
+item('armor_up_2', 'Royal Armor Level 2', 'Use it at a forge, one for each piece of Royal Armor.', new=True)
 craft('armor_up_2', 'WHW/FSF/ W ', W='white_fur', H='ghost_cloth', S='loose_string', F='mc:feather')
 upgrade('armor', 2, 'armor_up_2', 'Crouch to hide from enemies for five seconds. Works once a minute.')
 
@@ -134,30 +134,30 @@ item('royal_candle', 'Royal Candle', 'From the Court of Night. It never burns do
 make('fill', 'royal_candle', 'lamp_wick', 'red_wax')
 
 # --- levels 3 and 4: the Court of Sky is good for armor and tools, the Court of Roads for the weapon, the Court of Night for armor ---
-item('weapon_up_3', 'Royal Weapon Level 3', 'Put it on your Royal Weapon at the forge.', new=True)
+item('weapon_up_3', 'Royal Weapon Level 3', 'Use it at a forge with your Royal Weapon.', new=True)
 craft('weapon_up_3', 'JPJ/SMS/PJ ', J='crown_ruby', P='royal_paint', S='loose_string', M='borrowed_moon:staple_iron')
 upgrade('weapon', 3, 'weapon_up_3', 'A painted copy of your weapon floats beside you and joins in every third hit.')
-item('armor_up_3', 'Royal Armor Level 3', 'Put it on your Royal Armor at the forge.', new=True)
+item('armor_up_3', 'Royal Armor Level 3', 'Use it at a forge, one for each piece of Royal Armor.', new=True)
 craft('armor_up_3', 'H H/LWL/RHR', H='ghost_cloth', L='hard_glass', W='last_migration:treadwool', R='red_ribbon')
 upgrade('armor', 3, 'armor_up_3', 'Roll away from a hit at the last moment and you heal a little.')
-item('tools_kit_2', 'Ruby Tool Upgrade', 'Put it on your tools at the forge.', new=True)
+item('tools_kit_2', 'Ruby Tool Upgrade', 'Use it at a forge with a pickaxe, axe, shovel or hoe. One for each tool.', new=True)
 craft('tools_kit_2', 'PHP/ G ', P='ruby_plate', H='hard_glass', G='gilt_lead')
 upgrade('tools', 2, 'tools_kit_2', 'Each ore block drops one extra piece.')
-item('weapon_up_4', 'Royal Weapon Level 4', 'Put it on your Royal Weapon at the forge.', new=True)
+item('weapon_up_4', 'Royal Weapon Level 4', 'Use it at a forge with your Royal Weapon.', new=True)
 craft('weapon_up_4', 'PVP/VIV/JPJ', P='royal_paint', V='palace_silver', I='bone_orchard:giantiron_ingot', J='crown_ruby')
 upgrade('weapon', 4, 'weapon_up_4', 'The less health a boss has left, the harder you hit it.')
-item('armor_up_4', 'Royal Armor Level 4', 'Put it on your Royal Armor at the forge.', new=True)
+item('armor_up_4', 'Royal Armor Level 4', 'Use it at a forge, one for each piece of Royal Armor.', new=True)
 craft('armor_up_4', 'HKH/DWD/HKH', H='ghost_cloth', K='royal_candle', D='dock_leaf', W='sleeping_kingdom:dreamweave')
 upgrade('armor', 4, 'armor_up_4', 'Ring the Helper Bell, and nothing can hurt you for three seconds.')
 
 # --- level 5: one jewel for the weapon, one for the armor, one for the tools. Maxed out before the final boss ---
-item('weapon_up_5', 'Royal Weapon Level 5', 'Put it on your Royal Weapon at the forge. This is the last level.', new=True)
+item('weapon_up_5', 'Royal Weapon Level 5', 'Use it at a forge with your Royal Weapon. This is the last level.', new=True)
 big('weapon_up_5', '  E  / PVP / PVP /BVXVB/  J  ', E='buried_sun:embersteel', P='royal_paint', V='palace_silver', B='false_heaven:bell_metal', X='road_jewel', J='crown_ruby', note='Five wide, five high, in the shape of a sword')
 upgrade('weapon', 5, 'weapon_up_5', 'Crouch and hit: the last three enemies you beat come and fight for you.')
-item('armor_up_5', 'Royal Armor Level 5', 'Put it on your Royal Armor at the forge. This is the last level.', new=True)
+item('armor_up_5', 'Royal Armor Level 5', 'Use it at a forge, one for each piece of Royal Armor. This is the last level.', new=True)
 big('armor_up_5', 'H   H/HKNKH/ HAH / SKS ', H='ghost_cloth', K='royal_candle', N='night_jewel', A='museum:sea_amber', S='firstmark:signal_crystal', note='Five wide, four high, in the shape of a coat')
 upgrade('armor', 5, 'armor_up_5', 'Once every five minutes you stand up again instead of dying.')
-item('tools_kit_3', 'Jewel Tool Upgrade', 'Put it on your tools at the forge.', new=True)
+item('tools_kit_3', 'Jewel Tool Upgrade', 'Use it at a forge with a pickaxe, axe, shovel or hoe. One for each tool.', new=True)
 craft('tools_kit_3', 'PXP/HQH', P='ruby_plate', X='sky_jewel', H='hard_glass', Q='workshop:graphite')
 upgrade('tools', 3, 'tools_kit_3', 'Your tool switches automatically to the one you need.')
 

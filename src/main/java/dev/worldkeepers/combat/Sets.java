@@ -34,7 +34,7 @@ public final class Sets {
 
     // ---- levels
 
-    /** track: "weapon" or "armor". 0 when the player has no piece of it yet, else 1 to 5. */
+    /** How far this player has come. track: "weapon" or "armor", 0 when they have no piece of it yet, else 1 to 5: the best weapon, or what all four pieces of armor have reached. What a piece can do stands on the piece. */
     public static int level(ServerPlayer p, String ns, String track) {
         return level(Keeper.of(p).tag(), ns, track);
     }
@@ -44,12 +44,26 @@ public final class Sets {
         return keeper.getCompound("sets").getInt(ns + ":" + track);
     }
 
-    /** Sets the level, on all pieces the player carries. */
     static void level(ServerPlayer p, String ns, String track, int level) {
         Keeper.of(p).sub("sets").putInt(ns + ":" + track, Math.clamp(level, 1, MOST));
         Keeper.of(p).sync();
-        look(p);
         Hooks.signal(p, "set:" + ns + ":" + track + ":" + level);
+    }
+
+    /** This player made this piece better. */
+    static void took(ServerPlayer p, ItemStack s) {
+        String ns = worldOf(s), track = trackOf(s);
+        if (ns.isEmpty()) return;
+        CompoundTag sets = Keeper.of(p).sub("sets");
+        int now = Math.max(1, sets.getInt(ns + ":" + track)), then = level(s);
+        if (s.getItem() instanceof Armour.Piece a) {
+            // Before 0.4.3 all four had one level, so a piece without a number of its own is as far as the armor.
+            String mine = ns + ":" + a.getEquipmentSlot().getName();
+            for (EquipmentSlot slot : WORN) if (!sets.contains(ns + ":" + slot.getName())) sets.putInt(ns + ":" + slot.getName(), now);
+            sets.putInt(mine, Math.max(then, sets.getInt(mine)));
+            for (EquipmentSlot slot : WORN) then = Math.min(then, sets.getInt(ns + ":" + slot.getName()));
+        }
+        if (then > now) level(p, ns, track, then);
     }
 
     /** The world whose set this item belongs to, or "". */
@@ -70,30 +84,32 @@ public final class Sets {
         return worldOf(stack).isEmpty() ? "" : stack.getItem() instanceof Weapon ? "weapon" : "armor";
     }
 
-    /** For both sides, from what is written on the pieces: two or more are worn, at this level or higher. */
+    /** What the worn armor of this set can do, on both sides: 0 below two pieces, 1 with two or three, with all four the level that every one of them has. */
+    public static int armor(Player p, String ns) {
+        int n = 0, low = MOST;
+        for (EquipmentSlot slot : WORN) {
+            ItemStack s = p.getItemBySlot(slot);
+            if (!(s.getItem() instanceof Armour.Piece a) || !a.world.equals(ns)) continue;
+            n++;
+            low = Math.min(low, level(s));
+        }
+        return n < 2 ? 0 : n < 4 ? 1 : low;
+    }
+
     public static boolean worn(Player p, String ns, int level) {
-        if (worn(p, ns) < 2) return false;
-        for (EquipmentSlot slot : WORN) if (worldOf(p.getItemBySlot(slot)).equals(ns)) return level(p.getItemBySlot(slot)) >= level;
-        return false;
+        return armor(p, ns) >= level;
     }
 
-    static int worn(Player p, String ns) {
-        int n = 0;
-        for (EquipmentSlot slot : WORN) if (p.getItemBySlot(slot).getItem() instanceof Armour.Piece a && a.world.equals(ns)) n++;
-        return n;
-    }
-
-    /** At least two pieces of that armor are worn, at this level or higher. */
     public static boolean wears(ServerPlayer p, String ns, int level) {
-        return worn(p, ns) >= 2 && level(p, ns, "armor") >= level;
+        return worn(p, ns, level);
     }
 
     /** A weapon of that set is in the main hand, at this level or higher. */
     public static boolean holds(ServerPlayer p, String ns, int level) {
-        return worldOf(p.getMainHandItem()).equals(ns) && level(p, ns, "weapon") >= level;
+        return worldOf(p.getMainHandItem()).equals(ns) && level(p.getMainHandItem()) >= level;
     }
 
-    /** Writes the player's level and whether this is the set's own world on everything they carry. The first piece begins the set. */
+    /** Writes whether this is the set's own world on everything the player carries, never a level. The first piece begins the set. */
     static void look(ServerPlayer p) {
         CompoundTag sets = Keeper.of(p).tag().getCompound("sets");
         String here = Worldkeepers.ns(p.level());
@@ -102,12 +118,8 @@ public final class Sets {
             ItemStack s = p.getInventory().getItem(i);
             String ns = s.isEmpty() ? "" : worldOf(s);
             if (ns.isEmpty()) continue;
-            String track = trackOf(s);
-            int level = sets.getInt(ns + ":" + track);
-            if (level == 0) fresh.add(ns + ":" + track);
-            level = Math.max(1, level);
+            if (sets.getInt(ns + ":" + trackOf(s)) == 0) fresh.add(ns + ":" + trackOf(s));
             boolean home = ns.equals(here);
-            if (level(s) != level) s.set(CombatSystem.LEVEL, level);
             if (home(s) != home) s.set(CombatSystem.HOME, home);
         }
         for (String set : fresh) level(p, set.substring(0, set.indexOf(':')), set.substring(set.indexOf(':') + 1), 1);

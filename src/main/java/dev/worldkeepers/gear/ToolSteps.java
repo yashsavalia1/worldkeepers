@@ -86,17 +86,7 @@ public final class ToolSteps {
 
     public static void init() {
         Powers.init();
-        Forge.add(new Forge.Source() {
-            @Override
-            public List<Forge.Job> jobs(Player p, CompoundTag keeper) {
-                return ToolSteps.jobs(p);
-            }
-
-            @Override
-            public boolean work(ServerPlayer p, Forge.Job job) {
-                return job.key().startsWith("tools:") && put(p, job.key().substring(6));
-            }
-        });
+        Forge.add(ToolSteps::put);
     }
 
     // ---- what a tool has
@@ -163,39 +153,24 @@ public final class ToolSteps {
 
     // ---- at the forge
 
-    /** Every upgrade the player carries that still fits a tool they carry, and the next one of the world they are in. */
-    static List<Forge.Job> jobs(Player p) {
-        List<Forge.Job> out = new ArrayList<>();
-        Collection<ItemStack> tools = tools(p).values();
-        boolean next = true;
-        for (Kit k : KITS.values()) {
-            ItemStack now = tools.stream().filter(t -> !has(t, k.ns, k.step)).findFirst().orElse(null);
-            if (now == null || carried(p, k) == 0 && !(next && Worldkeepers.ns(p.level()).equals(k.ns))) continue;
-            if (Worldkeepers.ns(p.level()).equals(k.ns)) next = false;
-            ItemStack then = now.copy();
-            List<String> steps = new ArrayList<>(now.getOrDefault(STEPS, List.of()));
-            steps.add(k.key());
-            set(then, steps);
-            out.add(new Forge.Job("tools:" + k.id, now, then, Design.name(k.id), k.gives, List.of(new Forge.Cost(k.id, 1)), "Put it on your tools"));
-        }
-        return out;
+    /** One upgrade makes one tool better, in every world the first one first. */
+    static Forge.Done put(ItemStack tool, ItemStack kit) {
+        Kit k = KITS.get(id(kit.getItem()));
+        if (k == null || Kind.of(tool) == null || has(tool, k.ns, k.step) || k.step > 1 && !has(tool, k.ns, k.step - 1)) return null;
+        ItemStack out = tool.copyWithCount(1);
+        List<String> steps = new ArrayList<>(out.getOrDefault(STEPS, List.of()));
+        steps.add(k.key());
+        set(out, steps);
+        return new Forge.Done(out, null);
     }
 
-    /** Takes one upgrade and puts it on the pickaxe, axe, shovel and hoe the player carries. A newer tool learns what the others can already do. */
-    static boolean put(ServerPlayer p, String kit) {
-        Kit k = KITS.get(kit);
-        Collection<ItemStack> tools = tools(p).values();
-        if (k == null || carried(p, k) == 0 || tools.stream().allMatch(t -> has(t, k.ns, k.step))) return false;
-        Set<String> all = new LinkedHashSet<>();
-        tools.forEach(t -> all.addAll(t.getOrDefault(STEPS, List.of())));
-        all.remove(k.key());
-        all.add(k.key());
-        tools.forEach(t -> set(t, all));
-        Item item = item(k);
-        if (!p.hasInfiniteMaterials()) p.getInventory().clearOrCountMatchingItems(s -> s.is(item), 1, p.inventoryMenu.getCraftSlots());
-        notice(p);
-        p.inventoryMenu.broadcastChanges();
-        return true;
+    /** The upgrade this tool takes next in the world it was last made better in, or "". */
+    public static String next(ItemStack tool) {
+        if (Kind.of(tool) == null) return "";
+        List<Kit> all = kits(tool);
+        String ns = all.isEmpty() ? "firstmark" : all.getLast().ns;
+        for (int step = 1; step <= 3; step++) if (!has(tool, ns, step)) return kitName(ns, step);
+        return "";
     }
 
     static void set(ItemStack tool, Collection<String> steps) {
@@ -218,20 +193,15 @@ public final class ToolSteps {
 
     /** Tells the quests about every upgrade this player has for the first time, wherever it came from. */
     static void notice(ServerPlayer p) {
-        for (ItemStack t : tools(p).values()) for (String s : t.getOrDefault(STEPS, List.<String>of())) {
+        notice(p, tools(p).values());
+    }
+
+    public static void notice(ServerPlayer p, Collection<ItemStack> tools) {
+        for (ItemStack t : tools) for (String s : t.getOrDefault(STEPS, List.<String>of())) {
             if (Keeper.of(p).sub("tools").getBoolean(s)) continue;
             Keeper.of(p).sub("tools").putBoolean(s, true);
             Hooks.signal(p, "tools:" + s);
         }
-    }
-
-    private static int carried(Player p, Kit k) {
-        Item item = item(k);
-        return item == Items.AIR ? 0 : p.getInventory().countItem(item);
-    }
-
-    private static Item item(Kit k) {
-        return BuiltInRegistries.ITEM.get(ResourceLocation.parse(k.id));
     }
 
     private static String id(Item item) {

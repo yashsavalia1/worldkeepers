@@ -51,7 +51,7 @@ final class Hints {
         add("parry", mc -> weapon(mc) != null && List.of(Type.SWORD, Type.HAMMER, Type.SHIELD).contains(weapon(mc).type) && mc.player.hurtTime > 0, "[%use] Guard at the very last moment. That is a parry, and it hurts them.");
         add("charge", mc -> weapon(mc) != null && weapon(mc).type == Type.GREATSWORD, "[%use] Hold it to wind up. Let go when the bar is white.");
         add("relic", mc -> weapon(mc) != null && weapon(mc).family instanceof Relic, "[%relic] An extra weapon. This key uses its own skill, which no other weapon has.");
-        add("forge", mc -> block(mc, "worldkeepers:forge", 5), "[%use] The forge. Bring an upgrade you crafted, and it makes your weapon, armor or tool better.");
+        add("forge", mc -> block(mc, "worldkeepers:forge", 5), "[%use] The forge. Put in your weapon, a piece of armor or a tool, and its upgrade.");
         add("grave", mc -> sinceDeath > 40 && sinceDeath < 1200, "Everything you carried lies in a grave where you fell. Walk back and click it.");
         add("journal", mc -> played > 2400, "[%journal] The journal shows what to do next, what you need for it and where it is.");
         add("map", mc -> Keeper.local.getCompound("ui_found").size() >= 2, "[%map] The map draws itself while you walk. A click on a place puts a beam of light there.");

@@ -272,7 +272,7 @@ public final class Ways {
     /** With the upgrade in the bag to the forge, else to what the upgrade is made of. */
     private static Way forge(ServerPlayer p, String ns, String kit) {
         if (Forge.carried(p, kit) == 0) return thing(p, ns, kit, 1, new HashSet<>(), "");
-        return new Way(nearest(p, "worldkeepers:forge", ns), "", "Forge", name(kit) + ": use it at the forge.");
+        return new Way(nearest(p, "worldkeepers:forge", ns), "", "Forge", name(kit) + ": put it into the forge with " + (kit.contains(":tools_") ? "a tool, one for each tool." : kit.contains(":armor_") ? "a piece of your armor, one for each piece." : "your weapon."));
     }
 
     /** The first thing that is missing for so many of an item, down to what one has to gather. */

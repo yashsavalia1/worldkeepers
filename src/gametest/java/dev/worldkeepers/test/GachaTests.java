@@ -89,7 +89,7 @@ public final class GachaTests implements FabricGameTest {
             }
             for (ItemStack s : c.items()) {
                 String id = BuiltInRegistries.ITEM.getKey(s.getItem()).toString();
-                if (Pools.LASTING.containsValue(id)) times.merge(id, s.getCount(), Integer::sum);
+                if (Pools.LASTING.containsValue(id)) times.merge(id, s.getCount() / dev.worldkeepers.combat.Forge.batch(s), Integer::sum);
             }
             // What lies in the bag counts as owned, too, so the list alone has to know it.
             p.getInventory().clearContent();

@@ -60,17 +60,6 @@ public final class CombatNet {
         }
     }
 
-    /** Forge work by option key, see {@link Forge}. */
-    public record Make(String key) implements CustomPacketPayload {
-        public static final Type<Make> TYPE = new Type<>(Worldkeepers.id("make"));
-        public static final StreamCodec<RegistryFriendlyByteBuf, Make> CODEC = StreamCodec.of((buf, p) -> buf.writeUtf(p.key), buf -> new Make(buf.readUtf()));
-
-        @Override
-        public Type<Make> type() {
-            return TYPE;
-        }
-    }
-
     /** Accessories from the character screen. from: inventory slot to wear, or -1 to take off. slot -1: first free one. */
     public record Wear(int from, int slot) implements CustomPacketPayload {
         public static final Type<Wear> TYPE = new Type<>(Worldkeepers.id("wear"));
@@ -81,16 +70,6 @@ public final class CombatNet {
 
         @Override
         public Type<Wear> type() {
-            return TYPE;
-        }
-    }
-
-    public record OpenForge() implements CustomPacketPayload {
-        public static final Type<OpenForge> TYPE = new Type<>(Worldkeepers.id("open_forge"));
-        public static final StreamCodec<RegistryFriendlyByteBuf, OpenForge> CODEC = StreamCodec.unit(new OpenForge());
-
-        @Override
-        public Type<OpenForge> type() {
             return TYPE;
         }
     }
@@ -144,7 +123,6 @@ public final class CombatNet {
 
     static void init() {
         PayloadTypeRegistry.playC2S().register(Swing.TYPE, Swing.CODEC);
-        PayloadTypeRegistry.playC2S().register(Make.TYPE, Make.CODEC);
         PayloadTypeRegistry.playC2S().register(Skill.TYPE, Skill.CODEC);
         PayloadTypeRegistry.playS2C().register(Cool.TYPE, Cool.CODEC);
         PayloadTypeRegistry.playC2S().register(AirJump.TYPE, AirJump.CODEC);
@@ -156,12 +134,10 @@ public final class CombatNet {
         });
         ServerPlayNetworking.registerGlobalReceiver(Skill.TYPE, (p, ctx) -> Relic.use(ctx.player()));
         PayloadTypeRegistry.playC2S().register(Wear.TYPE, Wear.CODEC);
-        PayloadTypeRegistry.playS2C().register(OpenForge.TYPE, OpenForge.CODEC);
         PayloadTypeRegistry.playS2C().register(Stop.TYPE, Stop.CODEC);
         PayloadTypeRegistry.playS2C().register(Shape.TYPE, Shape.CODEC);
         PayloadTypeRegistry.playS2C().register(Draw.TYPE, Draw.CODEC);
         ServerPlayNetworking.registerGlobalReceiver(Swing.TYPE, (p, ctx) -> Moves.swing(ctx.player()));
-        ServerPlayNetworking.registerGlobalReceiver(Make.TYPE, (p, ctx) -> Forge.make(ctx.player(), p.key));
         ServerPlayNetworking.registerGlobalReceiver(Wear.TYPE, (p, ctx) -> {
             if (p.from < 0) Accessories.unequip(ctx.player(), p.slot);
             else Accessories.equip(ctx.player(), p.from, p.slot);

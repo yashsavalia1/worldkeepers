@@ -77,7 +77,7 @@ item('set_legs', 'Runner Leggings', 'Part of the Runner Set.', type='gear', new=
 craft('set_legs', 'FCF/C C', F='felt_sheet', C='coat_patch')
 item('set_boots', 'Runner Boots', 'Part of the Runner Set.', type='gear', new=True)
 craft('set_boots', 'F F/N N', F='felt_sheet', N='hobnail')
-item('tools_kit_1', 'Wrapped Tool Upgrade', 'Put it on your tools at the forge.', new=True)
+item('tools_kit_1', 'Wrapped Tool Upgrade', 'Use it at a forge with a pickaxe, axe, shovel or hoe. One for each tool. Any will do, stone is enough.', new=True)
 craft('tools_kit_1', 'SSS/ W ', S='firstmark:firstmark_steel', W='treadwool')
 upgrade('tools', 1, 'tools_kit_1', 'Your pickaxe can mine Raw Wheel Iron.')
 
@@ -93,20 +93,20 @@ make('deploy', 'create:mechanical_plough', 'create:andesite_casing', 'wheel_iron
 
 # --- levels 2 and 3: with the chests of the Sheepfold ---
 # The weapon goes the way of the cart builder: nails, wheel iron, grease, then wheels and a tooth from the Wheel Quarry.
-item('weapon_up_2', 'Runner Weapon Level 2', 'Put it on your Runner Weapon at the forge.', new=True)
+item('weapon_up_2', 'Runner Weapon Level 2', 'Use it at a forge with your Runner Weapon.', new=True)
 craft('weapon_up_2', 'N N/ISI/ N ', N='hobnail', I='wheel_iron', S='shepherd_shears')
 upgrade('weapon', 2, 'weapon_up_2', 'Every third hit cuts twice.')
-item('weapon_up_3', 'Runner Weapon Level 3', 'Put it on your Runner Weapon at the forge.', new=True)
+item('weapon_up_3', 'Runner Weapon Level 3', 'Use it at a forge with your Runner Weapon.', new=True)
 craft('weapon_up_3', 'SIS/IGI/ N ', S='shepherd_shears', I='wheel_iron', G='axle_grease', N='hobnail')
 upgrade('weapon', 3, 'weapon_up_3', 'Hitting no longer slows you down while you run.')
 # The armor goes the way of the herder: felt, old coats, straps, glue and roots, then springs and a lamp from Heel Lake.
-item('armor_up_2', 'Runner Armor Level 2', 'Put it on your Runner Armor at the forge.', new=True)
+item('armor_up_2', 'Runner Armor Level 2', 'Use it at a forge, one for each piece of Runner Armor.', new=True)
 craft('armor_up_2', 'CHC/ B /C C', C='coat_patch', H='hook_strap', B='sheep_bell')
 upgrade('armor', 2, 'armor_up_2', 'Herds run around you, not over you.')
-item('armor_up_3', 'Runner Armor Level 3', 'Put it on your Runner Armor at the forge.', new=True)
+item('armor_up_3', 'Runner Armor Level 3', 'Use it at a forge, one for each piece of Runner Armor.', new=True)
 craft('armor_up_3', 'FHF/BGB/ H ', F='felt_sheet', H='hook_strap', B='sheep_bell', G='barley_glue')
 upgrade('armor', 3, 'armor_up_3', 'Big creatures can\'t knock you down by stomping anymore.')
-item('tools_kit_2', 'Shear Tool Upgrade', 'Put it on your tools at the forge.', new=True)
+item('tools_kit_2', 'Shear Tool Upgrade', 'Use it at a forge with a pickaxe, axe, shovel or hoe. One for each tool.', new=True)
 craft('tools_kit_2', 'ISI/ H ', I='wheel_iron', S='shepherd_shears', H='hook_strap')
 upgrade('tools', 2, 'tools_kit_2', 'You dig and chop at full speed while you ride.')
 
@@ -119,23 +119,23 @@ item('caravan_whistle', 'Walker Whistle', 'Blow it to call and ride a Walker, a 
 craft('caravan_whistle', ' B/T /S ', B='museum:afterbrass', T='worm_tooth', S='walker_saddle')
 
 # --- level 4: the weapon with wheels before the ride, the armor with springs from the lake ---
-item('weapon_up_4', 'Runner Weapon Level 4', 'Put it on your Runner Weapon at the forge.', new=True)
+item('weapon_up_4', 'Runner Weapon Level 4', 'Use it at a forge with your Runner Weapon.', new=True)
 craft('weapon_up_4', 'I I/GOG/IOI', I='wheel_iron', G='axle_grease', O='old_wheel')
 upgrade('weapon', 4, 'weapon_up_4', 'Riding counts as running: you hit just as hard from the back of a Walker.')
-item('armor_up_4', 'Runner Armor Level 4', 'Put it on your Runner Armor at the forge.', new=True)
+item('armor_up_4', 'Runner Armor Level 4', 'Use it at a forge, one for each piece of Runner Armor.', new=True)
 craft('armor_up_4', 'GHG/S S/KHK', G='barley_glue', H='hook_strap', S='bed_spring', K='kneeroot_root')
 upgrade('armor', 4, 'armor_up_4', 'Step up full blocks without jumping. Take half as much fall damage.')
 
 # --- level 5: with the Giant Worm and the Runaway House the set is maxed out, before the final boss ---
-item('weapon_up_5', 'Runner Weapon Level 5', 'Put it on your Runner Weapon at the forge. This is the last level.', new=True)
+item('weapon_up_5', 'Runner Weapon Level 5', 'Use it at a forge with your Runner Weapon. This is the last level.', new=True)
 craft('weapon_up_5', 'OIO/GTG/IOI', O='old_wheel', I='wheel_iron', G='axle_grease', T='worm_tooth')
 upgrade('weapon', 5, 'weapon_up_5', 'At full speed a strong hit shakes the ground, and even giants stumble.')
-item('armor_up_5', 'Runner Armor Level 5', 'Put it on your Runner Armor at the forge. This is the last level.', new=True)
+item('armor_up_5', 'Runner Armor Level 5', 'Use it at a forge, one for each piece of Runner Armor. This is the last level.', new=True)
 craft('armor_up_5', 'GHG/SLS/KSK', G='barley_glue', H='hook_strap', S='bed_spring', L='house_lamp', K='kneeroot_root')
 upgrade('armor', 5, 'armor_up_5', 'You heal slowly while you keep moving.')
 item('runner_stone', 'Fast Road Stone', 'You run much faster on it. Build your own roads.', type='block')
 craft('runner_stone*8', 'SSS/SGS/SSS', S='mc:smooth_stone', G='axle_grease')
-item('tools_kit_3', 'Road Tool Upgrade', 'Put it on your tools at the forge.', new=True)
+item('tools_kit_3', 'Road Tool Upgrade', 'Use it at a forge with a pickaxe, axe, shovel or hoe. One for each tool.', new=True)
 craft('tools_kit_3', 'ITI/RHR', I='wheel_iron', T='worm_tooth', R='runner_stone', H='hook_strap')
 upgrade('tools', 3, 'tools_kit_3', 'Walk with your shovel in hand and a road grows under your feet.')
 

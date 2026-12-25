@@ -1,1 +1,1 @@
-{"type":"minecraft:crafting_shaped","category":"misc","key":{"R":{"item":"workshop:rubber"},"P":{"item":"workshop:bean_rope"},"B":{"item":"workshop:black_rubber"}},"pattern":["RPR","B B"," R "],"result":{"id":"workshop:armor_up_2","count":1}}
+{"type":"minecraft:crafting_shaped","category":"misc","key":{"R":{"item":"workshop:rubber"},"P":{"item":"workshop:bean_rope"},"B":{"item":"workshop:black_rubber"}},"pattern":["RPR","B B"," R "],"result":{"id":"workshop:armor_up_2","count":4}}

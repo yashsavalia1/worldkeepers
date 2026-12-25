@@ -1930,12 +1930,13 @@ public final class PlayThroughTests implements FabricGameTest {
             run("level", () -> {
                 if (Sets.level(p, world, track) >= l) return;
                 String cost = Sets.needs(world, track, l);
-                need(cost, 1);
+                int k = track.equals("armor") ? 4 : 1;
+                need(cost, k);
                 forge();
                 run("forge", () -> {
-                    out(cost, 1);
-                    int had = has(cost);
-                    if (!Probe.make(p, "set:" + world + ":" + track) || Sets.level(p, world, track) != l || has(cost) != had - 1) {
+                    out(cost, k);
+                    int had = has(cost), made = Probe.make(p, cost);
+                    if (made < k || Sets.level(p, world, track) != l || has(cost) != had - made) {
                         bad("forge: " + track + " is level " + Sets.level(p, world, track) + " and not " + l);
                         Probe.level(p, world, track, l);
                     } else say("forge: " + track + " level " + l);
@@ -1972,11 +1973,11 @@ public final class PlayThroughTests implements FabricGameTest {
                 String id = Content.objects(Design.world(world), "upgrades").stream().filter(u -> Content.str(u, "track", "").equals("tools") && Content.integer(u, "step", Content.integer(u, "level", 0)) == i).map(u -> Content.str(u, "item", "")).findFirst().orElse("");
                 if (id.isEmpty()) id = world + ":tools_kit_" + i;
                 String kit = id;
-                need(kit, 1);
+                need(kit, 4);
                 forge();
                 run("forge tools", () -> {
-                    out(kit, 1);
-                    if (!Probe.make(p, "tools:" + kit) || !ToolSteps.owns(p, world, i)) bad("forge: " + kit + " does not go on the tools");
+                    out(kit, 4);
+                    if (Probe.make(p, kit) == 0 || !ToolSteps.owns(p, world, i)) bad("forge: " + kit + " does not go on the tools");
                     else say("forge: tools step " + i);
                 });
             });
@@ -2221,8 +2222,8 @@ public final class PlayThroughTests implements FabricGameTest {
                     Probe.level(p, w, "weapon", 5);
                     Probe.level(p, w, "armor", 5);
                     for (int i = 1; i <= 3; i++) {
-                        p.getInventory().add(new ItemStack(item(w + ":tools_kit_" + i)));
-                        if (!Probe.make(p, "tools:" + w + ":tools_kit_" + i)) bad("tools of " + w + " step " + i + " do not go on");
+                        p.getInventory().add(new ItemStack(item(w + ":tools_kit_" + i), 4));
+                        if (Probe.make(p, w + ":tools_kit_" + i) != 4) bad("tools of " + w + " step " + i + " do not go on");
                         String kit = w + ":tools_kit_" + i;
                         p.getInventory().clearOrCountMatchingItems(s -> id(s).equals(kit), -1, p.inventoryMenu.getCraftSlots());
                     }

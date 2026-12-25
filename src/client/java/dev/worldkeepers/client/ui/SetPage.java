@@ -60,7 +60,7 @@ final class SetPage {
             if (kit && Pages.have(next) > 0) {
                 Pages.touch(g, next, px, ty, pw, 18, mx, my);
                 g.renderItem(Pages.stack(next), px, ty + 1);
-                ty += Math.max(19, Paper.text(g, "You carry the " + Pages.name(next) + ". Take it to a forge and click the forge.", px + 21, ty + 1, pw - 22, Paper.GREEN) + 3);
+                ty += Math.max(19, Paper.text(g, "You carry the " + Pages.name(next) + ". Put both into a forge.", px + 21, ty + 1, pw - 22, Paper.GREEN) + 3);
             } else {
                 ty = Pages.make(g, next, px, ty, pw, mx, my);
                 if (kit) ty = Pages.note(g, "gear", "Then take it to a forge.", px, ty, pw, Pages.SOFT);

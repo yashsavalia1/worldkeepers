@@ -2,6 +2,17 @@
 
 All releases so far are early versions. 0.2.0 first appeared as 2.0.0.
 
+## 0.4.3
+
+**Everyone needs 0.4.3**, the server too. Your world goes on.
+
+- **A new forge.** It works like a smithing table now: put in your weapon, a piece of armor or a tool, put in its upgrade, and take out the better one. Three slots, no menus.
+- **One upgrade for each piece.** Crafting an armor or tool upgrade gives you four for the same materials. The ones you already have turn into four.
+- **Nothing changes in your bag by itself any more.** The level is on the item, so you can share it.
+- Any basic tool can become a steel tool, a stone one is enough.
+- The Celestial Forge is simply called Forge now, like everywhere else in the game.
+- What a higher armor level can do works when all four pieces you wear have that level.
+
 ## 0.4.2
 
 **Everyone needs 0.4.2**, the server too. Your world from 0.4.1 goes on.

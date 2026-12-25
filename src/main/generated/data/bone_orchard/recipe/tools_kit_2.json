@@ -1,1 +1,1 @@
-{"type":"minecraft:crafting_shaped","category":"misc","key":{"S":{"item":"bone_orchard:bone_steel"},"T":{"item":"bone_orchard:queen_tusk"},"A":{"item":"bone_orchard:bone_amber"}},"pattern":["STS"," A "],"result":{"id":"bone_orchard:tools_kit_2","count":1}}
+{"type":"minecraft:crafting_shaped","category":"misc","key":{"S":{"item":"bone_orchard:bone_steel"},"T":{"item":"bone_orchard:queen_tusk"},"A":{"item":"bone_orchard:bone_amber"}},"pattern":["STS"," A "],"result":{"id":"bone_orchard:tools_kit_2","count":4}}

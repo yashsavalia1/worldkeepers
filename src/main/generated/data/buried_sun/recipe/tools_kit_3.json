@@ -1,1 +1,1 @@
-{"type":"minecraft:crafting_shaped","category":"misc","key":{"Q":{"item":"buried_sun:frost_quartz"},"L":{"item":"buried_sun:reading_lamp"},"G":{"item":"buried_sun:brass_gear"},"K":{"item":"workshop:graphite"}},"pattern":["QLQ","KGK"],"result":{"id":"buried_sun:tools_kit_3","count":1}}
+{"type":"minecraft:crafting_shaped","category":"misc","key":{"Q":{"item":"buried_sun:frost_quartz"},"L":{"item":"buried_sun:reading_lamp"},"G":{"item":"buried_sun:brass_gear"},"K":{"item":"workshop:graphite"}},"pattern":["QLQ","KGK"],"result":{"id":"buried_sun:tools_kit_3","count":4}}

@@ -29,7 +29,10 @@ public final class Tips {
         int level = Sets.level(s);
         if (Sets.home(s)) out.add(Component.literal("30% stronger here, in its own world").withStyle(ChatFormatting.GREEN));
         if (track.equals("armor")) out.add(Component.literal("With two pieces or more:").withStyle(ChatFormatting.GRAY));
-        for (int i = 1; i <= level; i++) wrap(out, Sets.gives(ns, track, i), CAN);
+        for (int i = 1; i <= level; i++) {
+            if (i == 2 && track.equals("armor")) out.add(Component.literal("With all four pieces at the level:").withStyle(ChatFormatting.GRAY));
+            wrap(out, Sets.gives(ns, track, i), CAN);
+        }
         if (level < Sets.MOST) wrap(out, "Level " + (level + 1) + ", at a forge with " + Forge.itemName(Sets.needs(ns, track, level + 1)) + ": " + Sets.gives(ns, track, level + 1), NOT_YET);
     }
 }

@@ -1,1 +1,1 @@
-{"type":"minecraft:crafting_shaped","category":"misc","key":{"E":{"item":"buried_sun:embersteel"},"F":{"item":"firstmark:firstmark_steel"},"T":{"item":"buried_sun:sunwort_thread"}},"pattern":["EFE"," T "],"result":{"id":"buried_sun:tools_kit_1","count":1}}
+{"type":"minecraft:crafting_shaped","category":"misc","key":{"E":{"item":"buried_sun:embersteel"},"F":{"item":"firstmark:firstmark_steel"},"T":{"item":"buried_sun:sunwort_thread"}},"pattern":["EFE"," T "],"result":{"id":"buried_sun:tools_kit_1","count":4}}

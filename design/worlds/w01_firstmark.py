@@ -75,7 +75,7 @@ item('set_legs', 'Steel Leggings', 'Part of the Steel Set.', type='gear', new=Tr
 craft('set_legs', 'SHS/H H', S='firstmark_steel', H='rut_hide')
 item('set_boots', 'Steel Boots', 'Part of the Steel Set.', type='gear', new=True)
 craft('set_boots', 'S S', S='firstmark_steel')
-item('tools_kit_1', 'Steel Tool Upgrade', 'Put it on your tools at the forge.', new=True)
+item('tools_kit_1', 'Steel Tool Upgrade', 'Use it at a forge with a pickaxe, axe, shovel or hoe. One for each tool. Any will do, stone is enough.', new=True)
 craft('tools_kit_1', 'SSS/ T ', S='firstmark_steel', T='twine')
 upgrade('tools', 1, 'tools_kit_1', 'Your pickaxe can mine Signal Crystal.')
 
@@ -104,23 +104,23 @@ craft('home_lamp', ' C /MTM/ S ', C='signal_crystal', M='mc:copper_ingot', T='mc
 
 # --- levels 2 to 4: more of the last things, something gathered, something from a dungeon ---
 # The weapon goes the way of the miner: steel, crystal, gears.
-item('weapon_up_2', 'Steel Weapon Level 2', 'Put it on your Steel Weapon at the forge.', new=True)
+item('weapon_up_2', 'Steel Weapon Level 2', 'Use it at a forge with your Steel Weapon.', new=True)
 craft('weapon_up_2', 'SCS/ S / G ', S='firstmark_steel', C='signal_crystal', G='old_gears')
 upgrade('weapon', 2, 'weapon_up_2', 'You swing a little faster.')
-item('weapon_up_3', 'Steel Weapon Level 3', 'Put it on your Steel Weapon at the forge.', new=True)
+item('weapon_up_3', 'Steel Weapon Level 3', 'Use it at a forge with your Steel Weapon.', new=True)
 craft('weapon_up_3', 'C C/SGS/ G ', C='signal_crystal', S='firstmark_steel', G='old_gears')
 upgrade('weapon', 3, 'weapon_up_3', 'Your weapon glows and lights up dark places.')
-item('weapon_up_4', 'Steel Weapon Level 4', 'Put it on your Steel Weapon at the forge.', new=True)
+item('weapon_up_4', 'Steel Weapon Level 4', 'Use it at a forge with your Steel Weapon.', new=True)
 craft('weapon_up_4', 'CRC/ C /GRG', C='signal_crystal', R='glow_root', G='old_gears')
 upgrade('weapon', 4, 'weapon_up_4', 'Every fourth hit is now a strong hit.')
 # The armor goes the way of the hunter: hide, wax, eel skin.
-item('armor_up_2', 'Steel Armor Level 2', 'Put it on your Steel Armor at the forge.', new=True)
+item('armor_up_2', 'Steel Armor Level 2', 'Use it at a forge, one for each piece of Steel Armor.', new=True)
 craft('armor_up_2', 'W W/SGS/ S ', W='waxed_hide', S='firstmark_steel', G='old_gears')
 upgrade('armor', 2, 'armor_up_2', 'You run a little faster.')
-item('armor_up_3', 'Steel Armor Level 3', 'Put it on your Steel Armor at the forge.', new=True)
+item('armor_up_3', 'Steel Armor Level 3', 'Use it at a forge, one for each piece of Steel Armor.', new=True)
 craft('armor_up_3', 'WEW/GSG/ W ', W='waxed_hide', E='eel_skin', G='old_gears', S='firstmark_steel')
 upgrade('armor', 3, 'armor_up_3', 'Rain and water don\'t slow you down.')
-item('armor_up_4', 'Steel Armor Level 4', 'Put it on your Steel Armor at the forge.', new=True)
+item('armor_up_4', 'Steel Armor Level 4', 'Use it at a forge, one for each piece of Steel Armor.', new=True)
 craft('armor_up_4', 'WEW/RER/GW ', W='waxed_hide', E='eel_skin', R='glow_root', G='old_gears')
 upgrade('armor', 4, 'armor_up_4', 'You start healing slowly after ten seconds without a hit.')
 
@@ -129,18 +129,18 @@ item('cellar_key', 'Cellar Key', 'Opens the Root Cellar. The door shows a pictur
 craft('cellar_key', 'KS/ G', K='chiefs_keys', S='signal_crystal', G='old_gears')
 
 # --- level 5: with the heart of the Root Monster the set is maxed out, before the final boss ---
-item('weapon_up_5', 'Steel Weapon Level 5', 'Put it on your Steel Weapon at the forge. This is the last level.', new=True)
+item('weapon_up_5', 'Steel Weapon Level 5', 'Use it at a forge with your Steel Weapon. This is the last level.', new=True)
 craft('weapon_up_5', 'CHC/RCR/GCR', C='signal_crystal', H='root_heart', R='glow_root', G='old_gears')
 upgrade('weapon', 5, 'weapon_up_5', 'A strong hit throws enemies back.')
-item('armor_up_5', 'Steel Armor Level 5', 'Put it on your Steel Armor at the forge. This is the last level.', new=True)
+item('armor_up_5', 'Steel Armor Level 5', 'Use it at a forge, one for each piece of Steel Armor. This is the last level.', new=True)
 craft('armor_up_5', 'WEW/RHR/WRW', W='waxed_hide', E='eel_skin', R='glow_root', H='root_heart')
 upgrade('armor', 5, 'armor_up_5', 'Nothing knocks you over while you stand still.')
 
 # --- better tools ---
-item('tools_kit_2', 'Geared Tool Upgrade', 'Put it on your tools at the forge.', new=True)
+item('tools_kit_2', 'Geared Tool Upgrade', 'Use it at a forge with a pickaxe, axe, shovel or hoe. One for each tool.', new=True)
 craft('tools_kit_2', 'CSC/ G ', C='signal_crystal', S='firstmark_steel', G='old_gears')
 upgrade('tools', 2, 'tools_kit_2', 'Your pickaxe digs two blocks at once.')
-item('tools_kit_3', 'Glowing Tool Upgrade', 'Put it on your tools at the forge.', new=True)
+item('tools_kit_3', 'Glowing Tool Upgrade', 'Use it at a forge with a pickaxe, axe, shovel or hoe. One for each tool.', new=True)
 craft('tools_kit_3', 'CRC/ G ', C='signal_crystal', R='glow_root', G='old_gears')
 upgrade('tools', 3, 'tools_kit_3', 'Ores near you glow through the stone.')
 

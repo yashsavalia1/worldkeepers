@@ -3,6 +3,7 @@ package dev.worldkeepers.client.combat;
 import dev.worldkeepers.client.ClientFx;
 import dev.worldkeepers.client.Scenes;
 import dev.worldkeepers.combat.*;
+import dev.worldkeepers.combat.ForgeMenu;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.keybinding.v1.KeyBindingHelper;
 import net.fabricmc.fabric.api.client.model.loading.v1.ModelLoadingPlugin;
@@ -16,10 +17,12 @@ import net.minecraft.Util;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.screens.MenuScreens;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.client.renderer.block.model.BakedQuad;
 import net.minecraft.client.resources.sounds.SimpleSoundInstance;
 import net.minecraft.core.Direction;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.InteractionHand;
@@ -80,7 +83,7 @@ public final class CombatClient {
             return model;
         }));
         ClientPlayNetworking.registerGlobalReceiver(CombatNet.Draw.TYPE, (p, ctx) -> Visuals.add(p));
-        ClientPlayNetworking.registerGlobalReceiver(CombatNet.OpenForge.TYPE, (p, ctx) -> ctx.client().setScreen(new ForgeScreen()));
+        MenuScreens.register(ForgeMenu.TYPE, ForgeScreen::new);
         ClientPlayNetworking.registerGlobalReceiver(CombatNet.Shape.TYPE, (p, ctx) -> {
             here();
             if (p.look().isEmpty()) SHAPES.remove(p.entity());
@@ -276,8 +279,52 @@ public final class CombatClient {
         Scenes.add("forge", mc -> {
             Scenes.command(mc, "clear @s");
             Scenes.command(mc, "gamemode survival @s");
-            for (String give : List.of("firstmark:set_weapon", "firstmark:set_chest", "museum:set_bow", "firstmark:firstmark_steel 5", "firstmark:old_gears 2")) Scenes.command(mc, "give @s " + give);
-            mc.setScreen(new ForgeScreen());
+            mc.getSingleplayerServer().execute(() -> {
+                var p = mc.getSingleplayerServer().getPlayerList().getPlayers().getFirst();
+                p.openMenu(new net.minecraft.world.SimpleMenuProvider((id, bag, who) -> new ForgeMenu(id, bag, net.minecraft.world.inventory.ContainerLevelAccess.NULL), net.minecraft.network.chat.Component.literal("Forge")));
+                p.containerMenu.getSlot(0).set(new ItemStack(net.minecraft.core.registries.BuiltInRegistries.ITEM.get(ResourceLocation.parse("firstmark:set_staff"))));
+                p.containerMenu.getSlot(1).set(new ItemStack(net.minecraft.core.registries.BuiltInRegistries.ITEM.get(ResourceLocation.parse("firstmark:weapon_up_2"))));
+            });
+        }, 30);
+        Scenes.add("forge_strike", mc -> {
+            Scenes.command(mc, "clear @s");
+            Scenes.command(mc, "gamemode survival @s");
+            mc.getSingleplayerServer().execute(() -> {
+                var p = mc.getSingleplayerServer().getPlayerList().getPlayers().getFirst();
+                p.openMenu(new net.minecraft.world.SimpleMenuProvider((id, bag, who) -> new ForgeMenu(id, bag, net.minecraft.world.inventory.ContainerLevelAccess.NULL), net.minecraft.network.chat.Component.literal("Forge")));
+                p.containerMenu.getSlot(0).set(new ItemStack(net.minecraft.core.registries.BuiltInRegistries.ITEM.get(ResourceLocation.parse("firstmark:set_staff"))));
+                p.containerMenu.getSlot(1).set(new ItemStack(net.minecraft.core.registries.BuiltInRegistries.ITEM.get(ResourceLocation.parse("firstmark:weapon_up_2"))));
+            });
+            net.minecraft.Util.backgroundExecutor().execute(() -> {
+                try {
+                    Thread.sleep(1420);
+                } catch (InterruptedException e) {
+                    return;
+                }
+                mc.execute(() -> {
+                    if (mc.player.containerMenu instanceof ForgeMenu m) m.struck.accept(m.getSlot(2).getItem());
+                });
+            });
+        }, 30);
+        Scenes.add("forge_idle", mc -> {
+            Scenes.command(mc, "clear @s");
+            Scenes.command(mc, "gamemode survival @s");
+            mc.getSingleplayerServer().execute(() -> {
+                var p = mc.getSingleplayerServer().getPlayerList().getPlayers().getFirst();
+                p.openMenu(new net.minecraft.world.SimpleMenuProvider((id, bag, who) -> new ForgeMenu(id, bag, net.minecraft.world.inventory.ContainerLevelAccess.NULL), net.minecraft.network.chat.Component.literal("Forge")));
+                p.containerMenu.getSlot(0).set(new ItemStack(net.minecraft.core.registries.BuiltInRegistries.ITEM.get(ResourceLocation.parse("firstmark:set_staff"))));
+                if (false) p.containerMenu.getSlot(1).set(new ItemStack(net.minecraft.core.registries.BuiltInRegistries.ITEM.get(ResourceLocation.parse("firstmark:weapon_up_2"))));
+            });
+        }, 30);
+        Scenes.add("forge_wrong", mc -> {
+            Scenes.command(mc, "clear @s");
+            Scenes.command(mc, "gamemode survival @s");
+            mc.getSingleplayerServer().execute(() -> {
+                var p = mc.getSingleplayerServer().getPlayerList().getPlayers().getFirst();
+                p.openMenu(new net.minecraft.world.SimpleMenuProvider((id, bag, who) -> new ForgeMenu(id, bag, net.minecraft.world.inventory.ContainerLevelAccess.NULL), net.minecraft.network.chat.Component.literal("Forge")));
+                p.containerMenu.getSlot(0).set(new ItemStack(net.minecraft.core.registries.BuiltInRegistries.ITEM.get(ResourceLocation.parse("firstmark:set_staff"))));
+                p.containerMenu.getSlot(1).set(new ItemStack(net.minecraft.core.registries.BuiltInRegistries.ITEM.get(ResourceLocation.parse("firstmark:weapon_up_4"))));
+            });
         }, 30);
     }
 }

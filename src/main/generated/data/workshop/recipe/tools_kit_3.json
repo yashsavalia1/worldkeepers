@@ -1,1 +1,1 @@
-{"type":"minecraft:crafting_shaped","category":"misc","key":{"B":{"item":"workshop:black_steel"},"O":{"item":"workshop:old_paint"},"G":{"item":"workshop:hot_glue"},"M":{"item":"workshop:toy_motor"}},"pattern":["BOB","GMG"],"result":{"id":"workshop:tools_kit_3","count":1}}
+{"type":"minecraft:crafting_shaped","category":"misc","key":{"B":{"item":"workshop:black_steel"},"O":{"item":"workshop:old_paint"},"G":{"item":"workshop:hot_glue"},"M":{"item":"workshop:toy_motor"}},"pattern":["BOB","GMG"],"result":{"id":"workshop:tools_kit_3","count":4}}

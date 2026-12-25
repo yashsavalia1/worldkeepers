@@ -19,7 +19,7 @@ block('correction', 'Correction Mark', 'cloth', [RED, '#a83028', '#e87064'], sha
 # --- fixtures ---------------------------------------------------------------------------------------------------------
 block('gateway_stone', 'Gateway Stone', 'bricks', ['#8d8a94', '#6c6974', '#b4b0ba'], shape='set', hard=4, blast=1200)
 block('gateway', 'Gateway', 'glass', ['#7fb0ff', '#e6f0ff', '#b49cff'], shape='pane', hard=-1, light=12, glow=True, solid=False, drops=None, use='gateway')
-block('forge', 'Celestial Forge', 'metal', ['#4a4a5a'], shape='prop', hard=4, blast=1200, light=11, sound='metal', use='forge', model=[
+block('forge', 'Forge', 'metal', ['#4a4a5a'], shape='prop', hard=4, blast=1200, light=11, sound='metal', use='forge', model=[
     B((1, 0, 1), (14, 3, 14), '#6c6974', 'stone'), B((3, 3, 3), (10, 3, 10), '#4a4a5a', 'metal'), B((0, 6, 2), (16, 5, 12), '#3c3c4c', 'metal'), B((2, 10.5, 4), (9, 1, 8), '#ffb347', 'glow', True), B((-2, 8, 5), (3, 2, 6), '#3c3c4c', 'metal'),
     B((12, 11, 4), (3, 4, 3), '#e0b84a', 'metal'), B((13, 11, 10), (1, 5, 1), '#8a6a42', 'wood'), B((11, 15, 9), (4, 2, 3), '#9a9aaa', 'metal')])
 block('arena_stone', 'Altar', 'stone', ['#8d8a94'], shape='prop', hard=-1, blast=3600000, light=7, drops=None, model=[

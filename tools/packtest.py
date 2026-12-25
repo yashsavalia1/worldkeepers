@@ -283,9 +283,9 @@ public final class PackHarness implements ClientModInitializer {
         String[] boxes = System.getProperty("harness.boxes", "").isEmpty() ? new String[0] : System.getProperty("harness.boxes").split(";");
         int k = part++;
         wait = 60;
-        if (k == 0) { shot(mc, "s0_back"); System.out.println("HARNESS SAVE at " + mc.player.blockPosition() + " screen " + mc.screen); if (mc.screen != null) mc.setScreen(null); }
+        if (k == 0) { run(mc, "gamemode creative"); shot(mc, "s0_back"); System.out.println("HARNESS SAVE at " + mc.player.blockPosition() + " screen " + mc.screen); if (mc.screen != null) mc.setScreen(null); }
         else if (k == 1) { shot(mc, "s1_look"); mc.setScreen(new InventoryScreen(mc.player)); }
-        else if (k == 2) { shot(mc, "s2_bag"); mc.setScreen(null); press(mc, "Worldkeepers: Map"); wait = 900; }
+        else if (k == 2) { shot(mc, "s2_bag"); mc.setScreen(null); press(mc, "Worldkeepers: Map"); wait = 500; }
         else if (k == 3) { shot(mc, "s3_map"); mc.setScreen(null); press(mc, "Worldkeepers: Journal"); }
         else if (k == 4) { shot(mc, "s4_journal"); if (mc.screen != null) mc.setScreen(null); wait = 20; }
         else if (k == 5) { System.out.println("HARNESS SAVE LOOKED"); run(mc, "gamemode creative"); wait = 20; }
@@ -614,6 +614,7 @@ public final class PackHarness implements ClientModInitializer {
         if (++calm == 2 && shots++ < 30) Screenshot.grab(new File(System.getProperty("harness.out")), RUN + "_" + shots + ".png", mc.getMainRenderTarget(), c -> {});
         if (calm < 4) return;
         if (s instanceof TitleScreen) {
+            if (System.getProperty("harness.hold") instanceof String hold && !new File(hold).exists()) return;  // the server gets its update while this game is open
             if (JOIN.isEmpty()) { if (++title == 6) end(mc, "TITLE"); }
             else if (!asked) { asked = true; if (JOIN.contains("#")) mc.setScreen(new EditServerScreen(s, ok -> connect(mc, s), data)); else connect(mc, s); }
         } else if (s instanceof EditServerScreen) {  // where a player puts the address with the server's fingerprint

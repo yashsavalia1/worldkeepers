@@ -84,7 +84,7 @@ item('set_legs', 'Clock Leggings', 'Part of the Clock Set.', type='gear', new=Tr
 craft('set_legs', 'BRB/F F', B='brass_sheet', F='red_quill', R='red_cord')
 item('set_boots', 'Clock Boots', 'Part of the Clock Set.', type='gear', new=True)
 craft('set_boots', 'R R/B B', B='brass_sheet', R='red_cord')
-item('tools_kit_1', 'Brass Tool Upgrade', 'Put it on your tools at the forge.', new=True)
+item('tools_kit_1', 'Brass Tool Upgrade', 'Use it at a forge with a pickaxe, axe, shovel or hoe. One for each tool. Any will do, stone is enough.', new=True)
 craft('tools_kit_1', 'BBB/ R ', B='brass_sheet', R='red_cord')
 upgrade('tools', 1, 'tools_kit_1', 'Your pickaxe can mine Cloudy Amber.')
 item('visitors_pin', 'Visitor Badge', 'Wear it to dodge each enemy\'s first hit.', type='gear')
@@ -100,13 +100,13 @@ make('cook', 'wednesday_soup', 'winter_pear*1', 'late_thyme*1', 'mc:potato*1')
 
 # --- levels 2 to 4: more of the last things, something gathered, something from a dungeon ---
 # The weapon goes the way of the clockmaker: gears out of old clocks, oil, springs, amber and lenses.
-item('weapon_up_2', 'Clock Weapon Level 2', 'Put it on your Clock Weapon at the forge.', new=True)
+item('weapon_up_2', 'Clock Weapon Level 2', 'Use it at a forge with your Clock Weapon.', new=True)
 craft('weapon_up_2', 'GOG/ S /G G', G='clock_gear', O='clock_oil', S='clock_spring')
 upgrade('weapon', 2, 'weapon_up_2', 'Land three hits in a row on the tick to swing faster.')
-item('weapon_up_3', 'Clock Weapon Level 3', 'Put it on your Clock Weapon at the forge.', new=True)
+item('weapon_up_3', 'Clock Weapon Level 3', 'Use it at a forge with your Clock Weapon.', new=True)
 craft('weapon_up_3', 'ASA/OGO/ S ', A='sea_amber', S='clock_spring', O='clock_oil', G='clock_gear')
 upgrade('weapon', 3, 'weapon_up_3', 'A hit on the tick lands again one second later, at half strength.')
-item('weapon_up_4', 'Clock Weapon Level 4', 'Put it on your Clock Weapon at the forge.', new=True)
+item('weapon_up_4', 'Clock Weapon Level 4', 'Use it at a forge with your Clock Weapon.', new=True)
 craft('weapon_up_4', 'ALA/S S/ALA', A='sea_amber', L='clean_lens', S='clock_spring')
 upgrade('weapon', 4, 'weapon_up_4', 'Enemies you froze with the Stop Watch take double damage.')
 # The armor goes the way of the tailor: feathers, curtains, hard paper and gold.
@@ -116,13 +116,13 @@ item('glued_paper', 'Glued Paper', 'Wet and soft. Press it to get Hard Paper.', 
 loose('glued_paper*2', 'paper_dust*3', 'fish_glue*1')
 item('hard_paper', 'Hard Paper', 'Glue and the Press make it as hard as wood. For your armor.', new=True)
 make('press', 'hard_paper', 'glued_paper')
-item('armor_up_2', 'Clock Armor Level 2', 'Put it on your Clock Armor at the forge.', new=True)
+item('armor_up_2', 'Clock Armor Level 2', 'Use it at a forge, one for each piece of Clock Armor.', new=True)
 craft('armor_up_2', 'F F/CRC/ F ', F='red_quill', C='velvet_drape', R='red_cord')
 upgrade('armor', 2, 'armor_up_2', 'Falls hurt you only half as much.')
-item('armor_up_3', 'Clock Armor Level 3', 'Put it on your Clock Armor at the forge.', new=True)
+item('armor_up_3', 'Clock Armor Level 3', 'Use it at a forge, one for each piece of Clock Armor.', new=True)
 craft('armor_up_3', 'PCP/FCF/ C ', P='hard_paper', C='velvet_drape', F='red_quill')
 upgrade('armor', 3, 'armor_up_3', 'Roll just before a hit to slow the enemy for three seconds.')
-item('armor_up_4', 'Clock Armor Level 4', 'Put it on your Clock Armor at the forge.', new=True)
+item('armor_up_4', 'Clock Armor Level 4', 'Use it at a forge, one for each piece of Clock Armor.', new=True)
 craft('armor_up_4', 'PGP/CGC/P P', P='hard_paper', G='gold_frame', C='velvet_drape')
 upgrade('armor', 4, 'armor_up_4', 'Each time you hit back, you reduce the damage you\'ll take later.')
 
@@ -131,18 +131,18 @@ item('gallery_key', 'Gallery Key', 'Opens the Shuttered Gallery. The shutters sh
 craft('gallery_key', 'KA/ S', K='keepers_keys', A='sea_amber', S='steel_sheet')
 
 # --- level 5: weapon with a hand of the Walking Clock, armor with a helmet of the Old Knight. Maxed out before the final boss ---
-item('weapon_up_5', 'Clock Weapon Level 5', 'Put it on your Clock Weapon at the forge. This is the last level.', new=True)
+item('weapon_up_5', 'Clock Weapon Level 5', 'Use it at a forge with your Clock Weapon. This is the last level.', new=True)
 craft('weapon_up_5', 'ALA/LHL/ASA', A='sea_amber', L='clean_lens', H='big_clock_hand', S='clock_spring')
 upgrade('weapon', 5, 'weapon_up_5', 'Every twelfth hit stops the enemy for two seconds. It only slows bosses.')
-item('armor_up_5', 'Clock Armor Level 5', 'Put it on your Clock Armor at the forge. This is the last level.', new=True)
+item('armor_up_5', 'Clock Armor Level 5', 'Use it at a forge, one for each piece of Clock Armor. This is the last level.', new=True)
 craft('armor_up_5', 'PGP/GHG/PCP', P='hard_paper', G='gold_frame', H='eighty_eighth_helm', C='velvet_drape')
 upgrade('armor', 5, 'armor_up_5', 'Once a minute, when you are nearly beaten, all enemies around you freeze for three seconds.')
 
 # --- better tools ---
-item('tools_kit_2', 'Spring Tool Upgrade', 'Put it on your tools at the forge.', new=True)
+item('tools_kit_2', 'Spring Tool Upgrade', 'Use it at a forge with a pickaxe, axe, shovel or hoe. One for each tool.', new=True)
 craft('tools_kit_2', 'ASA/ G ', A='sea_amber', S='clock_spring', G='clock_gear')
 upgrade('tools', 2, 'tools_kit_2', 'You mine a whole vein of ore at once. Only ore, never plain stone.')
-item('tools_kit_3', 'Lamp Tool Upgrade', 'Put it on your tools at the forge.', new=True)
+item('tools_kit_3', 'Lamp Tool Upgrade', 'Use it at a forge with a pickaxe, axe, shovel or hoe. One for each tool.', new=True)
 craft('tools_kit_3', 'CLC/ G ', C='firstmark:signal_crystal', L='clean_lens', G='clock_gear')
 upgrade('tools', 3, 'tools_kit_3', 'Every fourth ore you mine drops again after one second.')
 

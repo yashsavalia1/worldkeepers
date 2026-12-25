@@ -502,7 +502,7 @@ public final class GearProbe {
     }
 
     public static void better(GameTestHelper t, ServerPlayer p) {
-        // All 33 upgrades exist, and one of each goes on all tools at once.
+        // All 33 upgrades exist, one for each tool, and only one after the other.
         stand(t, p);
         List<Item> kinds = List.of(Items.STONE_PICKAXE, Items.STONE_AXE, Items.STONE_SHOVEL);
         for (int i = 0; i < 3; i++) p.getInventory().setItem(i, new ItemStack(kinds.get(i)));
@@ -517,14 +517,14 @@ public final class GearProbe {
             int n = Integer.parseInt(step.substring(step.indexOf(':') + 1));
             Item kit = BuiltInRegistries.ITEM.get(ResourceLocation.fromNamespaceAndPath(ns, "tools_kit_" + n));
             check(t, kit != Items.AIR, "no item for " + step);
-            check(t, !ToolSteps.put(p, ns + ":tools_kit_" + n), step + " went on without the upgrade");
-            p.getInventory().setItem(9, new ItemStack(kit, 2));
-            // A hoe made later learns what the others can do.
-            if (step.equals("museum:2")) p.getInventory().setItem(3, new ItemStack(Items.STONE_HOE));
-            var job = dev.worldkeepers.combat.Forge.jobs(p, Keeper.of(p).tag()).stream().filter(j -> j.key().equals("tools:" + ns + ":tools_kit_" + n)).findFirst().orElse(null);
-            check(t, job != null && !job.text().isEmpty() && ToolSteps.has(job.then(), ns, n) && !ToolSteps.has(job.now(), ns, n), step + " at the forge: " + job);
-            check(t, ToolSteps.put(p, ns + ":tools_kit_" + n) && p.getInventory().countItem(kit) == 1, step + " cost " + p.getInventory().countItem(kit));
-            check(t, !ToolSteps.put(p, ns + ":tools_kit_" + n) && ToolSteps.jobs(p).stream().noneMatch(j -> j.key().endsWith(ns + ":tools_kit_" + n)), step + " went on twice");
+            String id = ns + ":tools_kit_" + n;
+            check(t, dev.worldkeepers.combat.Probe.make(p, id) == 0, step + " went on without the upgrade");
+            if (n == 1) for (int later = 2; later <= 3; later++) check(t, ToolSteps.put(p.getInventory().getItem(0), new ItemStack(BuiltInRegistries.ITEM.get(ResourceLocation.fromNamespaceAndPath(ns, "tools_kit_" + later)))) == null, step + ": number " + later + " goes on first");
+            p.getInventory().setItem(9, new ItemStack(kit, 5));
+            if (step.equals("firstmark:1")) p.getInventory().setItem(3, new ItemStack(Items.IRON_HOE));
+            check(t, dev.worldkeepers.combat.Probe.make(p, id) == 4 && p.getInventory().countItem(kit) == 1, step + " cost " + (5 - p.getInventory().countItem(kit)));
+            check(t, dev.worldkeepers.combat.Probe.make(p, id) == 0, step + " went on twice");
+            pick = p.getInventory().getItem(0);
             check(t, told.contains("tools:" + step) && ToolSteps.owns(p, ns, n), step + " told nobody");
             if (step.equals("firstmark:1")) check(t, pick.getHoverName().getString().equals("Steel Pickaxe"), "called " + pick.getHoverName().getString());
         }

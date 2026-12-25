@@ -1,1 +1,1 @@
-{"type":"minecraft:crafting_shaped","category":"misc","key":{"V":{"item":"sleeping_kingdom:red_velvet"},"L":{"item":"sleeping_kingdom:lavender_powder"},"C":{"item":"sleeping_kingdom:shiny_crest"}},"pattern":["VLV","LCL","VLV"],"result":{"id":"sleeping_kingdom:armor_up_5","count":1}}
+{"type":"minecraft:crafting_shaped","category":"misc","key":{"V":{"item":"sleeping_kingdom:red_velvet"},"L":{"item":"sleeping_kingdom:lavender_powder"},"C":{"item":"sleeping_kingdom:shiny_crest"}},"pattern":["VLV","LCL","VLV"],"result":{"id":"sleeping_kingdom:armor_up_5","count":4}}

@@ -31,7 +31,10 @@ def text():
                    weapons={w: [list(x) for x in weapons.weapons(w)] for w in check.ORDER}, rare={w: rare.of(w) for w in check.ORDER}, spoils={w: loot.spoils(run, w) for w in check.ORDER},
                    shops={w: coins.shop(w) for w in check.ORDER}, enchants={**lists(enchants), 'worlds': {w: enchants.of(w) for w in check.ORDER}}, coins=lists(coins), farming=lists(farming), gacha={w: gacha(run, w) for w in check.ORDER}, storage=lists(storage), travel=lists(travel),
                    needs={w: {i: math.ceil(n - 1e-6) for i, n in loot.raws(run, sum(map(list, loot.wanted(run, w)), [])).items() if run.kind.get(i) in ('loot', 'scavenge', 'miniboss')} for w in check.ORDER})
-        return json.dumps(plain(out), ensure_ascii=False, separators=(',', ':'), sort_keys=False)
+        out = plain(out)
+        for W in out['worlds'].values():
+            for r in W['recipes']: r['n'] *= plan.batch(r['out'])
+        return json.dumps(out, ensure_ascii=False, separators=(',', ':'), sort_keys=False)
     finally: sys.path[:] = old
 
 

@@ -29,7 +29,7 @@ public final class Enchanting {
         EnchantMenu.init();
         Town.init();
         Hits.init();
-        dev.worldkeepers.combat.Forge.add(new Moving());
+        dev.worldkeepers.combat.Forge.add(Moving::move);
         PayloadTypeRegistry.playC2S().register(EnchantMenu.Wish.TYPE, EnchantMenu.Wish.CODEC);
         ServerPlayNetworking.registerGlobalReceiver(EnchantMenu.Wish.TYPE, (wish, c) -> {
             if (c.player().containerMenu instanceof EnchantMenu m && m.containerId == wish.menu() && m.stillValid(c.player())) m.enchant(c.player(), wish.want());

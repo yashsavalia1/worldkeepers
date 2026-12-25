@@ -181,13 +181,9 @@ public final class EnchantingTests implements FabricGameTest {
         ItemStack old = new ItemStack(low), now = new ItemStack(high);
         Enchants.Entry e = Enchants.fits(t.getLevel().registryAccess(), old).getFirst();
         old.enchant(Enchants.holder(t.getLevel().registryAccess(), e), e.levels());
-        p.getInventory().setItem(3, old);
-        p.getInventory().setItem(4, now);
-        var jobs = Forge.jobs(p, dev.worldkeepers.core.Keeper.of(p).tag()).stream().filter(j -> j.key().startsWith("move:")).toList();
-        t.assertTrue(jobs.size() == 1 && jobs.getFirst().cost().isEmpty() && Enchants.level(jobs.getFirst().then(), e.id()) == e.levels(), "jobs " + jobs);
-        t.assertTrue(Probe.make(p, jobs.getFirst().key()), "the forge does not do it");
-        t.assertTrue(Enchants.level(p.getInventory().getItem(4), e.id()) == e.levels() && !p.getInventory().getItem(3).isEnchanted(), "not moved");
-        t.assertTrue(Forge.jobs(p, dev.worldkeepers.core.Keeper.of(p).tag()).stream().noneMatch(j -> j.key().startsWith("move:")), "still something to move");
+        Forge.Done d = Forge.combine(now, old);
+        t.assertTrue(d != null && Enchants.level(d.out(), e.id()) == e.levels() && d.left() != null && d.left().is(low) && !d.left().isEnchanted(), "not moved: " + d);
+        t.assertTrue(old.isEnchanted() && !now.isEnchanted() && Forge.combine(old, now) == null && Forge.combine(now, d.left()) == null, "looking at it changed something, or it goes backwards");
         CombatTests.leave(p);
         t.succeed();
     }

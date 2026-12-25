@@ -112,15 +112,10 @@ public final class Brawl {
         return m.striker.now() == null ? "" : m.striker.now().json.toString();
     }
 
-    /** What comes around the player when the game's own spawning gets its turn often. */
+    /** What comes around the player when the spawning gets its turn often. */
     public Set<String> comes() {
         Set<String> out = new TreeSet<>();
-        ServerLevel level = p.serverLevel();
-        for (int i = 0; i < 300; i++) {
-            double a = level.random.nextDouble() * Math.PI * 2, r = 26 + level.random.nextDouble() * 30;
-            int x = (int) (p.getX() + Math.cos(a) * r), z = (int) (p.getZ() + Math.sin(a) * r);
-            net.minecraft.world.level.NaturalSpawner.spawnCategoryForPosition(net.minecraft.world.entity.MobCategory.MONSTER, level, new BlockPos(x, level.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z), z));
-        }
+        for (int i = 0; i < 300; i++) Spawner.fill(p);
         for (WkMob m : p.serverLevel().getEntitiesOfClass(WkMob.class, p.getBoundingBox().inflate(80, 40, 80), m -> m.fight == null)) out.add(m.contentId());
         return out;
     }

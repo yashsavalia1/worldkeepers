@@ -45,7 +45,7 @@ raw('seal_of_office', 'Crown Core', 'boss', 'The Chalk King drops 3, all for you
 raw('kings_chalk', "King's Chalk", 'boss', 'The Chalk King breaks into 8 pieces. Use them all for your own throne.', where='chair_hall', new=True)
 
 # --- first steps ---
-item('world_map', 'Palace Map', 'Shows the three courts, all other places and the throne.', type='gear', new=True)
+item('world_map', 'Palace Map', 'Right-click it to open your map (or press M). It draws the land and shows every place of the palace and the throne.', type='gear', new=True)
 craft('world_map', 'PPP/PFP/PPP', P='mc:paper', F='mc:feather')
 item('state_timber', 'Palace Timber', 'Dark Oak Logs cut with a saw. For handles and for your own throne.')
 make('saw', 'state_timber*4', 'mc:dark_oak_log')

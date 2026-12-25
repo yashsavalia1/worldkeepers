@@ -4,6 +4,7 @@ tools/packtest.py [seconds] all       the optional ones too
 tools/packtest.py lock [slug ...]     ask Modrinth for the newest file of those mods (without names: of entries that have no file yet)
 tools/packtest.py tour a,b,c [both] [--shader FILE.zip [K=V,K=V]]   photograph those scenes of our mod in the released game and measure frames
 tools/packtest.py box <user@host>      on the Linux computer, in a closed session: a dedicated server with the whole pack, the hidden game joins it, counts recipes in EMI by mod, opens menus and settings, looks at machines
+tools/packtest.py update <user@host>   there too: a player with this pack joins a server that then gets a made-up next version, starts again, and once more with the server off. Pictures and logs: build/packtest/update
 --with <file,file>                    these jars too, --pack <file,file> these files into resourcepacks
 --jar <file>                          use this build of our mod instead of build/libs
 --java "-Xmx4G"                       these flags for Java, as the players have them, instead of the small ones
@@ -34,7 +35,7 @@ def lock(only):
     have, needs, clash = {info[m["slug"]]["id"] for m in mods} | {FABRIC_API}, [], []
     for m in mods:
         p = info[m["slug"]]
-        if m["slug"] in only or not only and "url" not in m:
+        if m["slug"] in only or not only and "url" not in m:  # automodpack by hand: its newest "release" is the old line 4
             found = ask(f"/project/{m['slug']}/version?loaders=%5B%22{'iris' if p['project_type'] == 'shader' else 'fabric'}%22%5D&game_versions=%5B%221.21.1%22%5D")
             v = next((v for v in found if v["version_type"] == "release"), found[0])
             f = next((f for f in v["files"] if f["primary"]), v["files"][0])
@@ -270,6 +271,41 @@ public final class PackHarness implements ClientModInitializer {
     private static String NAME = "";
 
     /** Joins the server, then everything a player could open. A crash ends the game, and that is the answer. */
+    private int part;
+
+    private static void press(Minecraft mc, String name) {
+        for (KeyMapping k : mc.options.keyMappings) if (k.getName().equals(name)) KeyMapping.click(net.fabricmc.fabric.api.client.keybinding.v1.KeyBindingHelper.getBoundKeyOf(k));
+    }
+
+    /** Somebody who comes back to their save: looks around, at the map, the journal, the bag, and into boxes. harness.boxes: x,y,z;x,y,z */
+    private void visit(Minecraft mc) {
+        if (wait-- > 0) return;
+        String[] boxes = System.getProperty("harness.boxes", "").isEmpty() ? new String[0] : System.getProperty("harness.boxes").split(";");
+        int k = part++;
+        wait = 60;
+        if (k == 0) { shot(mc, "s0_back"); System.out.println("HARNESS SAVE at " + mc.player.blockPosition() + " screen " + mc.screen); if (mc.screen != null) mc.setScreen(null); }
+        else if (k == 1) { shot(mc, "s1_look"); mc.setScreen(new InventoryScreen(mc.player)); }
+        else if (k == 2) { shot(mc, "s2_bag"); mc.setScreen(null); press(mc, "Worldkeepers: Map"); wait = 900; }
+        else if (k == 3) { shot(mc, "s3_map"); mc.setScreen(null); press(mc, "Worldkeepers: Journal"); }
+        else if (k == 4) { shot(mc, "s4_journal"); if (mc.screen != null) mc.setScreen(null); wait = 20; }
+        else if (k == 5) { System.out.println("HARNESS SAVE LOOKED"); run(mc, "gamemode creative"); wait = 20; }
+        else if ((k - 6) / 3 < boxes.length) {
+            String[] at = boxes[(k - 6) / 3].split(",");
+            BlockPos b = new BlockPos(Integer.parseInt(at[0]), Integer.parseInt(at[1]), Integer.parseInt(at[2]));
+            switch ((k - 6) % 3) {
+                case 0 -> { run(mc, "tp @s " + (b.getX() + .5) + " " + (b.getY() + 1) + " " + (b.getZ() + .5)); wait = 50; }
+                case 1 -> { mc.gameMode.useItemOn(mc.player, InteractionHand.MAIN_HAND, new BlockHitResult(Vec3.atCenterOf(b), Direction.UP, b, false)); wait = 25; }
+                default -> {
+                    List<String> in = new ArrayList<>();
+                    var menu = mc.player.containerMenu;
+                    if (menu != mc.player.inventoryMenu) for (int i = 0; i < Math.min(27, menu.slots.size()); i++) if (menu.slots.get(i).hasItem()) in.add(menu.slots.get(i).getItem().toString());
+                    System.out.println("HARNESS BOX " + boxes[(k - 6) / 3] + " " + mc.level.getBlockState(b).getBlock() + " open=" + (menu != mc.player.inventoryMenu) + " " + in);
+                    mc.player.closeContainer(); wait = 10;
+                }
+            }
+        } else { System.out.println("HARNESS DONE"); mc.stop(); wait = 9999; }
+    }
+
     private void mods(Minecraft mc) {
         if (wait-- > 0) return;
         switch (state++) {
@@ -343,6 +379,7 @@ public final class PackHarness implements ClientModInitializer {
     }
 
     private void step(Minecraft mc) {
+        if (System.getProperty("harness.save") != null && state > 2) { visit(mc); return; }
         if (System.getProperty("harness.join") != null) { mods(mc); return; }
         if (TOUR.length > 0 && state > 3) { tour(mc); return; }
         if (wait-- > 0) return;
@@ -453,11 +490,11 @@ public final class PackHarness implements ClientModInitializer {
 '''
 
 
-def harness(cp):
+def harness(cp, source=None):
     """Compiles against readable names, then translates to the names of the released game."""
     src, cls, jar = OUT / "src/harness", OUT / "classes", OUT / "harness.jar"
     for d in (src / "mixin", cls): shutil.rmtree(d, ignore_errors=True); d.mkdir(parents=True)
-    (src / "PackHarness.java").write_text(HARNESS)
+    (src / "PackHarness.java").write_text(source or HARNESS)
     shutil.copy(ROOT / "tools/shots/src/harness/mixin/WindowMixin.java", src / "mixin")
     shutil.copy(ROOT / "tools/shots/res/harness.mixins.json", cls)
     (cls / "fabric.mod.json").write_text(json.dumps({"schemaVersion": 1, "id": "harness", "version": "1.0.0", "environment": "client", "entrypoints": {"client": ["harness.PackHarness"]}, "mixins": ["harness.mixins.json"]}))
@@ -512,6 +549,181 @@ echo "game ended with $?"; sleep 3; kill $S; for i in $(seq 40); do kill -0 $S 2
     done = "HARNESS DONE" in (got / "game.log").read_text(errors="replace"); print("BOX PACK OK" if done else "BOX PACK FAILED", got); sys.exit(0 if done else 1)
 
 
+# Joins, presses what a player would press in AutoModpack's windows, says what is loaded, and leaves.
+UPDATE = r'''
+package harness;
+
+import net.fabricmc.api.ClientModInitializer;
+import net.fabricmc.loader.api.FabricLoader;
+import net.minecraft.client.*;
+import net.minecraft.client.gui.components.*;
+import net.minecraft.client.gui.components.events.*;
+import net.minecraft.client.gui.screens.*;
+import net.minecraft.client.multiplayer.ServerData;
+import net.minecraft.client.multiplayer.resolver.ServerAddress;
+import java.io.File;
+import java.util.*;
+
+public final class PackHarness implements ClientModInitializer {
+    private static final String JOIN = System.getProperty("harness.join", ""), RUN = System.getProperty("harness.run");
+    private String last = "";
+    private int calm, inside, title, shots;
+    private boolean asked, trusted;
+
+    @Override
+    public void onInitializeClient() {
+        FabricLoader.getInstance().getAllMods().stream().filter(m -> m.getContainingMod().isEmpty()).map(m -> m.getMetadata().getId() + " " + m.getMetadata().getVersion() + " " + m.getOrigin()).sorted().forEach(m -> System.out.println("HARNESS MOD " + m));
+        Thread t = new Thread(() -> {
+            while (true) {
+                try { Thread.sleep(500); } catch (InterruptedException e) { return; }
+                Minecraft mc = Minecraft.getInstance();
+                if (mc != null) mc.submit(() -> { try { step(mc); } catch (Throwable x) { System.out.println("HARNESS ERROR " + x); x.printStackTrace(System.out); mc.stop(); } }).join();
+            }
+        }, "pack-harness");
+        t.setDaemon(true);
+        t.start();
+    }
+
+    private static void widgets(ContainerEventHandler of, List<AbstractWidget> into) {
+        for (GuiEventListener c : of.children()) {
+            if (c instanceof AbstractWidget w) into.add(w);
+            if (c instanceof ContainerEventHandler h) widgets(h, into);
+        }
+    }
+
+    private void end(Minecraft mc, String how) {
+        System.out.println("HARNESS KEYS jump=" + mc.options.keyJump.saveString() + " fov=" + mc.options.fov().get());
+        System.out.println("HARNESS " + how);
+        mc.stop();
+    }
+
+    private void step(Minecraft mc) {
+        if (mc.getOverlay() != null) return;
+        Screen s = mc.screen;
+        if (mc.level != null && mc.player != null) {
+            if (++inside == 16) Screenshot.grab(new File(System.getProperty("harness.out")), RUN + "_in.png", mc.getMainRenderTarget(), c -> {});
+            if (inside == 20) end(mc, "JOINED");
+            return;
+        }
+        if (s == null) return;
+        List<AbstractWidget> all = new ArrayList<>(); widgets(s, all);
+        StringBuilder b = new StringBuilder(s.getClass().getName() + " '" + s.getTitle().getString() + "'");
+        for (AbstractWidget w : all) if (w.visible) b.append(" [").append(w.getMessage().getString()).append(w.active ? "]" : "](off)");
+        String now = b.toString().replace('\n', ' ');
+        if (!now.equals(last)) { System.out.println("HARNESS SCREEN " + now); last = now; calm = 0; return; }
+        if (++calm == 2 && shots++ < 30) Screenshot.grab(new File(System.getProperty("harness.out")), RUN + "_" + shots + ".png", mc.getMainRenderTarget(), c -> {});
+        if (calm < 4) return;
+        if (s instanceof TitleScreen) {
+            if (JOIN.isEmpty()) { if (++title == 6) end(mc, "TITLE"); }
+            else if (!asked) { asked = true; if (JOIN.contains("#")) mc.setScreen(new EditServerScreen(s, ok -> connect(mc, s), data)); else connect(mc, s); }
+        } else if (s instanceof EditServerScreen) {  // where a player puts the address with the server's fingerprint
+            List<EditBox> boxes = all.stream().filter(w -> w instanceof EditBox).map(w -> (EditBox) w).toList();
+            boxes.get(0).setValue("Test"); boxes.get(1).setValue(JOIN);
+            for (AbstractWidget w : all) if (w instanceof Button && w.active && w.getMessage().getString().equals("Done")) { press(s, w); return; }
+        } else if (s instanceof DisconnectedScreen) end(mc, "DISCONNECTED");
+        else if (s.getClass().getName().contains("automodpack")) {
+            for (AbstractWidget w : all) if (!trusted && w.visible && w.getMessage().getString().startsWith("Trust this modpack")) { trusted = true; press(s, w); return; }
+            for (String want : List.of("Download", "Install", "Update", "Close game", "Continue")) for (AbstractWidget w : all) if (w.visible && w.active && w.getMessage().getString().equals(want)) { if (want.equals("Close game")) System.out.println("HARNESS CLOSES"); press(s, w); calm = 0; return; }
+        }
+        if (calm == 80) end(mc, "STUCK");
+    }
+
+    private final ServerData data = new ServerData("Test", JOIN, ServerData.Type.OTHER);
+
+    private void connect(Minecraft mc, Screen s) {
+        System.out.println("HARNESS CONNECTS " + data.ip);
+        ConnectScreen.startConnecting(s, mc, ServerAddress.parseString(data.ip), data, false, null);
+    }
+
+    private static void press(Screen s, AbstractWidget w) {
+        System.out.println("HARNESS PRESS " + w.getMessage().getString());
+        double x = w.getX() + 8, y = w.getY() + Math.min(w.getHeight() / 2, 8);
+        if (s.mouseClicked(x, y, 0)) s.mouseReleased(x, y, 0);
+    }
+}
+'''
+
+
+def made_up(jar, version, to):
+    """The same jar under another version."""
+    import zipfile
+    with zipfile.ZipFile(jar) as a, zipfile.ZipFile(to, "w", zipfile.ZIP_DEFLATED) as b:
+        for i in a.infolist():
+            data = a.read(i)
+            if i.filename == "fabric.mod.json": data = json.dumps(json.loads(data) | {"version": version}).encode()
+            b.writestr(i, data)
+    return to
+
+
+def release(jar, version, base, mods=None, change=None):
+    """The whole pack of a version in a folder of its own."""
+    shutil.rmtree(base, ignore_errors=True); base.mkdir(parents=True)
+    shutil.copytree(ROOT / "pack/companions", base / "companions"); (base / "companions.json").write_text(json.dumps(mods or json.loads(LIST.read_text())))
+    for rel, text in (change or {}).items(): (base / "companions/overrides" / rel).write_text(text)
+    was = pack.PACK, pack.VERSION, pack.JAR, pack.MRPACK
+    pack.PACK, pack.VERSION, pack.JAR = base, version, f"worldkeepers-{version}.jar"; pack.MRPACK = base / f"{pack.NAME}-{version}.mrpack"
+    try: pack.make(made_up(jar, version, OUT / pack.JAR))
+    finally: pack.PACK, pack.VERSION, pack.JAR, pack.MRPACK = was
+
+
+def update(host, jar):
+    """Own folder ~/wkupdate there. The box's sealed desktop, but with the network: AutoModpack asks Modrinth. Port and voice only on 127.0.0.1."""
+    import zipfile
+    sh = lambda c: subprocess.run(["ssh", "-o", "BatchMode=yes", "-o", "ServerAliveInterval=20", host, c], capture_output=True, text=True)
+    home = sh("echo $HOME").stdout.strip(); top, proof = f"{home}/wkupdate", f"{home}/wkproof"; far = lambda p: str(p).replace("/Users/", f"{proof}/Users/")
+    now = pack.VERSION; later = now.rsplit(".", 1)[0] + f".{int(now.rsplit('.', 1)[1]) + 1}"
+    mods = json.loads(LIST.read_text()); old = [dict(m) for m in mods]
+    v = next(v for v in ask("/project/modmenu/version?loaders=%5B%22fabric%22%5D&game_versions=%5B%221.21.1%22%5D") if v["files"][0]["filename"] != next(m for m in mods if m["slug"] == "modmenu")["file"])
+    next(m for m in old if m["slug"] == "modmenu").update(file=v["files"][0]["filename"], url=v["files"][0]["url"], size=v["files"][0]["size"], **v["files"][0]["hashes"])
+    place = OUT / "update"; shutil.rmtree(place, ignore_errors=True)
+    release(jar, now, place / "one", old); release(jar, later, place / "two", change={"config/yosbr/config/neat-client.json5": "{}\n"})
+    # The player's folder as a launcher makes it from the .mrpack.
+    game = place / "game"; files = {m["file"]: m for m in old}
+    with zipfile.ZipFile(next((place / "one").glob("*.mrpack"))) as z:
+        for n in z.namelist():
+            if n.startswith(("overrides/", "client-overrides/")): (f := game / n.split("/", 1)[1]).parent.mkdir(parents=True, exist_ok=True); f.write_bytes(z.read(n))
+        for f in json.loads(z.read("modrinth.index.json"))["files"]: (to := game / f["path"]).parent.mkdir(parents=True, exist_ok=True); shutil.copy2(fetch(files[to.name.removesuffix(".disabled")]), to)
+    dev = check.cp("clientRuntime"); shutil.copy2(harness(dev, UPDATE), place / "harness.jar")
+    libs = [c for c in dev if "/loom-cache/" not in c and "/dev/lib/" not in c and "loom.mappings" not in c and "dev-launch-injector" not in c and "/net.fabricmc.fabric-api/" not in c and "natives-macos" not in c]
+    mc = [GRADLE / "fabric-loom/1.21.1/minecraft-client.jar", next(GRADLE.glob("modules-2/files-2.1/net.fabricmc/intermediary/1.21.1/*/intermediary-1.21.1-v2.jar"))]; server_jar = GRADLE / "fabric-loom/1.21.1/minecraft-extracted_server.jar"
+    (OUT / "files.txt").write_text("\n".join(str(f).lstrip("/") for f in [*libs, *mc, server_jar, GRADLE / "fabric-loom/assets"]) + "\n")
+    subprocess.run(["rsync", "-aLr", f"--files-from={OUT / 'files.txt'}", "/", f"{host}:{proof}/"], check=True)
+    sh(f"mkdir -p {top}"); subprocess.run(["rsync", "-a", "--delete", "--exclude=*.mrpack", f"{place}/", f"{host}:{top}/new/"], check=True)
+    natives = [f"{proof}/natives/{n}" for n in sh(f"ls {proof}/natives").stdout.split()]
+    server_cp = ":".join(map(far, [*(c for c in libs if c in set(check.cp("runtime"))), server_jar, mc[1]])); game_cp = ":".join([*map(far, libs), *natives, *map(far, mc)])
+    (place / "play.sh").write_text(f'''#!/bin/bash
+W={top}/run-$(date +%m%d-%H%M%S); mkdir -p $W/home $W/server; ln -sfn $W {top}/last; cd $W; export HOME=$W/home; J=$(ls {home}/wkfar/jdk/bin/java)
+cp -R {top}/new/game game; cp {top}/eula.txt server/
+serve() {{ # $1 the version: its files over the old ones, as UPDATE.md says
+cp -R {top}/new/$1/server/. server/; (cd server; ./get-mods.sh) > get-$1.log 2>&1 || {{ echo "GET-MODS FAILED"; tail -5 get-$1.log; exit 3; }}
+printf 'online-mode=false\\nserver-port=25871\\nserver-ip=127.0.0.1\\nlevel-type=minecraft\\\\:normal\\nlevel-seed=7\\nspawn-protection=0\\nallow-flight=true\\nview-distance=6\\nmax-tick-time=-1\\n' > server/server.properties
+mkdir -p server/config/voicechat; printf 'port=25872\\nbind_address=127.0.0.1\\n' > server/config/voicechat/voicechat-server.properties
+rm -f in; mkfifo in; (cd server; exec $J -Xmx3g -XX:+UseSerialGC -cp {server_cp} net.fabricmc.loader.impl.launch.knot.KnotServer nogui < ../in > ../server-$1.log 2>&1) & S=$!; exec 5> in
+for i in $(seq 400); do grep -q 'Done (' server-$1.log && break; kill -0 $S 2>/dev/null || break; sleep 1; done
+grep -q 'Done (' server-$1.log || {{ echo "SERVER $1 DID NOT START"; kill -9 $S; exit 3; }}
+echo 'automodpack invite 127.0.0.1:25871' >&5; sleep 5; echo "server $1 up, $(ls server/mods/worldkeepers-*)"; }}
+down() {{ echo stop >&5; for i in $(seq 60); do kill -0 $S 2>/dev/null || break; sleep 1; done; kill -9 $S 2>/dev/null; exec 5>&-; echo "server down"; }}
+play() {{ # $1 name of the start, $2 address or nothing
+echo "== $1"; (cd game; timeout 600 $J -Xmx4g -XX:+UseG1GC -Dautomodpack.data.root=$W/data -Dfabric.addMods={top}/new/harness.jar -Dharness.out=$W -Dharness.run=$1 -Dharness.join="$2" -cp {game_cp} net.fabricmc.loader.impl.launch.knot.KnotClient --username Dev --version 1.21.1 --accessToken 0 --assetIndex 1.21.1-17 --assetsDir {far(GRADLE / 'fabric-loom/assets')} --gameDir . --width 1280 --height 720 > ../game-$1.log 2>&1); echo "ended with $?"
+grep -E 'HARNESS (CONNECTS|JOINED|TITLE|DISCONNECTED|STUCK|ERROR|CLOSES|KEYS|PRESS)|HARNESS MOD (worldkeepers|modmenu|harness|automodpack) ' game-$1.log; echo "doubles: $(sed -n 's/.*HARNESS MOD \\([^ ]*\\) .*/\\1/p' game-$1.log | sort | uniq -d | tr '\\n' ' ')"
+echo "files: $(find game/mods game/automodpack \\( -name 'worldkeepers-*.jar' -o -name 'modmenu-*.jar' \\) | tr '\\n' ' ')"; sum "$1"; }}
+sum() {{ (cd game; sha1sum options.txt config/neat-client.json5 servers.dat 2>/dev/null | cut -c1-12,41- | tr '\\n' ' '; grep '"maxDistance"' config/neat-client.json5); }}
+until_in() {{ for n in 1 2 3; do play $1$n "$2"; grep -q 'HARNESS JOINED' game-$1$n.log && return; done; echo "NEVER JOINED: $1"; }}
+serve one; A=$(grep -ho '127.0.0.1:25871#amp2=[^ ]*' server-one.log | head -1); echo "invite: ${{A:0:30}}"
+until_in first "$A"
+sed -i 's/^key_key.jump:.*/key_key.jump:key.keyboard.j/; s/^fov:.*/fov:0.5/' game/options.txt; sed -i 's/"maxDistance": [0-9]*/"maxDistance": 33/' game/config/neat-client.json5; echo "changed by the player:"; sum
+down; serve two
+until_in second 127.0.0.1:25871
+down; play off ""; play off_join 127.0.0.1:25871
+echo ENDED
+''')
+    seal = sh(f"cat {proof}/sealed.sh").stdout.replace(" --net ", " ").replace("ip link set lo up; ", ""); (place / "sealed.sh").write_text(seal)
+    subprocess.run(["rsync", "-a", "--chmod=+x", str(place / "play.sh"), str(place / "sealed.sh"), f"{host}:{top}/"], check=True)
+    sh(f"cp ~/worldkeepers-server/eula.txt {top}/")
+    subprocess.run(["ssh", "-o", "BatchMode=yes", "-o", "ServerAliveInterval=20", host, f"MAC=wkupdate-home; mkdir -p {proof}/$MAC; MAC=$MAC {top}/sealed.sh {top}/play.sh"])
+    subprocess.run(["rsync", "-a", "--include=*.log", "--include=screenshots/", "--include=*.png", "--exclude=*", f"{host}:{top}/last/", f"{place}/got/"], check=True)
+
+
 def new_mods(run):
     """Ids of the mods that bring items, menus or settings of their own."""
     import zipfile
@@ -520,7 +732,7 @@ def new_mods(run):
 
 
 def boot(seconds, everything, tour='', jar=None, shader=True, other=None, options='', both=False, java=('-Xmx1900m', '-XX:+UseSerialGC'), extra=(), packs=(), host=None):
-    mods = [m for m in json.loads(LIST.read_text()) if everything or m["required"]]
+    mods = [m for m in json.loads(LIST.read_text()) if (everything or m["required"]) and m["slug"] != "automodpack"]  # it stops the join with its own windows, "update" tests it
     jars = [fetch(m) for m in mods]
     own = sorted((f for f in (check.MAIN / "build/libs").glob("worldkeepers-*.jar") if "sources" not in f.name), key=lambda f: f.stat().st_mtime)[-1:]
     if jar: own = [Path(jar).resolve()]
@@ -569,6 +781,7 @@ def boot(seconds, everything, tour='', jar=None, shader=True, other=None, option
 if __name__ == "__main__":
     a = sys.argv[1:]
     if a[:1] == ["lock"]: lock(a[1:])
+    elif a[:1] == ["update"]: update(a[1], a[a.index("--jar") + 1] if "--jar" in a else ROOT / "pack/mods" / pack.JAR)
     else:
         after = lambda k: a[a.index(k) + 1] if k in a else None
         more = {"extra": (after("--with") or "").split(",") if "--with" in a else (), "packs": after("--pack").split(",") if "--pack" in a else (), "host": after("box")}

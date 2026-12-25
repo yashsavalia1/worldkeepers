@@ -471,7 +471,7 @@ public final class PlayThroughTests implements FabricGameTest {
             }
             boolean hook = owns("workshop:grappling_hook"), wings = owns("false_heaven:sky_wings"), glide = owns("firstmark:glider");
             Set<BlockPos> tried = new HashSet<>();
-            for (int hop = 0; hop < 16 && beside(way, goal) == null && (hook || wings || glide); hop++) {
+            for (int hop = 0; hop < 60 && beside(way, goal) == null && (hook || wings || glide); hop++) {
                 List<BlockPos> from = new ArrayList<>();
                 way.keySet().stream().filter(q -> tried.stream().noneMatch(o -> o.closerThan(q, 5)) && dreams(q.getX()) == dreams(goal.getX())).sorted(Comparator.comparingDouble(q -> q.distSqr(goal))).limit(20000).forEach(q -> {
                     if (from.size() < 5 && from.stream().noneMatch(o -> o.closerThan(q, 5))) from.add(q);
@@ -2020,7 +2020,7 @@ public final class PlayThroughTests implements FabricGameTest {
                     long before = Marks.has(p);
                     int have = has(o.item());
                     boolean pays = before >= o.price();
-                    if (pays && (Shops.buy(p, i, 1) != 1 || Marks.has(p) != before - o.price() || has(o.item()) != have + o.n())) bad(who + " does not sell " + o.item() + " for " + o.price() + " to somebody with " + before + ": now " + Marks.has(p) + ", " + have + " became " + has(o.item()) + ", left today " + Shops.left(p, who, o));
+                    if (pays && (Shops.buy(p, i, 1) != 1 || Marks.has(p) != before - o.price() || has(o.item()) != have + o.n())) bad(who + " does not sell " + o.item() + " for " + o.price() + " to somebody with " + before + ": now " + Marks.has(p) + ", " + have + " became " + has(o.item()));
                     long then = Marks.has(p);
                     if (has(o.item()) >= o.n() && (Shops.sell(p, i, 1) != 1 || Marks.has(p) != then + o.back())) bad(who + " does not buy " + o.item() + ": " + then + " marks became " + Marks.has(p) + " and not " + o.back() + " more, spends " + Shops.purse(p, who) + ", bag " + StorySystem.count(p, o.item()));
                     say("SHOP " + who + " " + o.item() + ": " + (pays ? "bought and sold" : "too dear, " + o.price() + " with " + before + " marks") + ", now " + Marks.has(p));

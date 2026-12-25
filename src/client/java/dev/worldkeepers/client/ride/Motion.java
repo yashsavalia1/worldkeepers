@@ -10,7 +10,6 @@ import dev.worldkeepers.ride.Ride;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.Direction;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
@@ -22,9 +21,7 @@ import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.CampfireBlock;
-import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
-import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.EntityHitResult;
 import net.minecraft.world.phys.HitResult;
@@ -43,10 +40,10 @@ final class Motion {
     static int target;
 
     private static final int ROLL = 9, COOLDOWN = 20;
-    private static Vec3 dir = Vec3.ZERO, wall = Vec3.ZERO, vel = Vec3.ZERO;
-    private static boolean jump, sneak, sprint, airDodge, zip;
-    private static int air, noLedge, mantle, forward, held, blocked, tapDir = -1, tapAge, warm;
-    private static double length, top;
+    private static Vec3 dir = Vec3.ZERO, vel = Vec3.ZERO;
+    private static boolean jump, sneak, airDodge, zip;
+    private static int air, held, blocked, tapDir = -1, tapAge, warm;
+    private static double length;
     private static final boolean[] keys = new boolean[4];
 
     private Motion() {}
@@ -55,7 +52,7 @@ final class Motion {
         mode = "";
         airDodge = false;
         tilt = tiltO = rush = rushO = 0;
-        mantle = cooldown = 0;
+        cooldown = 0;
         target = 0;
     }
 
@@ -97,7 +94,6 @@ final class Motion {
         age++;
         tapAge++;
         if (cooldown > 0) cooldown--;
-        if (noLedge > 0) noLedge--;
         if (warm > 0) warm--;
         float lean = 0, fast = 0;
         double speed = p.getDeltaMovement().length();
@@ -109,10 +105,6 @@ final class Motion {
             // The hook leaves the view alone.
             case "swing" -> {}
             case "roll" -> lean = (float) dir.dot(look(p).yRot(-Mth.HALF_PI)) * 7;
-            case "slide" -> {
-                lean = -3;
-                fast = .35f;
-            }
             default -> {
                 if (p.getVehicle() instanceof Mount m) fast = (float) Mth.clamp((m.getDeltaMovement().length() - .6) / 1.2, 0, .8);
             }
@@ -147,7 +139,7 @@ final class Motion {
     }
 
     private static void dodge(LocalPlayer p) {
-        if (!free(p) || cooldown > 0 || p.isInWater() || mode.equals("hang")) return;
+        if (!free(p) || cooldown > 0 || p.isInWater()) return;
         if (!p.onGround()) {
             if (airDodge) return;
             airDodge = true;
@@ -241,10 +233,9 @@ final class Motion {
 
     /** In place of the game's own movement. False: the game does it. */
     static boolean travel(LocalPlayer p) {
-        boolean jumpNow = p.input.jumping, sneakNow = p.input.shiftKeyDown, jumped = jumpNow && !jump, ducked = sneakNow && !sneak, ran = sprint;
+        boolean jumpNow = p.input.jumping, sneakNow = p.input.shiftKeyDown, jumped = jumpNow && !jump, ducked = sneakNow && !sneak;
         jump = jumpNow;
         sneak = sneakNow;
-        sprint = p.isSprinting();
         boolean ground = p.onGround();
         air = ground ? 0 : air + 1;
         if (ground) {
@@ -252,19 +243,11 @@ final class Motion {
         }
         if (!free(p) || p.isInWater() || p.onClimbable()) {
             if (!mode.isEmpty()) set(p, "");
-            mantle = 0;
             return false;
-        }
-        if (mantle > 0) {
-            climb(p);
-            return true;
         }
         switch (mode) {
             case "roll" -> {
                 return roll(p, ground, jumped);
-            }
-            case "slide" -> {
-                return slide(p, ground, jumped, sneakNow);
             }
             case "glide" -> {
                 return glide(p, ground, jumped, ducked);
@@ -272,20 +255,8 @@ final class Motion {
             case "swing" -> {
                 return swing(p, jumped, ducked);
             }
-            case "hang" -> {
-                return hang(p, jumped, ducked);
-            }
             default -> {}
         }
-        if (ground) {
-            if (ducked && ran && p.getDeltaMovement().horizontalDistance() > .1) {
-                dir = wish(p) == Vec3.ZERO ? look(p) : wish(p);
-                startSlide(p, dir.scale(.52));
-                return slide(p, true, false, true);
-            }
-            return false;
-        }
-        if (ledge(p)) return hang(p, false, false);
         if (jumped && air > 1) {
             if (Jumps.jump(p)) return false;
             if (glider() > 0 && !p.getAbilities().mayfly && !chestFlies(p)) {
@@ -321,108 +292,6 @@ final class Motion {
         return true;
     }
 
-    private static void startSlide(LocalPlayer p, Vec3 v) {
-        vel = new Vec3(v.x, 0, v.z);
-        dir = vel.normalize();
-        set(p, "slide");
-        sound(p, "sfx.whoosh", .5f, 1.2f);
-    }
-
-    private static boolean slide(LocalPlayer p, boolean ground, boolean jumped, boolean down) {
-        // A sneaking body stops at every edge, on the server too. A sliding one must not.
-        p.input.shiftKeyDown = false;
-        double s = vel.horizontalDistance();
-        if (jumped && ground) {
-            set(p, "");
-            p.setDeltaMovement(vel.x * 1.12, .46, vel.z * 1.12);
-            sound(p, "sfx.dash", .4f, 1.4f);
-            p.move(MoverType.SELF, p.getDeltaMovement());
-            return true;
-        }
-        if (s < .2 || age > 6 && !down || !ground && air > 6 || p.horizontalCollision && age > 1) {
-            set(p, "");
-            p.setDeltaMovement(vel.x, p.getDeltaMovement().y, vel.z);
-            return false;
-        }
-        boolean downhill = p.getY() < p.yo - .01;
-        vel = vel.scale(downhill ? 1.03 : .962).add(wish(p).scale(.012));
-        if (vel.length() > 1.1) vel = vel.normalize().scale(1.1);
-        Vec3 v = new Vec3(vel.x, ground ? -.3 : p.getDeltaMovement().y - .08 * weight(p), vel.z);
-        p.setDeltaMovement(v);
-        p.move(MoverType.SELF, v);
-        p.calculateEntityAnimation(false);
-        BlockState under = p.level().getBlockState(p.getOnPos());
-        if (ground && !under.isAir()) for (int i = 0; i < 2; i++) p.level().addParticle(new net.minecraft.core.particles.BlockParticleOption(ParticleTypes.BLOCK, under), p.getX(), p.getY() + .1, p.getZ(), -vel.x * 3, 1.2, -vel.z * 3);
-        return true;
-    }
-
-    // --- ledges -------------------------------------------------------------------------------------------------------
-
-    /** True when the hands found an edge. */
-    private static boolean ledge(LocalPlayer p) {
-        if (noLedge > 0 || sneak || p.getDeltaMovement().y > .06 || p.input.forwardImpulse <= 0 || p.isUsingItem() || p.getAbilities().mayfly && p.isCreative() && air < 4) return false;
-        Direction d = p.getDirection();
-        Vec3 n = Vec3.atLowerCornerOf(d.getNormal());
-        AABB b = p.getBoundingBox();
-        if (p.level().noCollision(p, b.deflate(0, .2, 0).move(n.scale(.22))) || !p.level().noCollision(p, b.expandTowards(0, -.6, 0))) return false;
-        double found = -1;
-        for (double h = .9; h <= 2.15; h += .125) {
-            if (!p.level().noCollision(p, b.move(n.x * .3, h, n.z * .3))) {
-                found = -1;
-                continue;
-            }
-            found = h;
-            break;
-        }
-        if (found < 0 || !p.level().noCollision(p, b.move(0, found, 0))) return false;
-        // Fine tune: the edge is where the box stops touching.
-        while (found > .5 && p.level().noCollision(p, b.move(n.x * .3, found - .05, n.z * .3))) found -= .05;
-        top = p.getY() + found;
-        wall = n;
-        dir = n;
-        forward = 0;
-        set(p, "hang");
-        p.setDeltaMovement(Vec3.ZERO);
-        sound(p, "sfx.grab", .5f, 1.2f);
-        return true;
-    }
-
-    private static boolean hang(LocalPlayer p, boolean jumped, boolean ducked) {
-        p.resetFallDistance();
-        forward = p.input.forwardImpulse > 0 ? forward + 1 : 0;
-        if (ducked || p.input.forwardImpulse < 0 && age > 3) {
-            set(p, "");
-            noLedge = 12;
-            return false;
-        }
-        if (age > 2 && (jumped || forward > 5)) {
-            set(p, "");
-            mantle = 14;
-            sound(p, "sfx.whoosh", .4f, 1.1f);
-            climb(p);
-            return true;
-        }
-        p.input.shiftKeyDown = false;
-        p.setDeltaMovement(Vec3.ZERO);
-        p.calculateEntityAnimation(false);
-        return true;
-    }
-
-    /** Hands, elbow, knee: up until the feet are over the edge, then onto it. */
-    private static void climb(LocalPlayer p) {
-        mantle--;
-        double left = top - p.getY();
-        Vec3 v = left > .01 ? new Vec3(wall.x * .02, Math.min(left + .02, .24), wall.z * .02) : new Vec3(wall.x * .2, -.02, wall.z * .2);
-        p.setDeltaMovement(v);
-        p.move(MoverType.SELF, v);
-        p.resetFallDistance();
-        p.calculateEntityAnimation(false);
-        if (left <= .01 && p.onGround() || mantle == 0) {
-            mantle = 0;
-            p.setDeltaMovement(wall.scale(.16));
-        }
-    }
-
     // --- the wing -----------------------------------------------------------------------------------------------------
 
     private static void open(LocalPlayer p) {
@@ -440,10 +309,6 @@ final class Motion {
         if (ground && age > 1) {
             sound(p, "sfx.paper", .7f, 1.2f);
             set(p, "");
-            if (v.horizontalDistance() > .45) {
-                startSlide(p, v.multiply(.9, 0, .9));
-                return slide(p, true, false, true);
-            }
             return false;
         }
         if (ducked) {

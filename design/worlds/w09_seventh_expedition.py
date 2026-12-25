@@ -37,7 +37,7 @@ raw('hard_lesson', 'War Core', 'boss', 'The War Machine drops 4. Keep one. You\'
 raw('machine_plate', 'War Machine Plate', 'boss', 'The War Machine falls apart into 16 of them.', where='machine_hall', new=True)
 
 # --- first steps, war steel ---
-item('world_map', 'Battlefield Map', 'Shows every camp, every dungeon and the boss.', type='gear', new=True)
+item('world_map', 'Battlefield Map', 'Right-click it to open your map (or press M). It draws the land and shows every camp, every dungeon and the boss.', type='gear', new=True)
 craft('world_map', 'PPP/PWP/PPP', P='mc:paper', W='swatch_wool')
 item('cracked_blank', 'Hot War Steel', 'Still soft. Wash it with a fan and water to harden it.')
 make('heat', 'cracked_blank*2', 'line_scale*2', 'mc:iron_ingot*1', 'workshop:graphite*1')

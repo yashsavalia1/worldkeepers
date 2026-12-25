@@ -61,7 +61,7 @@ public final class Trials {
         m.discard();
     }
 
-    /** Boars by day and by night, the ones of the night only then, and Minecraft's monsters are still in the same list. */
+    /** Boars by day and by night, the ones of the night only then, and Minecraft's list stays as it is. */
     public static void lists(GameTestHelper t, ServerPlayer p) {
         ServerLevel level = t.getLevel();
         long was = level.getDayTime();
@@ -70,12 +70,10 @@ public final class Trials {
         for (boolean night : new boolean[]{false, true}) {
             level.setDayTime(night ? 18000 : 6000);
             level.updateSkyBrightness();
-            var all = Spawner.mobs(level, theirs, net.minecraft.world.entity.MobCategory.MONSTER, at);
-            List<String> who = all.unwrap().stream().map(s -> net.minecraft.world.entity.EntityType.getKey(s.type).toString()).toList();
-            t.assertTrue(all == Spawner.mobs(level, theirs, net.minecraft.world.entity.MobCategory.MONSTER, at), "a new list each time, the game would refuse everybody in it");
+            List<String> who = Spawner.ours(dev.worldkeepers.world.WorldSystem.zone(level, at), null, night).stream().map(z -> z.get("mob").getAsString()).toList();
+            t.assertTrue(theirs == Spawner.mobs(level, theirs, net.minecraft.world.entity.MobCategory.MONSTER, at), "Minecraft's own list was changed");
             t.assertTrue(who.contains("firstmark:rutback"), "no boar, night " + night + ": " + who);
             t.assertTrue(who.contains("firstmark:candlesnipe") == night, "night " + night + ": " + who);
-            t.assertTrue(all.unwrap().containsAll(theirs.unwrap()), "Minecraft's own are gone: " + who);
         }
         level.setDayTime(was);
         level.updateSkyBrightness();

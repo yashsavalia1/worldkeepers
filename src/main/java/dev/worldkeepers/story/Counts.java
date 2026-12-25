@@ -53,7 +53,7 @@ final class Counts {
 
     static void init() {
         ServerLivingEntityEvents.AFTER_DEATH.register((dead, source) -> {
-            Quests.died();
+            Quests.died(dead);
             if (!(source.getEntity() instanceof ServerPlayer p)) return;
             if (!(dead instanceof WkMob)) Hooks.signal(p, "kill:" + BuiltInRegistries.ENTITY_TYPE.getKey(dead.getType()));
             else if (((WkMob) dead).contentId().equals("sleeping_kingdom:linen_moth") && !dreams(p)) Hooks.signal(p, "did:awake_moths");
@@ -126,14 +126,15 @@ final class Counts {
     /** Marks "find:name" somebody comes close to. A bed counts when it is watered. */
     private static void spots(ServerPlayer p, String ns) {
         Save save = Save.of(p.server);
+        Set<String> found = save.own(p).found;
         for (Save.Spot s : save.spots) {
-            if (!s.kind().equals("find") || !s.ns().equals(ns) || s.pos().distToCenterSqr(p.position()) > 5 * 5 || save.found.contains(s.key())) continue;
+            if (!s.kind().equals("find") || !s.ns().equals(ns) || s.pos().distToCenterSqr(p.position()) > 5 * 5 || found.contains(s.key())) continue;
             if (s.arg().equals("garden_bed")) {
                 if (!p.isUsingItem() && !p.swinging || !water(p.getMainHandItem()) && !water(p.getOffhandItem()) || !waits(p, "did:watered_beds")) continue;
-                save.found.add(s.key());
+                found.add(s.key());
                 Hooks.signal(p, "did:watered_beds");
             } else if (!s.arg().equals("pond")) {
-                save.found.add(s.key());
+                found.add(s.key());
                 Hooks.signal(p, "find:" + ns + "/" + s.arg());
             }
             save.setDirty();

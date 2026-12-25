@@ -12,6 +12,8 @@ import java.util.Map;
 
 /** Settings of the pack only reach new installs. What a version repairs in them is changed once in games and servers that are already there, before the other mods read them. */
 public final class OldSettings implements PreLaunchEntrypoint {
+    private static final String TERMINAL = "key_key.toms_storage.open_terminal:", ZOOM = "key_zoomify.key.zoom:", Z = "key.keyboard.z", GRAVE = "key.keyboard.grave.accent", NONE = "key.keyboard.unknown";
+
     private interface Step {
         void run() throws IOException;
     }
@@ -22,14 +24,15 @@ public final class OldSettings implements PreLaunchEntrypoint {
         if (!Files.isDirectory(config)) return;
         once(config, "030", () -> {
             change(config.resolve("emi.css"), Map.of("effect-location: left-compressed;", "effect-location: top;"));
-            change(game.resolve("options.txt"), Map.of("key_zoomify.key.zoom:key.keyboard.z", "key_zoomify.key.zoom:key.keyboard.unknown"));
             Path sorting = config.resolve("inventoryprofilesnext/inventoryprofiles.json");
             if (Files.exists(sorting) && !Files.readString(sorting).contains("\"LockedSlotsSettings\"")) change(sorting, Map.of("\"ModSettings\": {", "\"LockedSlotsSettings\": {\n    \"enable_lock_slots\": false\n  },\n  \"ModSettings\": {"));
         });
         once(config, "minimap", () -> change(config.resolve("xaero/lib/common.cfg"), Map.of("everyone_tracks_everyone = false", "everyone_tracks_everyone = true")));
         once(config, "backpack", () -> change(config.resolve("travelersbackpack.json5"), Map.of("\"inventorySlotCount\": 63", "\"inventorySlotCount\": 72", "\"inventorySlotCount\": 81", "\"inventorySlotCount\": 99", "\"upgradeSlotCount\": 5", "\"upgradeSlotCount\": 6", "\"toolSlotCount\": 5", "\"toolSlotCount\": 6", "\"enableLoot\": true", "\"enableLoot\": false")));
-        once(config, "keys", () -> add(game.resolve("options.txt"), "key_key.toms_storage.open_terminal:key.keyboard.z", "key_create.keyinfo.toolbelt:key.keyboard.right.alt", "key_create.keyinfo.toolmenu:key.keyboard.right.alt", "key_create.keyinfo.alt_modifier:key.keyboard.right.alt"));
+        once(config, "keys", () -> add(game.resolve("options.txt"), TERMINAL + GRAVE, "key_create.keyinfo.toolbelt:key.keyboard.right.alt", "key_create.keyinfo.toolmenu:key.keyboard.right.alt", "key_create.keyinfo.alt_modifier:key.keyboard.right.alt"));
         swapKeys(game, config);
+        zoomKey(game, config);
+        mouseKeys(game, config);
     }
 
     /** Backpack and travel ability change places, but only where both still are as the pack once set them. */
@@ -45,6 +48,50 @@ public final class OldSettings implements PreLaunchEntrypoint {
             lines.set(b, ability + "h");
             Files.write(file, lines);
         });
+    }
+
+    /** Zoom is on Z again, the wireless terminal left of the 1. A key somebody chose stays. */
+    public static void zoomKey(Path game, Path config) {
+        once(config, "zoom_key", () -> {
+            Path file = game.resolve("options.txt");
+            if (!Files.exists(file)) return;
+            List<String> lines = new ArrayList<>(Files.readAllLines(file));
+            if (List.of("", NONE, Z, "key.mouse.left").contains(bound(lines, TERMINAL))) bind(lines, TERMINAL, free(lines, GRAVE) ? GRAVE : NONE);
+            if (List.of("", NONE).contains(bound(lines, ZOOM)) && free(lines, Z)) bind(lines, ZOOM, Z);
+            Files.write(file, lines);
+        });
+    }
+
+    /** At every start: whatever shares a mouse button with attack or use gets the key of the pack back, or that of its mod. */
+    public static void mouseKeys(Path game, Path config) {
+        Path file = game.resolve("options.txt"), pack = config.resolve("yosbr/options.txt");
+        if (!Files.exists(file)) return;
+        try {
+            List<String> lines = Files.readAllLines(file), ours = Files.exists(pack) ? Files.readAllLines(pack) : List.of(), now = new ArrayList<>();
+            String attack = bound(lines, "key_key.attack:"), use = bound(lines, "key_key.use:");
+            List<String> taken = List.of(attack.isEmpty() ? "key.mouse.left" : attack, use.isEmpty() ? "key.mouse.right" : use);
+            for (String l : lines) {
+                String name = l.substring(0, l.lastIndexOf(':') + 1), key = l.substring(name.length());
+                if (!name.startsWith("key_") || name.equals("key_key.attack:") || name.equals("key_key.use:") || !key.matches("key\\.mouse\\.(left|right)") || !taken.contains(key)) now.add(l);
+                else if (!bound(ours, name).isEmpty()) now.add(name + bound(ours, name));
+            }
+            if (!now.equals(lines)) Files.write(file, now);
+        } catch (IOException e) {
+            org.slf4j.LoggerFactory.getLogger("worldkeepers").warn("Keys stay as they are", e);
+        }
+    }
+
+    private static String bound(List<String> lines, String name) {
+        return lines.stream().filter(l -> l.startsWith(name)).map(l -> l.substring(name.length())).findFirst().orElse("");
+    }
+
+    private static void bind(List<String> lines, String name, String key) {
+        lines.removeIf(l -> l.startsWith(name));
+        lines.add(name + key);
+    }
+
+    private static boolean free(List<String> lines, String key) {
+        return lines.stream().noneMatch(l -> l.startsWith("key_") && l.endsWith(":" + key));
     }
 
     private static void once(Path config, String name, Step step) {

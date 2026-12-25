@@ -10,6 +10,7 @@ import dev.worldkeepers.core.Keeper;
 import dev.worldkeepers.ride.Mount;
 import dev.worldkeepers.ride.Ride;
 import dev.worldkeepers.ride.RideNet;
+import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientEntityEvents;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.item.v1.ItemTooltipCallback;
 import net.fabricmc.fabric.api.client.keybinding.v1.KeyBindingHelper;
@@ -80,7 +81,7 @@ public final class RideClient {
         send("seen", card, 0, Vec3.ZERO);
     }
 
-    /** glide, roll, slide, hang, swing or "" for the own player. */
+    /** glide, roll, swing or "" for the own player. */
     public static String mode() {
         return Motion.mode;
     }
@@ -98,7 +99,7 @@ public final class RideClient {
     }
 
     static int age(Player p) {
-        return p == Minecraft.getInstance().player ? Motion.age : p.tickCount - SINCE.getOrDefault(p.getId(), p.tickCount);
+        return p == Minecraft.getInstance().player ? Motion.age : Math.max(0, p.tickCount - SINCE.getOrDefault(p.getId(), p.tickCount));
     }
 
     public static boolean travel(Player p) {
@@ -131,6 +132,11 @@ public final class RideClient {
             else OTHERS.put(p.entity(), p);
             var e = ctx.client().level == null ? null : ctx.client().level.getEntity(p.entity());
             SINCE.put(p.entity(), e == null ? 0 : e.tickCount);
+        });
+        // Whoever comes back into view counts its ticks from 0 again, and the server sends the pose anew.
+        ClientEntityEvents.ENTITY_UNLOAD.register((e, level) -> {
+            OTHERS.remove(e.getId());
+            SINCE.remove(e.getId());
         });
         ClientPlayConnectionEvents.DISCONNECT.register((h, mc) -> mc.execute(() -> {
             OTHERS.clear();

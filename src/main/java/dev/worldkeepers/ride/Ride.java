@@ -24,7 +24,6 @@ import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.fabricmc.fabric.api.object.builder.v1.entity.FabricDefaultAttributeRegistry;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.Direction;
 import net.minecraft.core.Registry;
 import net.minecraft.world.level.block.AbstractFurnaceBlock;
 import net.minecraft.world.level.block.BaseFireBlock;
@@ -55,11 +54,11 @@ import net.minecraft.world.phys.Vec3;
 
 import java.util.*;
 
-/** Everything a body can do besides walking: roll, slide, climb, glide, swing, ride. Saved in the Keeper under "ride". There "glider" and "hook" say what is worn, nothing else sets them. */
+/** Everything a body can do besides walking: roll, glide, swing, ride. Saved in the Keeper under "ride". There "glider" and "hook" say what is worn, nothing else sets them. */
 public final class Ride {
     static final class Rider {
         String mode = "";
-        int level, target, tuck, dodged = -99, calm, warmed = -999, loose;
+        int level, target, tuck, dodged = -99, calm, warmed = -999;
         long rest;
         Vec3 at = Vec3.ZERO;
         Mount mount;
@@ -154,7 +153,7 @@ public final class Ride {
         return p instanceof ServerPlayer s && RIDERS.containsKey(s.getUUID()) && of(s).locked;
     }
 
-    /** glide, roll, slide, hang, swing or "". */
+    /** glide, roll, swing or "". */
     public static String mode(ServerPlayer p) {
         return RIDERS.containsKey(p.getUUID()) ? of(p).mode : "";
     }
@@ -225,6 +224,9 @@ public final class Ride {
             if (level > 0 || !near) b.remove("off_" + key);
             if (best > level && !b.getBoolean("off_" + key)) {
                 swap(p, key, p.getInventory().getItem(at).split(1));
+                // An open crafting table would go on showing it in the bag.
+                p.containerMenu.sendAllDataToRemote();
+                p.sendSystemMessage(Component.literal("You wear your " + key + " now. It sits next to your picture.").withColor(0xE8E4DA));
                 level = best;
             }
             if (b.getInt(key) != level) {
@@ -273,12 +275,8 @@ public final class Ride {
         if (r.tuck > 0) r.tuck--;
         if (!p.isPassenger()) r.locked = false;
         if (r.mount != null && r.mount.isRemoved()) r.mount = null;
-        // The word comes a moment before the place does, so a grab gets a few ticks. Nothing protects it meanwhile.
-        boolean held = !r.mode.equals("hang") || ledge(p);
-        if (held) r.loose = 0;
-        else if (++r.loose > 5) set(p, "", 0, 0, Vec3.ZERO);
         SkillHooks.attribute(p, Attributes.SAFE_FALL_DISTANCE, "belt", belt(p).getInt("glider") > 0 ? 3 : 0, AttributeModifier.Operation.ADD_VALUE);
-        boolean aloft = r.mode.equals("glide") || r.mode.equals("swing") || r.mode.equals("hang") && held;
+        boolean aloft = r.mode.equals("glide") || r.mode.equals("swing");
         if (aloft || r.mount != null && p.getVehicle() == r.mount) r.calm = 30;
         if (r.calm > 0) {
             r.calm--;
@@ -296,18 +294,6 @@ public final class Ride {
 
     // --- what the server can see for itself ---------------------------------------------------------------------------
     // All of it is looser than the client's own tests, because the client is a moment ahead.
-
-    /** Nothing underfoot, something beside, and room to get up and over it. */
-    private static boolean ledge(ServerPlayer p) {
-        AABB b = p.getBoundingBox();
-        if (!p.level().noCollision(p, b.expandTowards(0, -.25, 0))) return false;
-        for (Direction d : Direction.Plane.HORIZONTAL) {
-            double x = d.getStepX() * .6, z = d.getStepZ() * .6;
-            if (p.level().noCollision(p, b.expandTowards(x, 0, z).expandTowards(0, .6, 0))) continue;
-            for (double h = .4; h <= 3; h += .2) if (p.level().noCollision(p, b.move(x, h, z))) return true;
-        }
-        return false;
-    }
 
     /** How hard the air rises here: fire, lava, embers, a hot stove, up to 26 blocks below, in a column three wide. */
     public static double warmth(Entity p) {
@@ -392,12 +378,6 @@ public final class Ride {
                         set(p, "glide", belt(p).getInt("glider"), 0, Vec3.ZERO);
                         sound(p, "sfx.paper", 1, .8f);
                         Hooks.signal(p, "ride:glide");
-                    }
-                    case "slide", "hang" -> {
-                        set(p, d.arg(), 0, 0, d.at());
-                        sound(p, d.arg().equals("hang") ? "sfx.grab" : "sfx.whoosh", .5f, 1.3f);
-                        if (d.arg().equals("slide")) Hooks.signal(p, "ride:slide");
-                        else if (ledge(p)) Hooks.signal(p, "ride:ledge");
                     }
                     default -> {}
                 }

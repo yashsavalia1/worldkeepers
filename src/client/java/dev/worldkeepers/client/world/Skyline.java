@@ -168,6 +168,16 @@ public final class Skyline {
         });
     }
 
+    /** The land the server has told of this world, the newest last. */
+    public static List<Far> land(String of) {
+        return landNs.equals(of) ? List.copyOf(land) : List.of();
+    }
+
+    /** Colors as in soil, by the number of a zone. */
+    public static int[][] soil(Far f) {
+        return f.biomes().isEmpty() ? soil(f.ns()) : biomes(f.biomes());
+    }
+
     /** True where the land goes on beyond the view distance, so that nothing has to vanish in fog. */
     public static boolean endless(net.minecraft.world.level.Level level) {
         return on && !land.isEmpty() && landNs.equals(Worldkeepers.ns(level));

@@ -9,7 +9,7 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.Vec3;
 import org.joml.Quaternionf;
 
-/** How a body looks while it rolls, slides, hangs, glides or swings. Public for the mixins only. */
+/** How a body looks while it rolls, glides or swings. Public for the mixins only. */
 public final class RidePose {
     private RidePose() {}
 
@@ -30,24 +30,12 @@ public final class RidePose {
                 m.rightLeg.setRotation(.55f + sway, 0, .05f);
                 m.leftLeg.setRotation(-.45f - sway, 0, -.05f);
             }
-            case "hang" -> {
-                m.rightArm.setRotation(-2.85f, 0, .12f);
-                m.leftArm.setRotation(-2.85f, 0, -.12f);
-                m.rightLeg.setRotation(.12f + sway, 0, 0);
-                m.leftLeg.setRotation(-.25f, 0, 0);
-            }
             case "roll" -> {
                 m.rightArm.setRotation(-1.1f, -.4f, 0);
                 m.leftArm.setRotation(-1.1f, .4f, 0);
                 m.rightLeg.setRotation(-1.5f, 0, .05f);
                 m.leftLeg.setRotation(-1.5f, 0, -.05f);
                 m.head.xRot = .7f;
-            }
-            case "slide" -> {
-                m.rightArm.setRotation(.6f, 0, .5f);
-                m.leftArm.setRotation(-.4f, 0, -.7f);
-                m.rightLeg.setRotation(-.15f, 0, .05f);
-                m.leftLeg.setRotation(-.7f, 0, -.05f);
             }
             default -> {}
         }
@@ -82,7 +70,6 @@ public final class RidePose {
                 pose.scale(small, small, small);
                 pose.translate(0, -.75 - Mth.sin(turn * Mth.PI) * .2, 0);
             }
-            case "slide" -> pose.mulPose(Axis.XP.rotationDegrees(Math.min(1, t / 3) * 52));
             case "glide" -> {
                 float far = Math.min(1, t / 6) * (18 + (float) Mth.clamp(p.getDeltaMovement().horizontalDistance() * 34, 0, 42));
                 pose.translate(0, 2.05, 0);

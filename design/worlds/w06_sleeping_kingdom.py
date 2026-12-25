@@ -34,10 +34,10 @@ raw('wink', 'Dream Core', 'boss', 'The Sleepless King drops 4. Keep one. You\'ll
 raw('sleep_sand', 'Sleep Sand', 'boss', 'The Sleepless King drops 12 when you beat him.', where='kings_house', new=True)
 
 # --- first steps: dream fire and dream cloth ---
-item('world_map', 'Dream Kingdom Map', 'Shows every dungeon and the boss.', type='gear', new=True)
+item('world_map', 'Dream Kingdom Map', 'Right-click it to open your map (or press M). It draws the land and shows every dungeon, the boss and the portal.', type='gear', new=True)
 craft('world_map', 'PPP/PLP/PPP', P='mc:paper', L='lavender')
 item('dream_fire', 'Dream Fire', 'Put it in front of a fan to turn items in the airflow into dream items.', type='machine', new=True)
-machine('haunt', 'dream_fire', 'A fan blows through the fire. Drop things into the wind and wait.')
+machine('haunt', 'dream_fire', 'A fan blows through the fire. Throw things into the wind, wait, then pick them up.')
 craft('dream_fire', ' L /LCL/TTT', L='lavender', C='mc:campfire', T='dream_thread', note="Works like Create's soul fire in front of a fan. Soul fire itself is not needed.")
 item('clean_linen', 'Clean Bed Sheet', 'Weave it together with Dream Thread.', new=True)
 make('wash', 'clean_linen', 'old_linen', note='Fan and water')

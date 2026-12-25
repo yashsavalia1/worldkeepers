@@ -36,7 +36,7 @@ raw('held_breath', 'Sky Core', 'boss', 'The Sky Queen drops 4. Keep one. You\'ll
 raw('frame_arm', "Queen's Iron", 'boss', "The Sky Queen's iron armor breaks into 6 of them, enough for the whole portal.", where='white_dome')
 
 # --- first steps ---
-item('world_map', 'Sky City Map', 'Shows every dungeon and the boss.', type='gear', new=True)
+item('world_map', 'Sky City Map', 'Right-click it to open your map (or press M). It draws the land and shows every dungeon, the boss and the portal.', type='gear', new=True)
 craft('world_map', 'PPP/PMP/PPP', P='mc:paper', M='bell_metal_scrap')
 item('standing_rain', 'Sky Berry Juice', 'Drink it and you fall slowly for 45 seconds. Good on the Broken Stairs.', type='food')
 loose('standing_rain', 'waitfruit*2', 'mc:glass_bottle*1')

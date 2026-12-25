@@ -7,6 +7,7 @@ import dev.worldkeepers.core.Content;
 import dev.worldkeepers.core.Design;
 import dev.worldkeepers.core.Hooks;
 import dev.worldkeepers.core.Keeper;
+import dev.worldkeepers.economy.Income;
 import dev.worldkeepers.economy.Marks;
 import dev.worldkeepers.story.StorySystem;
 import net.minecraft.nbt.CompoundTag;
@@ -84,7 +85,7 @@ public final class Extras {
         if (x == null || done.getBoolean(id)) return ItemStack.EMPTY;
         done.putBoolean(id, true);
         if (has(p, id)) {
-            long marks = pull(x.world);
+            long marks = Income.units(x.world, Content.num(Design.section("coins"), "owned", 0));
             Marks.give(p, marks);
             p.sendSystemMessage(Component.literal("You have " + x.name + " already. You get " + Marks.text(marks) + " for it."));
             Keeper.of(p).sync();
@@ -106,13 +107,6 @@ public final class Extras {
         x.wants.forEach(c -> StorySystem.take(p, c.item(), c.need()));
         from(p, "trade", x.world + "/" + x.where);
         return true;
-    }
-
-    /** What one pull of the gacha costs in that world, in copper. */
-    public static long pull(String world) {
-        JsonObject coins = Design.section("coins");
-        JsonArray gear = Content.list(coins, "banners").get(2).getAsJsonArray();
-        return Math.round(Content.obj(coins, "unit").get("" + Design.layer(world)).getAsDouble() * gear.get(1).getAsDouble());
     }
 
     /** One short sentence: how to get it. */

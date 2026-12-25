@@ -506,6 +506,93 @@ public final class Spread {
         return out;
     }
 
+    /** The piece of land one crafted map shows to somebody who is here, in the waking half: x and z from, x and z to. The same as the far land the client draws. */
+    public static int[] sheet(ServerLevel level, BlockPos pos) {
+        Plan p = Plan.of(level);
+        if (p == null || p.spread == null) return null;
+        BlockPos at = awake(level, pos), m = p.middle(at);
+        int reach = (int) Math.min(1200, p.land.limit() + 60);
+        return new int[]{m.getX() - reach, m.getZ() - reach, m.getX() + reach, m.getZ() + reach};
+    }
+
+    /** Every place that stands or will stand on that sheet. Slow where nobody has been yet, for a worker thread. */
+    public static List<Spot> all(ServerLevel level, int[] sheet) {
+        Plan p = Plan.of(level);
+        if (p == null || p.spread == null) return List.of();
+        List<Spot> out = new ArrayList<>(p.spread.single);
+        for (Spot s : p.spread.spots(sheet[0], sheet[1], sheet[2], sheet[3])) if (!out.contains(s)) out.add(s);
+        out.removeIf(s -> s.at.getX() < sheet[0] || s.at.getX() > sheet[2] || s.at.getZ() < sheet[1] || s.at.getZ() > sheet[3]);
+        return out;
+    }
+
+    /** The land under a roof, which the client has no picture of: x, z, n, then n by n heights and zones as in WorldSystem.Far, packed. "" where it has one. */
+    public static String cave(ServerLevel level, int[] sheet) {
+        Plan p = Plan.of(level);
+        if (p == null || p.flat || !(p.land instanceof Terrain t) || !t.kind.equals("cavern")) return "";
+        int step = WorldSystem.Far.STEP, n = (sheet[2] - sheet[0]) / step + 1;
+        Roads.Near around = new Roads.Near(Plan.pads(p.places), List.of());
+        var bytes = new java.io.ByteArrayOutputStream();
+        try (var out = new java.io.DataOutputStream(new java.util.zip.DeflaterOutputStream(bytes))) {
+            byte[] zone = new byte[n * n];
+            for (int v : new int[]{sheet[0], sheet[1], n}) out.writeInt(v);
+            for (int i = 0; i < n * n; i++) {
+                Terrain.Column c = t.plain(sheet[0] + i / n * step, sheet[1] + i % n * step, around);
+                boolean wet = t.wet(c);
+                out.writeShort(c.ground == Land.NONE ? 0 : wet ? t.fluidLevel : c.ground);
+                zone[i] = (byte) (c.ground == Land.NONE ? -1 : (c.zone & 63) + (wet ? 64 : 0));
+            }
+            out.write(zone);
+        } catch (IOException e) {
+            return "";
+        }
+        return Base64.getEncoder().encodeToString(bytes.toByteArray());
+    }
+
+    /** Rocks with ore that lie close together in the open. ore: the block. */
+    public record Field(String ore, BlockPos at, int rocks) {}
+
+    /** The richest fields of ore rocks on that sheet, at most a dozen of each kind and never two close together. The dice are those of Decor.prefabs. */
+    public static List<Field> fields(ServerLevel level, int[] sheet) {
+        Plan p = Plan.of(level);
+        Terrain t = p == null || p.flat ? null : p.land instanceof Wild w ? w.zones() : p.land instanceof Terrain own ? own : null;
+        List<Field> out = new ArrayList<>();
+        if (t == null) return out;
+        Map<String, Map<Long, int[]>> cells = new TreeMap<>();
+        for (int i = 0; i < t.zones.length; i++) {
+            if (t.zones[i].mirror()) continue;
+            int salt = 1000 + i * 50;
+            for (JsonObject s : Content.objects(t.zones[i].json(), "scatter")) {
+                salt++;
+                Build b = Build.get(Content.str(s, "prefab", ""));
+                String ore = b == null || b.radius() > 6 ? "" : Arrays.stream(b.palette()).map(v -> net.minecraft.core.registries.BuiltInRegistries.BLOCK.getKey(v.getBlock()).toString()).filter(v -> v.endsWith("_ore") || v.endsWith("_vein")).findFirst().orElse("");
+                if (ore.isEmpty()) continue;
+                for (int cx = sheet[0] >> 4; cx <= sheet[2] >> 4; cx++) for (int cz = sheet[1] >> 4; cz <= sheet[3] >> 4; cz++) {
+                    SplittableRandom r = new SplittableRandom(Rnd.hash(t.seed(), cx, cz, salt));
+                    if (r.nextDouble() > Content.num(s, "chance", .3)) continue;
+                    int x = cx * 16 + r.nextInt(16), z = cz * 16 + r.nextInt(16);
+                    JsonObject zone = p.land.zone(x, p.land.level(), z);
+                    if (zone == null || !Content.str(zone, "id", "").equals(t.zones[i].id())) continue;
+                    int[] c = cells.computeIfAbsent(ore, k -> new TreeMap<>()).computeIfAbsent((long) Math.floorDiv(x, 80) << 32 ^ Math.floorDiv(z, 80) & 0xffffffffL, k -> new int[3]);
+                    c[0]++;
+                    c[1] += x;
+                    c[2] += z;
+                }
+            }
+        }
+        cells.forEach((ore, all) -> {
+            List<Field> kind = new ArrayList<>();
+            for (int[] c : all.values().stream().sorted(Comparator.comparingInt(c -> -c[0])).toList()) {
+                if (kind.size() >= 12 || c[0] < 3) break;
+                BlockPos at = new BlockPos(c[1] / c[0], 0, c[2] / c[0]);
+                if (kind.stream().anyMatch(f -> f.at.closerThan(at, 260))) continue;
+                int g = p.land.ground(at.getX(), at.getZ());
+                if (g != Land.NONE && g >= p.land.wet()) kind.add(new Field(ore, at.atY(g + 1), c[0]));
+            }
+            out.addAll(kind);
+        });
+        return out;
+    }
+
     /** The nearest place of a kind that passes, or null. */
     public static Spot nearest(ServerLevel level, String place, BlockPos from, Predicate<Spot> ok) {
         Plan p = Plan.of(level);

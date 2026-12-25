@@ -20,13 +20,20 @@ import net.minecraft.util.Mth;
 import org.lwjgl.glfw.GLFW;
 
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 
 /** One drawn sheet per world. Opened at a lit lamp or with the Travel Stone, a click on a lit lamp goes there. */
 public final class MapScreen extends Screen {
     private static final int SIDE = 108;
+    private static final float LEAST = .06f;
     private static double zoom = .5;
+    /** The zoom from before the whole land was shown, for the next look with the key. */
+    private double before;
+    /** Fits the zoom once, when the size of the sheet is known. */
+    private boolean whole;
 
     /** Something on the sheet that can be pointed at. spot: what one can navigate to, without a key the quest. lamp: the key of a lit Waystation. */
     private record Mark(float x, float y, float r, List<String> note, MapStore.Goal spot, String lamp) {}
@@ -70,6 +77,90 @@ public final class MapScreen extends Screen {
         }
     }
 
+    /** Of a crafted map: its whole world at once. */
+    static MapScreen of(String ns) {
+        MapScreen s = new MapScreen();
+        s.whole = true;
+        if (!ns.equals(s.ns) && Content.obj(UiClient.map, "maps").has(ns)) {
+            s.ns = ns;
+            s.cx = Content.num(s.map(), "x", 0);
+            s.cz = Content.num(s.map(), "z", 0);
+        }
+        return s;
+    }
+
+    /** Just crafted: the land unrolls and the places appear one after the other. */
+    static MapScreen unroll(String ns) {
+        MapScreen s = of(ns);
+        if (!UiOptions.now.calm) s.began = System.currentTimeMillis();
+        s.told = System.currentTimeMillis();
+        return s;
+    }
+
+    /** When the show began, 0 without one, and when the line about the number of places was first seen. */
+    private long began, told;
+    private int rang;
+    private static final int ROLL = 1100;
+    private final Map<String, Integer> order = new HashMap<>();
+    /** Names are written after all signs, the important ones first. */
+    private record Word(String text, float x, float y, int color, int rank) {}
+    private final List<Word> words = new ArrayList<>();
+    /** What the button for the next upgrade said, until something else is clicked. */
+    private String tip = "";
+
+    /** How big a sign is by now, 0 as long as it has not appeared. */
+    private float grown(String key) {
+        if (began == 0) return 1;
+        Integer i = order.get(key);
+        if (i == null) return 1;
+        float t = (System.currentTimeMillis() - began - ROLL - i * pause()) / 160f;
+        return t <= 0 ? 0 : t >= 1 ? 1 : 1.7f - .7f * t;
+    }
+
+    private float pause() {
+        return Math.min(140, 3200f / Math.max(1, order.size()));
+    }
+
+    /** Sound for each new sign, and the end of the show. */
+    private void play() {
+        if (began == 0) return;
+        if (order.isEmpty()) {
+            List<MapStore.Land> all = MapStore.lands(ns).stream().filter(l -> l.key().matches("(world|site|field|gate|portal):.*")).sorted(java.util.Comparator.comparingDouble(l -> Math.hypot(l.x() - minecraft.player.getX(), l.z() - minecraft.player.getZ()))).toList();
+            for (MapStore.Land l : all) order.putIfAbsent(l.key(), order.size());
+            minecraft.getSoundManager().play(net.minecraft.client.resources.sounds.SimpleSoundInstance.forUI(net.minecraft.sounds.SoundEvents.UI_CARTOGRAPHY_TABLE_TAKE_RESULT, .7f));
+        }
+        long t = System.currentTimeMillis() - began - ROLL;
+        int now = t < 0 ? 0 : (int) Math.min(order.size(), t / pause() + 1), step = Math.max(1, Math.round(90 / pause()));
+        if (now / step > rang) {
+            rang = now / step;
+            minecraft.getSoundManager().play(net.minecraft.client.resources.sounds.SimpleSoundInstance.forUI(dev.worldkeepers.core.Sounds.get("sfx.map_ping"), .8f + .7f * now / Math.max(1, order.size()), .3f));
+        }
+        if (t > order.size() * pause() + 200) {
+            began = 0;
+            told = System.currentTimeMillis();
+        }
+    }
+
+    /** For pictures: the sign whose key begins like this counts as the one under the mouse. */
+    static String point = "";
+
+    /** Zoomed out until everything the crafted map shows is on the sheet. */
+    private void fit() {
+        before = zoom;
+        double x0 = cx, x1 = cx, z0 = cz, z1 = cz;
+        for (MapStore.Land l : MapStore.lands(ns)) {
+            if (l.key().startsWith("found:")) continue;
+            x0 = Math.min(x0, l.x());
+            x1 = Math.max(x1, l.x());
+            z0 = Math.min(z0, l.z());
+            z1 = Math.max(z1, l.z());
+        }
+        cx = (x0 + x1) / 2;
+        cz = (z0 + z1) / 2;
+        wantZoom = (float) Mth.clamp(Math.min((w - 24) / Math.max(1, x1 - x0), (h - 24) / Math.max(1, z1 - z0)), LEAST, .5);
+        zoom = wantZoom;
+    }
+
     private JsonObject map() {
         return Content.obj(Content.obj(UiClient.map, "maps"), ns);
     }
@@ -87,14 +178,18 @@ public final class MapScreen extends Screen {
         w = Math.max(40, width - SIDE - 38);
         h = Math.max(40, height - 32 - 28);
         int sx = width - SIDE - 12;
-        list.place(sx, 50, SIDE - 4, Math.max(30, height - 50 - 112));
+        list.place(sx, 50, SIDE - 4, Math.max(30, height - 50 - 134));
+        upgrade = addRenderableWidget(Paper.button("Next upgrade", sx, height - 129, SIDE - 4, 17, this::upgrade));
+        upgrade.setTooltip(net.minecraft.client.gui.components.Tooltip.create(Component.literal("Marks the nearest place that has what you still need")));
         if (worlds().size() > 1) {
             addRenderableWidget(Paper.button("<", 14, 12, 14, 14, () -> turn(-1)));
             addRenderableWidget(Paper.button(">", 30, 12, 14, 14, () -> turn(1)));
         }
         addRenderableWidget(Paper.button("player", "", "Back to me", x + w - 20, y + h - 20, 17, 17, this::home));
         addRenderableWidget(Paper.button("+", x + w - 20, y + h - 58, 17, 17, () -> wantZoom = Math.min(2, wantZoom * 2)));
-        addRenderableWidget(Paper.button("-", x + w - 20, y + h - 39, 17, 17, () -> wantZoom = Math.max(.125f, wantZoom / 2)));
+        addRenderableWidget(Paper.button("-", x + w - 20, y + h - 39, 17, 17, () -> wantZoom = Math.max(LEAST, wantZoom / 2)));
+        if (whole) fit();
+        whole = false;
         naming = null;
         tools.clear();
         int right = x + w, by = height - 26;
@@ -108,6 +203,20 @@ public final class MapScreen extends Screen {
         tools.get(2).setTooltip(net.minecraft.client.gui.components.Tooltip.create(Component.literal("Your friends get this pin too")));
         tools.get(3).setTooltip(net.minecraft.client.gui.components.Tooltip.create(Component.literal("Or press D")));
         tools.forEach(this::addRenderableWidget);
+    }
+
+    private Button upgrade;
+
+    /** Leads to the nearest place that has what the next upgrade still needs. */
+    private void upgrade() {
+        Atlas.Tip t = Atlas.next(ns);
+        tip = t.text();
+        chosen = "";
+        if (t.to() == null) return;
+        cx = UiClient.side(ns, t.to().x());
+        cz = t.to().z();
+        wantZoom = Math.max(wantZoom, .25f);
+        if (!goal(t.to().key())) TravelClient.goal(t.to());
     }
 
     /** As if this was clicked: "pin:3", or the key of a landmark. */
@@ -191,19 +300,48 @@ public final class MapScreen extends Screen {
         String name = travels() ? "Where to? Click a lit lamp." : UiClient.worldName(ns);
         Mark picked = naming == null && !travels() ? picked() : null;
         boolean pin = picked != null && chosen() != null;
+        upgrade.visible = !travels() && Atlas.has(ns);
         tools.forEach(b -> b.visible = pin);
         way.visible = picked != null;
         way.setX(x + w - (pin ? 173 : 50));
         way.setMessage(Component.literal(goal(chosen) ? "Stop" : "Navigate"));
         Paper.letters(g, name, worlds().size() > 1 ? 52 : 18, 14, 11, Paper.INK);
         Paper.sheet(g, x, y, w, h, (float) (cx * zoom), (float) (cz * zoom));
-        g.enableScissor(x, y, x + w, y + h);
+        play();
+        float open = began == 0 ? 1 : Mth.clamp((System.currentTimeMillis() - began) / (float) ROLL, 0, 1);
+        open = 1 - (1 - open) * (1 - open);
+        int half = Math.round(w / 2f * open), mid = x + w / 2;
+        g.enableScissor(open < 1 ? mid - half : x, y, open < 1 ? mid + half : x + w, y + h);
+        Atlas.show(g, ns, cx, cz, zoom, x, y, w, h);
         MapStore.show(g, ns, cx, cz, zoom, x, y, w, h);
         marks.clear();
         labels.clear();
+        words.clear();
         Mark hover = drawMarks(g, mx, my, partial);
         g.disableScissor();
+        if (open < 1) for (int side = -1; side <= 1; side += 2) {
+            // The two rolls it comes off.
+            int rx = mid + side * half - 5;
+            g.fill(rx, y - 2, rx + 10, y + h + 2, 0xFFCDBF9F);
+            g.fill(rx, y - 2, rx + 2, y + h + 2, 0xFF8D7B58);
+            g.fill(rx + 8, y - 2, rx + 10, y + h + 2, 0xFF8D7B58);
+            g.fill(rx + 4, y - 2, rx + 5, y + h + 2, 0xFFF2EAD6);
+        }
         Paper.frame(g, x - 3, y - 3, w + 6, h + 6);
+        if (told > 0 && open >= 1) {
+            long age = System.currentTimeMillis() - told;
+            long n = MapStore.lands(ns).stream().filter(l -> l.key().matches("(world|site|field|gate|portal):.*")).count();
+            if (began == 0 && age > 6000) told = 0;
+            else if (n > 0) {
+                String line = n + " places are on your map now.";
+                int tw = font.width(line), lx = x + (w - tw) / 2;
+                g.pose().pushPose();
+                g.pose().translate(0, 0, 200);
+                Paper.slip(g, lx - 8, y + 6, tw + 16, 19, 1);
+                g.drawString(font, line, lx, y + 12, Paper.INK, false);
+                g.pose().popPose();
+            }
+        }
         foot(g, mx, my);
         side(g, mx, my);
         if (naming != null) {
@@ -212,7 +350,7 @@ public final class MapScreen extends Screen {
             naming.setPosition(Mth.clamp(Math.round(sx(pinX)) + 10, x + 2, Math.max(x + 2, x + w - 132)) + 5, Mth.clamp(Math.round(sy(pinZ)) - 16, y + 2, y + h - 19) + 4);
         }
         for (var c : children()) if (c instanceof net.minecraft.client.gui.components.Renderable r) r.render(g, mx, my, partial);
-        if (hover != null && naming == null) Paper.tooltip(g, hover.note, mx, my);
+        if (hover != null && naming == null) Paper.tooltip(g, hover.note, point.isEmpty() ? mx : (int) hover.x, point.isEmpty() ? my : (int) hover.y);
     }
 
     // ---------------------------------------------------------------- the sheet
@@ -220,20 +358,32 @@ public final class MapScreen extends Screen {
     private Mark drawMarks(GuiGraphics g, int mx, int my, float partial) {
         boolean here = ns.equals(UiClient.here());
         UiClient.Target target = UiClient.target();
+        // Far out there are many, so they are smaller.
+        float near = (float) Mth.clamp(zoom / .3, .62, 1);
         for (MapStore.Land l : MapStore.lands(ns)) {
-            float px = sx(l.x()), py = sy(l.z()), size = l.size();
+            float grown = grown(l.key()), px = sx(l.x()), py = sy(l.z()), size = l.size() * grown * (l.key().matches("(world|field|gate):.*") ? near : 1);
+            if (grown == 0 || px < x - 20 || px > x + w + 20 || py < y - 20 || py > y + h + 20) continue;
             boolean lamp = l.key().startsWith("lamp:"), heard = l.icon().equals("question"), lit = lamp && !l.dark();
             String key = lamp ? l.key().substring(5) : "";
             if (heard) ring(g, px, py, Math.max(9, (float) (56 * zoom)));
             if (lit) Paper.glow(g, px, py, size * .9f, 0x90FFD27A);
             Paper.icon(g, l.icon(), px - size / 2, py - size / 2, size, l.dark() ? 0xB0707070 : heard ? 0xC0FFFFFF : 0xFFFFFFFF);
-            if (l.done()) Paper.icon(g, "check", px + 1, py + 1, 9, 0xFFFFFFFF);
-            if (lamp ? travels() && lit : !l.key().matches("(arrival|portal):.*")) label(g, l.name(), px, py + size / 2 + (goal(l.key()) ? 5 : 1), l.done() ? Paper.GREEN : heard ? Paper.FAINT : Paper.INK);
+            if (l.done()) Paper.icon(g, "check", px + 1, py + 1, Math.max(6, size * .6f), 0xFFFFFFFF);
+            if (lamp ? travels() && lit : !l.key().matches("(arrival|portal):.*")) label(g, l.name(), px, py + size / 2 + (goal(l.key()) ? 5 : 1), l.done() ? Paper.GREEN : heard ? Paper.FAINT : Paper.INK, l.key().startsWith("site:") || l.icon().equals("crown") || l.icon().equals("city") ? 1 : l.icon().equals("door") ? 2 : l.icon().equals("gate") ? 3 : 4);
             List<String> note = new ArrayList<>(List.of(l.name()));
             note.addAll(l.note());
             if (travels() && lamp) note.add(!lit ? "You can't get there yet." : key.equals(from) ? "You are here." : "Click: go there");
             else note.addAll(tips(here, l.key(), l.x(), l.z()));
             marks.add(new Mark(px, py, size / 2 + 1, note, new MapStore.Goal(l.key(), l.name(), ns, l.x(), l.y(), l.z(), l.icon(), 0), lit ? key : ""));
+        }
+        for (MapStore.Land l : MapStore.people(ns)) {
+            float px = sx(l.x()), py = sy(l.z());
+            Next.news(g, px, py, 7);
+            label(g, l.name(), px, py + (goal(l.key()) ? 13 : 10), Paper.BLUE, 0);
+            List<String> note = new ArrayList<>(List.of(l.name()));
+            note.addAll(l.note());
+            note.addAll(tips(here, l.key(), l.x(), l.z()));
+            marks.add(new Mark(px, py, 9, note, new MapStore.Goal(l.key(), l.name(), ns, l.x(), l.y(), l.z(), "person", 0), ""));
         }
         CompoundTag death = Keeper.local.getCompound("travel").getCompound("death");
         if (death.getString("ns").equals(ns)) {
@@ -260,7 +410,7 @@ public final class MapScreen extends Screen {
             float px = sx(wx), py = sy(p.z());
             Paper.icon(g, "pin", px - 7, py - 14, 14, 0xFFFFFFFF);
             dot(g, px, py - 9, p);
-            label(g, p.name(), px, py + (goal(p.key()) ? 5 : 1), Paper.INK);
+            label(g, p.name(), px, py + (goal(p.key()) ? 5 : 1), Paper.INK, 0);
             List<String> note = tips(here, p.key(), wx, p.z(), p.name());
             if (!p.from().isEmpty()) note.add(1, "From " + p.from());
             note.add("Right click: remove");
@@ -284,7 +434,7 @@ public final class MapScreen extends Screen {
             // The next dungeon of a kind can be another one by now.
             if (marks.stream().noneMatch(m -> m.spot != null && m.spot.key().equals(goal.key()))) {
                 Paper.icon(g, "flag", px - 7, py - 7, 14, 0xFFFFFFFF);
-                label(g, goal.name(), px, py + 8, Paper.INK);
+                label(g, goal.name(), px, py + 8, Paper.INK, 0);
                 marks.add(new Mark(px, py, 8, tips(here, goal.key(), wx, goal.z(), goal.name()), goal, ""));
             }
             if (!edge(g, px, py)) pulse(g, px, goal.key().startsWith("pin:") ? py - 7 : py, goal.rgb());
@@ -302,8 +452,10 @@ public final class MapScreen extends Screen {
             var info = minecraft.getConnection() == null ? null : minecraft.getConnection().getPlayerInfo(id);
             g.fill((int) px - 5, (int) py - 5, (int) px + 5, (int) py + 5, Paper.INK);
             PlayerFaceRenderer.draw(g, info == null ? DefaultPlayerSkin.get(id) : info.getSkin(), (int) px - 4, (int) py - 4, 8);
-            label(g, Content.str(o, "name", ""), px, py + 6, Paper.BLUE);
+            label(g, Content.str(o, "name", ""), px, py + 6, Paper.BLUE, 0);
         }
+        words.sort(java.util.Comparator.comparingInt(Word::rank));
+        words.forEach(o -> write(g, o));
         if (here) {
             g.pose().pushPose();
             g.pose().translate(sx(minecraft.player.getX()), sy(minecraft.player.getZ()), 0);
@@ -311,6 +463,7 @@ public final class MapScreen extends Screen {
             Paper.icon(g, "player", -7, -7, 14, 0xFFFFFFFF);
             g.pose().popPose();
         }
+        if (!point.isEmpty()) return marks.stream().filter(m -> m.spot != null && m.spot.key().startsWith(point)).min(java.util.Comparator.comparingDouble(m -> Math.hypot(m.x - x - w / 2., m.y - y - h / 2.))).orElse(null);
         if (mx < x || mx >= x + w || my < y || my >= y + h) return null;
         Mark best = null;
         for (Mark m : marks) if (Math.hypot(m.x - mx, m.y - my) < m.r + 2 && (best == null || Math.hypot(m.x - mx, m.y - my) < Math.hypot(best.x - mx, best.y - my))) best = m;
@@ -337,19 +490,44 @@ public final class MapScreen extends Screen {
     }
 
     /** Names step aside for names that are already there. */
-    private void label(GuiGraphics g, String text, float px, float py, int color) {
-        if (zoom < .2 || text.isEmpty()) return;
+    private void label(GuiGraphics g, String text, float px, float py, int color, int rank) {
+        if (text.isEmpty() || rank > 1 && zoom < .2) return;
+        words.add(new Word(text, px, py, color, rank));
+    }
+
+    private void write(GuiGraphics g, Word o) {
+        String text = o.text;
+        float px = o.x, py = o.y;
+        int color = o.color;
         // A name at the edge moves in as far as its place is still on the sheet.
         int tw = font.width(text), lx = Math.round(px - tw / 2f), ly = Math.round(py);
         if (px < x || px >= x + w || py < y || py >= y + h + 8) return;
         lx = Mth.clamp(lx, x + 4, Math.max(x + 4, x + w - tw - 4));
-        ly = Math.min(ly, y + h - 11);
         // The three buttons lie in the corner.
         if (lx + tw > x + w - 24 && ly > y + h - 70) lx = x + w - 26 - tw;
-        for (int[] r : labels) if (lx < r[0] + r[2] && lx + tw > r[0] && ly < r[1] + 9 && ly + 9 > r[1]) return;
+        if (!free(lx, ly, tw, px, py)) {
+            // Above its own sign, when there is something below it.
+            Mark own = null;
+            for (Mark m : marks) if (Math.abs(m.x - px) < 1 && m.y < py && m.y > py - m.r - 14) own = m;
+            int up = own == null ? ly : Math.round(own.y - own.r) - 9;
+            if (own != null && free(lx, up, tw, px, py)) ly = up;
+            else if (o.rank > 1) return;
+            else {
+                ly = Math.min(ly, y + h - 11);
+                for (int[] r : labels) if (lx < r[0] + r[2] && lx + tw > r[0] && ly < r[1] + 9 && ly + 9 > r[1]) return;
+            }
+        }
         labels.add(new int[]{lx, ly, tw});
         g.fill(lx - 2, ly - 1, lx + tw + 1, ly + 9, 0xB8F5F0E4);
         g.drawString(font, text, lx, ly, color, false);
+    }
+
+    /** Whether a name fits here without lying on another one or on somebody else's sign. px, py: where its own hangs. */
+    private boolean free(int lx, int ly, int tw, float px, float py) {
+        if (ly < y + 2 || ly > y + h - 11) return false;
+        for (int[] r : labels) if (lx < r[0] + r[2] && lx + tw > r[0] && ly < r[1] + 9 && ly + 9 > r[1]) return false;
+        for (Mark m : marks) if (!(Math.abs(m.x - px) < 1 && m.y < py && m.y > py - m.r - 14) && m.x + m.r * .6 > lx && m.x - m.r * .6 < lx + tw && m.y + m.r * .6 > ly && m.y - m.r * .6 < ly + 9) return false;
+        return true;
     }
 
     private void ring(GuiGraphics g, float px, float py, float r) {
@@ -403,6 +581,11 @@ public final class MapScreen extends Screen {
             Paper.line(g, "Enter: this name. Esc: keep the pin as it is.", 18, fy, w, Paper.FAINT);
             return;
         }
+        if (!tip.isEmpty()) {
+            Paper.icon(g, "gear", 16, fy - 2, 12, 0xFFFFFFFF);
+            Paper.line(g, tip, 31, fy, w - 20, Paper.INK);
+            return;
+        }
         if (picked() instanceof Mark m && !travels()) {
             MapStore.Pin p = chosen();
             if (p != null) g.fill(18, fy - 1, 27, fy + 8, 0xFF000000 | p.rgb());
@@ -435,7 +618,7 @@ public final class MapScreen extends Screen {
             List<JsonObject> all = Content.objects(map(), "sites").stream().sorted((a, b) -> Boolean.compare(Content.flag(b, "found", false), Content.flag(a, "found", false))).toList();
             for (JsonObject r : all) {
                 boolean known = Content.flag(r, "found", false);
-                rows.add(new Row(known ? Content.str(r, "icon", "tower") : "question", 0xFFFFFFFF, Content.str(r, "name", ""), UiClient.beaten(r) ? Paper.GREEN : known ? Paper.INK : Paper.FAINT, ns, Content.integer(r, "x", 0), Content.integer(r, "z", 0), "", "site:" + Content.str(r, "id", "")));
+                rows.add(new Row(known ? Atlas.icon(ns, r) : "question", 0xFFFFFFFF, Content.str(r, "name", ""), UiClient.beaten(r) ? Paper.GREEN : known ? Paper.INK : Paper.FAINT, ns, Content.integer(r, "x", 0), Content.integer(r, "z", 0), "", "site:" + Content.str(r, "id", "")));
             }
             count = all.stream().filter(r -> Content.flag(r, "found", false)).count() + " found";
             for (JsonObject d : MapStore.places(ns)) {
@@ -492,6 +675,8 @@ public final class MapScreen extends Screen {
     public boolean mouseClicked(double mx, double my, int button) {
         if (naming != null && !naming.isMouseOver(mx, my)) named(true);
         if (super.mouseClicked(mx, my, button)) return true;
+        began = 0;
+        tip = "";
         downX = mx;
         downY = my;
         dragged = false;
@@ -586,7 +771,7 @@ public final class MapScreen extends Screen {
     @Override
     public boolean mouseScrolled(double mx, double my, double sx, double sy) {
         if (list.wheel(mx, my, sy)) return true;
-        wantZoom = (float) Mth.clamp(wantZoom * Math.pow(1.35, sy), .125, 2);
+        wantZoom = (float) Mth.clamp(wantZoom * Math.pow(1.35, sy), LEAST, 2);
         return true;
     }
 
@@ -618,6 +803,7 @@ public final class MapScreen extends Screen {
 
     @Override
     public void removed() {
+        if (before > 0) zoom = before;
         MapStore.saveTiles();
     }
 

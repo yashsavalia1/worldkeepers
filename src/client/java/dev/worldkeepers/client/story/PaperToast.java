@@ -93,6 +93,8 @@ public final class PaperToast implements Toast {
             case "rule", "how" -> "HOW IT WORKS";
             case "learn" -> "GOOD TO KNOW";
             case "kit" -> "YOU ARE NOW";
+            case "offer" -> "SOMETHING NEW";
+            case "friend" -> "FROM A FRIEND";
             default -> "NEWS";
         };
     }
@@ -120,7 +122,7 @@ public final class PaperToast implements Toast {
 
     /** The pictures are a reward, and not only what the words are about. */
     private boolean paid() {
-        return kind.equals("start") || kind.equals("done") || kind.equals("late");
+        return kind.equals("start") || kind.equals("done") || kind.equals("late") || kind.equals("friend");
     }
 
     private boolean rewards() {
@@ -150,7 +152,7 @@ public final class PaperToast implements Toast {
         g.pose().pushPose();
         g.pose().translate(0, DOWN, 0);
         Paper.slip(g, 0, 0, WIDTH, height(), 1);
-        boolean done = kind.equals("done") || kind.equals("late");
+        boolean done = kind.equals("done") || kind.equals("late") || kind.equals("friend");
         g.drawString(font, head(), 10, 8, done ? Paper.RED : Paper.BLUE, false);
         Paper.line(g, title, 10, 18, WIDTH - 20, Paper.INK);
         int y = 29;

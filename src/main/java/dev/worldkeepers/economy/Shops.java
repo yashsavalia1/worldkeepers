@@ -20,7 +20,7 @@ import net.minecraft.world.item.ItemStack;
 
 import java.util.*;
 
-/** Who sells what, as in design/coins.py. A person sells each thing a few times a day to every player, and spends a fixed sum a day on buying it back. */
+/** Who sells what, as in design/coins.py. Everybody buys as much as they can pay for. Each person spends a fixed sum a day on buying back. */
 public final class Shops {
     /** back: what this person pays for the same n. */
     public record Offer(String item, int n, long price, long back) {}
@@ -82,7 +82,7 @@ public final class Shops {
         OPEN.remove(p.getUUID());
     }
 
-    /** What this player did in all shops today. Empty again every Minecraft day. */
+    /** What this player sold in all shops today. Empty again every Minecraft day. */
     private static CompoundTag today(ServerPlayer p) {
         CompoundTag money = Keeper.of(p).sub("money");
         long day = p.server.overworld().getDayTime() / 24000;
@@ -91,11 +91,6 @@ public final class Shops {
             money.put("today", new CompoundTag());
         }
         return money.getCompound("today");
-    }
-
-    /** How often this player can still buy it today. */
-    public static int left(ServerPlayer p, String person, Offer o) {
-        return Math.max(0, Content.integer(Design.section("coins"), "stock", 0) - today(p).getInt(person + " " + o.item));
     }
 
     /** What this person still spends on this player today. */
@@ -117,14 +112,12 @@ public final class Shops {
     public static int buy(ServerPlayer p, int i, int times) {
         Offer o = row(p, i);
         if (o == null) return 0;
-        String person = OPEN.get(p.getUUID());
-        int n = (int) Math.min(Math.min(times, left(p, person, o)), Marks.has(p) / o.price);
+        // One click never brings more than a stack.
+        int n = (int) Math.min(Math.min(times, Math.max(1, StorySystem.stack(o.item).getMaxStackSize() / o.n)), Marks.has(p) / o.price);
         if (n < 1 || !Marks.pay(p, n * o.price)) return 0;
-        String key = person + " " + o.item;
-        today(p).putInt(key, today(p).getInt(key) + n);
         Quests.bought(p, o.item, n * o.n);
         StorySystem.give(p, StorySystem.stack(o.item + "*" + n * o.n));
-        done(p, person);
+        done(p, OPEN.get(p.getUUID()));
         return n;
     }
 
@@ -196,7 +189,6 @@ public final class Shops {
             r.addProperty("n", f.n);
             r.addProperty("price", f.price);
             r.addProperty("back", f.back);
-            r.addProperty("left", left(p, person, f));
             r.addProperty("have", StorySystem.count(p, f.item));
             rows.add(r);
         }

@@ -97,7 +97,7 @@ final class Next {
         open = -1;
         goals = List.of();
         offers = Map.of();
-        lands = List.of();
+        lands = people = List.of();
         MapStore.aim = null;
     }
 
@@ -254,12 +254,23 @@ final class Next {
         goals = out;
         offers = news;
         String here = UiClient.here();
+        people = MapStore.people(here).stream().map(l -> {
+            Entity e = near.get(l.key().substring(4));
+            return e == null ? l : new MapStore.Land(l.key(), l.icon(), l.size(), l.name(), e.getBlockX(), e.getBlockY(), e.getBlockZ(), false, false, l.note());
+        }).sorted(Comparator.comparingDouble(l -> Math.hypot(l.x() - mc.player.getX(), l.z() - mc.player.getZ()))).toList();
+        // Once they have told it, nobody has to be led there any more.
+        if (MapStore.goal != null && MapStore.goal.key().startsWith("npc:") && MapStore.goal.ns().equals(here) && !Content.objects(StoryClient.state, "quests").isEmpty() && people.stream().noneMatch(l -> l.key().equals(MapStore.goal.key()))) {
+            MapStore.goal = null;
+            dev.worldkeepers.client.travel.TravelClient.goal(null);
+        }
         lands = MapStore.lands(here).stream().filter(l -> !l.icon().equals("question")).sorted(Comparator.comparingDouble(l -> Math.hypot(l.x() - mc.player.getX(), l.z() - mc.player.getZ()))).toList();
         MapStore.aim = aim(here);
     }
 
     /** Landmarks of this world the player has seen, the nearest first. */
     private static List<MapStore.Land> lands = List.of();
+    /** Everybody in this world with something new, the nearest first. */
+    private static List<MapStore.Land> people = List.of();
 
     private static MapStore.Goal aim(String here) {
         MapStore.Goal o = MapStore.goal;
@@ -508,21 +519,65 @@ final class Next {
         List<double[]> there = new ArrayList<>();
         for (MapStore.Pin p : MapStore.pins) if (p.ns().equals(UiClient.here()) && (MapStore.goal == null || !p.key().equals(MapStore.goal.key()))) small(g, there, new Vec3(UiClient.side(p.ns(), p.x()) + .5, 0, p.z() + .5).subtract(me), ps, pc, zoom, w, h, circle, w * .2f, "pin", 0xFFFFFFFF);
         for (MapStore.Land l : lands) if (aim == null || Math.hypot(l.x() - aim.x(), l.z() - aim.z()) > 8) small(g, there, new Vec3(l.x() + .5, 0, l.z() + .5).subtract(me), ps, pc, zoom, w, h, circle, w * .19f, l.icon(), l.dark() ? 0xB0707070 : 0xFFFFFFFF);
-        if (shown(mc)) offers.forEach((e, mark) -> pin(g, e.getPosition(partial).subtract(me), ps, pc, zoom, w, h, circle, w * .16f, "person", false));
+        // The nearest ones wait at the frame when they are further away, so that one knows where to go.
+        List<double[]> named = new ArrayList<>();
+        for (int i = 0; i < people.size(); i++) {
+            MapStore.Land l = people.get(i);
+            if (aim != null && Math.hypot(l.x() - aim.x(), l.z() - aim.z()) < 8) continue;
+            float size = w * .15f;
+            double[] at = onMap(l.x() + .5 - me.x, l.z() + .5 - me.z, ps, pc, zoom, w - size * .7, h - size * .7, circle);
+            if (at[2] != 0 && i >= 4 || named.stream().anyMatch(o -> Math.hypot(o[0] - at[0], o[1] - at[1]) < size)) continue;
+            named.add(at);
+            news(g, (float) at[0], (float) at[1], size / 2);
+            if (at[2] == 0) tag(g, mc.font, l.name(), (float) at[0], (float) at[1] + size * .6f, w, h);
+        }
         if (shown(mc)) for (int i = goals.size() - 1; i >= 0; i--) {
             Goal o = goals.get(i);
-            pin(g, o.pos(partial).subtract(me), ps, pc, zoom, w, h, circle, w * (i == 0 ? .42f * beat : .28f), o.at.quest() ? "quest" : "pin", true);
+            pin(g, o.pos(partial).subtract(me), ps, pc, zoom, w, h, circle, w * (i == 0 ? .24f * beat : .18f), o.at.quest() ? "quest" : "pin", true);
         }
         if (aim != null) {
-            float size = w * .34f * beat;
+            float size = w * .15f * beat;
             Vec3 way = new Vec3(aim.x() + .5, 0, aim.z() + .5).subtract(me);
-            double[] at = onMap(way.x, way.z, ps, pc, zoom, w - size * .4, h - size * .4, circle);
+            double[] at = onMap(way.x, way.z, ps, pc, zoom, w - size * .85, h - size * .85, circle);
             float x = (float) at[0], y = (float) at[1], r = size * .62f;
             diamond(g, x, y, r + w * .03f, Paper.INK);
             diamond(g, x, y, r, 0xFF000000 | aim.rgb());
+            // ImmediatelyFast sorts by texture and would lay the diamond over its icon.
+            g.flush();
             Paper.icon(g, aim.icon(), x - size / 2, y - size / 2, size, 0xFFFFFFFF);
         }
         g.pose().popPose();
+    }
+
+    /** The sign of somebody with something new, as it hangs over them in the world. */
+    static void news(GuiGraphics g, float x, float y, float r) {
+        diamond(g, x, y, r * 1.35f, Paper.INK);
+        diamond(g, x, y, r * 1.1f, 0xFF000000 | NEWS);
+        g.flush();
+        Font font = Minecraft.getInstance().font;
+        float k = r * 1.35f / 8;
+        g.pose().pushPose();
+        g.pose().translate(x - .5f * k, y - 3.5f * k, 0);
+        g.pose().scale(k, k, 1);
+        g.drawString(font, "!", 0, 0, Paper.INK, false);
+        g.pose().popPose();
+        g.flush();
+    }
+
+    /** A small name on the small map. */
+    private static void tag(GuiGraphics g, Font font, String name, float x, float y, int w, int h) {
+        float k = w / 110f, wide = font.width(name) * k;
+        if (wide > w) return;
+        x = Mth.clamp(x - wide / 2, -w + 2, w - wide - 2);
+        if (y + 9 * k > h) return;
+        g.pose().pushPose();
+        g.pose().translate(x, y, 0);
+        g.pose().scale(k, k, 1);
+        g.fill(-1, -1, font.width(name) + 1, 9, 0xD0F5F0E4);
+        g.flush();
+        g.drawString(font, name, 0, 0, Paper.INK, false);
+        g.pose().popPose();
+        g.flush();
     }
 
     private static void small(GuiGraphics g, List<double[]> there, Vec3 to, double ps, double pc, double zoom, int w, int h, boolean circle, float size, String icon, int tint) {
@@ -533,7 +588,7 @@ final class Next {
     }
 
     private static void pin(GuiGraphics g, Vec3 to, double ps, double pc, double zoom, int w, int h, boolean circle, float size, String icon, boolean edge) {
-        double[] at = onMap(to.x, to.z, ps, pc, zoom, w - size * .3, h - size * .3, circle);
+        double[] at = onMap(to.x, to.z, ps, pc, zoom, w - size * .55, h - size * .55, circle);
         if (at[2] == 0 || edge) Paper.icon(g, icon, (float) at[0] - size / 2, (float) at[1] - size / 2, size, 0xFFFFFFFF);
     }
 

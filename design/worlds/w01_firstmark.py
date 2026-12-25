@@ -14,12 +14,12 @@ place('cellar', 'The Root Cellar', 'dungeon', 3, ['ditcher', 'candlesnipe'], 'Da
 place('giants_rest', "The Giant's Rest", 'boss', 5, ['rutback'], 'A round stone plaza on the hill with an altar in the middle. You can see it from town.', need='road_horn', boss='The Road Giant', trick='It counts 3, 2, 1. Run out of the ring, then hit it while it\'s down.', was='The Lost Mile at the Turnaround')
 
 # --- what you gather ---
-raw('mc:raw_iron', 'Raw Iron', 'ore', 'Mine it in any cave, or from the gray rocks in the hills and woods.')
+raw('mc:raw_iron', 'Raw Iron', 'ore', 'Mine it in caves or from the gray rocks in the hills.')
 raw('mc:raw_copper', 'Raw Copper', 'ore', 'Mine it in any cave.')
 raw('mc:coal', 'Coal', 'ore', 'Mine it in the hills.')
 raw('signal_crystal', 'Signal Crystal', 'ore', 'Blue crystals deep underground. They glow, so you can spot them from far away.', where='caves below height 0', need='tools1', new=True)
 raw('mc:wheat', 'Wheat', 'crop', 'Grow it, or take it from the Old Farm.', where='barley_farm')
-raw('mc:sugar_cane', 'Sugar Cane', 'crop', 'Grows beside water.')
+raw('mc:sugar_cane', 'Sugar Cane', 'crop', 'Grows in the garden in town, and wild beside water.')
 raw('rope_eel', 'Rope Eel', 'fish', 'Fish in the Square Pond. Any rod will do.', where='pond')
 raw('rut_hide', 'Thick Hide', 'drop', 'From Rutbacks, the big boars outside the town, by day and by night.')
 raw('tallow', 'Candle Wax', 'drop', 'From Candlesnipes, the birds that put out lamps at night.')
@@ -32,13 +32,13 @@ raw('waystone_chip', 'Road Core', 'boss', 'The Road Giant drops 4. Keep one. You
 raw('giant_stone', 'Giant Stone', 'boss', 'The Road Giant falls apart into 12 of them.', where='giants_rest', new=True)
 
 # --- first steps ---
-item('world_map', 'Overworld Map', 'Shows every dungeon and the boss.', type='gear', new=True)
+item('world_map', 'Overworld Map', 'Right-click it to open your map (or press M). It draws the land and shows every dungeon, the boss and the portal.', type='gear', new=True)
 craft('world_map', 'PPP/PFP/PPP', P='mc:paper', F='black_feather')
-machine('cut', 'fd:cutting_board', 'Put something on it and use a knife.')
+machine('cut', 'fd:cutting_board', 'Put something on it, then right-click it with a knife. The pieces fall out.')
 loose('fd:cutting_board', 'mc:oak_planks*2', 'mc:stick*1', note="Farmer's Delight, usual recipe made simpler")
-machine('cook', 'fd:cooking_pot', 'Cooks up to six items into one dish over a fire.')
+machine('cook', 'fd:cooking_pot', 'Put it over a fire and right-click it. Food goes in on the left and comes out on the right.')
 craft('fd:cooking_pot', 'NSN/IWI/III', N='mc:brick', S='mc:wooden_shovel', I='mc:iron_ingot', W='mc:water_bucket', note="Farmer's Delight, usual recipe")
-machine('mill', 'create:millstone', 'Grinds things to powder. Turn it with a water wheel.')
+machine('mill', 'create:millstone', 'Grinds things to powder. Turn it with a water wheel. Throw things on top, wait, right-click with an empty hand.')
 craft('create:millstone', ' C / A / S ', C='create:cogwheel', A='create:andesite_casing', S='mc:smooth_stone', note='Create, nearly the usual recipe')
 make('smelt', 'mc:iron_ingot', 'mc:raw_iron')
 make('smelt', 'mc:copper_ingot', 'mc:raw_copper')
@@ -228,9 +228,9 @@ quest('food', 'Something to Eat', 'bram', 'You look hungry! Sit down and eat. Th
 quest('class', 'Choose Your Class', 'marta', 'Six weapons hang on my wall. Take the one that feels right. Then show me what you can do.',
       [('Choose: Swordsman, Archer, Mage, Assassin, Guardian or Summoner.', ''), ('Press K and learn your first skill in the skill tree.', ''), ('Beat the three practice enemies at the well.', '')], 20, 'Your class weapon, leather armor and a backpack')
 quest('forge', 'Your First Upgrade', 'marta', 'That old thing\'s just for practice. Let\'s make a real one out of steel. I\'ll give you the first parts for a Millstone.',
-      [('Craft the Purse from three Thick Hides and one String. Joan sells String. Put it on.', 'purse'), ('Build a Millstone and make Firstmark Steel.', 'firstmark_steel'), ('Craft the Steel Weapon for your class at a crafting table.', 'weapon1')], 25, 'A Cogwheel and an Andesite Casing, before you start')
+      [('Craft the Purse: three Thick Hides, one String. Joan at the gate sells String. Wear it.', 'purse'), ('Build a Millstone and make Firstmark Steel. Right-click the Millstone to take the dust out.', 'firstmark_steel'), ('Craft the Steel Weapon for your class at a crafting table.', 'weapon1')], 25, 'A Cogwheel and an Andesite Casing, before you start')
 quest('map', 'The Mapmaker', 'tolly', 'I draw all the roads here, but I\'m out of paper. Help me and I\'ll show you how to fly.',
-      [('Craft the Overworld Map at a crafting table.', 'world_map'), ('Craft the Paper Glider and jump off the roof of Tolly\'s map shop.', 'glider'), ('Use a torch to light the Road House lamp at the town gate.', '')], 25, 'The map shows every dungeon and the boss. You can travel between lit lamps')
+      [('Craft the Overworld Map at a crafting table.', 'world_map'), ('Craft the Paper Glider and jump off the roof of Tolly\'s map shop.', 'glider'), ('Use a torch to light the Road House lamp at the town gate.', '')], 25, 'The map opens by itself when you craft it. Later, right-click it or press M. You can travel between lit lamps')
 quest('ready', 'Ready for a Fight', 'marta', 'A weapon alone won\'t keep you alive. You need armor and a good pickaxe.',
       [('Craft all four pieces of the Steel Armor.', 'armor1'), ('Put the Steel Tool Upgrade on your tools at the forge. Mine Signal Crystal deep underground.', 'tools1 signal_crystal'), ('Craft the Return Stone. It always brings you back.', 'return_stone')], 25)
 quest('fort', 'The Bandit Fort', 'joan', 'Bandits took the old fort. Their chief carries a ring of keys. I want to know what they open.',

@@ -2,6 +2,22 @@
 
 All releases so far are early versions. 0.2.0 first appeared as 2.0.0.
 
+## 0.4.2
+
+**Everyone needs 0.4.2**, the server too. Your world from 0.4.1 goes on.
+
+- **Your own quests.** Everybody has their own quest log now, and what you craft counts for you. Bosses, portals and lamps still count for everyone on the server, so nobody has to fight a boss again.
+- **A map worth crafting.** Right-click it to open it. It draws the land around you, shows every dungeon and tells you what you'll find there. People with a new quest are on it, too.
+- **Games update themselves.** Join a server once, tick **Trust**, press **Download** and start again. From then on your game gets new versions from that server by itself.
+- **Hints that help.** They say who sells something and where that person is, and they lead you there. Machines tell you how to use them.
+- **Loot in ordinary chests.** Many chests and barrels in houses and forts hold small things that fit the place.
+- **More boars and bandits.** Our creatures are no longer crowded out by monsters in caves.
+- **More marks, cheaper capsules.** Half of all enemies drop marks, and one pull costs 10 copper in the first world. Shops have no daily limit on buying any more.
+- **Wall climbing and the dash on Shift are gone.** Shift only sneaks.
+- Zoom is on **Z** again. The wireless storage opens with the key left of the 1.
+- Sugar Cane grows in the town.
+- Fixed: a friend's glider could be drawn hundreds of blocks wide. The marker on the minimap was far too big.
+
 ## 0.4.1
 
 **Everyone needs 0.4.1**, the server too. Start a new world.

@@ -211,6 +211,26 @@ public final class RideTests implements FabricGameTest {
         });
     }
 
+    /** Shift-click at an open crafting table: the glider ends up in its place, and nowhere else. */
+    @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 100, batch = "ride_table")
+    public void table(GameTestHelper t) {
+        ServerPlayer p = player(t);
+        p.getInventory().clearContent();
+        t.setBlock(4, 2, 6, Blocks.CRAFTING_TABLE);
+        BlockPos at = t.absolutePos(new BlockPos(4, 2, 6));
+        p.openMenu(Blocks.CRAFTING_TABLE.defaultBlockState().getMenuProvider(t.getLevel(), at));
+        t.assertTrue(p.containerMenu instanceof net.minecraft.world.inventory.CraftingMenu, "the table is open");
+        p.containerMenu.getSlot(1).set(thing("paper_glider"));
+        p.containerMenu.quickMoveStack(p, 1);
+        t.assertTrue(bag(p, "paper_glider") == 1, "shift-click puts it into the bag");
+        t.runAfterDelay(15, () -> {
+            t.assertTrue(worn(p, "glider", "paper_glider"), "it goes into its place");
+            t.assertTrue(p.containerMenu.slots.stream().noneMatch(s -> s.getItem().is(thing("paper_glider").getItem())), "and the open table shows no second one");
+            SkillProbe.leave(p);
+            t.succeed();
+        });
+    }
+
     /** A save from before 0.2.9: the abilities were two numbers. */
     @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 200, batch = "ride_before")
     public void before(GameTestHelper t) {

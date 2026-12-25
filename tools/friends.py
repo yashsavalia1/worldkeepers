@@ -127,6 +127,7 @@ def unpack(file, now):
         if p[0] == "c": inside = re.split(r"[/$]", p[3])[-1]; NAMES[re.split(r"[/$]", p[2])[-1]] = inside
         elif p[1:2] == ["f"] and p[-1] == want.get(inside): FIELDS.append(f"{p[-1]}={p[-2]}")
     for f in json.loads(z.read("modrinth.index.json"))["files"]:
+        if "automodpack" in f["path"]: continue  # it stops every join with its own windows, tools/packtest.py update tests it
         if f.get("env", {}).get("client") != "unsupported" and f["path"].endswith((".jar", ".zip")): FRONT.append(have / f["path"].split("/")[-1])
         if f.get("env", {}).get("server") != "required" or not f["path"].endswith(".jar"): continue
         jar = have / f["path"].split("/")[-1]

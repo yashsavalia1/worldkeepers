@@ -699,6 +699,7 @@ def town(g):
         for j in range(e + 1):
             if 51 < p.r[i, j] < 56 and not s[i, j] and rnd.random() < .16 and g.free(i, G + 1, j): g.set(i, G + 1, j, rnd.choice(FLOWERS))
     for x, z in ((-14, 14), (14, 14), (-17, -4), (17, -4), (-17, 5), (6, 17), (-6, 17), (6, 24), (-6, 24), (6, 31), (-6, 31), (4, 40), (-4, 40), (-8, -16), (8, -16)): lamp_post(g, X(x), G, Z(z)) if g.free(X(x), G + 1, Z(z)) else None
+    cane_garden(g)
 
 
 def avenue(g):
@@ -833,6 +834,14 @@ def mill(g, F_):
         for z in (3, 11): f.box(x, 1, z, x, 4, z, 'oak_frame[axis=y]')
     f.box(17, 5, 3, 23, 5, 3, 'oak_frame[axis=@w]'); f.box(17, 5, 11, 23, 5, 11, 'oak_frame[axis=@w]'); f.box(19, 1, 3, 21, 3, 3, 'air'); gable(f, 17, 23, 3, 11, 5, 'd', 'reed_thatch', 'limewash'); f.put(20, 4, 7, 'lantern[hanging=true]'); f.box(18, 5, 7, 22, 5, 7, 'oak_frame[axis=@w]')
     f.box(22, 1, 8, 22, 2, 9, 'barrel[facing=@left]'); f.put(22, 1, 5, 'hay_block'); f.put(22, 1, 10, 'chest[facing=@out]'); f.box(18, 1, 10, 19, 1, 10, 'hay_block')
+
+
+def cane_garden(g):
+    """Two rows of Sugar Cane along a ditch on the lawn by the mill. Drawn last: in worlds that stand already only these cells are new. The lowest pieces come back, see Changes.regrow."""
+    for i in range(6):
+        x = i - 23 + C; g.set(x, G - 1, 23 + C, 'dirt'); g.set(x, G, 23 + C, 'water')
+        for z in (22, 24): g.box(x, G + 1, z + C, x, G + 2 + (i * 5 + z) % 3 // 2, z + C, 'sugar_cane'); g.mark('find:sugar_cane', x, G + 1, z + C)
+    g.mark('point:cane_garden', C - 21, G + 1, C + 21); g.mark('sign:Sugar Cane. Take what you need, it grows back.', C - 17, G + 1, C + 21)
 
 
 # --- the building of the boss -----------------------------------------------------------------------------------------

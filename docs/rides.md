@@ -7,8 +7,6 @@ Code: `ride/` (server), `client/ride/` (client), mixins `Ride*` in the skills mi
 | Move | How | Since |
 |---|---|---|
 | Dodge roll | Left Alt, or left, back or right twice. Untouchable for 8 ticks plus the line's delay. Once more in the air. Takes any fall. | start |
-| Slide | Sprint, then sneak. Faster downhill, jump out of it for a long jump. | start |
-| Ledge | Fall along a wall and hold forward. Forward or Jump climbs up, sneak lets go. | start |
 | Paper glider | Jump in the air. Look down for speed, up to spend it. Jump again flaps, sneak folds. Warm air (fire, lava, embers, the Range) lifts. | level 3, or any world of Act I, or craft |
 | Hook on a line | Y. Tap: it pulls. Hold: you swing, let go at the right moment. Light enemies come to you, for heavy ones you go there. | first world of Act I, level 10, or craft |
 | Mount | N whistles, hold N to choose animal and colour. Left alone for 45 seconds or 64 blocks behind, it goes home; N brings it back. | when its world is settled, whichever way |
@@ -67,7 +65,7 @@ Heights are above the foot of the building, distances from the arrival stone, bo
 
 - `Ride.jumps(player)`: does a passenger hold Jump. `Ride.lock(player, true)`: sneaking does not dismount. Call it after the player sits; it ends with the ride.
 - `Ride.mode(player)`, on the client `RideClient.mode()` and `mounted()`.
-- Signals: `ride:dodge slide ledge glide updraft hook mount move`, `ride:learned:glider glider2 glider3 hook <mount>`.
+- Signals: `ride:dodge glide updraft hook mount move`, `ride:learned:glider glider2 glider3 hook <mount>`.
 - Hot blocks for updrafts: lava, fire, magma, lit campfires and furnaces, and own blocks with ember, vent, steam, furnace, brazier, heat or similar in the id (`Ride.hot`).
 
 ## Techniques made stronger

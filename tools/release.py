@@ -6,7 +6,7 @@ import getpass, hashlib, json, os, re, shutil, subprocess, sys, tempfile, zipfil
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).resolve().parent)); from pack import CDN, OTHERS, SERVER_TOO
+sys.path.insert(0, str(Path(__file__).resolve().parent)); from pack import CDN, GIVES, OTHERS, SERVER_TOO, overrides
 
 ROOT = Path(__file__).resolve().parent.parent
 OUT, FILES = ROOT / "build/release", ROOT / "build/release-files"
@@ -202,11 +202,11 @@ def pack_check(src, version, mods, marks, words):
     shutil.rmtree(FILES, ignore_errors=True); FILES.mkdir(parents=True)
     shutil.copy2(pack, FILES); shutil.copy2(src / "docs/how-to-play.md", FILES)
     # Named one by one, so that nothing a started server leaves behind gets in.
-    names = ("README.txt", "start.sh", "get-mods.sh", "server.properties", f"mods/{jar_name}", *(f"mods/{m['file']}" for m in mods if m.get("local") and m["side"] != "client"), *SERVER_TOO)
+    names = ("README.txt", "start.sh", "get-mods.sh", "files.txt", "server.properties", "automodpack/server.toml", f"mods/{jar_name}", *(f"{'' if m['side'] != 'client' else GIVES + '/'}mods/{m['file']}" for m in mods if m.get("local")), *SERVER_TOO, *(f"{GIVES}/{n}" for n in overrides()))
     with zipfile.ZipFile(FILES / f"Worldkeepers-server-{version}.zip", "w", zipfile.ZIP_DEFLATED) as z:
         for n in names:
             z.write(server / n, f"Worldkeepers-server/{n}")
-            if n.startswith("mods/"):
+            if n.endswith(".jar"):
                 if n.endswith(jar_name) and (server / n).read_bytes() != ours: say(f"pack/server/{n}", "is another jar than pack/mods")
             else: scan(f"pack/server/{n}", (server / n).read_bytes(), words, False)
     if f"Worldkeepers {version}, server" not in (server / "README.txt").read_text() or pack.name not in (server / "README.txt").read_text(): say("pack/server/README.txt", f"is not from version {version}: run tools/pack.py")

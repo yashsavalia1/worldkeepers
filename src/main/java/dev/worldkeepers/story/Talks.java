@@ -98,6 +98,8 @@ public final class Talks {
             JsonObject q = open.getFirst();
             text.add((thanks.isEmpty() ? str(q, "why", "") + "\n" : "") + tasks(Quests.left(q, Quests.get(p, q))));
         } else if (thanks.isEmpty()) text.add(strings(npc, "idle").isEmpty() ? "Hello!" : strings(npc, "idle").getFirst());
+        // Whoever lives outside the town is mentioned as long as they have something new.
+        if (words == null && news.isEmpty()) strings(npc, "tips").stream().filter(t -> Quests.offers(p).stream().anyMatch(q -> t.contains(str(get("npcs", str(q, "giver", "")), "name", "?")))).findFirst().ifPresent(text::add);
         if (Shops.has(p, person(npc))) ask.add(answer("What do you have for sale?", "shop"));
         // Lessons of the trades, see TradesSystem.lines().
         for (JsonObject n : objects(npc, "talk")) if (str(n, "name", "").isEmpty()) for (JsonObject a : objects(n, "ask")) if (Facts.test(obj(a, "when"), p)) ask.add(a);

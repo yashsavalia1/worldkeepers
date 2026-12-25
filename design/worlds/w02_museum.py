@@ -40,13 +40,13 @@ raw('eighty_eighth_helm', "Knight's Helmet", 'miniboss', 'The Old Knight drops 4
 raw('stopped_minute', 'Clock Core', 'boss', 'The Museum Guard drops 4. Keep one. You\'ll need it at the very end. Call him again for more.', where='closed_wing')
 
 # --- first steps ---
-item('world_map', 'Museum Map', 'Shows every dungeon and the boss.', type='gear', new=True)
+item('world_map', 'Museum Map', 'Right-click it to open your map (or press M). It draws the land and shows every dungeon, the boss and the portal.', type='gear', new=True)
 craft('world_map', ' S /SCS/ S ', S='paper_dust', C='mc:charcoal')
 item('afterbrass', 'Clock Brass', 'The metal of this world. For machines, your set and the portal.')
 make('smelt', 'afterbrass', 'brass_scrap', note='Works at once, but one for one. Washing first gives double.')
 
 # --- the first machine: the press ---
-machine('press', 'create:mechanical_press', 'Presses things flat on a Depot below it. Turn it with a water wheel.')
+machine('press', 'create:mechanical_press', 'Turn it with a water wheel. Lay things on a Depot below it, wait, then take them back.')
 craft('create:mechanical_press', ' S / C /BTB', S='create:shaft', C='create:andesite_casing', B='afterbrass', T='firstmark:firstmark_steel', note='Create, nearly the usual recipe')
 item('brass_sheet', 'Clock Brass Sheet', 'Flat brass for your set, for clocks and for the fan.', new=True)
 make('press', 'brass_sheet', 'afterbrass')
@@ -58,7 +58,7 @@ item('clock_oil', 'Clock Oil', 'Pressed out of Thyme. Makes clocks and weapons r
 make('press', 'clock_oil', 'late_thyme')
 
 # --- the second machine, built with the first: the fan ---
-machine('wash', 'create:encased_fan', 'Blows air through water to wash items behind it. Get double from Dirty Brass.')
+machine('wash', 'create:encased_fan', 'Blows air through water. Throw things into the wind to wash them, then pick them up. Dirty Brass gives double.')
 craft('create:encased_fan', ' S / C /BBB', S='create:shaft', C='create:andesite_casing', B='brass_sheet', note='Create, with our sheets instead of the propeller')
 item('clean_brass', 'Clean Brass', 'Smelt it to get Clock Brass.', new=True)
 make('wash', 'clean_brass*2', 'brass_scrap')

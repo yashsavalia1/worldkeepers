@@ -46,7 +46,7 @@ public class ExtraTests implements FabricGameTest {
         Hooks.signal(p, "won:firstmark/fort");
         Hooks.signal(p, "won:firstmark/fort");
         t.assertTrue(StorySystem.count(p, "firstmark:exact_change") == 1 && Relic.owned(p, "firstmark:exact_change"), "the boss gives one");
-        // Pulled at the gacha before: marks instead, as much as a pull costs there.
+        // Pulled at the gacha before: marks instead, ten units of that world.
         Extras.got(p, "workshop:oven_door");
         long before = Marks.has(p);
         // Not the signal: `money` pays for a win as well.

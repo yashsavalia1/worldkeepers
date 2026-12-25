@@ -60,8 +60,7 @@ public final class Marks {
         });
         ServerLivingEntityEvents.AFTER_DEATH.register((e, source) -> {
             if (e instanceof WkMob m) fell(m, source);
-            // Minecraft's own pay half as often.
-            else if (e instanceof net.minecraft.world.entity.monster.Enemy && source.getEntity() instanceof ServerPlayer && !Worldkeepers.ns(e.level()).isEmpty() && e.getRandom().nextBoolean() && Income.carries(e.getRandom().nextDouble()))
+            else if (e instanceof net.minecraft.world.entity.monster.Enemy && source.getEntity() instanceof ServerPlayer && !Worldkeepers.ns(e.level()).isEmpty() && Income.carries(e.getRandom().nextDouble()))
                 stacks(Income.of(Worldkeepers.ns(e.level()), "enemy")).forEach(e::spawnAtLocation);
         });
     }

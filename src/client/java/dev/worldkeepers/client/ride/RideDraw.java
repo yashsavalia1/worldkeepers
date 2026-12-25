@@ -59,7 +59,7 @@ final class RideDraw {
     }
 
     private static void wing(Player p, int level, int tint, boolean inside, float tilt, Vec3 at, float partial, PoseStack pose, MultiBufferSource buffers, int light) {
-        float open = Math.min(1, (RideClient.age(p) + partial) / 5), age = p.tickCount + partial;
+        float open = Mth.clamp((RideClient.age(p) + partial) / 5, 0, 1), age = p.tickCount + partial;
         pose.pushPose();
         pose.translate(at.x, at.y + 2.3, at.z);
         pose.mulPose(Axis.YP.rotationDegrees(-Mth.rotLerp(partial, p.yRotO, p.getYRot())));

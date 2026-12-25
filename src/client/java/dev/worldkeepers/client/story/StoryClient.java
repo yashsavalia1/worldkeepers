@@ -17,6 +17,7 @@ import dev.worldkeepers.mob.MobSystem;
 import dev.worldkeepers.mob.WkMob;
 import dev.worldkeepers.mob.WkNpc;
 import dev.worldkeepers.story.StoryNet;
+import dev.worldkeepers.client.mixin.ui.BossBars;
 import dev.worldkeepers.story.Talks;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
@@ -54,7 +55,7 @@ import java.util.List;
 public final class StoryClient {
     /**
      * What the server last said: {quests:[{id,name,cat,ns,why,giver,state,steps:[{id,text,have,need,done,open,pin,at:[x,y,z]}]}], tracked:"id",
-     * collects:[{id,name,have,need,texts:[]}], met:["npc id"], bosses:["boss id"]}. Only started and finished quests, never future ones, and only
+     * friends:[{id:"uuid",name,at:{"quest id":"step id"}}], met:["npc id"], bosses:["boss id"]}. by in a step: "Ann beat the Road Giant." Only started and finished quests, never future ones, and only
      * steps that are open or done. at: where the pin lies in the quest's world, missing while nobody knows.
      */
     public static JsonObject state = new JsonObject();
@@ -64,6 +65,10 @@ public final class StoryClient {
     private record Line(String name, String text) {}
 
     private static final Deque<Line> LINES = new ArrayDeque<>();
+    /** Who has a new side quest: one after the other, and only when it has been quiet for a while. */
+    private static final Deque<JsonObject> OFFERS = new ArrayDeque<>();
+    private static final int QUIET = 100;
+    private static int quiet;
     private static List<Spot> spots = List.of();
     private static JsonObject marks = new JsonObject();
     private static int lineAge;
@@ -89,6 +94,7 @@ public final class StoryClient {
             marks = new JsonObject();
             spots = List.of();
             LINES.clear();
+            OFFERS.clear();
             lineAge = 0;
             world = null;
         }));
@@ -159,17 +165,22 @@ public final class StoryClient {
                 if (mc.screen instanceof TalkScreen) mc.setScreen(null);
             }
             case "toast" -> {
-                String type = Content.str(o, "kind", "step");
-                mc.getToasts().addToast(new PaperToast(type, Content.str(o, "title", ""), Content.str(o, "text", ""), Content.strings(o, "items")));
-                sound(switch (type) {
-                    case "start" -> "sfx.quest_new";
-                    case "done", "late" -> "sfx.quest_done";
-                    default -> "sfx.quest_step";
-                }, 1, .8f);
+                if (Content.str(o, "kind", "").equals("offer")) OFFERS.add(o);
+                else toast(o);
             }
             case "say" -> LINES.add(new Line(Content.str(o, "name", ""), Content.str(o, "text", "")));
             default -> {}
         }
+    }
+
+    private static void toast(JsonObject o) {
+        String type = Content.str(o, "kind", "step");
+        Minecraft.getInstance().getToasts().addToast(new PaperToast(type, Content.str(o, "title", ""), Content.str(o, "text", ""), Content.strings(o, "items")));
+        sound(switch (type) {
+            case "start", "offer" -> "sfx.quest_new";
+            case "done", "late", "friend" -> "sfx.quest_done";
+            default -> "sfx.quest_step";
+        }, 1, .8f);
     }
 
     /** What came with the class, and how it is used. */
@@ -198,6 +209,12 @@ public final class StoryClient {
     private static void tick(Minecraft mc) {
         here();
         if (mc.level == null || mc.isPaused()) return;
+        boolean busy = mc.screen != null || Screenplay.rises() > 0 || !LINES.isEmpty() || PaperToast.lies() != null || !((BossBars) mc.gui.getBossOverlay()).worldkeepers$events().isEmpty();
+        quiet = busy ? 0 : quiet + 1;
+        if (quiet > QUIET && !OFFERS.isEmpty()) {
+            quiet = 0;
+            toast(OFFERS.poll());
+        }
         if (!LINES.isEmpty() && !(mc.screen instanceof TalkScreen) && Screenplay.rises() == 0) {
             if (lineAge % 3 == 0 && lineAge * 2 < LINES.peek().text.length() && !LINES.peek().name.isEmpty()) sound("voice.talk_" + (1 + (int) (Math.random() * 4)), .9f + mc.level.random.nextFloat() * .2f, .35f);
             if (++lineAge > 50 + LINES.peek().text.length() * 3 / 2) {
@@ -340,6 +357,17 @@ public final class StoryClient {
             UiOptions.now.largeTalk = true;
             receive("talk", "{'entity':" + mc.player.getId() + ",'npc':'x:oda','name':'Oda Brenn','job':'Keeper of the west furnace','voice':0.9,'text':\"My daughter sleeps in her coat now. The west line went cold on Tuesday, and nobody up there has asked why. Can you get the furnace running before dark?\",'ask':[{'text':'I will look at it.','icon':'!'},{'text':'What do you have for sale?','icon':'$'},{'text':'Who are you, and what is all this about?'},{'text':'Not today.'}]}");
         }, 140);
+        Scenes.add("friends", mc -> {
+            receive("journal", "{'quests':[{'id':'firstmark:cellar','name':'The Root Cellar','cat':'main','ns':'firstmark','giver':'firstmark:bram','state':'active','steps':[{'id':'1','text':'Craft the Cellar Key. The door shows a picture of it.','need':1,'have':0,'done':false,'open':true},{'id':'2','text':'Beat the Root Monster in the Root Cellar.','need':1,'have':1,'done':true,'open':false,'by':'Ann beat the Root Monster.'}]}],'tracked':'firstmark:cellar','met':[],'bosses':[],"
+                    + "'friends':[{'id':'00000000-0000-0000-0000-000000000001','name':'Ann','at':{'firstmark:cellar':'1'}},{'id':'00000000-0000-0000-0000-000000000002','name':'Ben','at':{'firstmark:cellar':'1'}},{'id':'00000000-0000-0000-0000-000000000005','name':'Cid','at':{'firstmark:cellar':'2'}}]}");
+            mc.setScreen(new dev.worldkeepers.client.ui.JournalScreen());
+        }, 20);
+        Scenes.add("offers", mc -> {
+            mc.setScreen(null);
+            receive("toast", "{'kind':'friend','title':'Ann beat the Root Monster','text':'That counts for you, too. Your share is in your bag.','items':['minecraft:gold_nugget*4']}");
+            receive("toast", "{'kind':'offer','title':'Hettie','text':'Hettie at The Old Farm has something for you.','items':[]}");
+        }, 130);
+        Scenes.add("offers_next", mc -> {}, 330);
         Scenes.add("toast", mc -> {
             mc.setScreen(null);
             UiOptions.now.largeTalk = false;

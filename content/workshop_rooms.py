@@ -268,8 +268,8 @@ def toy_chest(g):
 
 @room('shelf', 'hook_shaft', kind='stair', walk='hook')
 def hook_shaft(g):
-    """No ladder: the red rings lead up, from board to board."""
-    shelf(g, top=15); g.box(1, 8, 1, 13, 8, 13, BOARD); g.box(4, 8, 4, 10, 8, 10, 'air'); g.railing([(3, 9, 3), (5, 9, 3)], 'oak_fence'); g.railing([(9, 9, 11), (11, 9, 11)], 'oak_fence')
+    """No ladder: toy steps to the first board, and from there one pull at any ring above."""
+    shelf(g, top=15); g.box(1, 8, 1, 13, 8, 13, BOARD); g.box(5, 8, 4, 9, 8, 10, 'air'); [g.box(1, 1, 12 - y, 2, y, 12 - y, c) for y, c in ((1, 'red_wool'), (2, 'yellow_wool'), (3, 'light_blue_wool'))]; g.railing([(3, 9, 3), (5, 9, 3)], 'oak_fence'); g.railing([(9, 9, 11), (11, 9, 11)], 'oak_fence')
     g.box(3, 4, 6, 4, 4, 8, BOARD); g.box(1, 4, 6, 2, 4, 8, 'pine_heartwood')
     for p in ((4, 6, 5), (12, 13, 7), (2, 13, 7), (7, 13, 2), (7, 13, 12)): g.set(*p, 'red_ring')
     g.box(4, 7, 5, 4, 7, 5, 'chain'); [g.set(x, 14, z, 'chain') for x, z in ((12, 7), (2, 7), (7, 2), (7, 12))]; g.floor(5, 1, 5, 9, 9, 'white_wool'); g.mark(12, 1, 12, 'foe:front_half'); g.mark(12, 9, 2, 'foe:back_half')

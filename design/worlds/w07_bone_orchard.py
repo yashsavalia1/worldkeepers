@@ -18,7 +18,7 @@ place('giants_hand', "The Giant's Hand", 'boss', 5, ['skull_choir'], 'A bone arm
 
 # --- what you gather ---
 raw('raw_giantiron', 'Raw Giant Iron', 'ore', 'Mine it in any hill. The stones are rust red.')
-raw('long_bone', 'Giant Bone', 'ore', 'Use a pickaxe to break the huge bones all around you.')
+raw('long_bone', 'Giant Bone', 'ore', 'Break the huge bones around you with a pickaxe.')
 raw('giant_hook', 'Giant Fishhook', 'scavenge', "Search the Giant's Coat. Each of the six pockets holds 1. You need 5.", where='giants_coat', new=True)
 raw('bone_amber', 'Bone Amber', 'ore', 'Yellow stones inside the ribs of the Rib Hills. They glow.', where='rib_hills', need='tools1', new=True)
 raw('rosemary', 'Rosemary', 'plant', 'A purple herb. Pick it in the Village Gardens.', where='gardens')
@@ -38,13 +38,13 @@ raw('beetle_shell', 'Beetle Shell', 'miniboss', 'The Giant Beetle drops 6 pieces
 raw('wishbone', 'Bone Core', 'boss', 'The Bone Giant drops 4. Keep one. You\'ll need it at the very end. Cook for him again if you need more.', where='giants_hand')
 
 # --- first steps ---
-item('world_map', "Map of the Giant's Bones", 'Shows every dungeon and the boss.', type='gear', new=True)
+item('world_map', "Map of the Giant's Bones", 'Right-click it to open your map (or press M). It draws the land and shows every dungeon, the boss and the portal.', type='gear', new=True)
 craft('world_map', 'PPP/PBP/PPP', P='mc:paper', B='long_bone')
 item('giantiron_ingot', 'Giant Iron', 'The metal of this world. For gear, machines and Bone Steel.')
 make('blast', 'giantiron_ingot', 'raw_giantiron')
 
 # --- the Crushing Wheels ---
-machine('crush', 'create:crushing_wheel', 'Two wheels grind anything that falls between them. They crush harder materials and yield more than the Millstone.')
+machine('crush', 'create:crushing_wheel', 'Throw things in from above, they fall out below. Two wheels crush harder materials and yield more than the Millstone.')
 big('create:crushing_wheel*2', ' BBB /BIAIB/BAWAB/BIAIB/ BBB ', B='long_bone', I='giantiron_ingot', A='create:andesite_alloy', W='last_migration:wheel_iron', note='In Mechanical Crafters, five wide and five high. Gives both wheels.')
 item('giantiron_dust', 'Giant Iron Dust', 'Melt it. You get two Giant Iron from one stone.', new=True)
 make('crush', 'giantiron_dust*2', 'raw_giantiron')

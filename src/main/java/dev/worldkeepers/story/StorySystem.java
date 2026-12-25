@@ -3,6 +3,7 @@ package dev.worldkeepers.story;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
 import dev.worldkeepers.Worldkeepers;
+import dev.worldkeepers.boss.Bosses;
 import dev.worldkeepers.core.*;
 import dev.worldkeepers.mob.MobSystem;
 import dev.worldkeepers.mob.WkNpc;
@@ -68,8 +69,11 @@ public final class StorySystem {
                 resolved(p.server);
             }
         });
+        Bosses.WON.add((server, who, place, at) -> Quests.fought(server, who, place));
         ServerPlayConnectionEvents.JOIN.register((handler, sender, server) -> {
             forget(handler.player.getUUID());
+            Save.of(server).own(handler.player).name = handler.player.getGameProfile().getName();
+            Save.of(server).setDirty();
             Quests.late(handler.player);
         });
         ServerPlayConnectionEvents.DISCONNECT.register((handler, server) -> {
@@ -200,7 +204,8 @@ public final class StorySystem {
         o.addProperty("tracked", Keeper.of(p).tag().getString("tracked"));
         JsonArray met = new JsonArray(), bosses = new JsonArray();
         Keeper.of(p).sub("met").getAllKeys().stream().sorted().forEach(met::add);
-        Save.of(p.server).all.seen.keySet().stream().filter(k -> k.startsWith("boss:")).sorted().forEach(k -> bosses.add(k.substring(5)));
+        Save.of(p.server).all.keySet().stream().filter(k -> k.startsWith("boss:")).sorted().forEach(k -> bosses.add(k.substring(5)));
+        o.add("friends", Quests.friends(p));
         o.add("met", met);
         o.add("bosses", bosses);
         String journal = o.toString();
@@ -220,7 +225,7 @@ public final class StorySystem {
         Spots.forget(player);
     }
 
-    /** kind: start done late, and tips. items: "ns:x*8" and actions, shown as the reward. */
+    /** kind: start done late friend offer, and tips. items: "ns:x*8" and actions, shown as the reward. */
     public static void toast(ServerPlayer p, String kind, String title, String text, List<String> items) {
         JsonObject o = new JsonObject();
         o.addProperty("kind", kind);

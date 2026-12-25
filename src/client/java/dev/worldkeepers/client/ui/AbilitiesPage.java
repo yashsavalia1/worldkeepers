@@ -66,13 +66,12 @@ public final class AbilitiesPage {
         List<Entry> out = new ArrayList<>();
         if (mc.player == null) return out;
         CompoundTag k = Keeper.local, ride = k.getCompound("ride");
-        String jump = key(mc.options.keyJump), sneak = key(mc.options.keyShift);
+        String jump = key(mc.options.keyJump);
 
         out.add(new Entry("dodge", "", "Moving", "Dodge roll", "minecraft:leather_boots", key(RideClient.DODGE), "Rolls out of the way. For a moment nothing can hurt you.", true, ""));
         int glider = ride.getInt("glider");
         out.add(gear("glider", "glider" + (glider > 1 ? glider : ""), glider, jump));
         out.add(gear("hook", "hook", ride.getInt("hook"), key(RideClient.HOOK)));
-        out.add(new Entry("slide", "", null, "Slide", "minecraft:packed_ice", sneak, "Press " + sneak + " while you run.", true, ""));
 
         Tree.Clazz c = Tree.of(k);
         String plan = key("Character and construction plan");

@@ -14,6 +14,7 @@ import dev.worldkeepers.economy.Marks;
 import dev.worldkeepers.economy.Shops;
 import dev.worldkeepers.gear.ToolSteps;
 import dev.worldkeepers.mob.MobData;
+import dev.worldkeepers.portal.Portals;
 import dev.worldkeepers.world.WorldSystem;
 import dev.worldkeepers.worlds.LastMigration;
 import net.minecraft.core.BlockPos;
@@ -49,12 +50,12 @@ public final class Ways {
     private static final Map<String, String[]> HOW = Map.ofEntries(
             how("craft", "minecraft:crafting_table", "craft it at a crafting table"), how("loose", "minecraft:crafting_table", "craft it at a crafting table"),
             how("smelt", "minecraft:furnace", "melt %s in a furnace"), how("blast", "minecraft:blast_furnace", "melt %s in a blast furnace"), how("smoke", "minecraft:smoker", "smoke %s in a smoker"),
-            how("cut", "farmersdelight:cutting_board", "cut %s with a knife on a Cutting Board"), how("cook", "farmersdelight:cooking_pot", "cook it in a Cooking Pot over a fire"),
-            how("mill", "create:millstone", "grind %s in a Millstone"), how("press", "create:mechanical_press", "put %s under a Mechanical Press"), how("wash", "create:encased_fan", "wash %s with an Encased Fan that blows through water"),
-            how("compact", "create:basin", "pack it in a Basin under a Mechanical Press"), how("mix", "create:mechanical_mixer", "mix it in a Basin under a Mechanical Mixer"), how("saw", "create:mechanical_saw", "cut %s with a Mechanical Saw"),
-            how("heat", "create:blaze_burner", "mix it in a Basin over a burning Blaze Burner"), how("superheat", "create:blaze_burner", "mix it in a Basin over a Blaze Burner with a Blaze Cake in it"),
-            how("bigcraft", "create:mechanical_crafter", "craft it in Mechanical Crafters"), how("drain", "create:item_drain", "drain %s on an Item Drain"), how("fill", "create:spout", "fill %s under a Spout"),
-            how("deploy", "create:deployer", "let a Deployer put the parts together"), how("haunt", "sleeping_kingdom:dream_fire", "blow %s through a Dream Fire with a fan"), how("crush", "create:crushing_wheel", "drop %s between two Crushing Wheels"),
+            how("cut", "farmersdelight:cutting_board", "put %s on a Cutting Board and right-click it with a knife"), how("cook", "farmersdelight:cooking_pot", "right-click a Cooking Pot over a fire, put everything in, wait and take it out on the right"),
+            how("mill", "create:millstone", "throw %s on top of a Millstone, wait, then right-click with an empty hand to take it out"), how("press", "create:mechanical_press", "lay %s on a Depot under a Mechanical Press, wait and take it back"), how("wash", "create:encased_fan", "throw %s into the wind of an Encased Fan that blows through water, wait and pick it up"),
+            how("compact", "create:basin", "throw everything into a Basin under a Mechanical Press, wait, then right-click the Basin with an empty hand"), how("mix", "create:mechanical_mixer", "throw everything into a Basin under a Mechanical Mixer, wait, then right-click the Basin with an empty hand"), how("saw", "create:mechanical_saw", "throw %s onto a Mechanical Saw that points up, and pick it up beside it"),
+            how("heat", "create:blaze_burner", "throw everything into a Basin between a burning Blaze Burner and a Mechanical Mixer, wait, then right-click the Basin with an empty hand"), how("superheat", "create:blaze_burner", "feed the Blaze Burner a Blaze Cake, throw everything into the Basin above it, wait, then right-click the Basin with an empty hand"),
+            how("bigcraft", "create:mechanical_crafter", "right-click the front of each Mechanical Crafter with one part. It falls out when all are in"), how("drain", "create:item_drain", "right-click an Item Drain with %s. A pipe takes the liquid out"), how("fill", "create:spout", "lay %s on a Depot under a full Spout, wait and take it back. A pipe fills the Spout"),
+            how("deploy", "create:deployer", "lay %s on a Depot under a Deployer and right-click its hand with the other part. Then take it off the Depot"), how("haunt", "sleeping_kingdom:dream_fire", "throw %s into the wind of a fan that blows through a Dream Fire, wait and pick it up"), how("crush", "create:crushing_wheel", "throw %s between two Crushing Wheels from above. It falls out below"),
             how("polish", "", "hold %s in one hand and Red Sand Paper in the other, then hold right-click"), how("assembly", "", "send %s past a Deployer and a Mechanical Press, a few times"));
 
     /** Where things come from that the plan takes for granted. */
@@ -81,6 +82,10 @@ public final class Ways {
             "trial:sleeping_kingdom", "Any enemies in the dream will do.");
     /** The sentence of a source that says where, not what it looks like. */
     private static final Pattern SOURCE = Pattern.compile("(?i)\\b(mine|dig|pick|chop|fish|search|take|open|cut|grow|grows|plant|break|use|from|deep|in the|on the|under|drops?|falls apart|breaks into|near|around)\\b");
+    /** "on the town square" out of "The smithy on the town square". */
+    private static final Pattern SPOT = Pattern.compile("\\b(on|in|at) (?!.*\\b(on|in|at)\\b).*");
+    private static final String CANE = "minecraft:sugar_cane";
+    private static final String BACK = " Go there through the portal.";
     private static final int AGAIN = 100, SEE = 2;
 
     private static final Map<String, Near> NEAR = new HashMap<>();
@@ -135,7 +140,7 @@ public final class Ways {
                 String world = arg.substring(0, arg.indexOf('/')), what = arg.substring(arg.indexOf('/') + 1);
                 Save save = Save.of(p.server);
                 Set<BlockPos> been = new HashSet<>();
-                for (Save.Spot s : save.spots) if (s.kind().equals("find") && s.ns().equals(world) && save.found.contains(s.key())) been.add(s.pos());
+                for (Save.Spot s : save.spots) if (s.kind().equals("find") && s.ns().equals(world) && b.found.contains(s.key())) been.add(s.pos());
                 GlobalPos at = nearest(p, world, stands(p, world, "find:" + what).stream().filter(o -> !been.contains(o)).toList());
                 return at == null ? to(p, pin, "") : new Way(at, "", "", "");
             }
@@ -190,7 +195,7 @@ public final class Ways {
 
     private static boolean has(ServerPlayer p, String item) {
         Save save = Save.of(p.server);
-        return Forge.carried(p, item) > 0 || ever(save.all, item) > 0 || ever(save.own(p), item) > 0;
+        return Forge.carried(p, item) > 0 || ever(save.own(p), item) > 0;
     }
 
     /** How many there ever were, found or crafted. Only counted for what a quest waits for. */
@@ -206,7 +211,7 @@ public final class Ways {
     private static Way land(ServerPlayer p, String world, Predicate<JsonObject> kind, String line) {
         if (Worldkeepers.ns(p.level()).equals(world)) {
             JsonObject here = WorldSystem.zone(p.serverLevel(), p.blockPosition());
-            if (here != null && kind.test(here)) return new Way(null, "", "", line.isEmpty() ? "You are in the right place." : line);
+            if (here != null && kind.test(here)) return new Way(null, "", "", (line + (WorldSystem.siteAt(p.serverLevel(), p.blockPosition(), 0) == null ? " You are in the right place." : " Go right outside.")).strip());
         }
         GlobalPos best = null;
         String name = "";
@@ -297,13 +302,16 @@ public final class Ways {
         return out;
     }
 
-    /** Ordinary things: to somebody here who sells them, if one can pay, else to a chest that holds them, else only words. */
+    /** Ordinary things: to somebody here who sells them, if one can pay, else to a chest that holds them, else to the seller all the same. */
     private static Way plain(ServerPlayer p, String ns, String item, String via) {
-        String world = ns.startsWith("gate") ? "workshop" : ns, line = head(item, via) + PLAIN.getOrDefault(item, "") + "." + sold(world, item);
-        for (String who : Shops.people()) if (who.startsWith(world + "/") && Shops.has(p, who)) for (Shops.Offer o : Shops.offers(who))
-            if (o.item().equals(item) && o.price() > 0 && o.price() <= Marks.has(p) && Shops.left(p, who, o) > 0) return to(p, str(person(who), "id", ""), line);
+        String world = ns.startsWith("gate") ? "workshop" : ns, words = PLAIN.getOrDefault(item, "");
+        JsonObject who = seller(world, item);
+        String line = head(item, via) + words + "." + sold(who), id = str(who, "id", "");
+        if (!who.isEmpty() && price(world + "/" + str(who, "plan", ""), item) <= Marks.has(p)) return to(p, id, line);
         // The plan names the easy places first.
         for (JsonObject o : objects(Design.world(world), "places")) for (JsonElement e : list(obj(Design.section("spoils"), world), str(o, "id", ""))) if (e.getAsJsonObject().has(item)) return to(p, world + "/" + str(o, "id", ""), line);
+        if (!who.isEmpty()) return to(p, id, line);
+        for (String w : behind(world)) if (!w.equals(Worldkeepers.ns(p.level())) && words.contains(Portals.the(w))) return new Way(town(p.server, w), "", "", line + BACK);
         return new Way(null, "", "", line);
     }
 
@@ -313,10 +321,23 @@ public final class Ways {
         return objects(Content.file(ns), "npcs").stream().filter(n -> str(n, "plan", "").equals(who.substring(ns.length() + 1))).findFirst().orElseGet(JsonObject::new);
     }
 
-    /** " Joan sells it.", or "". */
-    private static String sold(String world, String item) {
-        for (String who : Shops.people()) if (who.startsWith(world + "/") && Shops.offers(who).stream().anyMatch(o -> o.item().equals(item) && o.price() > 0)) return " " + str(person(who), "name", "") + " sells it.";
-        return "";
+    /** What one asks for it, a huge number if one does not sell it. */
+    private static long price(String who, String item) {
+        return Shops.offers(who).stream().filter(o -> o.item().equals(item) && o.price() > 0).mapToLong(Shops.Offer::price).findFirst().orElse(Long.MAX_VALUE);
+    }
+
+    /** Somebody of this world who sells it, or nobody. */
+    private static JsonObject seller(String world, String item) {
+        return Shops.people().stream().filter(who -> who.startsWith(world + "/") && price(who, item) < Long.MAX_VALUE).findFirst().map(Ways::person).orElseGet(JsonObject::new);
+    }
+
+    /** " Joan, the town guard at the town gate, sells it.", or "". */
+    private static String sold(JsonObject who) {
+        if (who.isEmpty()) return "";
+        String id = str(who, "id", ":"), where = str(who, "where", "").split("[,.]")[0];
+        Matcher spot = SPOT.matcher(where);
+        boolean place = objects(Design.world(id.substring(0, id.indexOf(':'))), "places").stream().anyMatch(o -> str(o, "name", "").equals(where));
+        return " " + str(who, "name", "") + ", " + Quests.low(str(who, "job", "")) + " " + (spot.find() ? spot.group() : "at " + (place ? where : Quests.low(where))) + ", sells it.";
     }
 
     /** Everything is in the bag: to the table or the machine. */
@@ -339,7 +360,16 @@ public final class Ways {
                 if (!ToolSteps.owns(p, raw.ns, step)) return forge(p, ns, Sets.needs(raw.ns, "tools", step));
             } else if (need.contains(":") && !has(p, need) && seen.add(need)) return thing(p, ns, need, 1, seen, need);
         }
-        String line = head(item, via) + source(raw.json), where = str(raw.json, "where", ""), text = str(raw.json, "how", "") + " " + where, best = "";
+        // Whoever went back for it is in the right world already.
+        String here = Worldkeepers.ns(p.level()), home = raw.ns.equals(here) ? here : ns.startsWith("gate") ? "workshop" : ns;
+        boolean away = !raw.ns.equals(home);
+        // What one has to find oneself does not count when it is bought.
+        JsonObject who = seen.size() > 1 ? seller(home, item) : new JsonObject();
+        if (away && !who.isEmpty()) return to(p, str(who, "id", ""), head(item, via) + sold(who).strip() + " It comes from " + Portals.the(raw.ns) + ".");
+        String line = head(item, via) + source(raw.json) + (away ? " That is in " + Portals.the(raw.ns) + "." + BACK : ""), where = str(raw.json, "where", ""), text = str(raw.json, "how", "") + " " + where, best = "";
+        // In the garden in town, wild, or planted by a player.
+        GlobalPos cane = item.equals(CANE) && !away ? nearest(p, CANE, raw.ns) : null;
+        if (cane != null) return new Way(cane, "", name(item), line + sold(who));
         for (JsonObject o : objects(Design.world(raw.ns), "places")) {
             String id = str(o, "id", ""), name = str(o, "name", "").replaceFirst("^The ", "");
             if (id.equals(where)) return place(p, ns, raw.ns + "/" + id, line, seen);
@@ -347,9 +377,9 @@ public final class Ways {
         }
         if (!best.isEmpty()) return place(p, ns, best, line, seen);
         if (str(raw.json, "kind", "").equals("drop")) for (JsonObject m : objects(Content.file(raw.ns), "mobs")) for (JsonElement d : list(m, "drops")) if (d.getAsJsonArray().get(0).getAsString().equals(item)) return creature(p, str(m, "id", ""), line);
-        // No marker on the seller: one can get it anywhere out there. What nobody here sells may need a trip to another world.
-        String home = ns.startsWith("gate") ? "workshop" : ns, sold = seen.size() > 1 ? sold(home, item) : "";
-        return new Way(null, "", "", line + (sold.isEmpty() && !raw.ns.equals(home) ? " That is in " + Quests.low(str(Design.world(raw.ns), "name", "")) + "." : sold));
+        // The light shows the portal when the place is in another world.
+        if (away) return new Way(town(p.server, raw.ns), "", "", line);
+        return who.isEmpty() ? new Way(null, "", "", line) : to(p, str(who, "id", ""), line + sold(who));
     }
 
     /** This world, then every world one has behind oneself, the last one first. */
@@ -422,7 +452,7 @@ public final class Ways {
         WorldSystem.Site site = ns.equals("last_migration") ? LastMigration.here(p.server) : WorldSystem.site(p.server, str(town, "site", ""));
         if (site == null) return List.of();
         List<BlockPos> out = new ArrayList<>();
-        for (JsonElement e : list(obj(town, "stands"), what)) {
+        for (JsonElement e : list(obj(town, "stands"), what.equals(CANE) ? "find:sugar_cane" : what)) {
             JsonArray a = e.getAsJsonArray();
             out.add(site.center().offset(new BlockPos(a.get(0).getAsInt(), a.get(1).getAsInt(), a.get(2).getAsInt()).rotate(site.rotation())));
         }
@@ -454,7 +484,8 @@ public final class Ways {
     private static GlobalPos search(ServerPlayer p, String block, String here) {
         ServerLevel level = p.serverLevel();
         CompoundTag mine = Keeper.of(p).sub("stands");
-        List<BlockPos> all = new ArrayList<>(stands(p, here, block));
+        // A town of an older version may lack what the drawing has now.
+        List<BlockPos> all = new ArrayList<>(stands(p, here, block).stream().filter(o -> is(level, o, block)).toList());
         BlockPos own = around(p, block);
         String name = here + " " + block;
         if (own != null) mine.putLong(name, own.asLong());
@@ -473,7 +504,9 @@ public final class Ways {
         ServerLevel level = p.serverLevel();
         Block block = BuiltInRegistries.BLOCK.get(ResourceLocation.parse(id));
         BlockPos me = p.blockPosition(), best = null;
-        for (int cx = -SEE; cx <= SEE; cx++) for (int cz = -SEE; cz <= SEE; cz++) {
+        boolean cane = id.equals(CANE);
+        int see = cane ? 6 : SEE;
+        for (int cx = -see; cx <= see; cx++) for (int cz = -see; cz <= see; cz++) {
             LevelChunk chunk = level.getChunkSource().getChunkNow(SectionPos.blockToSectionCoord(me.getX()) + cx, SectionPos.blockToSectionCoord(me.getZ()) + cz);
             if (chunk == null) continue;
             for (int sy = -1; sy <= 1; sy++) {
@@ -484,7 +517,7 @@ public final class Ways {
                 for (int k = 0; k < 4096; k++) {
                     if (!part.getBlockState(k & 15, k >> 8, k >> 4 & 15).is(block)) continue;
                     BlockPos at = new BlockPos(chunk.getPos().getMinBlockX() + (k & 15), SectionPos.sectionToBlockCoord(y) + (k >> 8), chunk.getPos().getMinBlockZ() + (k >> 4 & 15));
-                    if ((best == null || at.distSqr(me) < best.distSqr(me)) && !WorldSystem.ours(level, at)) best = at;
+                    if ((best == null || at.distSqr(me) < best.distSqr(me)) && (cane || !WorldSystem.ours(level, at))) best = at;
                 }
             }
         }

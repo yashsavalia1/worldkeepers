@@ -3,6 +3,7 @@ package dev.worldkeepers.client.ui;
 import com.google.gson.JsonObject;
 import com.mojang.blaze3d.platform.NativeImage;
 import dev.worldkeepers.Worldkeepers;
+import dev.worldkeepers.client.story.StoryClient;
 import dev.worldkeepers.client.travel.TravelClient;
 import dev.worldkeepers.core.Content;
 import dev.worldkeepers.core.Keeper;
@@ -153,7 +154,7 @@ public final class MapStore {
             name = p.name();
             rgb = p.rgb();
         }
-        goal = key.isEmpty() ? null : new Goal(key, name, t.getString("ns"), at.getInt("x"), at.getInt("y"), at.getInt("z"), key.startsWith("pin:") ? "pin" : "flag", rgb);
+        goal = key.isEmpty() ? null : new Goal(key, name, t.getString("ns"), at.getInt("x"), at.getInt("y"), at.getInt("z"), key.startsWith("pin:") ? "pin" : key.startsWith("npc:") ? "person" : "flag", rgb);
     }
 
     // ---------------------------------------------------------------- landmarks
@@ -170,12 +171,46 @@ public final class MapStore {
             case "town" -> "city";
             case "dungeon" -> "door";
             case "boss" -> "crown";
-            default -> "eye";
+            default -> {
+                String id = Content.str(place, "id", "");
+                for (String s : new String[]{"tower", "farm", "camp", "mine", "bridge", "shop", "garden:farm", "lavender:farm", "orchard:tree", "pond:well", "lake:well", "well", "ship:boat", "boat", "house", "ruin", "tree", "temple"}) if (id.contains(s.split(":")[0])) yield s.substring(s.indexOf(':') + 1);
+                yield "eye";
+            }
         };
     }
 
-    /** Every landmark of a world, for the map and the small map. */
+    private static List<Land> seen = List.of();
+    private static String seenNs = "";
+    private static long seenAt;
+
+    static void recount() {
+        seenAt = 0;
+    }
+
+    /** Every landmark of a world, for the map and the small map. Counted anew four times a second. */
     static List<Land> lands(String ns) {
+        long now = System.currentTimeMillis();
+        if (ns.equals(seenNs) && now - seenAt < 250) return seen;
+        seenNs = ns;
+        seenAt = now;
+        return seen = landmarks(ns);
+    }
+
+    /** Whoever has something new for this player, wherever they live. Only the people of the world one is in. */
+    static List<Land> people(String ns) {
+        List<Land> out = new ArrayList<>();
+        for (JsonObject q : Content.objects(StoryClient.state, "quests")) {
+            String id = Content.str(q, "giver", "");
+            UiClient.Target t = Content.flag(q, "offer", false) ? UiClient.questTarget(q) : null;
+            if (t == null || !t.ns().equals(ns) || out.stream().anyMatch(l -> l.key.equals("npc:" + id))) continue;
+            JsonObject who = Content.get("npcs", id);
+            String job = who == null ? "" : Content.str(who, "job", "");
+            out.add(new Land("npc:" + id, "news", 14, who == null ? "Somebody" : Content.str(who, "name", ""), t.x(), t.y(), t.z(), false, false, job.isEmpty() ? List.of("Has something new for you.") : List.of(job, "Has something new for you.")));
+        }
+        return out;
+    }
+
+    private static List<Land> landmarks(String ns) {
         List<Land> out = new ArrayList<>();
         JsonObject map = Content.obj(Content.obj(UiClient.map, "maps"), ns);
         int eye = Minecraft.getInstance().player == null ? 64 : Minecraft.getInstance().player.getBlockY();
@@ -187,9 +222,12 @@ public final class MapStore {
             if (!found) note.add("Heard of. Somewhere in this circle.");
             if (found && !Content.strings(s, "bosses").isEmpty()) note.add(beaten ? "Beaten. The arena stone lets you try again." : "Something large lives here.");
             if (found && Content.flag(s, "safe", false)) note.add("Safe ground.");
-            out.add(new Land("site:" + Content.str(s, "id", ""), found ? Content.str(s, "icon", "tower") : "question", found ? 16 : 12, Content.str(s, "name", ""), UiClient.side(ns, Content.integer(s, "x", 0)), Content.integer(s, "y", 64), Content.integer(s, "z", 0), found && beaten, false, note));
+            String id = Content.str(s, "id", "");
+            if (found) for (String line : Atlas.note(ns, id.substring(id.indexOf(':') + 1), beaten)) if (!note.contains(line)) note.add(line);
+            out.add(new Land("site:" + Content.str(s, "id", ""), found ? Atlas.icon(ns, s) : "question", found ? 16 : 12, Content.str(s, "name", ""), UiClient.side(ns, Content.integer(s, "x", 0)), Content.integer(s, "y", 64), Content.integer(s, "z", 0), found && beaten, false, note));
         }
-        // The crafted map of a world knows the next dungeon of each kind and the last boss.
+        // The crafted map of a world knows everything around.
+        for (Land l : Atlas.lands(ns)) if (!twice(out, l)) out.add(l);
         for (JsonObject d : places(ns)) {
             int x = Content.integer(d, "x", 0), z = Content.integer(d, "z", 0), count = Content.integer(d, "count", 0);
             Land l = new Land("world:" + ns + "/" + Content.str(d, "id", "") + "@" + x + "," + z, icon(d), 14, Content.str(d, "name", ""), UiClient.side(ns, x), Content.integer(d, "y", 64), z, Content.flag(d, "done", false), false, count > 0 ? List.of("You cleared " + count + " of these.") : List.of());
@@ -203,6 +241,8 @@ public final class MapStore {
             if (d.getString("ns").equals(ns) && !twice(out, l)) out.add(l);
         }
         for (TravelClient.Portal o : TravelClient.portals()) if (o.ns().equals(ns)) out.add(new Land("portal:" + ns + ":" + o.x() + "," + o.z(), "gate", 14, o.name(), UiClient.side(ns, o.x()), o.y(), o.z(), false, false, List.of()));
+        // It often stands in the town, close to other signs. Only a lit one makes this superfluous.
+        for (Land l : Atlas.portals(ns)) if (out.stream().noneMatch(o -> o.key.startsWith("portal:") && Math.hypot(o.x - l.x, o.z - l.z) < 40)) out.add(l);
         for (CompoundTag l : TravelClient.lamps) {
             boolean lit = l.getBoolean("lit");
             if (l.getString("ns").equals(ns)) out.add(new Land("lamp:" + l.getString("key"), "lamp", l.getBoolean("big") ? 15 : 12, l.getString("n"), UiClient.side(ns, l.getInt("x")), l.getInt("y"), l.getInt("z"), false, !lit, List.of(!lit ? "Dark. Light it with a torch." : l.getBoolean("home") ? "The Home Lamp of " + l.getString("by") + "." : "A lit Waystation.")));

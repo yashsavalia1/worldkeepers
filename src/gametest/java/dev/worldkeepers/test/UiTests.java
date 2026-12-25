@@ -13,6 +13,7 @@ import dev.worldkeepers.core.Facts;
 import dev.worldkeepers.core.Keeper;
 import dev.worldkeepers.mob.Difficulty;
 import dev.worldkeepers.ui.UiSystem;
+import dev.worldkeepers.world.Spread;
 import net.fabricmc.fabric.api.gametest.v1.FabricGameTest;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
@@ -104,6 +105,30 @@ public final class UiTests implements FabricGameTest {
             t.assertValueEqual(Content.flag(o, "done", false), id.equals("giants_rest"), "done: " + id);
         }
         p.server.getPlayerList().remove(p);
+        t.succeed();
+    }
+
+    /** The crafted map shows all dungeons around, not the next one of each kind, and everybody who gives a quest can be found. */
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void theMapKnowsEveryPlace(GameTestHelper t) {
+        var level = t.getLevel();
+        int[] sheet = Spread.sheet(level, t.absolutePos(net.minecraft.core.BlockPos.ZERO));
+        t.assertTrue(sheet != null && sheet[2] - sheet[0] == 2400, "a sheet of 2400 blocks");
+        List<Spread.Spot> all = Spread.all(level, sheet);
+        for (String place : List.of("firstmark/fort", "firstmark/cellar", "firstmark/watchtower")) {
+            List<Spread.Spot> some = all.stream().filter(s -> s.place().equals(place)).toList();
+            t.assertTrue(some.size() > 8, some.size() + " of " + place);
+            Spread.Spot next = Spread.nearest(level, place, new net.minecraft.core.BlockPos((sheet[0] + sheet[2]) / 2, 64, (sheet[1] + sheet[3]) / 2), s -> true);
+            t.assertTrue(some.contains(next), "the next one is on it: " + place);
+        }
+        t.assertValueEqual((int) all.stream().map(Spread.Spot::key).distinct().count(), all.size(), "each one once");
+        List<String> lost = new ArrayList<>();
+        Content.all("quests").forEach((id, q) -> {
+            String who = Content.str(q, "giver", "");
+            if (!id.startsWith("test:") && !id.startsWith("zz:") && who.contains(":") && dev.worldkeepers.world.WorldSystem.locate(t.getLevel().getServer(), who) == null) lost.add(who);
+        });
+        System.out.println("GIVERS WITHOUT A PLACE " + new java.util.TreeSet<>(lost));
+        t.assertTrue(lost.stream().noneMatch(w -> w.startsWith("firstmark:")), "nobody knows where they live: " + lost);
         t.succeed();
     }
 

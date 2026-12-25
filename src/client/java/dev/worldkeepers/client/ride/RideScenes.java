@@ -98,23 +98,10 @@ final class RideScenes {
             keys(mc, t > 18, false, false);
             if (t % 8 == 0) System.out.printf("HARNESS RIDE swing %d %s y=%.1f z=%.1f v=%.2f%n", t, RideClient.mode(), p.getY(), p.getZ(), p.getDeltaMovement().length());
         });
-        add("ride_ledge", 52, null, mc -> wall(mc), (mc, p, t) -> {
-            mc.options.setCameraType(CameraType.THIRD_PERSON_BACK);
-            // Towards it, jump, and once the hands hold: no more keys.
-            boolean hangs = RideClient.mode().equals("hang");
-            keys(mc, t > 10 && !hangs, !hangs && p.getZ() > 2.1, false);
-            if (hangs) look(p, 38, 8);
-            if (t > 9 && t < 40 && t % 5 == 0) System.out.printf("HARNESS RIDE ledge %d %s y=%.1f%n", t, RideClient.mode(), p.getY());
-        });
         add("ride_roll", 25, null, mc -> {}, (mc, p, t) -> {
             mc.options.setCameraType(CameraType.THIRD_PERSON_BACK);
             keys(mc, t > 4, false, false);
             if (t == 20) KeyMapping.click(net.fabricmc.fabric.api.client.keybinding.v1.KeyBindingHelper.getBoundKeyOf(RideClient.DODGE));
-        });
-        add("ride_slide", 33, null, mc -> {}, (mc, p, t) -> {
-            mc.options.setCameraType(CameraType.THIRD_PERSON_BACK);
-            keys(mc, t > 4, false, t > 24);
-            mc.options.keySprint.setDown(t > 4);
         });
         add("ride_poses", 40, null, mc -> {}, (mc, p, t) -> {
             keys(mc, false, false, false);
@@ -189,10 +176,10 @@ final class RideScenes {
 
     private static final java.util.List<net.minecraft.client.player.RemotePlayer> FRIENDS = new java.util.ArrayList<>();
 
-    /** Seven others, seen from the side, the way the server tells about them. */
+    /** Five others, seen from the side, the way the server tells about them. */
     private static void friends(Minecraft mc, LocalPlayer p) {
-        String[] modes = {"glide", "glide", "glide", "roll", "slide", "hang", "swing"};
-        double[][] at = {{8, 5}, {0, 5.6}, {-8.5, 5}, {8, 0}, {3.4, 0}, {-2, 1.2}, {-7.5, .8}};
+        String[] modes = {"glide", "glide", "glide", "roll", "swing"};
+        double[][] at = {{8, 5}, {0, 5.6}, {-8.5, 5}, {8, 0}, {-7.5, .8}};
         for (int i = 0; i < modes.length; i++) {
             var o = new net.minecraft.client.player.RemotePlayer(mc.level, new com.mojang.authlib.GameProfile(new java.util.UUID(7, i), "Friend" + i));
             o.setId(-900 - i);
@@ -202,7 +189,7 @@ final class RideScenes {
             o.yBodyRot = o.yBodyRotO = o.yHeadRot = o.yHeadRotO = -90;
             mc.level.addEntity(o);
             FRIENDS.add(o);
-            RideClient.OTHERS.put(o.getId(), new dev.worldkeepers.ride.RideNet.Pose(o.getId(), modes[i], i + 1, new int[]{0xE8762C, 0x4A78C8, 0x7A5CA8, 0, 0, 0, 0}[i], 0, modes[i].equals("roll") ? new Vec3(1, 0, 0) : v.add(3, 7, 0)));
+            RideClient.OTHERS.put(o.getId(), new dev.worldkeepers.ride.RideNet.Pose(o.getId(), modes[i], i + 1, new int[]{0xE8762C, 0x4A78C8, 0x7A5CA8, 0, 0}[i], 0, modes[i].equals("roll") ? new Vec3(1, 0, 0) : v.add(3, 7, 0)));
             RideClient.SINCE.put(o.getId(), 0);
         }
     }
@@ -210,13 +197,6 @@ final class RideScenes {
     /** Off the edge first, then one press in the air. */
     private static boolean opens(LocalPlayer p, int t) {
         return !p.onGround() && p.getDeltaMovement().y < -.3 && RideClient.mode().isEmpty() && t % 4 == 0;
-    }
-
-    private static void wall(Minecraft mc) {
-        server(mc, p -> {
-            var at = p.blockPosition();
-            for (int x = -4; x <= 4; x++) for (int z = 4; z <= 8; z++) for (int y = 0; y < 3; y++) p.level().setBlock(at.offset(x, y, z), net.minecraft.world.level.block.Blocks.BRICKS.defaultBlockState(), 2);
-        });
     }
 
     private static void server(Minecraft mc, Consumer<ServerPlayer> run) {

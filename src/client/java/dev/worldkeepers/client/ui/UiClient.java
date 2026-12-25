@@ -21,7 +21,10 @@ import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.fabricmc.fabric.api.client.rendering.v1.WorldRenderEvents;
 import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.client.KeyMapping;
+import net.fabricmc.fabric.api.event.player.UseItemCallback;
 import net.minecraft.client.Minecraft;
+import net.minecraft.world.InteractionResultHolder;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.network.chat.Component;
@@ -78,6 +81,7 @@ public final class UiClient {
         ClientPlayNetworking.registerGlobalReceiver(UiSystem.News.TYPE, (p, ctx) -> receive(p.kind(), JsonParser.parseString(p.json()).getAsJsonObject()));
         ClientPlayConnectionEvents.DISCONNECT.register((handler, mc) -> mc.execute(() -> {
             MapStore.leave();
+            Atlas.forget();
             map = new JsonObject();
             others = new JsonArray();
             world = new JsonObject();
@@ -98,6 +102,15 @@ public final class UiClient {
                 Next.follow(mc);
             }
             if (mc.player.tickCount % 100 == 0) Gallery.collect();
+        });
+        // A crafted map in the hand opens the sheet of its world.
+        UseItemCallback.EVENT.register((p, level, hand) -> {
+            var stack = p.getItemInHand(hand);
+            var id = BuiltInRegistries.ITEM.getKey(stack.getItem());
+            if (!level.isClientSide || !id.getPath().equals("world_map") || Content.world(id.getNamespace()).isEmpty()) return InteractionResultHolder.pass(stack);
+            Minecraft mc = Minecraft.getInstance();
+            mc.execute(() -> mc.setScreen(MapScreen.of(id.getNamespace())));
+            return InteractionResultHolder.success(stack);
         });
         MapStore.init();
         Hud.init();
@@ -136,7 +149,21 @@ public final class UiClient {
                 Minecraft mc = Minecraft.getInstance();
                 if (System.getProperty("harness.out") == null) Hud.later(() -> mc.setScreen(new DifficultyScreen(null)));
             }
-            case "world" -> world = json;
+            case "world" -> {
+                world = json;
+                Atlas.cleared(json);
+            }
+            case "atlas" -> Atlas.receive(json);
+            case "unroll" -> {
+                Minecraft mc = Minecraft.getInstance();
+                String ns = Content.str(json, "ns", "");
+                Runnable open = () -> mc.setScreen(MapScreen.unroll(ns));
+                // Whoever has just crafted it still stands at the crafting table.
+                if (mc.player != null && mc.screen instanceof net.minecraft.client.gui.screens.inventory.AbstractContainerScreen<?>) {
+                    mc.player.closeContainer();
+                    open.run();
+                } else Hud.later(open);
+            }
             case "ending" -> {
                 Gallery.ending(Content.str(json, "id", ""));
                 Minecraft.getInstance().setScreen(new CreditsScreen(json, null));

@@ -5,6 +5,8 @@ import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import dev.worldkeepers.Worldkeepers;
 import dev.worldkeepers.boss.Bosses;
+import dev.worldkeepers.dungeon.Dungeons;
+import dev.worldkeepers.portal.Portals;
 import dev.worldkeepers.core.Content;
 import dev.worldkeepers.core.Design;
 import dev.worldkeepers.core.Facts;
@@ -14,6 +16,8 @@ import dev.worldkeepers.mob.WkMob;
 import dev.worldkeepers.mob.WkNpc;
 import dev.worldkeepers.story.Quests;
 import dev.worldkeepers.story.StorySystem;
+import dev.worldkeepers.world.Gate;
+import dev.worldkeepers.world.Spread;
 import dev.worldkeepers.world.WorldSystem;
 import dev.worldkeepers.worlds.LastMigration;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
@@ -24,7 +28,9 @@ import net.minecraft.core.GlobalPos;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.Util;
 
 import java.io.DataInputStream;
 import java.util.ArrayList;
@@ -34,6 +40,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
+import java.util.concurrent.CompletableFuture;
 import java.util.zip.GZIPInputStream;
 
 /** Who has been where, what the map may show, and the visit signals. */
@@ -41,8 +48,17 @@ final class Places {
     /** What a player was last told, so nothing is sent twice. */
     private static final class Told {
         String map = "", site = "", zone = "", ns = "", world = "";
+        /** Whose sheet the client has, and whether it unrolls as soon as it is there. */
+        Atlas atlas;
+        boolean fresh;
         final Map<String, Long> names = new HashMap<>();
     }
+
+    /** Everything on one sheet of a crafted map. json is what the client gets, once. */
+    private record Atlas(List<Spread.Spot> spots, JsonObject json) {}
+
+    /** By world and sheet. Worked out once, on another thread. */
+    private static final Map<String, CompletableFuture<Atlas>> ATLAS = new HashMap<>();
 
     private record Points(long made, Map<String, BlockPos> at) {}
 
@@ -61,14 +77,22 @@ final class Places {
                 if ((p.tickCount + p.getId()) % 20 == 0) look(p);
                 if ((p.tickCount + p.getId()) % 40 == 7) {
                     tellMap(p);
+                    if (!Design.world(ns(p)).isEmpty()) tellAtlas(p);
                 }
                 if ((p.tickCount + p.getId()) % 100 == 31) tellWorld(p);
             }
             if (players.size() > 1 && server.getTickCount() % 10 == 0) tellOthers(players);
         });
+        Hooks.onSignal((p, id, count) -> {
+            if (id.equals("made:" + ns(p) + ":world_map") && learn(p, true)) {
+                tellWorld(p);
+                tellAtlas(p);
+            }
+        });
         ServerPlayConnectionEvents.DISCONNECT.register((handler, server) -> TOLD.remove(handler.player.getUUID()));
         ServerLifecycleEvents.SERVER_STOPPED.register(server -> {
             TOLD.clear();
+            ATLAS.clear();
             POINTS.clear();
         });
     }
@@ -228,11 +252,104 @@ final class Places {
         }
         out.addProperty("ns", ns);
         // Whoever has made it once knows the way, wherever the paper is now.
-        CompoundTag maps = Keeper.of(p).sub("ui_maps");
-        if (!maps.getBoolean(ns) && StorySystem.count(p, ns + ":world_map") > 0) maps.putBoolean(ns, true);
-        out.addProperty("map", maps.getBoolean(ns));
+        learn(p, false);
+        boolean map = Keeper.of(p).sub("ui_maps").getBoolean(ns);
+        out.addProperty("map", map);
+        Told told = TOLD.get(p.getUUID());
+        if (map && told != null && told.atlas != null) {
+            JsonArray gone = new JsonArray();
+            for (Spread.Spot s : told.atlas.spots) if (Dungeons.done(p, s)) gone.add(s.key());
+            out.add("cleared", gone);
+        }
         out.add("places", all);
         return out;
+    }
+
+    /** Whether this player has just got the map of the world they are in. */
+    private static boolean learn(ServerPlayer p, boolean made) {
+        String ns = ns(p);
+        CompoundTag maps = Keeper.of(p).sub("ui_maps");
+        if (maps.getBoolean(ns) || !made && StorySystem.count(p, ns + ":world_map") <= 0) return false;
+        maps.putBoolean(ns, true);
+        TOLD.computeIfAbsent(p.getUUID(), k -> new Told()).fresh = true;
+        return true;
+    }
+
+    /** The sheet for where this player is, as soon as it is ready. */
+    private static void tellAtlas(ServerPlayer p) {
+        String ns = ns(p);
+        ServerLevel level = p.serverLevel();
+        int[] sheet = Spread.sheet(level, p.blockPosition());
+        if (sheet == null) return;
+        CompletableFuture<Atlas> made = ATLAS.computeIfAbsent(ns + " " + sheet[0] + " " + sheet[1], k -> {
+            // Marks of buildings are read here, the rest may take a while.
+            JsonArray portals = new JsonArray();
+            Gate.marks(level, "portal_place").forEach((at, what) -> {
+                String id = what.getKey().contains(":") ? what.getKey().substring(13) : ns;
+                Portals.FRAMES.stream().filter(f -> f.id().equals(id)).findFirst().ifPresent(f -> portals.add(row(f.name(), at)));
+            });
+            return CompletableFuture.supplyAsync(() -> atlas(level, ns, sheet, portals), Util.backgroundExecutor()).exceptionally(e -> {
+                Worldkeepers.LOG.error("No sheet of {}", ns, e);
+                return new Atlas(List.of(), new JsonObject());
+            });
+        });
+        Told told = TOLD.computeIfAbsent(p.getUUID(), k -> new Told());
+        if (!made.isDone() || !Keeper.of(p).sub("ui_maps").getBoolean(ns)) return;
+        Atlas a = made.join();
+        if (told.atlas != a) {
+            told.atlas = a;
+            UiSystem.send(p, "atlas", a.json);
+            tellWorld(p);
+        }
+        if (!told.fresh) return;
+        told.fresh = false;
+        JsonObject o = new JsonObject();
+        o.addProperty("ns", ns);
+        UiSystem.send(p, "unroll", o);
+    }
+
+    private static JsonArray row(String name, BlockPos at) {
+        JsonArray out = new JsonArray();
+        out.add(name);
+        for (int i : new int[]{at.getX(), at.getY(), at.getZ()}) out.add(i);
+        return out;
+    }
+
+    private static Atlas atlas(ServerLevel level, String ns, int[] sheet, JsonArray portals) {
+        long start = System.nanoTime();
+        List<Spread.Spot> spots = Spread.all(level, sheet);
+        JsonObject out = new JsonObject();
+        JsonArray places = new JsonArray(), fields = new JsonArray(), roads = new JsonArray();
+        for (Spread.Spot s : spots) {
+            // The town is told apart, one of them walks.
+            if (Content.str(Spread.design(s.place()), "kind", "").equals("town")) continue;
+            JsonArray r = row(s.place().substring(s.place().indexOf('/') + 1), s.at());
+            r.add(s.key());
+            places.add(r);
+        }
+        for (Spread.Field f : Spread.fields(level, sheet)) {
+            JsonArray r = row(f.ore(), f.at());
+            r.add(f.rocks());
+            fields.add(r);
+        }
+        for (var line : WorldSystem.roads(level.getServer(), ns)) {
+            JsonArray r = new JsonArray();
+            for (int i = 0; i < line.size(); i++) {
+                if (i % 6 != 0 && i != line.size() - 1) continue;
+                r.add((int) line.get(i).x);
+                r.add((int) line.get(i).z);
+            }
+            roads.add(r);
+        }
+        out.addProperty("ns", ns);
+        out.add("places", places);
+        out.add("fields", fields);
+        out.add("roads", roads);
+        out.add("portals", portals);
+        String cave = Spread.cave(level, sheet);
+        if (!cave.isEmpty()) out.addProperty("land", cave);
+        Worldkeepers.LOG.info("{}: a sheet with {} places and {} fields, {} characters, in {} ms", ns, places.size(), fields.size(), out.toString().length(), (System.nanoTime() - start) / 1000000);
+        return new Atlas(spots, out);
     }
 
     private static void tellWorld(ServerPlayer p) {

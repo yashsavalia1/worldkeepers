@@ -14,13 +14,13 @@ import net.minecraft.world.item.ItemStack;
 import java.util.ArrayList;
 import java.util.List;
 
-/** Left what somebody sells and how much of it is left today, right what they pay for the same things. */
+/** Left what somebody sells, right what they pay for the same things. */
 public final class ShopScreen extends ZoomScreen {
     private static final int ROW = 24;
     private int WIDTH = 400;
 
     /** wants: what is given for it in a swap, empty for what is sold. once: an extra weapon. */
-    private record Row(int i, ItemStack item, long price, long back, int left, int have, String wants, boolean once) {}
+    private record Row(int i, ItemStack item, long price, long back, int have, String wants, boolean once) {}
 
     private final List<Row> all = new ArrayList<>();
     private final List<Button> buy = new ArrayList<>(), sell = new ArrayList<>(), swap = new ArrayList<>();
@@ -42,10 +42,10 @@ public final class ShopScreen extends ZoomScreen {
         says = "";
         for (JsonObject r : Content.objects(o, "trades")) {
             says = Content.str(r, "says", "");
-            all.add(new Row(Content.integer(r, "i", 0), StoryClient.stack(Content.str(r, "item", "")), 0, 0, 1, Content.flag(r, "ready", false) ? 1 : 0, Content.str(r, "wants", ""), Content.flag(r, "once", false)));
+            all.add(new Row(Content.integer(r, "i", 0), StoryClient.stack(Content.str(r, "item", "")), 0, 0, Content.flag(r, "ready", false) ? 1 : 0, Content.str(r, "wants", ""), Content.flag(r, "once", false)));
         }
         for (JsonObject r : Content.objects(o, "rows")) {
-            all.add(new Row(Content.integer(r, "i", 0), StoryClient.stack(Content.str(r, "item", "") + "*" + Content.integer(r, "n", 1)), (long) Content.num(r, "price", 0), (long) Content.num(r, "back", 0), Content.integer(r, "left", 0), Content.integer(r, "have", 0), "", false));
+            all.add(new Row(Content.integer(r, "i", 0), StoryClient.stack(Content.str(r, "item", "") + "*" + Content.integer(r, "n", 1)), (long) Content.num(r, "price", 0), (long) Content.num(r, "back", 0), Content.integer(r, "have", 0), "", false));
         }
     }
 
@@ -121,7 +121,7 @@ public final class ShopScreen extends ZoomScreen {
             buy.get(i).visible = sell.get(i).visible = !trade;
             swap.get(i).visible = trade;
             swap.get(i).active = cool == 0 && r.have > 0;
-            buy.get(i).active = cool == 0 && r.left > 0 && EconomyClient.all >= r.price;
+            buy.get(i).active = cool == 0 && EconomyClient.all >= r.price;
             sell.get(i).active = cool == 0 && r.have >= r.item.getCount() && spends >= r.back;
         }
         widgets(g, mx, my, partial);
@@ -140,8 +140,7 @@ public final class ShopScreen extends ZoomScreen {
             }
             Paper.line(g, r.item.getHoverName().getString(), x + 22, at + 4, wide, Paper.INK);
             g.fill(half - 1, at + 1, half, at + ROW, 0x302F5D8C);
-            int price = coins(g, r.price, x + 22, at + 14, EconomyClient.all >= r.price ? Paper.INK : Paper.RED);
-            Paper.line(g, r.left > 0 ? r.left + " left today" : "none left today", x + 28 + price, at + 14, wide - price - 6, r.left > 0 ? Paper.FAINT : Paper.RED);
+            coins(g, r.price, x + 22, at + 14, EconomyClient.all >= r.price ? Paper.INK : Paper.RED);
             wide = x() + WIDTH - 54 - right;
             int back = r.item.getCount() == 1 ? 0 : 6 + number(g, r.item.getCount() + " for", right, at + 4);
             coins(g, r.back, right + back, at + 4, Paper.INK);
@@ -150,7 +149,7 @@ public final class ShopScreen extends ZoomScreen {
         int end = y + 58 + rows * ROW, wide = WIDTH - 90;
         if (!sells) Paper.line(g, says, x, end - 3, wide, Paper.INK);
         else Paper.line(g, spends > 0 ? name + " spends " + Marks.text(spends) + " more on you today." : name + " has bought enough from you today.", x, end - 8, wide, Paper.INK);
-        if (says.isEmpty() || sells) Paper.line(g, all.size() > rows ? "Scroll for more. Shift: as many as possible." : "Shift: as many as possible.", x, end + 3, wide, Paper.FAINT);
+        if (says.isEmpty() || sells) Paper.line(g, (all.size() > rows ? "Scroll for more. " : "") + (sells ? "Shift-click: a whole stack at once." : "Shift: as many as possible."), x, end + 3, wide, Paper.FAINT);
         if (!tip.isEmpty()) g.renderTooltip(font, tip, mx, my);
     }
 

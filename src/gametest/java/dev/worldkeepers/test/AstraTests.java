@@ -90,35 +90,21 @@ public final class AstraTests implements FabricGameTest {
         dev.worldkeepers.core.Hooks.onSignal((who, id, n) -> {
             if (who == p && id.equals("ride:updraft")) earned.add(id);
         });
-        Ride.act(p, new RideNet.Do("mode", "hang", 0, Vec3.ZERO));
-        t.runAfterDelay(12, () -> {
-            t.assertTrue(!Ride.mode(p).equals("hang"), "still hanging on flat ground");
-            aloft(t, p, earned);
-        });
+        for (String gone : List.of("hang", "slide")) {
+            Ride.act(p, new RideNet.Do("mode", gone, 0, new Vec3(1, 0, 0)));
+            t.assertTrue(Ride.mode(p).isEmpty(), gone + " is a move again");
+        }
+        aloft(t, p, earned);
     }
 
     private static void aloft(GameTestHelper t, ServerPlayer p, List<String> earned) {
-        var level = t.getLevel();
         var base = p.blockPosition().above(20);
-        var air = net.minecraft.world.level.block.Blocks.AIR.defaultBlockState();
         p.teleportTo(base.getX() + .5, base.getY(), base.getZ() + .5);
         p.setOnGround(false);
         Ride.act(p, new RideNet.Do("updraft", "", 0, Vec3.ZERO));
         t.assertTrue(earned.isEmpty(), "credit with no heat: " + earned);
-        for (int y = 0; y <= 1; y++) level.setBlockAndUpdate(base.east().above(y), net.minecraft.world.level.block.Blocks.STONE.defaultBlockState());
-        p.setOnGround(false);
-        Ride.act(p, new RideNet.Do("mode", "hang", 0, new Vec3(1, 0, 0)));
-        t.assertTrue(Ride.mode(p).equals("hang"), "a real ledge was refused");
-        t.runAfterDelay(10, () -> {
-            t.assertTrue(Ride.mode(p).equals("hang"), "a real ledge let go");
-            for (int y = 0; y <= 1; y++) level.setBlockAndUpdate(base.east().above(y), air);
-            t.runAfterDelay(12, () -> {
-                t.assertTrue(!Ride.mode(p).equals("hang"), "still hanging where the wall is gone");
-                leave(t, p);
-            });
-        });
+        leave(t, p);
     }
-
 
     private static void unplug(ServerPlayer p) {
         ServerPlayConnectionEvents.DISCONNECT.invoker().onPlayDisconnect(p.connection, p.server);
@@ -192,6 +178,32 @@ public final class AstraTests implements FabricGameTest {
             dev.worldkeepers.core.OldSettings.swapKeys(dir, dir);
             t.assertTrue(java.nio.file.Files.readString(file).equals(old), "changed a second time");
         }
+        t.succeed();
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE, batch = "astra")
+    public void zoomAndTerminalKeys(GameTestHelper t) throws java.io.IOException {
+        String mouse = "key_key.attack:key.mouse.left\nkey_key.use:key.mouse.right\n", term = "key_key.toms_storage.open_terminal:key.", zoom = "key_zoomify.key.zoom:key.keyboard.", good = mouse + term + "keyboard.grave.accent\n" + zoom + "z\n";
+        for (String[] c : new String[][]{
+                {mouse + zoom + "unknown\n" + term + "keyboard.z\n", good}, {mouse + zoom + "unknown\n" + term + "mouse.left\n", good}, {mouse + zoom + "unknown\n" + term + "keyboard.unknown\n", good}, {mouse, good}, {good, good},
+                {mouse + term + "keyboard.p\n" + zoom + "f\n", mouse + term + "keyboard.p\n" + zoom + "f\n"},
+                {mouse + "key_Own: key:key.keyboard.z\n" + zoom + "unknown\n" + term + "keyboard.z\n", mouse + "key_Own: key:key.keyboard.z\n" + zoom + "unknown\n" + term + "keyboard.grave.accent\n"}}) {
+            var dir = java.nio.file.Files.createTempDirectory("wk_zoom");
+            var file = dir.resolve("options.txt");
+            java.nio.file.Files.writeString(file, c[0]);
+            dev.worldkeepers.core.OldSettings.zoomKey(dir, dir);
+            String is = java.nio.file.Files.readString(file);
+            t.assertTrue(is.equals(c[1]), "keys are " + is + " and not " + c[1]);
+        }
+        // Later, by accident: the terminal on the left button, jump on the right one. A free button may be used.
+        var dir = java.nio.file.Files.createTempDirectory("wk_mouse");
+        var file = dir.resolve("options.txt");
+        java.nio.file.Files.createDirectories(dir.resolve("yosbr"));
+        java.nio.file.Files.writeString(dir.resolve("yosbr/options.txt"), term + "keyboard.grave.accent\n");
+        java.nio.file.Files.writeString(file, "fov:0.0\n" + mouse + term + "mouse.left\nkey_key.jump:key.mouse.right\nkey_key.pickItem:key.mouse.middle\n");
+        dev.worldkeepers.core.OldSettings.mouseKeys(dir, dir);
+        String is = java.nio.file.Files.readString(file), want = "fov:0.0\n" + mouse + term + "keyboard.grave.accent\nkey_key.pickItem:key.mouse.middle\n";
+        t.assertTrue(is.equals(want), "keys are " + is + " and not " + want);
         t.succeed();
     }
 }

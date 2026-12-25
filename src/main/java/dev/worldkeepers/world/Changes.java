@@ -19,6 +19,7 @@ import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.Container;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.levelgen.structure.BoundingBox;
 
@@ -144,6 +145,7 @@ final class Changes {
         ServerLevel level = plan.level;
         Mend.tick(plan);
         if (level.getGameTime() % 20 == 0) Mend.wild(plan);
+        if (level.getGameTime() % 100 == 7) regrow(plan);
         if (plan.logs.isEmpty()) return;
         if (plan.redraw) level.players().forEach(WorldSystem::skyline);
         plan.redraw = false;
@@ -158,6 +160,17 @@ final class Changes {
             Place place = plan.place(site);
             if (place == null) continue;
             begin(plan, place, e.getValue());
+        }
+    }
+
+    /** The lowest pieces of the Sugar Cane in a town, about a minute after somebody broke them. Whatever a player put there stays. */
+    static void regrow(Plan plan) {
+        BlockState cane = Blocks.SUGAR_CANE.defaultBlockState();
+        for (Place p : plan.places) for (Build.Mark m : p.build().marks) {
+            if (!m.key().equals("find:sugar_cane")) continue;
+            BlockPos at = Plan.at(p.site(), m);
+            if (!plan.level.isLoaded(at) || !plan.level.getBlockState(at).isAir() || plan.placed.contains(at.asLong()) || plan.level.random.nextInt(12) > 0) continue;
+            if (!behind(plan, p, plan.logs.getOrDefault(p.site().id(), List.of()), ChunkPos.asLong(at)) && cane.canSurvive(plan.level, at)) plan.level.setBlockAndUpdate(at, cane);
         }
     }
 

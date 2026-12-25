@@ -42,7 +42,7 @@ World 4 is **The Buried Sun**, a huge cave with one small sun hanging from the c
 - **Always a next step.** Press **U** and the game says what to do next. The journal shows your next level and every portal.
 - **Its own sound.** <!--n:music-->35<!--/--> pieces of music made for this game.
 - **Comfort.** A grave keeps your items safe when you die. Options include larger dialogue text, less flashing, no camera shake, colorblind warnings and custom keys.
-- **<!--n:companions-->77<!--/--> other mods, shaders and libraries** for machines, farming, speed, sorting, recipes, a small map, controllers and voice chat. All of them are in the [credits](CREDITS.md), among them [Xaero's Minimap](https://modrinth.com/mod/xaeros-minimap).
+- **<!--n:companions-->78<!--/--> other mods, shaders and libraries** for machines, farming, speed, sorting, recipes, a small map, controllers and voice chat. All of them are in the [credits](CREDITS.md), among them [Xaero's Minimap](https://modrinth.com/mod/xaeros-minimap).
 
 ## Install in three steps
 
@@ -70,6 +70,7 @@ Everyone needs the same pack version. You share quests, lit Waystations and port
 
 - **At home:** one of you opens the world, presses Esc and then *Open to LAN*. The others press **Friends** on the title screen and find it there.
 - **On a server:** download `Worldkeepers-server-….zip` from the [latest release](../../releases/latest) and follow the five steps in its `README.txt`. The first time the server starts, it asks the owner to accept the [Minecraft EULA](https://www.minecraft.net/eula). You have to do that yourself.
+- **Updates:** when your server gets a new version, everybody's game fetches it by itself the next time it starts ([AutoModpack](https://modrinth.com/mod/automodpack)). The `README.txt` says how to turn it on once.
 
 The server is set up for up to eight players. More in [docs/friends.md](docs/friends.md).
 

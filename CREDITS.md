@@ -6,7 +6,7 @@ Worldkeepers would be slower, darker and harder to use without the work of these
 
 **We copy none of these files, with three exceptions: [Create](#create), and Ponder and Flywheel, which it needs. Both of those are under the MIT license.** For all others the pack contains only a list: for each file its link to where its author put it (Modrinth, for a few GitHub or the maven of the Create Team), its name, its size and two checksums. Your launcher fetches the file from where its author put it. The server download does the same with a small script. The settings in `pack/companions/overrides` are our own choices for these mods.
 
-Authors as written in the files themselves, licences as shown on Modrinth or in the project itself. All 77 were compared with the files and the pages on 24 December 2026.
+Authors as written in the files themselves, licences as shown on Modrinth or in the project itself. All 78 were compared with the files and the pages on 24 December 2026.
 
 | Mod | By | Licence |
 | --- | --- | --- |
@@ -53,6 +53,7 @@ Authors as written in the files themselves, licences as shown on Modrinth or in 
 | [Debugify](https://modrinth.com/mod/debugify) | isXander | LGPL-3.0-only |
 | [Mod Menu](https://modrinth.com/mod/modmenu) | Prospector, haykam821, TerraformersMC | MIT |
 | [Your Options Shall Be Respected (YOSBR)](https://modrinth.com/mod/yosbr) | shedaniel | LGPL-3.0-only |
+| [AutoModpack](https://modrinth.com/mod/automodpack) | Skidam | LGPL-3.0-or-later |
 | [Create, Fabric port by LeDok](https://github.com/ledokua/Create-1.21.1-fabric-unofficial) | simibubi and the Create Team, Fabric port by LeDok | Create-Mod-License |
 | [Farmer's Delight Refabricated](https://modrinth.com/mod/farmers-delight-refabricated) | vectorwing, ChrysanthCow, MehVahdJukaar, cassiancc | MIT |
 | [RightClickHarvest](https://modrinth.com/mod/rightclickharvest) | Jamalam | MIT |

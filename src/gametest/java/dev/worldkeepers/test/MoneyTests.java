@@ -117,24 +117,22 @@ public final class MoneyTests implements FabricGameTest {
     @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 200, batch = "money")
     public void shops(GameTestHelper t) {
         is(t, Shops.people().size(), 36, "people");
-        is(t, Shops.people().stream().mapToInt(x -> Shops.offers(x).size()).sum(), 177, "offers");
         Set<String> bad = new TreeSet<>();
-        JsonObject coins = Design.section("coins"), worth = Content.obj(coins, "worth"), portion = Content.obj(coins, "portion");
-        for (String who : Shops.people()) {
-            String ns = who.substring(0, who.indexOf('/'));
-            Map<String, String> kinds = new HashMap<>();
-            for (JsonObject r : Content.objects(Design.world(ns), "raws")) kinds.put(Content.str(r, "id", ""), Content.str(r, "kind", ""));
-            for (Shops.Offer o : Shops.offers(who)) {
-                ResourceLocation item = ResourceLocation.parse(o.item());
-                if (!BuiltInRegistries.ITEM.containsKey(item) && FabricLoader.getInstance().isModLoaded(item.getNamespace()) | Design.layer(item.getNamespace()) > 0) bad.add(o.item() + " is no item");
-                String kind = kinds.get(o.item());
-                boolean basic = kind == null;
-                if (basic) kind = "ore";
-                long price = Income.units(basic ? "firstmark" : ns, Content.num(worth, kind, 0) * Content.num(portion, kind, 0));
-                if (price != o.price()) bad.add(who + " " + o.item() + " " + o.price() + " is not " + price);
-                for (JsonElement no : Content.list(coins, "not_sold")) if (no.getAsString().equals(kind)) bad.add(o.item() + " must not be sold");
-            }
+        Map<String, String> kinds = new HashMap<>();
+        Design.section("worlds").keySet().forEach(ns -> Content.objects(Design.world(ns), "raws").forEach(r -> kinds.put(Content.str(r, "id", ""), Content.str(r, "kind", ""))));
+        Map<String, Double> asks = new HashMap<>(), pays = new HashMap<>();
+        for (String who : Shops.people()) for (Shops.Offer o : Shops.offers(who)) {
+            ResourceLocation item = ResourceLocation.parse(o.item());
+            if (!BuiltInRegistries.ITEM.containsKey(item) && FabricLoader.getInstance().isModLoaded(item.getNamespace()) | Design.layer(item.getNamespace()) > 0) bad.add(o.item() + " is no item");
+            for (JsonElement no : Content.list(Design.section("coins"), "not_sold")) if (no.getAsString().equals(kinds.get(o.item()))) bad.add(o.item() + " must not be sold");
+            asks.merge(o.item(), (double) o.price() / o.n(), Math::min);
+            pays.merge(o.item(), (double) o.back() / o.n(), Math::max);
         }
+        asks.forEach((i, price) -> {
+            if (pays.get(i) >= price) bad.add(i + " is bought for " + price + " and sold for " + pays.get(i));
+        });
+        for (String who : List.of("firstmark/joan", "last_migration/dob", "sleeping_kingdom/barnaby", "bone_orchard/teasel", "borrowed_moon/corr", "seventh_expedition/olga", "false_heaven/tuck", "empty_throne/bess"))
+            if (Shops.offers(who).stream().noneMatch(o -> o.item().equals("minecraft:sugar_cane"))) bad.add(who + " has no Sugar Cane");
         t.assertTrue(bad.isEmpty(), "shops: " + bad);
 
         ServerPlayer p = player(t);
@@ -144,12 +142,13 @@ public final class MoneyTests implements FabricGameTest {
         t.assertTrue(Shops.open(p, "firstmark/marta") && !Shops.open(p, "firstmark/nobody"), "Marta sells, nobody does not");
         is(t, Shops.buy(p, 2, 1), 0, "without marks");
         Marks.give(p, 1000);
-        is(t, List.of(Shops.buy(p, 2, 1), Shops.buy(p, 2, 64), Shops.buy(p, 2, 1)), List.of(1, 2, 0), "three portions a day");
-        is(t, p.getInventory().countItem(Marks.item("minecraft:coal")), 3 * coal.n(), "coal in the bag");
-        is(t, Marks.has(p), 1000 - 3 * coal.price(), "paid");
+        is(t, List.of(Shops.buy(p, 2, 1), Shops.buy(p, 2, 64), Shops.buy(p, 2, 1)), List.of(1, 32, 1), "a portion, a stack, and no limit a day");
+        is(t, p.getInventory().countItem(Marks.item("minecraft:coal")), 34 * coal.n(), "coal in the bag");
+        is(t, Marks.has(p), 1000 - 34 * coal.price(), "paid");
+        is(t, (long) Shops.buy(p, 2, 64) + Shops.buy(p, 2, 64) + Shops.buy(p, 2, 64) + Shops.buy(p, 2, 64), 1000 / coal.price() - 34, "as many as one can pay for");
+        Marks.give(p, 1000);
         long before = Marks.has(p), spends = Shops.purse(p, "firstmark/marta");
-        for (int i = 0; i < 4; i++) p.getInventory().add(StorySystem.stack("minecraft:coal*64"));
-        int sold = Shops.sell(p, 2, 1000);
+                int sold = Shops.sell(p, 2, 1000);
         is(t, (long) sold, spends / coal.back(), "Marta spends a fixed sum");
         is(t, Marks.has(p), before + sold * coal.back(), "and pays it");
         is(t, Shops.sell(p, 2, 1), 0, "no more today");
@@ -165,6 +164,8 @@ public final class MoneyTests implements FabricGameTest {
         money.putLong("day", money.getLong("day") - 1);
         is(t, List.of(Shops.buy(p, 2, 1), Shops.sell(p, 2, 1)), List.of(1, 1), "a new day");
         CombatTests.leave(p);
+        List<Long> foe = List.of(3L, 6L, 12L, 24L, 48L, 96L, 192L), pull = List.of(10L, 20L, 40L, 80L, 160L, 320L, 640L);
+        for (String ns : Design.section("worlds").keySet()) is(t, List.of(Income.of(ns, "enemy"), dev.worldkeepers.economy.gacha.Gacha.price(ns, 0)), List.of(foe.get((int) Design.layer(ns) - 1), pull.get((int) Design.layer(ns) - 1)), ns + ": an enemy and a pull");
         t.succeed();
     }
 }

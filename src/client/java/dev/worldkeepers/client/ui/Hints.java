@@ -37,7 +37,7 @@ final class Hints {
     private static final int LIFE = 170, GAP = 160;
     private static final List<Hint> ALL = new ArrayList<>();
     private static String showing = "";
-    private static int age, rest, played, sprinted, sinceDeath = -1;
+    private static int age, rest, played, sinceDeath = -1;
     private static boolean dead;
 
     private Hints() {}
@@ -58,7 +58,6 @@ final class Hints {
         add("techniques", mc -> Keeper.local.getCompound("bar").size() > 0, "[%skill1] [%skill2] [%skill3] [%skill4] Your skills. After using one you wait a moment until it works again.");
         add("ability", mc -> !Keeper.local.getString("ability").isEmpty(), "[%ability] Your travel ability. It works in every world. Hold the key to choose another one.");
         add("stone", mc -> has(mc, "firstmark:return_stone"), "The Return Stone brings you back to your last Waystation, or to town. Take it in your hand, hold [%use] and stand still.");
-        add("slide", mc -> sprinted > 1200 && mc.player.isSprinting(), "[%sneak] While you run: slide.");
         add("glider", mc -> ride().getInt("glider") > 0 && mc.player.fallDistance > 3, "[%jump] Press it in the air to open the glider.");
         add("updraft", mc -> RideClient.mode().equals("glide"), "Warm air over fire and lava carries you up.");
         add("hook", mc -> ride().getInt("hook") > 0 && mc.level.canSeeSky(mc.player.blockPosition()), "[%hook] Tap: pull yourself there. Hold: swing.");
@@ -73,7 +72,7 @@ final class Hints {
 
     static void reset() {
         showing = "";
-        age = rest = played = sprinted = 0;
+        age = rest = played = 0;
         sinceDeath = -1;
     }
 
@@ -96,7 +95,6 @@ final class Hints {
 
     static void tick(Minecraft mc) {
         played++;
-        if (mc.player.isSprinting()) sprinted++;
         if (mc.player.isDeadOrDying()) dead = true;
         else if (dead) {
             dead = false;
@@ -159,6 +157,7 @@ final class Hints {
             case "attack" -> mc.options.keyAttack;
             case "sneak" -> mc.options.keyShift;
             case "jump" -> mc.options.keyJump;
+            case "relic" -> CombatClient.RELIC;
             case "dodge" -> RideClient.DODGE;
             case "hook" -> RideClient.HOOK;
             case "mount" -> RideClient.MOUNT;
@@ -168,7 +167,6 @@ final class Hints {
             default -> null;
         };
         if (k == null) for (KeyMapping other : mc.options.keyMappings) if (other.getName().endsWith(switch (name) {
-            case "relic" -> "Relic skill";
             case "plan" -> "Character and construction plan";
             case "ability" -> "Travel ability (hold to choose)";
             case "skill1", "skill2", "skill3", "skill4" -> "Technique " + name.charAt(5);

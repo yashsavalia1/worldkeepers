@@ -41,7 +41,11 @@ public final class LootChest {
 
     static void init() {
         PlayerBlockBreakEvents.BEFORE.register((level, player, pos, state, be) -> {
-            if (be == null || !be.hasAttached(LOOT) || player.isCreative()) return true;
+            if (player.isCreative()) return true;
+            if (be == null || !be.hasAttached(LOOT)) {
+                if (player instanceof ServerPlayer p) dev.worldkeepers.world.Boxes.look(p, pos);
+                return true;
+            }
             player.displayClientMessage(Component.literal("It stays. Others will look inside too."), true);
             return false;
         });

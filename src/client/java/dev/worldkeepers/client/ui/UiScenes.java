@@ -193,6 +193,86 @@ final class UiScenes {
             Scenes.command(mc, "give @s firstmark:world_map");
             mc.setScreen(new MapScreen());
         }, 160);
+        // The crafted map, with "real": it comes by itself, then the hover text, the button, and both sizes of the small map.
+        Scenes.add("atlas_roll", mc -> {
+            mc.options.guiScale().set(4);
+            mc.resizeDisplay();
+            mc.setScreen(null);
+            Scenes.command(mc, "gamemode survival @s");
+            Scenes.command(mc, "give @s firstmark:world_map");
+        }, 900);
+        Scenes.add("atlas_again", mc -> {
+            long from = System.nanoTime();
+            for (int i = 0; i < 20; i++) Atlas.receiveAgain();
+            System.out.println("HARNESS COST " + (System.nanoTime() - from) / 20000 + " us for one list of places");
+            for (MapStore.Land l : MapStore.lands("firstmark")) if (l.key().startsWith("site:")) System.out.println("HARNESS SITE " + l);
+            System.out.println("HARNESS ATLAS " + mc.screen + " " + MapStore.lands("firstmark").size() + " places, " + MapStore.people("firstmark"));
+            mc.setScreen(MapScreen.unroll("firstmark"));
+        }, 34);
+        Scenes.add("atlas_goal", mc -> dev.worldkeepers.client.travel.TravelClient.goal(Atlas.next("firstmark").to()), 5);
+        Scenes.add("atlas_2", mc -> {
+            mc.options.guiScale().set(2);
+            mc.resizeDisplay();
+            mc.setScreen(MapScreen.of("firstmark"));
+        }, 20);
+        Scenes.add("atlas_hover", mc -> {
+            mc.options.guiScale().set(4);
+            mc.resizeDisplay();
+            MapScreen.point = "world:firstmark/cellar";
+            mc.setScreen(new MapScreen());
+        }, 20);
+        Scenes.add("atlas_next", mc -> {
+            MapScreen.point = "";
+            Atlas.Tip t = Atlas.next("firstmark");
+            System.out.println("HARNESS NEXT " + t);
+            mc.setScreen(new MapScreen());
+            for (var c : mc.screen.children()) if (c instanceof net.minecraft.client.gui.components.Button b && b.getMessage().getString().equals("Next upgrade")) b.onPress();
+        }, 30);
+        // The small map is another mod's and not in this game, so its frame is drawn here: a goal, people near and far, the quest.
+        Scenes.add("atlas_small", mc -> {
+            mc.options.guiScale().set(2);
+            mc.resizeDisplay();
+            int x = mc.player.getBlockX(), y = mc.player.getBlockY(), z = mc.player.getBlockZ(), n = 0;
+            JsonArray quests = Content.list(StoryClient.state, "quests").deepCopy();
+            for (String who : new String[]{"hettie", "tolly", "joan"}) {
+                quests.add(JsonParser.parseString("{id:'firstmark:x%d',giver:'firstmark:%s',ns:'firstmark',state:'active',offer:true,steps:[{id:'0',text:'',open:true,done:false,pin:'firstmark:%s',at:[%d,%d,%d]}]}".formatted(n, who, who, x + new int[]{300, -40, 45}[n], y, z + new int[]{60, -35, 40}[n])));
+                n++;
+            }
+            StoryClient.state.add("quests", quests);
+            mc.setScreen(new net.minecraft.client.gui.screens.Screen(net.minecraft.network.chat.Component.empty()) {
+                // A stopped server never gets to the picture.
+                @Override
+                public boolean isPauseScreen() {
+                    return false;
+                }
+
+                @Override
+                public void render(net.minecraft.client.gui.GuiGraphics g, int mx, int my, float partial) {
+                    float px = 20;
+                    // Half as wide as the small map is with GUI scale 2 and with 4, in GUI pixels, and turned.
+                    for (int[] m : new int[][]{{60, 1, 0}, {120, 1, 0}, {120, 0, 1}}) {
+                        g.fill((int) px, 40, (int) px + 2 * m[0], 40 + 2 * m[0], 0xFF4A6A3A);
+                        g.renderOutline((int) px, 40, 2 * m[0], 2 * m[0], 0xFFC08A30);
+                        g.pose().pushPose();
+                        g.pose().translate(px + m[0], 40 + m[0], 0);
+                        g.pose().scale(m[0] / 100f, m[0] / 100f, 1);
+                        UiClient.minimap(g, m[1], m[2], .7, 100, 100, false);
+                        g.pose().popPose();
+                        px += 2 * m[0] + 40;
+                    }
+                }
+            });
+        }, 30);
+        Scenes.add("atlas_people", mc -> {
+            mc.options.guiScale().set(4);
+            mc.resizeDisplay();
+            MapScreen.point = "npc:firstmark:hettie";
+            mc.setScreen(new MapScreen());
+        }, 20);
+        Scenes.add("atlas_boss", mc -> {
+            MapScreen.point = "site:firstmark:giants_rest";
+            mc.setScreen(new MapScreen());
+        }, 20);
         // Only with EMI in the game: a click on a thing opens its recipe, and closing that leads back to the page.
         page("emi_open", 1280, 4, mc -> {
             mc.setScreen(JournalScreen.at("SETS", "firstmark:weapon"));

@@ -171,9 +171,9 @@ FARM = dict(steps=[dict(name=n, does=d, steps=[dict(world=w, id=farming.full(w, 
 coins.check(run, C.EXPORT, rare)  # counts what the gathering of each world would cost
 def coin_world(w):
     W = plan.WORLDS[w]; who = coins.LUCKY[w]
-    return dict(earn=coins.income(w), share=W['coins']['share'], day=W['coins']['day'], purse=coins.copper(coins.PURSE, w), quest={q['id']: coins.quest(w, q) for q in W['quests']}, chest=coins.copper(coins.CHEST, w), found=coins.copper(coins.FOUND, w), mini=[coins.copper(x, w) for x in (coins.MINI, coins.MINI_AGAIN)], boss=[coins.copper(x, w) for x in (coins.BOSS, coins.BOSS_AGAIN)],
+    return dict(earn=coins.income(w), share=W['coins']['share'], purse=coins.copper(coins.PURSE, w), quest={q['id']: coins.quest(w, q) for q in W['quests']}, chest=coins.copper(coins.CHEST, w), found=coins.copper(coins.FOUND, w), mini=[coins.copper(x, w) for x in (coins.MINI, coins.MINI_AGAIN)], boss=[coins.copper(x, w) for x in (coins.BOSS, coins.BOSS_AGAIN)],
         shops=[[p, rows] for p, rows in coins.shop(w)], lucky=dict(name=who[0], where=who[1], says=who[2]), banners=[dict(name=b['name'], price=b['price'], ten=b['price'] * coins.TEN, rows=[r[:3] for r in b['rows']], average=b['average']) for b in coins.banners(run, C.EXPORT, w, name)])
-COINS = dict(sell=round(coins.SELL * 100), lost=coins.LOST, stock=coins.STOCK, sure=coins.SURE, picked=coins.PICKED, light=coins.LIGHT, gate={g: coins.copper(5, next(v for v in C.ORDER if C.LAYER[v] == G['layer'] - .5)) for g, G in plan.GATES.items()}, worlds={w: coin_world(w) for w in plan.WORLDS})
+COINS = dict(sell=round(coins.SELL * 100), lost=coins.LOST, sure=coins.SURE, picked=coins.PICKED, light=coins.LIGHT, gate={g: coins.copper(5, next(v for v in C.ORDER if C.LAYER[v] == G['layer'] - .5)) for g, G in plan.GATES.items()}, worlds={w: coin_world(w) for w in plan.WORLDS})
 used |= {i for w in COINS['worlds'].values() for _, rows in w['shops'] for i, *_ in rows}
 def pieces(metal):
     a = {w: loot.shares(run, w, metal) for w in plan.WORLDS}; a['all'] = sum(a.values(), collections.Counter())

@@ -16,14 +16,20 @@ import dev.worldkeepers.economy.Marks;
 import dev.worldkeepers.portal.Portals;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.components.PlayerFaceRenderer;
+import net.minecraft.client.resources.DefaultPlayerSkin;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceLocation;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.UUID;
 
 /** The way through this world quest by quest, and what one can do beside it. */
 final class QuestPage {
+    /** So many heads fit beside a step. */
+    private static final int HEADS = 4;
+
     private QuestPage() {}
 
     /** What the server says about a quest, or null when it has not begun. */
@@ -120,12 +126,28 @@ final class QuestPage {
         if (def != null) {
             ty = Pages.part(g, done ? "What you did" : "What there is to do", px, ty, pw);
             for (JsonObject s : Content.objects(def, "steps")) {
-                boolean over = done || !offer && q != null && Content.objects(q, "steps").stream().anyMatch(o -> Content.str(o, "id", "").equals(Content.str(s, "id", "")) && Content.flag(o, "done", false));
-                ty = Pages.note(g, over ? "check" : "circle", Content.str(s, "text", ""), px, ty, pw, over ? Paper.FAINT : Paper.INK);
+                String step = Content.str(s, "id", "");
+                JsonObject mine = offer || q == null ? null : Content.objects(q, "steps").stream().filter(o -> Content.str(o, "id", "").equals(step)).findFirst().orElse(null);
+                boolean over = done || mine != null && Content.flag(mine, "done", false);
+                List<JsonObject> friends = Content.objects(StoryClient.state, "friends").stream().filter(o -> Content.str(Content.obj(o, "at"), id, "").equals(step)).limit(HEADS).toList();
+                int room = friends.size() * 10, top = ty;
+                ty = Pages.note(g, over ? "check" : "circle", Content.str(s, "text", ""), px, ty, pw - room, over ? Paper.FAINT : Paper.INK);
+                for (int i = 0; i < friends.size(); i++) head(g, friends.get(i), px + pw - room + i * 10 + 2, top, mx, my);
+                String by = mine == null ? "" : Content.str(mine, "by", "");
+                if (!by.isEmpty()) ty += Paper.text(g, by, px + 15, ty - 2, pw - 15, Paper.BLUE) + 2;
             }
             ty = pay(g, def, id, done, px, ty + 2, pw, mx, my);
         }
         return ty;
+    }
+
+    /** A friend who is at this step. */
+    private static void head(GuiGraphics g, JsonObject friend, int x, int y, int mx, int my) {
+        UUID id = UUID.fromString(Content.str(friend, "id", ""));
+        var net = Minecraft.getInstance().getConnection();
+        var info = net == null ? null : net.getPlayerInfo(id);
+        PlayerFaceRenderer.draw(g, info == null ? DefaultPlayerSkin.get(id) : info.getSkin(), x, y, 8);
+        if (mx >= x && mx < x + 8 && my >= y && my < y + 8) Pages.tip = List.of(Content.str(friend, "name", "") + " is at this step.");
     }
 
     private static String low(String s) {

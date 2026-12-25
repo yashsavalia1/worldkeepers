@@ -17,7 +17,7 @@ place('heel_lake', 'Heel Lake', 'dungeon', 4, ['empty_boots', 'burr'], 'A beast 
 place('bide', 'The Sunken Town', 'boss', 5, ['gleaner'], 'A round town in a huge hole in the middle of the plains. The altar stands on the square at the bottom.', need='bait_house', boss='The Giant Walker', trick='Red lines show where it will stomp. Step off them, then hit its legs.', was='Bide, with The Follower')
 
 # --- what you gather ---
-raw('dirty_wool', 'Dirty Walker Wool', 'ore', 'Dig it out of gray stripes in the rock in hills and caves.', new=True)
+raw('dirty_wool', 'Dirty Walker Wool', 'ore', 'Dig it out of the gray stripes in hills and caves.', new=True)
 raw('raw_wheel_iron', 'Raw Wheel Iron', 'ore', 'Round lumps in the orange rock around the Wheel Quarry.', where='the orange plains', need='tools1', new=True)
 raw('barley', 'Barley', 'crop', 'Grows wild on the orange plains. Plant it anywhere.')
 raw('kneeroot_root', 'Kneeroot', 'plant', 'The root of a pale flower. Grows in the high grass.')
@@ -38,7 +38,7 @@ raw('milestone', 'Walker Core', 'boss', 'The Giant Walker drops 4. Keep one. You
 raw('white_hide', 'White Hide', 'boss', 'The Giant Walker drops 8.', where='bide', new=True)
 
 # --- first steps: the wool that does the job of a metal ---
-item('world_map', 'Road Map', 'Shows every dungeon, the boss and where the town is now.', type='gear', new=True)
+item('world_map', 'Road Map', 'Right-click it to open your map (or press M). It draws the land and shows every dungeon, the boss and where the town is.', type='gear', new=True)
 craft('world_map', 'PPP/PLP/PPP', P='mc:paper', L='mc:leather')
 item('treadwool', 'Walker Wool', 'The metal of this world: wool so tough that nothing cuts it.')
 make('wash', 'treadwool', 'dirty_wool', note='A fan that blows through water washes it')
@@ -46,7 +46,7 @@ item('felt_sheet', 'Felt Sheet', 'Walker Wool pressed flat. For straps, coats an
 make('press', 'felt_sheet', 'treadwool')
 
 # --- the Deployer ---
-machine('deploy', 'create:deployer', 'Puts one thing onto another. Lay the first thing on a Depot below it.')
+machine('deploy', 'create:deployer', 'Puts one thing onto another. Lay the first on a Depot below it, right-click its hand with the second.')
 craft('create:deployer', 'WEW/ C / H ', W='treadwool', E='create:electron_tube', C='create:brass_casing', H='create:brass_hand', note='Create, nearly the usual recipe')
 item('hook_strap', 'Hook Strap', 'A strap that sticks to itself. Holds carts and gear together.', new=True)
 make('deploy', 'hook_strap*2', 'felt_sheet', 'burr_hook')

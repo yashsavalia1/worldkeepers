@@ -5,21 +5,21 @@ UNIT = {1: 5, 2: 10, 3: 20, 4: 40, 5: 80, 6: 160, 7: 320}
 
 # --- what one earns, in units ---
 MAIN = (3, 3, 3, 3, 4, 4, 4, 4, 5, 5, 5, 5)  # main quest number 1 to 12, more later in the world
-SIDE, CHEST, CHESTS, FOUND, FINDS, ENEMIES = 3, 1, 6, 1, 4, 3  # side and class quest. A dungeon chest, how many of them. A searched wreck or heap, how many of them hold coins. All enemies on the way together
+SIDE, CHEST, CHESTS, FOUND, FINDS = 3, 1, 6, 1, 4  # side and class quest. A dungeon chest, how many of them. A searched wreck or heap, how many of them hold coins
+ENEMY, CARRY, ON_THE_WAY = .6, 50, 60  # an enemy that carries coins (not rounded), how many percent of them do, how many enemies one meets on the way. Minecraft's own monsters count too
 MINI, MINI_AGAIN, BOSS, BOSS_AGAIN = 8, 4, 20, 10
+OWNED = 10  # instead of an extra weapon one has already
 
-# --- shops: what a piece is worth in units, and how many one buys at once. Anybody can buy at once, also what they have never found: small portions and few of them a day are the limit ---
+# --- shops: what a piece is worth in units, and how many one buys at once. Anybody can buy as much as they can pay for, also what they have never found ---
 WORTH = dict(ore=1, common=.4, crop=.8, plant=1, drop=1.25, fish=2.5, scavenge=2.5, loot=4)
 PORTION = dict(ore=2, common=4, crop=2, plant=1, drop=1, fish=1, scavenge=1, loot=1)
 PRIZE = dict(ore=8, common=16, crop=8, plant=4, drop=4, fish=2, scavenge=2, loot=2)  # one portion out of the gacha
 LOST = 50  # percent of all marks one loses by dying, unless one wears the Money Amulet (firstmark:money_amulet)
-STOCK = 3  # portions of one thing for each player in one Minecraft day
-ARMOR_DAY = .75  # at most this share of the four armor pieces of level 1 may be bought in one Minecraft day
 SELL = .2  # a shop buys back what it sells, for this share of its price
 PURSE = 10  # units one shop person spends on each player in one Minecraft day
 NOT_SOLD = ('miniboss', 'boss')
 SHOPS = dict(
-    firstmark=dict(marta='mc:raw_iron mc:raw_copper mc:coal signal_crystal', hettie='mc:wheat mc:sugar_cane rope_eel', joan='rut_hide tallow black_feather old_gears glow_root'),
+    firstmark=dict(marta='mc:raw_iron mc:raw_copper mc:coal signal_crystal', joan='rut_hide tallow black_feather old_gears glow_root', hettie='mc:wheat mc:sugar_cane rope_eel'),
     museum=dict(otto='brass_scrap cloudy_amber', winnie='late_thyme winter_pear early_herring', rob='paper_dust red_cord red_quill stopped_clock clock_spring velvet_drape dirty_lens gold_frame'),
     workshop=dict(huff='tack_scrap create:raw_zinc graphite kiln_coal', bert='pine_heartwood ladder_beans', hal='tack_pike glue clay_lump broken_toy toy_motor old_paint'),
     buried_sun=dict(ruth='raw_embersteel frost_quartz', marn='sunwort wick_eel boiler_carp', hob='slag_shard moth_dust rime_shard guard_armor brass_ring reading_lamp frozen_blade'),
@@ -41,6 +41,10 @@ MORE = dict(  # ordinary things beside the rest: what one needs early and only f
     borrowed_moon=dict(joss=f'{R}white_magnolia_sapling*1 {R}light_blue_snowbelle*4'), seventh_expedition=dict(olga=f'{R}willow_sapling*1 {R}fireweed*4'),
     false_heaven=dict(tuck=f'{R}pink_magnolia_sapling*1 {R}pink_lupine*4'), empty_throne=dict(bess=f'{R}blackwood_sapling*1 {R}blue_lupine*4'))
 BASICS = ('mc:raw_iron', 'mc:raw_copper', 'mc:coal')  # every smith after world 1 has these too, still at the price of world 1
+AWAY = dict(  # things from another world that somebody in town sells as well, at the price of the world they come from
+    firstmark=dict(joan='mc:sugar_cane'), buried_sun=dict(ruth='workshop:tack_scrap'), last_migration=dict(dob='mc:sugar_cane', lina='workshop:tack_scrap'), sleeping_kingdom=dict(barnaby='mc:sugar_cane workshop:tack_scrap'),
+    bone_orchard=dict(teasel='mc:sugar_cane'), borrowed_moon=dict(corr='mc:sugar_cane last_migration:dirty_wool'), seventh_expedition=dict(olga='mc:sugar_cane'), false_heaven=dict(tuck='mc:sugar_cane', clement='bone_orchard:raw_giantiron'),
+    empty_throne=dict(bess='mc:sugar_cane', marta='workshop:tack_scrap last_migration:dirty_wool bone_orchard:raw_giantiron'))
 
 # --- the gacha: one person in every world, the same red and white tent with the same big machine full of capsules ---
 LUCKY = dict(
@@ -63,7 +67,7 @@ PICKED = 50  # percent of all legendary prizes that are the one a player has pic
 EXTRA = 40  # worth of an extra weapon in units
 BOOKS = dict(small=5, basic=10, special=18, top=60)  # worth in units: twelve bottles of experience, a basic book, a special book of this world at its first level, the same at its highest level
 # the three banners and what one pull costs in units. One price for all, so nobody has to think about it. What they hold: prizes()
-BANNERS = [('Material Banner', 10), ('Book Banner', 10), ('Gear Banner', 10)]
+BANNERS = [('Material Banner', 2), ('Book Banner', 2), ('Gear Banner', 2)]
 TEN = 10  # one can pull once or ten times
 
 
@@ -82,16 +86,23 @@ def quest(w, q):
 def income(w):
     """[(what, copper)] a player gets who does everything in a world once."""
     W = plan.WORLDS[w]; dung = sum(p['kind'] == 'dungeon' for p in W['places']); mini = sum(bool(p['boss']) and p['kind'] != 'boss' for p in W['places'])
-    return [('quests', sum(quest(w, q) for q in W['quests'])), ('chests', copper(CHEST * CHESTS * dung, w)), ('minibosses', copper(MINI, w) * mini), ('boss', copper(BOSS, w)), ('searching and enemies', copper(ENEMIES + (FOUND * FINDS if any(x['kind'] == 'scavenge' for x in W['raws']) else 0), w))]
+    return [('quests', sum(quest(w, q) for q in W['quests'])), ('chests', copper(CHEST * CHESTS * dung, w)), ('minibosses', copper(MINI, w) * mini), ('boss', copper(BOSS, w)), ('searching and enemies', copper(ENEMY * CARRY / 100 * ON_THE_WAY + (FOUND * FINDS if any(x['kind'] == 'scavenge' for x in W['raws']) else 0), w))]
+
+
+def home(i):
+    """(world, kind) of a raw thing."""
+    return next((w, x['kind']) for w, W in plan.WORLDS.items() for x in W['raws'] if x['id'] == i)
 
 
 def shop(w):
     """[(person, [(thing, how many, price in copper, what the shop pays for the same in copper)])]"""
     W = plan.WORLDS[w]; plan.cur = W; raws = {x['id']: x for x in W['raws']}; out = []
+    cheap = {i: copper(WORTH['common'] * int(n), v) / int(n) for v, m in MORE.items() for l in m.values() for i, n in (x.split('*') for x in l.split())}  # nobody pays more than one can buy it for somewhere else
     for who, things in SHOPS[w].items():
         rows = []
-        for i in map(plan.full, things.split()): k = raws[i]['kind']; p = copper(WORTH[k] * PORTION[k], w); rows.append((i, PORTION[k], p, max(1, int(p * SELL))))
+        for i in map(plan.full, things.split()): k = raws[i]['kind']; p = copper(WORTH[k] * PORTION[k], w); rows.append((i, PORTION[k], p, max(1, int(min(p, cheap.get(i.replace('minecraft:', 'mc:'), p) * PORTION[k]) * SELL))))
         for i, n in (x.split('*') for x in MORE.get(w, {}).get(who, '').split()): p = copper(WORTH['plant' if i.endswith('sapling') else 'common'] * int(n), w); rows.append((plan.full(i), int(n), p, max(1, int(p * SELL))))
+        for i in map(plan.full, AWAY.get(w, {}).get(who, '').split()): v, k = home(i); p = copper(WORTH[k] * PORTION[k], v); rows.append((i, PORTION[k], p, max(1, int(p * SELL))))
         if SMITH.get(w) == who: p = copper(WORTH['ore'] * PORTION['ore'], 'firstmark'); rows += [(plan.full(i), PORTION['ore'], p, int(p * SELL)) for i in BASICS]
         out.append((who, rows))
     return out
@@ -131,6 +142,41 @@ def banners(run, export, w, name=str):
     return out
 
 
+def chances():
+    """How often each rarity really comes, with SURE. A legendary sets both counts back, so one round from legendary to legendary is enough."""
+    n = [0.] * 4; at = {0: 1.}; p = [x / 100 for _, x in RARITY]
+    for pull in range(1, SURE['Legendary'] + 1):
+        new = {}
+        for since, q in at.items():
+            if pull == SURE['Legendary']: got = [0, 0, 0, 1]
+            elif since + 1 >= SURE['Rare']: got = [0, 0, 1 - p[3], p[3]]
+            else: got = p
+            for r, x in enumerate(got):
+                n[r] += q * x
+                if r < 3: k = 0 if r == 2 else since + 1; new[k] = new.get(k, 0) + q * x
+        at = new
+    return [x / sum(n) for x in n]
+
+
+def resale():
+    """{thing: the most any shop pays for one of it, in copper}"""
+    out = {}
+    for w in plan.WORLDS:
+        for _, rows in shop(w):
+            for i, n, _, back in rows: out[i] = max(out.get(i, 0), back / n)
+    return out
+
+
+def sale(run, export, w):
+    """What selling everything out of one capsule brings on average, in copper, on each banner. For the Gear Banner the best that can still be missing."""
+    W = plan.WORLDS[w]; pays = resale(); c = chances(); mean = lambda l: sum(l) / len(l); kinds = {x['id']: x['kind'] for x in W['raws']}
+    portion = lambda ids: mean([PRIZE[kinds[i]] * pays.get(i, 0) for i in ids]); loot = [i for i, k in kinds.items() if k == 'loot']; metal = f'{w}:{list(export[w])[0]}'; bars = stack(run, export, w) * pays.get(metal, 0)
+    gather = portion([i for i, k in kinds.items() if k in PRIZE and k not in ('loot', 'scavenge')]); chest = 3 * mean([pays.get(i, 0) for i in loot]); crate = 3 * bars + 2 * sum(pays.get(i, 0) for i in loot)
+    need = [portion(l) for u in W['upgrades'] for l in [[i for i in run.tree(u['id'], w)[2] if kinds.get(i) in PRIZE]] if l]
+    material = c[0] * gather + c[1] * chest + c[2] * bars + c[3] * crate
+    return [material, 0, max(material, (c[0] + c[1]) * max(need))]
+
+
 def check(run, export, rare):
     """Nothing one needs may cost coins, everything on sale can also be found, and prices and prizes stay in proportion."""
     bad = []; names = [n for n, *_ in LUCKY.values()]
@@ -149,13 +195,8 @@ def check(run, export, rare):
             for i, n in run.tree(t)[2].items(): need[i] = need.get(i, 0) + n if t in run.by else need.get(i, 0)
         kinds = {x['id']: x['kind'] for x in W['raws']}; cost = sum(n * WORTH[kinds[i]] * UNIT[layer(w)] for i, n in need.items() if kinds.get(i) in WORTH); have = sum(b for _, b in income(w)); share = have / cost
         W['coins'] = dict(cost=round(cost), have=have, share=round(share, 2))
-        if not .3 <= share <= .55: e(f'coins pay for {share:.0%} of all gathering, 30 to 55% are asked for')
-        # nobody buys a whole armor set at once, and nobody skips a dungeon by buying
-        armor = {}
-        for p in ('set_helmet', 'set_chest', 'set_legs', 'set_boots'):
-            for i, n in run.tree(f'{w}:{p}')[2].items(): armor[i] = armor.get(i, 0) + n
-        parts = [(n * WORTH[kinds[i]], min(n, STOCK * PORTION[kinds[i]]) * WORTH[kinds[i]]) for i, n in armor.items() if kinds.get(i) in WORTH]; day = sum(b for _, b in parts) / sum(a for a, _ in parts); W['coins']['day'] = round(day, 2)
-        if day > ARMOR_DAY: e(f'one day of shopping brings {day:.0%} of the armor, at most {ARMOR_DAY:.0%} are asked for')
+        if not .35 <= share <= .65: e(f'coins pay for {share:.0%} of all gathering, 35 to 65% are asked for')
+        # nobody skips a dungeon by buying
         top = set().union(*(run.tree(t)[2] for t in [u['id'] for u in W['upgrades']] + [x['id'] for x in W['items'] if x['type'] in ('summon', 'key')] + [l for p in W['portals'] for l in p['light']]))
         for p in W['places']:
             if p['kind'] == 'dungeon' and not any(x['kind'] == 'miniboss' and x['where'] == p['id'] and x['id'] in top for x in W['raws']): e(f'{p["name"]} could be skipped by buying, nothing one needs comes from its miniboss')
@@ -163,8 +204,9 @@ def check(run, export, rare):
         for _, rows in shop(w):
             for i, n, price, back in rows:
                 if back > .25 * price: e(f'shop: {i} sells for {back} and costs {price}, that is too much')
-        for b in banners(run, export, w):
-            if not .8 <= b['average'] <= 1.25: e(f'{b["name"]} gives back {b["average"]:.0%} of its price on average: {b["rows"]}')
+        for b, back in zip(banners(run, export, w), sale(run, export, w)):
+            if back > b['price']: e(f'{b["name"]}: one pull costs {b["price"]}, and its capsule sells for {back:.1f}')
+            if not 4 <= b['average'] <= 6.25: e(f'{b["name"]} gives back {b["average"]:.0%} of its price on average: {b["rows"]}')
             v = [r[3] for r in b['rows']]
             if any(b < a * .9 for a, b in zip(v, v[1:])): e(f'{b["name"]}: a rarer prize is worth less: {v}')
         for u in W['upgrades']:
@@ -172,5 +214,14 @@ def check(run, export, rare):
         for x in rare.of(w):  # nobody trades away something that cannot be found again
             for i, _ in x.get('wants', []):
                 if run.kind.get(i) in (*NOT_SOLD, 'scavenge', 'loot'): e(f'{x["name"]}: nobody should give {i} away')
+    asks, pays = {}, resale()
+    for w in plan.WORLDS:
+        for who, rows in shop(w):
+            if who not in {p['id'] for p in plan.WORLDS[w]['people']}: bad.append(f'{w}: shop: nobody is called {who}')
+            for i, n, price, _ in rows: asks[i] = min(asks.get(i, price), price / n)
+        if (w == 'firstmark' or plan.WORLDS[w]['n'] > 4) and not any(i == 'minecraft:sugar_cane' for _, rows in shop(w) for i, *_ in rows): bad.append(f'{w}: shop: nobody sells Sugar Cane')
+        for who in AWAY.get(w, {}):
+            if who not in SHOPS[w]: bad.append(f'{w}: shop: {who} has no shop')
+    bad += [f'shop: {i} can be bought for {asks[i]} and sold for {pays[i]}' for i in asks if pays[i] > asks[i]]
     if len(set(names)) < 11 or set(names) & {p['name'] for W in plan.WORLDS.values() for p in W['people']}: bad.append('coins: a lucky name is taken')
     return bad

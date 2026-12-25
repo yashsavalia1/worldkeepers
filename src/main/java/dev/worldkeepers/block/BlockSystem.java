@@ -7,6 +7,7 @@ import com.google.gson.JsonPrimitive;
 import dev.worldkeepers.Worldkeepers;
 import dev.worldkeepers.combat.CombatSystem;
 import dev.worldkeepers.core.*;
+import dev.worldkeepers.world.Boxes;
 import dev.worldkeepers.world.WorldSystem;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.fabricmc.fabric.api.event.Event;
@@ -330,6 +331,8 @@ public final class BlockSystem {
         BlockPos pos = hit.getBlockPos();
         BlockState state = level.getBlockState(pos);
         if (player instanceof ServerPlayer p && LootChest.open(p, pos)) return InteractionResult.SUCCESS;
+        // Crouched with something in a hand opens no box.
+        if (player instanceof ServerPlayer p && !(p.isSecondaryUseActive() && !(p.getMainHandItem().isEmpty() && p.getOffhandItem().isEmpty()))) Boxes.look(p, pos);
         JsonObject def = DEFS.getOrDefault(state.getBlock(), new JsonObject());
         String use = str(def, "use", ""), text = str(def, "text", "");
         // Tools and blocks have a crouched click of their own. A blade only has one at a forge, the smith's work, see trades/Smith.

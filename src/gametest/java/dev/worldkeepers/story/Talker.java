@@ -7,6 +7,7 @@ import net.minecraft.server.level.ServerPlayer;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Set;
 
 /** What PlayThroughTests has to know of the quests. */
 public final class Talker {
@@ -57,12 +58,13 @@ public final class Talker {
     /** Places to find that nobody has found yet, as far as the land is there. */
     public static List<net.minecraft.core.BlockPos> finds(ServerPlayer p, String ns, String arg) {
         Save save = Save.of(p.server);
-        return save.spots.stream().filter(s -> s.kind().equals("find") && s.ns().equals(ns) && s.arg().equals(arg) && !save.found.contains(s.key())).map(Save.Spot::pos).toList();
+        Set<String> found = save.own(p).found;
+        return save.spots.stream().filter(s -> s.kind().equals("find") && s.ns().equals(ns) && s.arg().equals(arg) && !found.contains(s.key())).map(Save.Spot::pos).toList();
     }
 
     /** As if somebody had done it before. */
     public static void finish(ServerPlayer p, String quest) {
-        Save.of(p.server).all.quests.computeIfAbsent(quest, k -> new Save.Quest()).done = true;
+        Save.of(p.server).own(p).quests.computeIfAbsent(quest, k -> new Save.Quest()).done = true;
         Save.of(p.server).setDirty();
     }
 

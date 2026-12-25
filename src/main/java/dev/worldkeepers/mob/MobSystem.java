@@ -103,6 +103,7 @@ public final class MobSystem {
                 MobData.of(server).tick(server);
                 Fight.sweep();
             }
+            Spawner.tick(server);
             Show.tick(server);
         });
         net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents.SERVER_STOPPED.register(server -> {
@@ -180,7 +181,12 @@ public final class MobSystem {
     public static WkMob spawn(ServerLevel level, String id, BlockPos pos) {
         if (MobDef.of(id).kind.equals("npc")) return MobData.of(level.getServer()).settle(level, id, pos, 0);
         WkMob m = create(level, id, pos);
-        if (m != null) level.addFreshEntity(m);
+        if (m == null) return null;
+        // Never inside a block: the nearest free floor instead.
+        if (!level.noCollision(m)) BlockPos.betweenClosedStream(pos.offset(-3, -2, -3), pos.offset(3, 3, 3)).map(BlockPos::immutable).sorted(java.util.Comparator.comparingDouble(q -> q.distSqr(pos)))
+            .filter(q -> level.noCollision(m, m.getDimensions(m.getPose()).makeBoundingBox(q.getBottomCenter())) && !level.getBlockState(q.below()).getCollisionShape(level, q.below()).isEmpty()).findFirst()
+            .ifPresent(q -> m.moveTo(q.getX() + .5, q.getY(), q.getZ() + .5));
+        level.addFreshEntity(m);
         return m;
     }
 

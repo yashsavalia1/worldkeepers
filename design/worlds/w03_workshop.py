@@ -36,11 +36,11 @@ raw('master_rivet', 'Workshop Core', 'boss', 'The Iron Giant drops 5: three for 
 raw('giant_scrap', 'Giant Scrap', 'boss', 'The Iron Giant falls apart into 10 of them, enough for the portal.', where='yard', new=True)
 
 # --- first machines ---
-item('world_map', 'Workshop Map', 'Shows every island, every dungeon and the boss.', type='gear', new=True)
+item('world_map', 'Workshop Map', 'Right-click it to open your map (or press M). It draws the islands and shows every dungeon, the boss and the portal.', type='gear', new=True)
 craft('world_map', 'PPP/PGP/PPP', P='mc:paper', G='glue')
-machine('compact', 'create:basin', 'A bowl for machines. Put a Mechanical Press above it to pack small items into one solid block.')
+machine('compact', 'create:basin', 'Throw things in. A Mechanical Press above packs them. Right-click with an empty hand to take the block out.')
 craft('create:basin', 'A A/CAC', A='create:andesite_alloy', C='clay_lump', note='Create, nearly the usual recipe, now with clay')
-machine('mix', 'create:mechanical_mixer', 'Stirs what is in the Basin below it. Leave one block of air between them.')
+machine('mix', 'create:mechanical_mixer', 'Stirs what you throw into the Basin two blocks below. Right-click the Basin with an empty hand to take it out.')
 craft('create:mechanical_mixer', ' C / A /GWG', C='create:cogwheel', A='create:andesite_casing', W='create:whisk', G='glue', note='Create, the usual recipe with glue')
 
 # --- tack steel ---
@@ -54,7 +54,7 @@ item('tack_sheet', 'Tack Steel Sheet', 'Flat metal for armor and for the Iron Ar
 make('press', 'tack_sheet', 'tacksteel')
 
 # --- wood, springs, rubber, beans and fish ---
-machine('saw', 'create:mechanical_saw', 'Cuts wood by itself. Put it down with the blade facing up and drop wood on it.')
+machine('saw', 'create:mechanical_saw', 'Put it down with the blade facing up and throw wood on it. The pieces fall off beside it.')
 craft('create:mechanical_saw', ' T /TST/ A ', T='tacksteel', S='create:shaft', A='create:andesite_casing', note='Create, nearly the usual recipe, with Tack Steel')
 item('pine_board', 'Pine Board', 'Light wood for handles. Saw it again to get Sawdust.')
 make('saw', 'pine_board*4', 'pine_heartwood')
@@ -91,7 +91,7 @@ craft('tools_kit_1', 'TTT/ R ', T='tacksteel', R='bean_rope')
 upgrade('tools', 1, 'tools_kit_1', 'Your pickaxe can mine Graphite.')
 
 # --- fire and brass, with the fire from the kiln ---
-machine('heat', 'create:blaze_burner', 'Place it under a Basin. Feed it coal so the Mixer above can melt metal.')
+machine('heat', 'create:blaze_burner', 'Goes under a Basin. Right-click it with coal so the Mixer above can melt metal.')
 craft('create:blaze_burner', 'S S/SHS', S='create:iron_sheet', H='kiln_heart', note='New recipe: comes out lit, no Blaze and nothing from the Nether')
 make('smelt', 'create:zinc_ingot', 'create:raw_zinc', note='Create, usual recipe')
 make('heat', 'create:brass_ingot*2', 'mc:copper_ingot*1', 'create:zinc_ingot*1', note='Create, usual recipe')
@@ -141,7 +141,7 @@ craft('armor_up_4', 'BOB/PTP/BOB', B='black_rubber', P='bean_rope', T='pike_teet
 upgrade('armor', 4, 'armor_up_4', 'Land on an enemy\'s head to hurt it and bounce back up.')
 
 # --- level 5: big recipes with a miniboss drop, the set is maxed out before the final boss ---
-machine('bigcraft', 'create:mechanical_crafter', 'Crafts big items. Place one per ingredient. Point all the arrows toward the last one.')
+machine('bigcraft', 'create:mechanical_crafter', 'Crafts big items. One for each part, all arrows toward the last one. Right-click the front to put a part in.')
 craft('create:mechanical_crafter*8', ' T /CBC/ L ', T='mc:crafting_table', C='firstmark:signal_crystal', B='create:brass_casing', L='pencil_lead', note='New recipe. 16 crafters are enough for every big recipe of this world')
 item('weapon_up_5', 'Spring Weapon Level 5', 'Put it on your Spring Weapon at the forge. This is the last level.', new=True)
 big('weapon_up_5', ' B /SBS/BLB/MKM/SMS', S='toy_spring', B='black_steel', M='toy_motor', L='pencil_lead', K='twin_key', note='Looks like a sword with the Winding Key in its handle')

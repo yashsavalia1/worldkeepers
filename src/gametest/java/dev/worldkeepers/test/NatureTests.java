@@ -213,12 +213,30 @@ public final class NatureTests implements FabricGameTest {
                     if (!e.isAlive()) killed.merge(EntityType.getKey(e.getType()).toString(), 1, Integer::sum);
                 });
             if (time % 200 == 0 && time <= 24000) look();
+            if (time % 100 == 0) around();
             if (time % 50 == 0 && time < 24000) count();
             if (whole && time == 24000) {
                 server.setDifficulty(net.minecraft.world.Difficulty.PEACEFUL, true);
                 for (Entity e : List.copyOf(com.google.common.collect.Lists.newArrayList(level.getAllEntities()))) if (e instanceof WkMob && foe(e)) e.discard();
             }
             if (whole && time == end) server.setDifficulty(net.minecraft.world.Difficulty.NORMAL, true);
+        }
+
+        /** The proof for the count of our own: who is on the land and who in caves within 80 blocks of the walker, by zone. */
+        final Map<String, Map<String, Integer>> around = new TreeMap<>();
+        final Map<String, Integer> arounds = new TreeMap<>();
+
+        void around() {
+            var v = visit();
+            if (v == null || v.getValue() < 500) return;
+            String key = v.getKey() + ", " + part();
+            arounds.merge(key, 1, Integer::sum);
+            var all = around.computeIfAbsent(key, k -> new TreeMap<>());
+            for (Entity e : level.getAllEntities()) {
+                if (!(e instanceof Mob m) || !m.isAlive() || m.requiresCustomPersistence() || !(e instanceof WkMob) && !foe(e) || Math.hypot(e.getX() - two[1].getX(), e.getZ() - two[1].getZ()) > 80) continue;
+                boolean open = !level.dimensionType().hasSkyLight() || e.getY() >= level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, e.getBlockX(), e.getBlockZ()) - 1;
+                all.merge(e instanceof WkMob ? (open ? "" : "below ") + EntityType.getKey(e.getType()).getPath() : open ? "MINECRAFT'S ON THE LAND" : "MINECRAFT'S IN CAVES", 1, Integer::sum);
+            }
         }
 
         /** Who of ours that came by itself is within 40 blocks of the walker, in the zones where it lives. */
@@ -271,6 +289,12 @@ public final class NatureTests implements FabricGameTest {
             }));
             say("TABLE " + out);
             say("walked through " + stops);
+            around.forEach((k, all) -> {
+                StringBuilder s = new StringBuilder();
+                all.entrySet().stream().sorted((a, b) -> b.getValue() - a.getValue()).forEach(e -> s.append(String.format(Locale.ROOT, " %s %.1f,", e.getKey(), (double) e.getValue() / arounds.get(k))));
+                say("WITHIN 80, " + k + ":" + s);
+                if (home && all.getOrDefault("rutback", 0) < 3.5 * arounds.get(k)) wrong.add("too few boars, " + k + ":" + s);
+            });
             for (var m : List.of(wide, near)) m.forEach((who, all) -> {
                 int n = samples.get(who.substring(0, who.lastIndexOf(',')));
                 StringBuilder s = new StringBuilder();
@@ -287,8 +311,8 @@ public final class NatureTests implements FabricGameTest {
                 all.sort(null);
                 say(String.format(Locale.ROOT, "%s: %.1f ms a tick, 95 of 100 below %.1f, worst %.1f", k, all.stream().mapToDouble(x -> x).average().orElse(0), all.get(all.size() * 95 / 100), all.getLast()));
             });
-            // Two players far from each other have the room for two.
-            if (most.getOrDefault("monster", 0) > 170) wrong.add("a pile of monsters: " + most);
+            // Two players far from each other have the room for two, and ours come on top.
+            if (most.getOrDefault("monster", 0) > 230) wrong.add("a pile of monsters: " + most);
             if (born.keySet().stream().noneMatch(k -> k.startsWith("day " + ns))) wrong.add("none of ours by day");
             if (home && born.keySet().stream().noneMatch(k -> k.startsWith("night minecraft:zombie"))) wrong.add("no zombie at night");
             if (home && wide.values().stream().noneMatch(m -> m.keySet().stream().anyMatch(k -> k.matches("minecraft:(sheep|cow|pig|chicken|horse|rabbit)")))) wrong.add("no animals");

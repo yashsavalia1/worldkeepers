@@ -40,7 +40,7 @@ raw('lunar_fragment', 'Moon Core', 'boss', 'The Moon Thief drops 4. Keep one. Yo
 raw('district_cord', 'Red Cord', 'boss', 'The Moon Thief drops 8, the red cords that hang behind her.', where='tall_office')
 
 # --- first steps ---
-item('world_map', 'Moon Map', 'Shows every dungeon and the boss.', type='gear', new=True)
+item('world_map', 'Moon Map', 'Right-click it to open your map (or press M). It draws the land and shows every dungeon, the boss and the portal.', type='gear', new=True)
 craft('world_map', 'PPP/PDP/PPP', P='mc:paper', D='moon_dust')
 item('hawser', 'Moon Rope', 'Strong rope from Balloon Silk. Holds things together.')
 craft('hawser*2', 'S/S/S', S='bag_silk')
@@ -170,7 +170,7 @@ craft('worldkeepers:storm_glider', 'CCC/MGM/ X ', G='worldkeepers:silk_glider', 
 person('pim', 'Pim', 'the moon child', 'The square in Yellow Town where you arrive', was='Pim None')
 person('corr', 'Corr', 'the smith', 'The forge on the square in Yellow Town', was='Corr Four')
 person('ster', 'Ster', 'the old fisherman', 'The beach of the Standing Sea', was='Ster Five')
-person('joss', 'Joss', 'the farmer', 'A small hut where Yellow Town ends and the Grey Fields begin', was='Joss Two')
+person('joss', 'Joss', 'the farmer', 'The small hut at the edge of Yellow Town', was='Joss Two')
 person('ines', 'Ines', 'the office worker', 'The front door of the Tall Office', was='Ines One')
 
 quest('map', 'Welcome to the Moon', 'pim', 'Careful! Don\'t jump so high! Our neighbor flew away last week. He waved. You need a map and something heavy in your boots.',

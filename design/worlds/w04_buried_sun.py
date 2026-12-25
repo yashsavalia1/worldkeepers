@@ -40,7 +40,7 @@ raw('solar_core', 'Solar Core', 'boss', 'The Sunkeeper drops 4. Keep one. You\'l
 raw('living_flame', 'Living Flame', 'boss', 'The Sunkeeper drops 6. Small flames that never go out.', where='temple')
 
 # --- first steps ---
-item('world_map', 'Buried Sun Map', 'Shows every dungeon and the boss.', type='gear', new=True)
+item('world_map', 'Buried Sun Map', 'Right-click it to open your map (or press M). It draws the land and shows every dungeon, the boss and the portal.', type='gear', new=True)
 craft('world_map', ' P /PEP/ P ', P='mc:paper', E='raw_embersteel')
 item('ember_dust', 'Ember Dust', 'Melt it to get Embersteel.', new=True)
 make('mill', 'ember_dust*2', 'raw_embersteel')
@@ -72,9 +72,9 @@ craft('tools_kit_1', 'EFE/ T ', E='embersteel', F='firstmark:firstmark_steel', T
 upgrade('tools', 1, 'tools_kit_1', 'Your pickaxe can mine Frost Quartz.')
 
 # --- the two new machines and the three liquids. 1 of a liquid is a quarter bucket (250 mB) ---
-machine('drain', 'create:item_drain', 'Put a fish or ice on it. The liquid drains into a pipe.')
+machine('drain', 'create:item_drain', 'Right-click it with a fish or ice. The liquid stays inside until a pipe takes it out.')
 craft('create:item_drain', 'EIE/ C ', E='embersteel', I='mc:iron_bars', C='create:copper_casing', note='Create, usual recipe plus Embersteel')
-machine('fill', 'create:spout', 'Pours liquid onto the item below. A pump feeds it through a pipe.')
+machine('fill', 'create:spout', 'Pours liquid onto the item on a Depot below. A pump feeds it through a pipe. Then take the item back.')
 craft('create:spout', ' C /EBE', C='create:copper_casing', E='embersteel', B='museum:afterbrass', note='Create, with our metals instead of kelp')
 item('quenching_oil', 'Quenching Oil', 'A liquid. Pour it on Embersteel Plates to make them hard.', new=True)
 make('drain', 'quenching_oil*4', 'wick_eel', note='One eel gives one bucket')

@@ -3,11 +3,11 @@
 bridge_quests.py check    look for items, creatures and people that do not exist
 bridge_quests.py todo <ns>   for the author of a world: who stands where, which marks quests need, what of the old quests and votes has to go
 
-What a task waits for ("want", all of them), counted for the save:
+What a task waits for ("want", all of them), counted for each player. won, portal and lamp count for everybody:
   got:<item>*n      had in the bag or crafted, ever. Bought ones do not count
   weapon:<ns>*n     level of the set, also armor:<ns>*n and tools:<ns>*n
   won:<ns>/<place>  its miniboss or boss is beaten
-  kill:<mob>*n, did:<counter>*n, in:<ns>    only what happens while the quest is open
+  kill:<mob>*n, did:<counter>*n, in:<ns>    only what happens while the quest is open, a kill for everybody near
   chest:<ns>/<place>*n   chests opened there      find:<ns>/<name>*n   marks "find:<name>" somebody came close to
   anything else is a signal. a|b: one of them is enough"""
 import array, gzip, json, re, sys
@@ -87,7 +87,6 @@ TALK = {
     },
     'buried_sun': {'arrive 1': ('', [('Thank you!', ['signal:buried_sun:warm'])])},
 }
-OWN = {'firstmark': ('food', 'class', 'forge')}  # everybody does these alone, also who comes later. Class trials too
 ALONE = {'firstmark': ('food', 'class'), 'buried_sun': ('arrive',)}  # these start without being asked
 OPEN = {'firstmark': dict(trial='forge', pie='map', enchant='forge', birds='map', towers='ready')}  # side and class quests: after which main quest. Else after the second one
 
@@ -197,7 +196,6 @@ def quests(ns, plan, ids):
         if ns.startswith('gate'): after = [f'{w}:portal' for w in plan['order'] if L[w] == int(W['layer'])]
         e = dict(id=f'{ns}:{q["id"]}', name=q['name'], cat={'side': 'world'}.get(q['kind'], q['kind']), giver=ids[q['by']], why=q['says'], steps=steps, before=give(G(BEFORE).get(q['id'], ''), ns), reward=give(G(AFTER).get(q['id'], ''), ns), gives=q['gives'], after=after, thanks=G(THANKS)[q['id']], points=q['points'], xp=q['xp'])
         if q['id'] in G(EVER): a, x, cost = G(EVER)[q['id']]; e['ever'] = dict(text=a, item=full(x, ns), cost=full(cost, ns) if cost else '')
-        if q['id'] in G(OWN) or q['kind'] == 'class': e['own'] = True
         if q['id'] in G(ALONE): e['alone'] = True
         out.append(e)
     return out
@@ -256,7 +254,7 @@ def patch(GEN, write):
             for p in plan['worlds'][ns]['people']:
                 n = have.get(ids[p['id']])
                 if not n: continue
-                n.setdefault('was', n['name']); n.update(name=p['name'], job=p['job'][:1].upper() + p['job'][1:], idle=[IDLE[ns][p['id']]], plan=p['id'], where=p['where']); L[f'entity.{ns}.{ids[p["id"]].split(":")[1]}'] = p['name']
+                n.setdefault('was', n['name']); n.setdefault('tips', n['idle']); n.update(name=p['name'], job=p['job'][:1].upper() + p['job'][1:], idle=[IDLE[ns][p['id']]], plan=p['id'], where=p['where']); L[f'entity.{ns}.{ids[p["id"]].split(":")[1]}'] = p['name']
         write(GEN / f'wk/{ns}.json', json.dumps(d, ensure_ascii=False, separators=(',', ':'))); write(lang, json.dumps(L, separators=(',', ':')))
 
 
@@ -269,7 +267,7 @@ def check(GEN):
     n = 0
     for ns in [*plan['order'], *plan['gates']]:
         ids = who(world_of(ns), plan, D[world_of(ns)]['npcs']); W = plan['worlds'].get(ns) or plan['gates'][ns]; Q = quests(ns, plan, ids); n += len(Q); keys = {q['id'] for q in W['quests']}
-        for t in (TASKS, PINS, MANY, BEFORE, AFTER, EVER, TALK, OWN, ALONE, OPEN): bad += [f'{ns}: no quest {k!r}' for k in t.get(ns, {}) if k.split()[0] not in keys]
+        for t in (TASKS, PINS, MANY, BEFORE, AFTER, EVER, TALK, ALONE, OPEN): bad += [f'{ns}: no quest {k!r}' for k in t.get(ns, {}) if k.split()[0] not in keys]
         if ns in plan['worlds']: bad += [f'{ns}: nobody is {i}' for i in ids.values() if i not in mobs and (ns, i.split(':')[1]) not in FIGURE] + [f'{ns}: {p["id"]} has no idle line' for p in W['people'] if p['id'] not in IDLE[ns]]
         for q in Q:
             for x in q['before'] + q['reward'] + [w[4:] for s in q['steps'] for w in s['want'] if w.startswith('got:')] + [a[5:] for s in q['steps'] for o in s.get('ask', []) for a in o['do'] if a.startswith('give:')] + [v for v in (q.get('ever') or {'item': ''}).values() if ':' in v]:

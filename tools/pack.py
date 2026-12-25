@@ -35,6 +35,23 @@ START = f"""#!/bin/sh
 # Needs Java 21 and fabric-server-launch.jar next to this file, see README.txt.
 cd "$(dirname "$0")" && exec java -Xms2G -Xmx4G -jar fabric-server-launch.jar nogui
 """
+# What AutoModpack on the server hands out: the server's own mods, and everything in GIVES beside them. No "editable": our settings are only the first ones, yosbr puts them where the player has none.
+GIVES = "automodpack/host-modpack/main"
+UPDATES = f"""require-automodpack = true
+self-updater = false
+[modpack]
+name = "{NAME}"
+exclude = ["**/.*", "**/.*/**", "**/*.{{tmp,disabled,bak}}"]
+editable = []
+[groups.main]
+selection = "REQUIRED"
+from-server = ["mods/*.jar"]
+[network]
+connection-mode = "HOLEPUNCH"
+fallback-downloads = false
+[secrets]
+lifetime-hours = 8760
+"""
 PROPERTIES = """motd=Worldkeepers
 difficulty=normal
 gamemode=survival
@@ -114,13 +131,14 @@ def write(rel, data):
 
 def clean():
     """Only what the last run wrote."""
+    shutil.rmtree(PACK / "server/automodpack", ignore_errors=True)
     index = PACK / "index.toml"
     if index.exists():
         for rel in re.findall(r'^file = "(.+)"$', index.read_text(), re.M):
             p = (PACK / rel).resolve()
             if p.is_relative_to(PACK.resolve()) and p.is_file(): p.unlink()
     for p in PACK.glob(f"{NAME}-*.mrpack"): p.unlink()
-    for d in ("mods", "server/mods"):
+    for d in ("mods", "server/mods", f"server/{GIVES}/mods"):
         for p in [*(PACK / d).glob("worldkeepers-*.jar"), *(PACK / d / f.name for f in LOCAL.glob("*.jar"))]: p.unlink(missing_ok=True)
 
 
@@ -152,24 +170,42 @@ def mrpack(jar, mods, files):
 
 
 def server(jar, mods, files):
-    need = [m for m in mods if m["side"] != "client" and m["required"]]
+    need = [m for m in mods if m["side"] != "server" and m["required"]]
+    at = lambda m: f"{folder_of(m['file'])}/{m['file']}" if m["side"] != "client" else f"{GIVES}/{folder_of(m['file'])}/{m['file']}"
     write(f"server/mods/{JAR}", jar)
     for m in need:
-        if m.get("local"): write(f"server/mods/{m['file']}", (LOCAL / m["file"]).read_bytes())
-    need = [m for m in need if not m.get("local")]
+        if m.get("local"): write(f"server/{at(m)}", (LOCAL / m["file"]).read_bytes())
     for rel, data in files.items():
+        write(f"server/{GIVES}/{rel}", data)
         if not rel.startswith("config/yosbr/") or rel in SERVER_TOO: write(f"server/{rel}", data)
+    write("server/automodpack/server.toml", UPDATES)
     write("server/server.properties", PROPERTIES)
     write("server/start.sh", START)
-    write("server/get-mods.sh", '#!/bin/sh\n# Downloads the companion mods a server needs and checks them.\nset -e\ncommand -v shasum >/dev/null || shasum() { shift 2; sha512sum "$@"; }\ncd "$(dirname "$0")/mods"\n' + "".join(f"curl -fL -o {shlex.quote(m['file'])} {shlex.quote(m['url'])}\necho {shlex.quote(m['sha512'] + '  ' + m['file'])} | shasum -a 512 -c -\n" for m in need))
+    have = [f"mods/{JAR}", *(at(m) for m in need), *(f"{GIVES}/{rel}" for rel in files)]
+    write("server/files.txt", "".join(f"{n}\n" for n in sorted(have)))
+    write("server/get-mods.sh", f"""#!/bin/sh
+# Downloads the companion mods, for the server and for the players it hands them to, checks them, and takes away what an older version left. Run it again after every update.
+set -e
+command -v shasum >/dev/null || shasum() {{ shift 2; sha512sum "$@"; }}
+cd "$(dirname "$0")"
+get() {{ echo "$1  $2" | shasum -a 512 -c - >/dev/null 2>&1 && return; mkdir -p "$(dirname "$2")"; curl -fsSL --retry 3 -o "$2" "$3"; echo "$1  $2" | shasum -a 512 -c -; }}
+""" + "".join(f"get {m['sha512']} {shlex.quote(at(m))} {shlex.quote(m['url'])}\n" for m in need if not m.get("local")) + f"""# Only files a version of ours has put there. The first server with this script has no list yet.
+{{ [ ! -f .files-before ] || cat .files-before; ls mods/worldkeepers-*.jar; find {GIVES} -type f; }} | sort -u | while IFS= read -r f; do grep -qxF "$f" files.txt || {{ rm -f "$f"; echo "gone: $f"; }}; done
+cp files.txt .files-before
+""")
     write("server/README.txt", f"""{NAME} {VERSION}, server
 
 1. Install Java 21.
 2. Get the Fabric server launcher for Minecraft {MC}, loader {LOADER}: https://fabricmc.net/use/server/
    Save it here as fabric-server-launch.jar.
-3. Run ./get-mods.sh once. It fetches: {", ".join(m["name"] for m in need) or "nothing yet, add Fabric API to mods/ yourself"}.
+3. Run ./get-mods.sh once. It fetches the companion mods, for the server and for your players.
 4. Run ./start.sh. The first start stops and asks you to accept Minecraft's EULA in eula.txt.
-5. Run ./start.sh again. Players need the same pack: {MRPACK.name}.
+5. Run ./start.sh again. Players install the same pack once: {MRPACK.name}.
+
+New version: stop the server, copy the new files over these, run ./get-mods.sh, start.
+The players' games update themselves the next time they start (AutoModpack).
+For that, type "automodpack invite <address of your server>" into the console once and send the
+address it prints to your players. They join with it and tick "Trust this modpack from now on".
 """)
     for f in ("start.sh", "get-mods.sh"): (PACK / "server" / f).chmod(0o755)
 
@@ -217,6 +253,7 @@ def put_files(mc):
     jar = PACK / "mods" / JAR
     if not jar.exists(): sys.exit("Run tools/pack.py first.")
     game = mc / "worldkeepers"; (game / "mods").mkdir(parents=True, exist_ok=True)
+    if list((game / "automodpack/client/active/mods").glob("worldkeepers-*.jar")): return print("this game fetches its files from the server (AutoModpack), they stay as they are")
     folder = game / "mods"; record = game / ".worldkeepers-mods.json"
     before = json.loads(record.read_text()) if record.exists() else {}
     shaders = {}; new = {JAR: jar.read_bytes()}; now_has = {"worldkeepers": JAR}

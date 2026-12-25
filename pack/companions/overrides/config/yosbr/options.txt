@@ -11,7 +11,7 @@ chatOpacity:0.9
 chatHeightUnfocused:0.3
 key_key.saveToolbarActivator:key.keyboard.unknown
 key_key.loadToolbarActivator:key.keyboard.unknown
-key_zoomify.key.zoom:key.keyboard.unknown
+key_zoomify.key.zoom:key.keyboard.z
 key_zoomify.key.zoom.secondary:key.keyboard.unknown
 key_key.travelersbackpack.inventory:key.keyboard.b
 key_key.travelersbackpack.cycle_tool:key.keyboard.unknown
@@ -32,7 +32,7 @@ key_key.hide_icons:key.keyboard.unknown
 key_key.voice_chat:key.keyboard.o
 key_key.voice_chat_group:key.keyboard.unknown
 key_key.jade.narrate:key.keyboard.unknown
-key_key.toms_storage.open_terminal:key.keyboard.z
+key_key.toms_storage.open_terminal:key.keyboard.grave.accent
 key_create.keyinfo.toolbelt:key.keyboard.right.alt
 key_create.keyinfo.toolmenu:key.keyboard.right.alt
 key_create.keyinfo.alt_modifier:key.keyboard.right.alt

@@ -43,7 +43,7 @@ final class WorldPage {
         return new JsonObject();
     }
 
-    private static int wins(String ns, String id) {
+    static int wins(String ns, String id) {
         Bosses.Boss b = Bosses.of(ns + "/" + id);
         return b == null ? 0 : b.mobs().stream().mapToInt(m -> Keeper.local.getCompound("bosses").getInt(m)).max().orElse(0);
     }

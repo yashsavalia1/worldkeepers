@@ -17,6 +17,21 @@ public final class StoryTests implements FabricGameTest {
         Play.counting(t);
     }
 
+    @GameTest(template = EMPTY_STRUCTURE, batch = "story6")
+    public void apart(GameTestHelper t) {
+        Play.apart(t);
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE, batch = "story7")
+    public void carried(GameTestHelper t) {
+        Play.carried(t);
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE, batch = "story8")
+    public void real(GameTestHelper t) {
+        Play.real(t);
+    }
+
     @GameTest(template = EMPTY_STRUCTURE, batch = "story3")
     public void whole(GameTestHelper t) {
         Play.whole(t);

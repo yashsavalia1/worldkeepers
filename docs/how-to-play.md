@@ -57,7 +57,7 @@ You need one item to call each final boss. In world 1, it's the **Road Horn**. C
 ## Bag and chests
 
 - The **backpack** (B) comes with your class. Upgrade it at the forge in worlds 1, 2 and 3 without losing anything inside.
-- **All chests on one screen:** put chests side by side, put an **Inventory Connector** on them and a **Storage Terminal** on that. In world 3 the **Advanced Wireless Terminal** (Z) opens it from anywhere.
+- **All chests on one screen:** put chests side by side, put an **Inventory Connector** on them and a **Storage Terminal** on that. In world 3 the **Advanced Wireless Terminal** (the key left of 1) opens it from anywhere.
 
 ## Enchanting
 
@@ -65,11 +65,11 @@ Every town has an **Enchanting Table**. Put your item in and choose from the lis
 
 ## Marks and the capsule machines
 
-Marks are money. 100 Copper Marks equal 1 Silver Mark, and 100 silver equal 1 Gold Mark. Earn them from quests and bosses or find them in chests. Craft the **Purse** early. It collects marks automatically.
+Marks are money. 100 Copper Marks equal 1 Silver Mark, and 100 silver equal 1 Gold Mark. Earn them from quests, bosses and about every second enemy, or find them in chests. Craft the **Purse** early. It collects marks automatically.
 
 **If you die, you lose half your marks.** Wear the **Money Amulet** (world 1) to keep them all. Your other items stay in a grave where you died. Go back and click it.
 
-In every world, look for **Lucky** in a red and white tent. The **capsule machine** has one banner for materials, one for books and one for gear. White light means common, green is better, blue is rare and gold is best. Marks are optional. They save time.
+In every world, look for **Lucky** in a red and white tent. The **capsule machine** has one banner for materials, one for books and one for gear. White light means common, green is better, blue is rare and gold is best. Marks are optional. They save time. One pull costs 10 copper in world 1. In shops, Shift-click buys a whole stack.
 
 ## Optional events
 
@@ -87,8 +87,8 @@ Raids and hunts begin after your first boss, once somebody has reached the Clock
 
 Everyone needs the same version of the pack. One player opens the world, presses Esc and chooses *Open to LAN*. Everyone else presses **Friends** on the title screen. There's a separate download for a server that stays online.
 
-- **Shared:** quests, lit lamps, portals and bookshelves.
-- **Your own:** class, level, sets, tools, marks and rewards. Everyone gets their own loot from dungeon chests. Everyone who fights a boss gets the drops.
+- **Shared:** beaten bosses, lit lamps, portals and bookshelves. One win counts for everyone.
+- **Your own:** quests, class, level, sets, tools, marks and rewards. Everyone gets their own loot from dungeon chests. Everyone who fights a boss gets the drops.
 - Friends in the light of a Waystation travel with you.
 
 ## Keys
@@ -100,11 +100,13 @@ Everyone needs the same version of the pack. One player opens the world, presses
 | **R**, **G**, **V**, **C** | Your four skills |
 | **Left Alt** | Dodge |
 | **X** | Use your equipped extra weapon's skill |
-| Hold **jump** in the air | Glider |
+| Press **jump** in the air | Open the glider. Press it again to flap, **Shift** to close it |
 | **H** | Travel ability (hold to choose) |
 | **I** | Use from the belt (hold for the wheel) |
 | **Y**, **N** | Grappling hook, call your mount |
-| **B**, **Z** | Backpack, wireless storage |
+| **B** | Backpack |
+| **`` ` ``** (left of 1) | Wireless storage |
+| Hold **Z** | Zoom |
 
 Change any key under Options, then Controls.
 

@@ -6,6 +6,8 @@ All releases so far are early versions. 0.2.0 first appeared as 2.0.0.
 
 **Everyone needs 0.4.3**, the server too. Your world goes on.
 
+Fixed on December 25: in the first 0.4.3 a click on the forge crashed a server. If you got 0.4.3 before that, download it again.
+
 - **A new forge.** It works like a smithing table now: put in your weapon, a piece of armor or a tool, put in its upgrade, and take out the better one. Three slots, no menus.
 - **One upgrade for each piece.** Crafting an armor or tool upgrade gives you four for the same materials. The ones you already have turn into four.
 - **Nothing changes in your bag by itself any more.** The level is on the item, so you can share it.

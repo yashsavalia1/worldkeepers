@@ -95,6 +95,35 @@ public final class ForgeTests implements FabricGameTest {
         t.succeed();
     }
 
+    /** The way a player takes it: a click on the block, both things in by Shift-click, the result out by Shift-click. */
+    @GameTest(template = EMPTY_STRUCTURE, batch = "forge")
+    public void aClickOnTheForge(GameTestHelper t) {
+        ServerPlayer p = CombatTests.player(t);
+        p.getAbilities().instabuild = false;
+        p.getInventory().clearContent();
+        var at = t.absolutePos(new net.minecraft.core.BlockPos(1, 2, 1));
+        t.getLevel().setBlockAndUpdate(at, BuiltInRegistries.BLOCK.get(ResourceLocation.parse("worldkeepers:forge")).defaultBlockState());
+        p.moveTo(at.getX() + .5, at.getY(), at.getZ() + 1.8);
+        for (String[] pair : new String[][]{{"firstmark:set_staff", "firstmark:weapon_up_2"}, {"firstmark:set_chest", "firstmark:armor_up_2"}, {"minecraft:stone_pickaxe", "firstmark:tools_kit_1"}}) {
+            p.getInventory().clearContent();
+            p.getInventory().setItem(9, new ItemStack(item(pair[0])));
+            p.getInventory().setItem(10, new ItemStack(item(pair[1]), 2));
+            p.gameMode.useItemOn(p, t.getLevel(), ItemStack.EMPTY, InteractionHand.MAIN_HAND, new net.minecraft.world.phys.BlockHitResult(at.getCenter(), net.minecraft.core.Direction.UP, at, false));
+            t.assertTrue(p.containerMenu instanceof ForgeMenu, "the forge does not open: " + p.containerMenu);
+            var menu = p.containerMenu;
+            t.assertTrue(menu.stillValid(p), "the menu closes at once");
+            for (int slot : new int[]{ForgeMenu.BAG, ForgeMenu.BAG + 1}) menu.clicked(slot, 0, net.minecraft.world.inventory.ClickType.QUICK_MOVE, p);
+            t.assertTrue(menu.getSlot(0).hasItem() && menu.getSlot(1).getItem().getCount() == 2 && menu.getSlot(2).hasItem(), pair[0] + ": " + menu.getSlot(0).getItem() + " " + menu.getSlot(1).getItem() + " " + menu.getSlot(2).getItem());
+            ItemStack better = menu.getSlot(2).getItem().copy();
+            menu.clicked(2, 0, net.minecraft.world.inventory.ClickType.QUICK_MOVE, p);
+            t.assertTrue(!menu.getSlot(0).hasItem() && !menu.getSlot(2).hasItem() && menu.getSlot(1).getItem().getCount() == 1 && p.getInventory().items.stream().anyMatch(s -> ItemStack.isSameItemSameComponents(s, better)), pair[0] + " did not come out");
+            p.closeContainer();
+            t.assertTrue(p.getInventory().countItem(item(pair[1])) == 1, "closing does not give back what lies in it");
+        }
+        CombatTests.leave(p);
+        t.succeed();
+    }
+
     /** Home is a third more, and only home. */
     @GameTest(template = EMPTY_STRUCTURE, batch = "forge")
     public void strongerAtHome(GameTestHelper t) {

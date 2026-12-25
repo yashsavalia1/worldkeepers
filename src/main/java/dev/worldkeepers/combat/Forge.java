@@ -44,6 +44,7 @@ public final class Forge {
     }
 
     static void init() {
+        ForgeMenu.init();
         for (String ns : Design.section("worlds").keySet()) for (JsonObject u : Content.objects(Design.world(ns), "upgrades")) UPGRADES.add(Content.str(u, "id", ""));
         add(Forge::set);
         add(Forge::backpack);

@@ -279,7 +279,7 @@ public final class Firstmark {
     }
 
     private static boolean has(ServerPlayer p, String type) {
-        return p.getInventory().contains(s -> s.getItem() instanceof Weapon w && w.type == Type.of(type));
+        return p.getInventory().contains(s -> s.getItem() instanceof Weapon w && type.equals(TRADE.get(w.type.owner(w))));
     }
 
     /** What a class comes with, once for each: its weapon in the hand, and Marta's set. */

@@ -14,7 +14,7 @@ You gather, you craft, you fight. Every world gives you a better set of weapons 
 
 ## Every world works like this
 
-1. Craft a **map** of your world to find the dungeons and the boss.
+1. Craft a **map** of your world and right-click it once. From then on, **M** shows the dungeons and the boss.
 2. Mine, farm, fish and hunt. Starting in world 2, search wrecks and heaps too.
 3. Craft this world's **weapon and armor** at level 1.
 4. Go into the **dungeons**. A closed door shows a picture of its key. Beat the miniboss at the end.
@@ -22,7 +22,11 @@ You gather, you craft, you fight. Every world gives you a better set of weapons 
 6. Craft the item that **calls the final boss**, and beat the boss.
 7. Craft the **portal** from what the boss drops.
 
-You don't need to memorize recipes. Click an item in the list beside your bag (EMI) to see how to make it. The journal (**J**) shows your next level, portals and extra weapons.
+You don't need to memorize recipes. Click an item in the list beside your bag (EMI) to see how to make it. The journal (**J**) shows your next level, portals and special weapons.
+
+**Special weapons** have their own skill on **X**. Check the “Use it for” line before a fight. Blue means Rare, purple means Epic and gold means Legendary. Keep your set handy. Even a Legendary weapon only beats it in one situation.
+
+Your class comes first in the journal. Weapons for other classes deal 30% less damage. If a boss, chest, quest or trade offers one for another class, you get a free pull on the Weapon Banner instead. You keep any you already own.
 
 ## The forge
 
@@ -71,7 +75,7 @@ Marks are money. 100 Copper Marks equal 1 Silver Mark, and 100 silver equal 1 Go
 
 **If you die, you lose half your marks.** Wear the **Money Amulet** (world 1) to keep them all. Your other items stay in a grave where you died. Go back and click it.
 
-In every world, look for **Lucky** in a red and white tent. The **capsule machine** has one banner for materials, one for books and one for gear. White light means common, green is better, blue is rare and gold is best. Marks are optional. They save time. One pull costs 10 copper in world 1. In shops, Shift-click buys a whole stack.
+In every world, look for **Lucky** in a red and white tent. The **capsule machine** has four banners: materials, books, gear and **special weapons for your class**. White light means common, green is better, blue is rare, purple is epic and gold is best. Free pulls from bosses, chests and quests work on the Weapon Banner. Marks are optional. They save time. One pull costs 10 copper in world 1. In shops, Shift-click buys a whole stack.
 
 ## Optional events
 
@@ -101,7 +105,7 @@ Everyone needs the same version of the pack. One player opens the world, presses
 | **J**, **M**, **K** | Journal, map, your class and skills |
 | **R**, **G**, **V**, **C** | Your four skills |
 | **Left Alt** | Dodge |
-| **X** | Use your equipped extra weapon's skill |
+| **X** | Use your equipped special weapon's skill |
 | Press **jump** in the air | Open the glider. Press it again to flap, **Shift** to close it |
 | **H** | Travel ability (hold to choose) |
 | **I** | Use from the belt (hold for the wheel) |

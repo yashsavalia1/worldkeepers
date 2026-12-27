@@ -29,7 +29,7 @@ public final class JournalScreen extends Screen {
         WORLD("This world", "map", WorldPage::rows, WorldPage::draw, ""),
         SETS("Your sets", "sword", SetPage::rows, SetPage::draw, ""),
         PORTALS("Portals", "gate", PortalPage::rows, PortalPage::draw, "No portals known yet."),
-        EXTRAS("Extra weapons", "star", ExtraPage::rows, ExtraPage::draw, ""),
+        EXTRAS("Special weapons", "star", ExtraPage::rows, ExtraPage::draw, ""),
         TRADES("Trades", "bench", () -> TradesPage.rows().stream().map(l -> new Row(l.id(), l.label(), l.icon(), l.head(), l.faint(), l.item(), l.tail())).toList(), (g, id, px, py, pw, mx, my) -> TradesPage.draw(g, id, px, Pages.head(g, TradesPage.title(id), px, py, pw), pw, mx, my), ""),
         KEYS("Keys", "wheel", AbilitiesPage::rows, (g, id, px, py, pw, mx, my) -> AbilitiesPage.draw(g, id, px, Pages.head(g, AbilitiesPage.title(id), px, py, pw), pw, mx, my), "");
         final String label, icon, empty;

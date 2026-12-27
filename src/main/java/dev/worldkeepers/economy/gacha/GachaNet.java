@@ -3,6 +3,7 @@ package dev.worldkeepers.economy.gacha;
 import dev.worldkeepers.Worldkeepers;
 import net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
+import net.minecraft.core.BlockPos;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
@@ -14,25 +15,31 @@ import java.util.List;
 public final class GachaNet {
     private GachaNet() {}
 
-    /** One of the big prizes. An empty name means that of the first item. */
-    public record Big(String key, String name, List<ItemStack> items) {
-        static final StreamCodec<RegistryFriendlyByteBuf, Big> CODEC = StreamCodec.composite(ByteBufCodecs.STRING_UTF8, Big::key, ByteBufCodecs.STRING_UTF8, Big::name, ItemStack.OPTIONAL_LIST_STREAM_CODEC, Big::items, Big::new);
+    /** One of the big prizes. An empty name means that of the first item. rarity: the row of its banner. */
+    public record Big(String key, String name, int rarity, List<ItemStack> items) {
+        static final StreamCodec<RegistryFriendlyByteBuf, Big> CODEC = StreamCodec.composite(ByteBufCodecs.STRING_UTF8, Big::key, ByteBufCodecs.STRING_UTF8, Big::name, ByteBufCodecs.VAR_INT, Big::rarity, ItemStack.OPTIONAL_LIST_STREAM_CODEC, Big::items, Big::new);
     }
 
-    /** left: in how many pulls at the latest something of this rarity comes, 0 for never sure. sure: the next legendary one is the picked one. big: what can still come. */
+    /** left: in how many pulls at the latest something of this rarity comes, 0 for never sure. sure: the next one as rare as the picked one is the picked one. big: what can still come. */
     public record Banner(List<Integer> left, boolean sure, String pick, List<Big> big) {
         static final StreamCodec<RegistryFriendlyByteBuf, Banner> CODEC = StreamCodec.composite(ByteBufCodecs.VAR_INT.apply(ByteBufCodecs.list()), Banner::left, ByteBufCodecs.BOOL, Banner::sure, ByteBufCodecs.STRING_UTF8, Banner::pick,
                 Big.CODEC.apply(ByteBufCodecs.list()), Banner::big, Banner::new);
     }
 
-    public record Capsule(int rarity, String name, List<ItemStack> items) {
-        static final StreamCodec<RegistryFriendlyByteBuf, Capsule> CODEC = StreamCodec.composite(ByteBufCodecs.VAR_INT, Capsule::rarity, ByteBufCodecs.STRING_UTF8, Capsule::name, ItemStack.OPTIONAL_LIST_STREAM_CODEC, Capsule::items, Capsule::new);
+    /** rarity: the row of its banner. light: 0 white to 4 gold, see {@link Reveal}. */
+    public record Capsule(int rarity, int light, String name, List<ItemStack> items) {
+        static final StreamCodec<RegistryFriendlyByteBuf, Capsule> CODEC = StreamCodec.composite(ByteBufCodecs.VAR_INT, Capsule::rarity, ByteBufCodecs.VAR_INT, Capsule::light, ByteBufCodecs.STRING_UTF8, Capsule::name, ItemStack.OPTIONAL_LIST_STREAM_CODEC, Capsule::items, Capsule::new);
+    }
+
+    /** at: where the machine or its owner was clicked. free: pulls on the Weapon Banner that cost nothing. */
+    public record Head(String ns, BlockPos at, long marks, int free) {
+        static final StreamCodec<RegistryFriendlyByteBuf, Head> CODEC = StreamCodec.composite(ByteBufCodecs.STRING_UTF8, Head::ns, BlockPos.STREAM_CODEC, Head::at, ByteBufCodecs.VAR_LONG, Head::marks, ByteBufCodecs.VAR_INT, Head::free, Head::new);
     }
 
     /** The machine of a world as it stands for this player, and what has just come out of it. */
-    public record Show(String ns, long marks, List<Banner> banners, List<Capsule> capsules) implements CustomPacketPayload {
+    public record Show(Head head, List<Banner> banners, List<Capsule> capsules) implements CustomPacketPayload {
         public static final Type<Show> TYPE = new Type<>(Worldkeepers.id("gacha"));
-        public static final StreamCodec<RegistryFriendlyByteBuf, Show> CODEC = StreamCodec.composite(ByteBufCodecs.STRING_UTF8, Show::ns, ByteBufCodecs.VAR_LONG, Show::marks, Banner.CODEC.apply(ByteBufCodecs.list()), Show::banners,
+        public static final StreamCodec<RegistryFriendlyByteBuf, Show> CODEC = StreamCodec.composite(Head.CODEC, Show::head, Banner.CODEC.apply(ByteBufCodecs.list()), Show::banners,
                 Capsule.CODEC.apply(ByteBufCodecs.list()), Show::capsules, Show::new);
 
         @Override

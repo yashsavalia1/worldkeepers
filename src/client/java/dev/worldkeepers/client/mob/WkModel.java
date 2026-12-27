@@ -24,9 +24,9 @@ final class WkModel {
 
     /** Everything the pose depends on. */
     static final class Anim {
-        float age, limb, amount, headYaw, headPitch, act, squash, roll, speed, rise, stateAge = 99, death;
+        float soft = 1, age, limb, amount, headYaw, headPitch, act, squash, roll, speed, rise, stateAge = 99, death;
         int pose, windup, active, seed;
-        boolean ground = true, water, rides;
+        boolean ground = true, water, rides, hurt;
         String move = "walk";
         State state = State.NORMAL;
         Predicate<String> extras = s -> false;
@@ -43,6 +43,8 @@ final class WkModel {
         float down, wide;
         /** +1 on the creature's left. */
         int side, row, depth, axis;
+        /** Closed eyes, only there for a moment. */
+        boolean blink;
         float phase;
     }
 
@@ -104,6 +106,7 @@ final class WkModel {
         p.name = name;
         p.parent = parent;
         String role = Content.str(j, "role", "");
+        p.blink = name.startsWith("blink");
         p.extra = role.startsWith("extra:") ? role.substring(6) : null;
         p.role = p.extra != null ? "" : role;
         JsonArray at = Content.list(j, "at"), rot = Content.list(j, "rot");
@@ -325,8 +328,10 @@ final class WkModel {
             limp = 1;
         }
 
+        pitch *= a.soft;
         if (puppet) pitch = yaw = tilt = lift = forward = 0;
 
+        boolean shut = a.hurt || a.death > 0 || a.state == State.SLEEP || age % 83 < 4 || age % 249 > 238 && age % 249 < 242;
         int n = 0;
         for (Part p : parts) {
             n++;
@@ -334,7 +339,7 @@ final class WkModel {
             m.setPos(p.x, p.y, p.z);
             m.setRotation(p.rx, p.ry, p.rz);
             m.xScale = m.yScale = m.zScale = 1;
-            m.visible = p.extra == null || a.extras.test(p.extra);
+            m.visible = p.blink ? shut : p.extra == null || a.extras.test(p.extra);
             float[] turn = a.held.get(p.name);
             if (turn != null) {
                 m.setRotation(p.rx - turn[0] * Mth.DEG_TO_RAD, p.ry + turn[1] * Mth.DEG_TO_RAD, p.rz - turn[2] * Mth.DEG_TO_RAD);
@@ -441,7 +446,7 @@ final class WkModel {
         pose.scale(broad, tall, broad);
         float turn = a.move.equals("roll") ? a.roll : 0;
         // Rolling, dying and flying bodies turn around their middle, everybody else around the feet.
-        boolean middle = turn != 0 || a.move.matches("fly|float|swim");
+        boolean middle = turn != 0 || a.move.equals("fly") || a.move.equals("float") || a.move.equals("swim");
         float c = middle ? height / 2 : 0;
         pose.translate(0, -c, 0);
         if (a.death > 0 && !def.boss()) pose.translate(0, -def.width / def.size * 5 * Math.min(1, a.death * 2), 0);

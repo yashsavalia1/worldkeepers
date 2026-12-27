@@ -159,6 +159,55 @@ public final class SkillTests implements FabricGameTest {
         });
     }
 
+    /** The small spell, pressed like the key: what it takes from somebody untouched, and from the same one after a plain hit. */
+    @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 900, batch = "points")
+    public void smallSpellsHurt(GameTestHelper t) {
+        ServerPlayer p = player(t, "mage");
+        p.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, dev.worldkeepers.story.StorySystem.stack("firstmark:set_staff"));
+        SkillProbe.give(p, "basic", "mastery1", "mastery2", "spark_frost_flame");
+        String[] who = {"minecraft:husk", "minecraft:enderman", "minecraft:cow", "minecraft:wolf", "firstmark:rutback", "firstmark:reed_heron", "museum:label_moth", "museum:not_yet", "museum:picture_dog", "museum:house_cat"};
+        List<String> bad = new java.util.ArrayList<>();
+        // Tests stand in a box of barriers: the lane goes straight up through its lid.
+        for (int y = 2; y < 24; y++) for (int x = -2; x <= 2; x++) for (int z = -2; z <= 2; z++) t.getLevel().setBlockAndUpdate(p.blockPosition().offset(x, y, z), Blocks.AIR.defaultBlockState());
+        for (int i = 0; i < who.length; i++) {
+            String id = who[i];
+            int d = i % 2 == 0 ? 8 : 17;
+            t.runAfterDelay(SAFE + i * 60L, () -> {
+                var type = net.minecraft.core.registries.BuiltInRegistries.ENTITY_TYPE.getOptional(net.minecraft.resources.ResourceLocation.parse(id)).orElse(null);
+                if (type == null) {
+                    System.out.println("SPELL " + id + " is no creature");
+                    return;
+                }
+                Vec3 at = p.position().add(0, d, .5);
+                Mob m = (Mob) type.create(t.getLevel());
+                m.setNoAi(true);
+                m.setNoGravity(true);
+                m.moveTo(at.x, at.y, at.z, 180, 0);
+                t.getLevel().addFreshEntity(m);
+                m.getAttribute(Attributes.MAX_HEALTH).setBaseValue(100);
+                m.setHealth(100);
+                p.lookAt(net.minecraft.commands.arguments.EntityAnchorArgument.Anchor.EYES, m.getBoundingBox().getCenter());
+                SkillProbe.press(p, "spark_frost_flame", true);
+                float first = 100 - m.getHealth();
+                boolean seen = p.hasLineOfSight(m);
+                t.runAfterDelay(28, () -> {
+                    m.hurt(p.damageSources().playerAttack(p), 1);
+                    float before = m.getHealth();
+                    SkillProbe.press(p, "spark_frost_flame", true);
+                    String line = id + " " + d + " blocks: untouched " + first + ", after a hit " + (before - m.getHealth()) + (seen ? "" : " HIDDEN");
+                    System.out.println("SPELL " + line);
+                    if (first < 2) bad.add(line);
+                    m.discard();
+                });
+            });
+        }
+        t.runAfterDelay(SAFE + 60L * who.length + 10, () -> {
+            CombatTests.leave(p);
+            t.assertTrue(bad.isEmpty(), "the first cast does nothing: " + bad);
+            t.succeed();
+        });
+    }
+
     /** What counts in the class trials, with a real slam of the Guardian. */
     @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 200, batch = "points")
     public void classTrials(GameTestHelper t) {

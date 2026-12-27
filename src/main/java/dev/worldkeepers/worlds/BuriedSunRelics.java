@@ -25,6 +25,7 @@ final class BuriedSunRelics {
 
     static void init() {
         Relic.add(NS + "kettle", new Kettle());
+        Relic.add(NS + "icicle_knives", new Icicles());
         Relic.add(NS + "night_lantern", new Lantern());
         Relic.add(NS + "last_door", new Door());
         Relic.add(NS + "shift_nine_drill", new Drill());
@@ -58,8 +59,16 @@ final class BuriedSunRelics {
         }
 
         @Override
-        public void slam(ServerPlayer p, ItemStack s, Vec3 at, float radius, float damage) {
+        public void shot(ServerPlayer p, ItemStack s, Shot shot, boolean full) {
             if (Blows.count(p, "kettle", 3) < 3) return;
+            var end = shot.onEnd;
+            shot.onEnd = (b, at) -> {
+                end.accept(b, at);
+                if (b.owner() != null) ring(b.owner(), at, b.damage);
+            };
+        }
+
+        private void ring(ServerPlayer p, Vec3 at, float damage) {
             Vis.ring(p.serverLevel(), at.add(0, .1, 0), 6, ORANGE, 14);
             Fx.sound(p.level(), at, Sounds.get("sfx.whistle"), 1, 1.4f);
             Blows.say(p, at.add(0, 2, 0), "TEA!", GOLD, 1.3f);
@@ -137,7 +146,12 @@ final class BuriedSunRelics {
     }
 
     private static final class Drill implements Power {
-        private final Map<UUID, UUID> last = new HashMap<>();
+        private static final class Bore {
+            LivingEntity target;
+            Vec3 at;
+            long until;
+            int hits;
+        }
 
         @Override
         public boolean skill(ServerPlayer p, ItemStack s) {
@@ -158,11 +172,17 @@ final class BuriedSunRelics {
 
         @Override
         public float hit(ServerPlayer p, ItemStack s, LivingEntity target, float damage, boolean heavy) {
-            boolean same = target.getUUID().equals(last.put(p.getUUID(), target.getUUID()));
-            int[] deep = Blows.keep(p, "drill", () -> new int[1]);
-            deep[0] = same ? Math.min(5, deep[0] + 1) : 0;
-            if (deep[0] == 5) Blows.puff(p, Blows.top(target).subtract(0, .6, 0), ParticleTypes.LAVA, 5, .3, .05);
-            return damage * (1 + deep[0] * .1f);
+            Bore bore = Blows.keep(p, "drill", Bore::new);
+            long now = p.level().getGameTime();
+            if (target != bore.target || now > bore.until || target.position().distanceToSqr(bore.at) > .25 || !Blows.huge(target, Blows.power(s))) {
+                bore.target = target;
+                bore.at = target.position();
+                bore.hits = 0;
+            }
+            bore.until = now + 32;
+            if (++bore.hits < 6) return damage * (1 + (bore.hits - 1) * .1f);
+            Blows.puff(p, Blows.top(target).subtract(0, .6, 0), ParticleTypes.LAVA, 5, .3, .05);
+            return damage * 3;
         }
     }
 
@@ -242,6 +262,37 @@ final class BuriedSunRelics {
                 Blows.hurt(p, e, Blows.power(s) * 1.8f);
                 Blows.stun(e, 20);
             }
+        }
+    }
+
+    private static final class Icicles implements Power {
+        private static Map<LivingEntity, Integer> cold(ServerPlayer p) {
+            return Blows.keep(p, "icicles", java.util.WeakHashMap::new);
+        }
+
+        @Override
+        public void landed(ServerPlayer p, ItemStack s, LivingEntity e, float damage, boolean heavy) {
+            int n = cold(p).merge(e, 1, Integer::sum);
+            Blows.effect(e, MobEffects.MOVEMENT_SLOWDOWN, 50, n - 1);
+            Blows.puff(p, Blows.top(e), ParticleTypes.SNOWFLAKE, n * 3, .4, .06);
+            if (n < 5) return;
+            cold(p).remove(e);
+            e.setTicksFrozen(e.getTicksRequiredToFreeze() + 100);
+            Blows.stun(e, 50);
+            Vis.orb(p.serverLevel(), e.getBoundingBox().getCenter(), 1, 0xA9CFE0, 10);
+        }
+
+        @Override
+        public boolean skill(ServerPlayer p, ItemStack s) {
+            boolean broke = false;
+            for (LivingEntity e : Blows.around(p, p.position(), 10)) if (e.isFullyFrozen()) {
+                e.setTicksFrozen(0);
+                Blows.hurt(p, e, Blows.power(s) * 4);
+                Blows.puff(p, e.getBoundingBox().getCenter(), ParticleTypes.SNOWFLAKE, 42, .6, .24);
+                Fx.sound(p.level(), e.position(), net.minecraft.sounds.SoundEvents.GLASS_BREAK, 1, .8f);
+                broke = true;
+            }
+            return broke;
         }
     }
 }

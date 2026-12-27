@@ -13,7 +13,6 @@ import dev.worldkeepers.core.Keeper;
 import dev.worldkeepers.economy.Marks;
 import dev.worldkeepers.economy.Shops;
 import dev.worldkeepers.gear.ToolSteps;
-import dev.worldkeepers.mob.MobData;
 import dev.worldkeepers.portal.Portals;
 import dev.worldkeepers.world.WorldSystem;
 import dev.worldkeepers.worlds.LastMigration;
@@ -115,7 +114,20 @@ public final class Ways {
     private static Way want(ServerPlayer p, String ns, Quests.Want w, String pin, Save.Book b, int left) {
         String key = w.keys().getFirst(), kind = key.contains(":") ? key.substring(0, key.indexOf(':')) : key, arg = key.substring(key.indexOf(':') + 1);
         switch (kind) {
-            case "got" -> {
+            case "mapped" -> {
+                String map = arg + ":world_map";
+                return Forge.carried(p, map) > 0 ? new Way(null, "", "", "Right-click the " + name(map) + ".") : thing(p, ns, map, 1, new HashSet<>(), "");
+            }
+            case "storage" -> {
+                String line = switch (arg) {
+                    case "terminal" -> "Put an Inventory Connector against two touching chests. Put the Storage Terminal on the connector.";
+                    case "cable" -> "Put the cable end on a chest in another room. Run the cable back to your Inventory Connector.";
+                    case "hopper" -> "Put an Inventory Cable on your Inventory Connector, the hopper on the cable and a chest on the hopper. Then put something in that chest.";
+                    default -> "Hold the Advanced Wireless Terminal and right-click to open your list.";
+                };
+                return new Way(null, "", "", line);
+            }
+            case "craft", "got" -> {
                 Raw raw = raw(ns, arg);
                 // One is enough to grow more of it.
                 if (raw != null && str(raw.json, "kind", "").equals("crop") && Forge.carried(p, arg) > 0) return to(p, pin, name(arg) + ": plant it, wait and harvest it.");
@@ -185,9 +197,7 @@ public final class Ways {
         for (JsonObject o : objects(Design.world(world), "places")) if (str(o, "id", "").equals(full.substring(full.indexOf('/') + 1))) for (String need : strings(o, "need")) {
             if (need.startsWith("beat:") || !seen.add(need)) continue;
             Bosses.Boss boss = Bosses.of(full);
-            boolean last = boss != null && boss.last(), here = last && MobData.of(p.server).called(boss.mobs().getFirst());
-            // What calls a boss is used up each time, a key is not.
-            if (last ? here || p.server.getPlayerList().getPlayers().stream().anyMatch(o2 -> Forge.carried(o2, need) > 0) : has(p, need)) continue;
+            if (boss != null && boss.last() ? Summons.here(p, boss) || Summons.ready(p, boss) : has(p, need)) continue;
             return thing(p, ns, need, 1, seen, need);
         }
         return to(p, full, line);
@@ -344,6 +354,31 @@ public final class Ways {
     private static Way make(ServerPlayer p, String ns, String item, JsonObject r, Set<String> seen, String via) {
         String[] how = HOW.getOrDefault(str(r, "how", "craft"), HOW.get("craft"));
         String in = list(r, "ins").isEmpty() ? "it" : name(list(r, "ins").get(0).getAsJsonArray().get(0).getAsString()), line = head(item, via) + how[1].replace("%s", in) + ".", block = how[0];
+        String part = switch (str(r, "how", "")) {
+            case "drain", "fill" -> "mechanical_pump";
+            case "assembly" -> "deployer";
+            case "haunt" -> "encased_fan";
+            default -> block.startsWith("create:") ? block.substring(7) : "";
+        };
+        if (!part.isEmpty()) {
+            GlobalPos slot = WorldSystem.locate(p.server, ns + ":fit_" + part);
+            if (slot != null) {
+                ServerLevel level = p.server.getLevel(slot.dimension());
+                String machine = "create:" + part;
+                String label = name(machine);
+                if (level != null && (!level.isLoaded(slot.pos()) || !is(level, slot.pos(), machine))) {
+                    String where = switch (part) {
+                        case "mechanical_pump" -> "between the pipes";
+                        case "mechanical_press" -> "between the shafts with a Depot below it";
+                        case "deployer" -> "on the shaft with its hand above your Depot";
+                        default -> ns.equals("sleeping_kingdom") ? "on the gearbox facing the Depot" : "on the shaft facing the water";
+                    };
+                    String build = Forge.carried(p, machine) > 0 ? "Put your " : "Build and place your ";
+                    return new Way(slot, "", label, build + label + " " + where + ".");
+                }
+                if (machine.equals(block) || block.isEmpty()) return new Way(slot, "", label, line);
+            }
+        }
         if (block.isEmpty()) return new Way(null, "", "", line);
         GlobalPos at = nearest(p, block, ns);
         if (at != null) return new Way(at, "", name(block), line);

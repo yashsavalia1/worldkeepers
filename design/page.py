@@ -67,7 +67,7 @@ def arms(w):
     return out
 NAMED = {}
 def uniques(w):
-    """The extra weapons of a world, each with the one way to get it."""
+    """The special weapons of a world, each with the one way to get it."""
     out = []
     for x in rare.of(w):
         NAMED[x['id']] = x['name']; used.update(i for i, _ in x.get('wants', []) + x.get('r', {}).get('ins', []))
@@ -122,7 +122,7 @@ def coin_table():
         who = {p['id']: p['name'] for p in W['people']}; rows.append(f'| {W["n"]}. {W["name"]} | {coins.text(sum(b for _, b in coins.income(w)))} | {coins.text(coins.copper(coins.BANNERS[0][1], w))} | {", ".join(who[p] for p in coins.SHOPS[w])} | {coins.LUCKY[w][0]} |')
     return '\n'.join(rows)
 def rare_table():
-    rows = ['| World | Extra weapons, and how you get them |', '| --- | --- |']
+    rows = ['| World | Special weapons, and how you get them |', '| --- | --- |']
     for w, W in plan.WORLDS.items():
         at = {p['id']: p['name'] for p in W['places']}; boss = {p['id']: p['boss'] for p in W['places']}; who = {p['id']: p['name'] for p in W['people']}; by = {q['id']: who[q['by']] for q in W['quests']}
         how = dict(boss=lambda x: boss[x['where']], chest=lambda x: 'chest, ' + at[x['where']], craft=lambda x: 'crafted', quest=lambda x: f'quest from {by[x["where"]]}', trade=lambda x: f'trade with {who[x["where"]]}')

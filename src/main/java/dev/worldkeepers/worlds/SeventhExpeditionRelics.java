@@ -3,6 +3,7 @@ package dev.worldkeepers.worlds;
 import dev.worldkeepers.combat.*;
 import dev.worldkeepers.core.Fx;
 import dev.worldkeepers.core.Sounds;
+import dev.worldkeepers.mob.WkMob;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -31,26 +32,47 @@ final class SeventhExpeditionRelics {
         return v.multiply(1, 0, 1).normalize();
     }
 
+    private static float cycle(ItemStack s, float perAttack) {
+        Weapon w = (Weapon) s.getItem();
+        return Blows.power(s) * perAttack * ((Relic) w.family).cooldown / w.type.pace;
+    }
+
+    private static final class Post {
+        long until;
+        float taken;
+        final java.util.Map<LivingEntity, Integer> small = new java.util.HashMap<>();
+    }
+
+    private static final class Quote {
+        float amount;
+        LivingEntity boss;
+    }
+
     static void init() {
         add("crossbar", new Power() {
-            private float[] post(ServerPlayer p) { return Blows.keep(p, "crossbar", () -> new float[2]); }
+            private Post post(ServerPlayer p) { return Blows.keep(p, "crossbar", Post::new); }
 
             @Override
             public boolean skill(ServerPlayer p, ItemStack s) {
                 ServerLevel l = p.serverLevel();
                 Vec3 at = Blows.ground(p, p.position().add(flat(p.getLookAngle()).scale(2.5)));
-                float[] post = post(p);
-                post[0] = l.getGameTime() + 120;
-                post[1] = 0;
+                Post post = post(p);
+                post.until = l.getGameTime() + 120;
+                post.taken = 0;
+                post.small.clear();
                 Vis.pillar(l, at, .8f, 3.4f, 0xD0A045, 120);
                 Vis.ring(l, at.add(0, .1, 0), 6, 0xD0A045, 16);
                 Blows.say(p, at.add(0, 3.6, 0), "HERE. HIT ME.", 0xD0A045, 1.5f);
                 sound(p, at, "hit_wood", .7f);
                 for (LivingEntity e : Blows.around(p, at, 7)) Blows.push(e, at.subtract(e.position()).normalize().scale(.5));
                 Blows.later(p, 120, now -> {
-                    float back = Blows.power(s) * 3 + post[1] * 2;
-                    post[0] = 0;
-                    for (LivingEntity e : Blows.around(now, at, 6)) { Blows.hurt(now, e, back); Blows.push(e, e.position().subtract(at).normalize().scale(.9).add(0, .4, 0)); }
+                    float back = Blows.power(s) * 3 + Math.min(post.taken * 2, Blows.power(s) * 3);
+                    post.until = 0;
+                    for (LivingEntity e : Blows.around(now, at, 6)) {
+                        Blows.hurt(now, e, post.small.getOrDefault(e, 0) >= 5 ? cycle(s, Type.HAMMER.power) * 2 : back);
+                        Blows.push(e, e.position().subtract(at).normalize().scale(.9).add(0, .4, 0));
+                    }
+                    post.small.clear();
                     Vis.ring(now.serverLevel(), at.add(0, .1, 0), 7, 0xFFD890, 14);
                     Blows.say(now, at.add(0, 3, 0), "RETURNED", 0xFFD890, 1.9f);
                     Blows.feel(now, at, 3, true);
@@ -60,9 +82,10 @@ final class SeventhExpeditionRelics {
 
             @Override
             public float hurt(ServerPlayer p, ItemStack s, DamageSource source, float amount) {
-                float[] post = post(p);
-                if (post[0] < p.level().getGameTime()) return amount;
-                post[1] += amount * .7f;
+                Post post = post(p);
+                if (post.until <= p.level().getGameTime()) return amount;
+                post.taken += amount * .7f;
+                if (source.getEntity() instanceof WkMob m && m.def().boss() && amount <= p.getMaxHealth() * .25f) post.small.merge(m, 1, Integer::sum);
                 return amount * .3f;
             }
         });
@@ -141,26 +164,34 @@ final class SeventhExpeditionRelics {
             }
         });
         add("ibid", new Power() {
-            private float[] quote(ServerPlayer p) { return Blows.keep(p, "ibid", () -> new float[1]); }
+            private Quote quote(ServerPlayer p) { return Blows.keep(p, "ibid", Quote::new); }
 
             @Override
             public float hurt(ServerPlayer p, ItemStack s, DamageSource source, float amount) {
-                quote(p)[0] = Math.max(quote(p)[0], amount);
+                Quote q = quote(p);
+                if (amount >= q.amount) {
+                    q.amount = amount;
+                    q.boss = source.getEntity() instanceof WkMob m && m.def().boss() && amount >= p.getMaxHealth() * .5f ? m : null;
+                }
                 return amount;
             }
 
             @Override
             public boolean skill(ServerPlayer p, ItemStack s) {
-                float said = quote(p)[0], worth = Blows.power(s) * 2 + Math.min(said * 1.5f, Blows.power(s) * 4);
-                quote(p)[0] = 0;
+                Quote q = quote(p);
+                LivingEntity boss = q.boss;
+                float said = q.amount, worth = Blows.power(s) * 2 + Math.min(said * 1.5f, Blows.power(s) * 4);
+                float answer = cycle(s, Type.SPELLBOOK.power * 13 / 3) * 2 / 1.35f;
+                q.amount = 0;
+                q.boss = null;
                 Vec3 from = p.getEyePosition(), look = p.getLookAngle();
                 Vis.slash(p.serverLevel(), from.add(look.scale(1.5)), p.getYRot(), p.getXRot(), 0, 7, 100, 0x8FB1C9, 12);
                 Blows.say(p, from.add(look.scale(3)).add(0, .6, 0), said > 0 ? "\"OW\"" : "SOURCE?", 0x8FB1C9, 1.4f + Math.min(1.2f, said * .06f));
                 sound(p, p.position(), "chalk", .8f);
                 List<LivingEntity> read = List.copyOf(Blows.cone(p, 11, 100));
-                for (LivingEntity e : read) { Blows.spell(p, e, worth); Blows.push(e, flat(look).scale(.6).add(0, .3, 0)); }
+                for (LivingEntity e : read) { Blows.spell(p, e, e == boss ? answer : worth); Blows.push(e, flat(look).scale(.6).add(0, .3, 0)); }
                 Blows.later(p, 16, now -> read.stream().filter(LivingEntity::isAlive).forEach(e -> {
-                    Blows.spell(now, e, worth * .35f);
+                    Blows.spell(now, e, (e == boss ? answer : worth) * .35f);
                     Vis.pillar(now.serverLevel(), e.position(), .7f, 4, 0xF4EFE4, 10);
                     Blows.say(now, Blows.top(e), "\u00b9 ibid.", 0xF4EFE4, 1);
                 }));
@@ -171,18 +202,23 @@ final class SeventhExpeditionRelics {
             @Override
             public boolean skill(ServerPlayer p, ItemStack s) {
                 Blows.say(p, p.getEyePosition().add(0, .9, 0), "PRESENT", 0xC24A39, 1.4f);
-                Blows.repeat(p, 3, 14, (o, i) -> {
-                    Vec3 look = flat(o.getLookAngle()), side = new Vec3(-look.z, 0, look.x);
+                Vec3 start = p.position(), look = flat(p.getLookAngle()), side = new Vec3(-look.z, 0, look.x);
+                boolean[] stayed = {true};
+                Blows.repeat(p, 41, 5, (o, i) -> {
+                    if (o.distanceToSqr(start) > 4) stayed[0] = false;
+                    if (i % 20 != 0) return;
+                    float hit = stayed[0] ? cycle(s, Type.CATALYST.power) * 2 / 3 : Blows.power(s);
+                    var met = new java.util.HashSet<LivingEntity>();
                     for (int k = 0; k < 6; k++) {
-                        Vec3 at = o.position().add(side.scale((k - 2.5) * 1.5)).add(look.scale(-.8));
-                        Vis.pillar(o.serverLevel(), at, .5f, 1.9f, 0xC24A39, 14);
+                        Vec3 at = start.add(side.scale((k - 2.5) * 1.5)).add(look.scale(-.8));
+                        Vis.pillar(o.serverLevel(), at, .5f, 1.9f, 0xC24A39, i < 40 ? 100 : 14);
                         Vec3 from = at.add(0, 1.4, 0), to = from.add(o.getLookAngle().scale(20));
                         Vis.beam(o.serverLevel(), from, to, .1f, 0xFFE2A0, 6);
-                        for (LivingEntity e : Blows.line(o, from, to, 1)) Blows.hurt(o, e, Blows.power(s) * .7f);
+                        for (LivingEntity e : Blows.line(o, from, to, 1)) if (met.add(e)) Blows.hurt(o, e, hit);
                         o.serverLevel().sendParticles(ParticleTypes.SMOKE, from.x, from.y, from.z, 5, .1, .1, .1, .02);
                     }
                     sound(o, o.position(), "slam", 1.4f);
-                    Blows.feel(o, o.position(), 2, i == 2);
+                    Blows.feel(o, start, 2, i == 40);
                 });
                 return true;
             }

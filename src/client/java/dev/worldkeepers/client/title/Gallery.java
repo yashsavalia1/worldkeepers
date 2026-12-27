@@ -107,7 +107,7 @@ public final class Gallery extends Screen {
             return;
         }
         Collection<String> ids = tab.equals("People") ? seen.people : tab.equals("Creatures") ? seen.creatures : seen.bosses;
-        long all = tab.equals("People") ? Content.all("npcs").size() : Content.all("mobs").values().stream().filter(o -> Content.str(o, "kind", "mob").contains("boss") == tab.equals("Bosses") && !Content.str(o, "kind", "mob").equals("npc")).count();
+        long all = tab.equals("People") ? Content.all("npcs").size() : Content.all("mobs").values().stream().filter(o -> !Content.str(o, "id", "").matches("worldkeepers:(helper|pet|call|totem|trap|road|shot)_.*") && Content.str(o, "kind", "mob").contains("boss") == tab.equals("Bosses") && !Content.str(o, "kind", "mob").equals("npc")).count();
         Paper.line(g, ids.size() + " of " + Math.max(all, ids.size()) + ", over all your worlds", 20, 41, width - 40, Paper.FAINT);
         if (ids.isEmpty()) Paper.text(g, "These frames are waiting. Go and meet somebody.", 20, 62, width - 60, Paper.INK);
         int cw = tab.equals("Bosses") ? 104 : 74, ch = tab.equals("Bosses") ? 112 : 88, cols = Math.max(1, (scroll.w - 6) / cw), i = 0;

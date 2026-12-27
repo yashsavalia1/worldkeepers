@@ -156,18 +156,18 @@ def reading_room(g):
 
 
 def pipe_shop(g):
-    """The workshop with the pipes. A little fall of water turns the pump. Two spots are empty: the drain belongs left, the spout right above the plate."""
+    """The workshop with the pipes. The pump goes between the drain and the spout."""
     x0, z0, x1, z1 = C - 42, C + 6, C - 24, C + 21; hall(g, x0, G, z0, x1, z1, 8, SOOTY, 'cut_copper', 'x', 'embersteel_plate'); g.box(x1, F, z0 + 4, x1, G + 5, z1 - 4, 'air'); [g.box(x1, F, z, x1, G + 5, z, PLATE) for z in (z0 + 4, z1 - 4)]
     x, z = x0 + 5, z0 + 5; P = lambda *s: 'create:fluid_pipe[' + ','.join(f'{d}={"true" if d in s else "false"}' for d in ('down', 'east', 'north', 'south', 'up', 'west')) + ']'
     g.box(x - 1, G, z - 1, x + 5, G, z + 1, 'polished_blackstone'); g.set(x, G, z, BRASS); g.mark('point:spot_drain', x, F, z)
-    g.set(x + 1, F, z, P('west', 'east')); g.set(x + 2, F, z, 'create:mechanical_pump[facing=east]'); g.set(x + 3, F, z, P('west', 'up')); g.set(x + 3, G + 2, z, P('down', 'up')); g.set(x + 3, G + 3, z, P('down', 'east')); g.mark('point:spot_spout', x + 4, G + 3, z); g.set(x + 4, F, z, 'create:depot'); g.box(x + 4, G + 4, z, x + 4, G + 5, z, BRASS)
+    g.set(x + 1, F, z, P('west', 'east')); g.mark('point:fit_mechanical_pump', x + 2, F, z); g.set(x + 3, F, z, P('west', 'up')); g.set(x + 3, G + 2, z, P('down', 'up')); g.set(x + 3, G + 3, z, P('down', 'east')); g.mark('point:spot_spout', x + 4, G + 3, z); g.set(x + 4, F, z, 'create:depot'); g.box(x + 4, G + 4, z, x + 4, G + 5, z, BRASS)
     # the wheel behind it
     w, b = x + 7, z - 1; S = 'create:shaft[axis=x]'; g.set(x + 2, F, b, 'create:cogwheel[axis=x]'); g.box(x + 3, F, b, w - 1, F, b, S); g.set(w, F, b, 'create:water_wheel[facing=east]')
     g.box(w - 1, G - 2, b - 2, w + 1, G + 3, b, 'glass'); g.box(w - 1, G - 3, b - 2, w + 1, G - 1, b, 'soot_brick'); g.box(w, G - 2, b, w, G + 2, b, 'air'); g.set(w - 1, F, b, S); g.set(w, F, b, 'create:water_wheel[facing=east]'); g.box(w, G - 1, b - 1, w, G + 2, b - 1, 'water[level=8]'); g.set(w, G + 3, b - 1, 'water'); g.set(w, G - 2, b - 1, 'water'); g.set(w, G + 4, b - 1, 'riveted_pipe[axis=y]'); pipe(g, (w, G + 5, b - 1), (w, G + 5, z0 + 1), 0)
     # shelves and a bench for one's own machines
     g.box(x0 + 1, F, z1 - 1, x0 + 8, F, z1 - 1, 'lampwood_planks'); g.set(x0 + 2, G + 2, z1 - 1, 'lantern'); g.set(x0 + 5, G + 2, z1 - 1, 'create:copper_casing'); g.set(x0 + 6, G + 2, z1 - 1, 'create:copper_casing'); g.set(x0 + 9, F, z1 - 1, 'crafting_table'); g.box(x0 + 1, F, z1 - 4, x0 + 1, G + 2, z1 - 3, 'barrel[facing=east]')
     g.cyl(x0 + 2, F, z0 + 3, 1, 4, 'cut_copper')
-    g.mark("sign:The pipes have two empty spots. They show pictures of the Item Drain and the Spout.", x1 - 3, F, z0 + 5)
+    g.mark("sign:Put your Pump between the pipes. Point the arrow toward the Spout.", x + 2, F + 1, z + 1)
 
 
 def fields(g):

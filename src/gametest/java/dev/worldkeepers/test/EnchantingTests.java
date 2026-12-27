@@ -70,7 +70,7 @@ public final class EnchantingTests implements FabricGameTest {
         t.succeed();
     }
 
-    /** All 81 of the plan take what the set weapon of their kind takes, in the menu and from a book at the Anvil. */
+    /** All 84 of the plan take what the set weapon of their kind takes, in the menu and from a book at the Anvil. */
     @GameTest(template = EMPTY_STRUCTURE)
     public void extraWeaponsTakeWhatASetWeaponTakes(GameTestHelper t) {
         var access = t.getLevel().registryAccess();
@@ -97,7 +97,7 @@ public final class EnchantingTests implements FabricGameTest {
             if (Enchants.level(a.getSlot(2).getItem(), e.id()) != e.levels() || a.getCost() != 0) bad.add(id + " takes no book of " + e.name());
         }
         CombatTests.leave(p);
-        t.assertTrue(n == 81 && bad.isEmpty(), n + " extra weapons, " + bad);
+        t.assertTrue(n == 84 && bad.isEmpty(), n + " extra weapons, " + bad);
         t.succeed();
     }
 

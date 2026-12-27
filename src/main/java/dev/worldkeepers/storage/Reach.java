@@ -48,6 +48,7 @@ public final class Reach {
     private Reach() {}
 
     static void init() {
+        Connections.init();
         ServerLifecycleEvents.SERVER_STOPPED.register(s -> OPEN.clear());
         ServerTickEvents.END_SERVER_TICK.register(s -> OPEN.entrySet().removeIf(e -> {
             ServerPlayer p = s.getPlayerList().getPlayer(e.getKey());
@@ -69,7 +70,10 @@ public final class Reach {
         BlockState state = level.getBlockState(at.pos());
         if (!state.is(StorageTags.REMOTE_ACTIVATE)) return say(p, "terminal_invalid_block");
         state.useWithoutItem(level, p, new BlockHitResult(Vec3.atCenterOf(at.pos()), Direction.UP, at.pos(), true));
-        if (p.containerMenu instanceof StorageTerminalMenu) OPEN.put(p.getUUID(), new View(level, chunks, p.containerMenu));
+        if (p.containerMenu instanceof StorageTerminalMenu) {
+            OPEN.put(p.getUUID(), new View(level, chunks, p.containerMenu));
+            Connections.opened(p, level.getBlockEntity(at.pos()));
+        }
         return InteractionResult.SUCCESS;
     }
 

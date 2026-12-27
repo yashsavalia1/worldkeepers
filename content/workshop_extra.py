@@ -1,4 +1,4 @@
-"""The extra weapons of this world. Owner: extras."""
+"""The special weapons of this world. Owner: extras."""
 from wk import *  # noqa: F403
 from all_extra import extra
 from workshop_builds import PINE, CHALK, BLUE, MOSS, IRON, FORGE, PAPER, LINE, INK, BRASS, COPPER, DARK, wire, TAG, EYES, nearly
@@ -9,3 +9,16 @@ extra('other_down', [BRASS, CHALK, '#5a86b0'], 220, [B((-1, -14, -1), (2, 38, 2)
 extra('winding_keys', [BRASS, '#c94a3e', '#ffe39a'], 150, [B((-1, -4, -1), (2, 9, 2), '#c94a3e', 'cloth'), B((-2, 5, -2), (4, 2, 4), BRASS, 'metal'), B((-1, 7, -1), (2, 11, 2), BRASS, 'metal'), B((-7, 18, -1), (6, 10, 2), BRASS, 'metal'), B((1, 18, -1), (6, 10, 2), BRASS, 'metal'), B((-5.4, 20, -1.4), (3, 6, 2.8), '#5a3a16', 'plain'), B((2.4, 20, -1.4), (3, 6, 2.8), '#5a3a16', 'plain'), B((-1, 18, -1), (2, 12, 2), '#ffe39a', 'glow', True), B((1, 8, -.6), (3, 1.4, 1.2), BRASS, 'metal'), B((1, 11, -.6), (4, 1.4, 1.2), BRASS, 'metal')], 'workshop')
 extra('house_brush', [PINE, '#5a86b0', '#c94a3e', '#f3d36a'], 190, [B((-1.5, -8, -1.5), (3, 26, 3), PINE, 'wood'), B((-1.6, -9, -1.6), (3.2, 2, 3.2), '#c94a3e', 'plain'), B((-6, 18, -2), (12, 4, 4), DARK, 'wood'), B((-7, 22, -2.4), (14, 4, 4.8), '#b8c0c8', 'metal'), B((-7, 26, -2), (14, 10, 4), '#efe3cc', 'fur'), B((-7, 32, -2.2), (5, 6, 4.4), '#5a86b0', 'glow', True), B((-2, 32, -2.2), (5, 5, 4.4), '#c94a3e', 'glow', True), B((3, 31, -2.2), (4, 6, 4.4), '#f3d36a', 'glow', True), B((-5, 28, -2.4), (2, 4, 1), '#5a86b0', 'plain')], 'workshop')
 extra('exactly_one_ruler', ['#e8cd9b', INK, '#c94a3e'], 130, [B((-1.6, -7, -1), (3.2, 7, 2), '#c94a3e', 'cloth'), B((-3, 0, -1.4), (6, 2, 2.8), BRASS, 'metal'), B((-2.2, 2, -.6), (4.4, 34, 1.2), '#e8cd9b', 'wood'), B((1.8, 2, -.8), (.8, 34, 1.6), BRASS, 'metal'), *[B((-2.4, 4 + 3 * i, -.8), (2.6 if i % 2 else 1.6, .7, 1.6), INK, 'plain') for i in range(10)], B((-1.2, 36, -.6), (2.6, 1.4, 1.2), '#c94a3e', 'plain')], 'workshop')
+
+extra('glue_stick', [PINE, BRASS, '#ffcb56'], 220, [
+    B((-1, -7, -1), (2, 26, 2), PINE, 'wood'),
+    B((-1.4, -4, -1.4), (2.8, 8, 2.8), BLUE, 'cloth'),
+    *[B((-1.7, y, -1.7), (3.4, 1, 3.4), BRASS, 'metal') for y in (-6, 4, 15)],
+    B((-3, 17, -3), (6, 10, 6), COPPER, 'metal'),
+    B((-3.6, 19, -3.6), (7.2, 6, 7.2), BLUE, 'cloth'),
+    B((-1.5, 20, -3.8), (3, 4, .4), CHALK, 'letters'),
+    B((-4, 26, -4), (8, 2, 8), BRASS, 'metal'),
+    B((-3, 28, -3), (6, 5, 6), '#ffcb56', 'glow', True),
+    B((-2, 33, -2), (4, 1, 4), '#fff2ac', 'glow', True),
+    *[B((x, 28-h, z), (1.4, h+2, 1.4), '#ffcb56', 'glow', True) for x, z, h in ((-2,-4,6), (3,1,4), (-4,-1,2))]
+], 'workshop')

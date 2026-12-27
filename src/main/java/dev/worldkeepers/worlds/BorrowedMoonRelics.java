@@ -173,9 +173,9 @@ final class BorrowedMoonRelics {
                 if (o == null) return;
                 Row r = row(o);
                 if (o.level().getGameTime() > r.until || !r.in.contains(e)) return;
-                for (LivingEntity x : r.in) {
-                    if (x == e || !x.isAlive()) continue;
-                    Blows.hurt(o, x, now.damage * .7f);
+                List<LivingEntity> near = r.in.stream().filter(x -> x != e && x.isAlive() && x.level() == o.level() && x.distanceToSqr(e) <= 25).toList();
+                for (LivingEntity x : near) {
+                    Blows.hurt(o, x, now.damage * (near.size() == 4 ? .5f : .1f));
                     Vis.beam(o.serverLevel(), e.getBoundingBox().getCenter(), x.getBoundingBox().getCenter(), .15f, 0xFF6A3C, 6);
                 }
             };

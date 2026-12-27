@@ -21,10 +21,7 @@ import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.fabricmc.fabric.api.client.rendering.v1.WorldRenderEvents;
 import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.client.KeyMapping;
-import net.fabricmc.fabric.api.event.player.UseItemCallback;
 import net.minecraft.client.Minecraft;
-import net.minecraft.world.InteractionResultHolder;
-import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.network.chat.Component;
@@ -45,7 +42,7 @@ public final class UiClient {
     public static JsonObject map = new JsonObject();
     public static JsonArray others = new JsonArray();
     static final KeyMapping MAP = key("Map", GLFW.GLFW_KEY_M), JOURNAL = key("Journal", GLFW.GLFW_KEY_J), NOW = key("What now?", GLFW.GLFW_KEY_U);
-    /** The world the player is in, for map and journal: {ns, map: they made its map, places:[{id, name, kind, level, count, done, x, y, z}]}. x, y, z: the next one of its kind. count: how many this player has cleared. */
+    /** The world the player is in, for map and journal: {ns, map: they used its map, places:[{id, name, kind, level, count, done, x, y, z}]}. x, y, z: the next one of its kind. count: how many this player has cleared. */
     public static JsonObject world = new JsonObject();
 
     private static final boolean EMI = FabricLoader.getInstance().isModLoaded("emi");
@@ -103,15 +100,6 @@ public final class UiClient {
             }
             if (mc.player.tickCount % 100 == 0) Gallery.collect();
         });
-        // A crafted map in the hand opens the sheet of its world.
-        UseItemCallback.EVENT.register((p, level, hand) -> {
-            var stack = p.getItemInHand(hand);
-            var id = BuiltInRegistries.ITEM.getKey(stack.getItem());
-            if (!level.isClientSide || !id.getPath().equals("world_map") || Content.world(id.getNamespace()).isEmpty()) return InteractionResultHolder.pass(stack);
-            Minecraft mc = Minecraft.getInstance();
-            mc.execute(() -> mc.setScreen(MapScreen.of(id.getNamespace())));
-            return InteractionResultHolder.success(stack);
-        });
         MapStore.init();
         Hud.init();
         UiScenes.init();
@@ -157,12 +145,7 @@ public final class UiClient {
             case "unroll" -> {
                 Minecraft mc = Minecraft.getInstance();
                 String ns = Content.str(json, "ns", "");
-                Runnable open = () -> mc.setScreen(MapScreen.unroll(ns));
-                // Whoever has just crafted it still stands at the crafting table.
-                if (mc.player != null && mc.screen instanceof net.minecraft.client.gui.screens.inventory.AbstractContainerScreen<?>) {
-                    mc.player.closeContainer();
-                    open.run();
-                } else Hud.later(open);
+                mc.setScreen(MapScreen.unroll(ns));
             }
             case "ending" -> {
                 Gallery.ending(Content.str(json, "id", ""));

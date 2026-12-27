@@ -181,11 +181,17 @@ final class FalseHeavenRelics {
         @Override
         public void landed(ServerPlayer p, ItemStack s, LivingEntity target, float damage, boolean heavy) {
             Map<LivingEntity, Long> in = locked(p);
-            if (in.containsKey(target)) for (LivingEntity e : List.copyOf(in.keySet())) if (e != target) {
-                Blows.hurt(p, e, damage * .25f);
+            float tough = Blows.power(s) * 7;
+            List<LivingEntity> near = in.keySet().stream().filter(e -> e != target && e.level() == p.level() && e.distanceToSqr(target) <= 16).toList();
+            boolean packed = target.getMaxHealth() >= tough && near.size() >= 2 && near.stream().allMatch(e -> e.getMaxHealth() >= tough);
+            if (in.containsKey(target)) for (LivingEntity e : near) {
+                Blows.hurt(p, e, damage * (packed ? 2 : .25f) / near.size());
                 Fx.line(p.serverLevel(), ParticleTypes.ELECTRIC_SPARK, target.position().add(0, 1, 0), e.position().add(0, 1, 0), .5);
             }
             if (!heavy) return;
+            long[] last = Blows.keep(p, "key_turn", () -> new long[]{-1});
+            if (last[0] == time(p)) return;
+            last[0] = time(p);
             int n = Blows.count(p, "ninth_turn", 9);
             Blows.say(p, p.getEyePosition().add(0, .7, 0), n < 9 ? n + "" : "NINE.", n < 9 ? IRON : GOLD, 1 + n * .12f);
             if (n < 9) return;
@@ -273,12 +279,13 @@ final class FalseHeavenRelics {
         @Override
         public void landed(ServerPlayer p, ItemStack s, LivingEntity target, float damage, boolean heavy) {
             LinkedHashMap<LivingEntity, Long> all = sewn(p);
-            for (LivingEntity e : List.copyOf(all.keySet())) if (e != target) Blows.hurt(p, e, damage * .35f);
             if (all.put(target, time(p) + 200) == null) {
                 Blows.say(p, Blows.top(target), "STITCH " + all.size(), GOLD, .9f);
                 Fx.sound(p.level(), target.position(), Sounds.get("minecraft:item.crossbow.quick_charge_3"), .8f, 1.6f);
             }
             if (all.size() > 7) all.remove(all.keySet().iterator().next());
+            float share = all.size() >= 3 && all.size() <= 5 ? 2 : .25f;
+            for (LivingEntity e : List.copyOf(all.keySet())) if (e != target) Blows.hurt(p, e, damage * share / (all.size() - 1));
         }
 
         @Override
@@ -394,37 +401,33 @@ final class FalseHeavenRelics {
     private static final class FourAll implements Power {
         private static final String[] SCORE = {"ONE", "TWO", "THREE", "FOUR", "ALL!"};
 
-        private static void bounce(Shot shot, ItemStack s, int n) {
+        private static void bounce(Shot shot, ItemStack s, int n, float base) {
             shot.item(new ItemStack(FalseHeaven.item("used_ball")));
             shot.pierce = 0;
-            shot.onEnd = (now, at) -> {
+            shot.onHit = (now, enemy) -> {
                 ServerPlayer o = now.owner();
                 if (o == null) return;
-                Blows.say(o, at.add(0, 1, 0), SCORE[Math.min(n, 4)], n < 4 ? 0xFBF1DC : GOLD, 1 + n * .2f);
+                Vec3 at = enemy.getBoundingBox().getCenter();
+                Blows.say(o, at.add(0, 1, 0), SCORE[n], n < 4 ? 0xFBF1DC : GOLD, 1 + n * .2f);
                 Fx.sound(o.level(), at, Sounds.get("sfx.boing"), 1, .8f + n * .15f);
                 Vis.ring(o.serverLevel(), at, 1.5f + n * .5f, GOLD, 8);
-                if (n >= 4) {
-                    Blows.around(o, at, 3.5).forEach(e -> Blows.hurt(o, e, now.damage));
-                    return;
-                }
-                LivingEntity next = Blows.around(o, at, 14).stream().filter(e -> !now.seen.contains(e)).findFirst().orElse(Blows.around(o, at, 14).stream().findFirst().orElse(null));
-                Vec3 v = next == null ? new Vec3(-now.getDeltaMovement().x, Math.abs(now.getDeltaMovement().y) + .3, -now.getDeltaMovement().z) : next.getBoundingBox().getCenter().subtract(at);
-                Shot b = Blows.shot(o, s, Shot.ITEM, GOLD, .9f + n * .1f, now.damage * 1.15f, 1, 0);
-                b.setPos(at.add(v.normalize().scale(.4)));
-                b.fly(v.normalize().scale(1.1));
-                b.gravity(.01f);
-                if (next != null && now.seen.size() == 1) b.seen.addAll(now.seen);
-                if (next != null) b.seen.remove(next);
-                bounce(b, s, n + 1);
+                if (n == 4) return;
+                LivingEntity next = Blows.around(o, at, 5).stream().filter(e -> !now.seen.contains(e)).findFirst().orElse(null);
+                if (next == null) return;
+                Vec3 dir = next.getBoundingBox().getCenter().subtract(at).normalize();
+                Shot b = Blows.shot(o, s, Shot.ITEM, GOLD, .7f, base * (n == 3 ? 1.25f : .25f), 1, 0);
+                b.setPos(at);
+                b.fly(dir.scale(1.2));
+                b.seen.addAll(now.seen);
+                b.homing = next;
+                bounce(b, s, n + 1, base);
                 Blows.fly(o, s, b);
             };
         }
 
         @Override
         public void shot(ServerPlayer p, ItemStack s, Shot shot, boolean full) {
-            // Every bounce hits again, so one ball deals its damage about seven times.
-            shot.damage *= .2f;
-            bounce(shot, s, 0);
+            bounce(shot, s, 0, shot.damage);
         }
 
         @Override
@@ -433,7 +436,7 @@ final class FalseHeavenRelics {
             Blows.repeat(p, 5, 4, (o, i) -> {
                 Shot b = Blows.shot(o, s, Shot.ITEM, GOLD, 1, Blows.power(s) * .2f, 1.4f, (i - 2) * 9);
                 b.gravity(.015f);
-                bounce(b, s, 0);
+                bounce(b, s, 0, b.damage);
                 Blows.fly(o, s, b);
                 Fx.sound(o.level(), o.position(), Sounds.get("sfx.bonk"), 1, .9f + i * .1f);
             });

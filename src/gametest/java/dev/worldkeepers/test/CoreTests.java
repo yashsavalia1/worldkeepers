@@ -119,7 +119,12 @@ public final class CoreTests implements FabricGameTest {
     }
 
     private static Object least(Class<?> type) {
-        return type == String.class ? "" : type == Vec3.class ? Vec3.ZERO : type == List.class ? List.of() : type == Map.class ? Map.of() : type == CompoundTag.class ? new CompoundTag()
+        if (type.isRecord()) try {
+            return type.getDeclaredConstructors()[0].newInstance(Arrays.stream(type.getRecordComponents()).map(r -> least(r.getType())).toArray());
+        } catch (ReflectiveOperationException e) {
+            throw new IllegalStateException(e);
+        }
+        return type == net.minecraft.core.BlockPos.class ? net.minecraft.core.BlockPos.ZERO : type == String.class ? "" : type == Vec3.class ? Vec3.ZERO : type == List.class ? List.of() : type == Map.class ? Map.of() : type == CompoundTag.class ? new CompoundTag()
                 : type.isArray() ? Array.newInstance(type.getComponentType(), 0) : Array.get(Array.newInstance(type, 1), 0);
     }
 

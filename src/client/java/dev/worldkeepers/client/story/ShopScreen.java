@@ -19,8 +19,8 @@ public final class ShopScreen extends ZoomScreen {
     private static final int ROW = 24;
     private int WIDTH = 400;
 
-    /** wants: what is given for it in a swap, empty for what is sold. once: an extra weapon. */
-    private record Row(int i, ItemStack item, long price, long back, int have, String wants, boolean once) {}
+    /** wants: what is given for it in a swap, empty for what is sold. once: a special weapon. free: it is for another class and brings a free pull. */
+    private record Row(int i, ItemStack item, long price, long back, int have, String wants, boolean once, boolean free) {}
 
     private final List<Row> all = new ArrayList<>();
     private final List<Button> buy = new ArrayList<>(), sell = new ArrayList<>(), swap = new ArrayList<>();
@@ -42,10 +42,10 @@ public final class ShopScreen extends ZoomScreen {
         says = "";
         for (JsonObject r : Content.objects(o, "trades")) {
             says = Content.str(r, "says", "");
-            all.add(new Row(Content.integer(r, "i", 0), StoryClient.stack(Content.str(r, "item", "")), 0, 0, Content.flag(r, "ready", false) ? 1 : 0, Content.str(r, "wants", ""), Content.flag(r, "once", false)));
+            all.add(new Row(Content.integer(r, "i", 0), StoryClient.stack(Content.str(r, "item", "")), 0, 0, Content.flag(r, "ready", false) ? 1 : 0, Content.str(r, "wants", ""), Content.flag(r, "once", false), Content.flag(r, "free", false)));
         }
         for (JsonObject r : Content.objects(o, "rows")) {
-            all.add(new Row(Content.integer(r, "i", 0), StoryClient.stack(Content.str(r, "item", "") + "*" + Content.integer(r, "n", 1)), (long) Content.num(r, "price", 0), (long) Content.num(r, "back", 0), Content.integer(r, "have", 0), "", false));
+            all.add(new Row(Content.integer(r, "i", 0), StoryClient.stack(Content.str(r, "item", "") + "*" + Content.integer(r, "n", 1)), (long) Content.num(r, "price", 0), (long) Content.num(r, "back", 0), Content.integer(r, "have", 0), "", false, false));
         }
     }
 
@@ -134,7 +134,7 @@ public final class ShopScreen extends ZoomScreen {
             g.renderItemDecorations(font, r.item, x, at + 4);
             if (mx >= x && mx < x + 16 && my >= at + 4 && my < at + 20) tip = r.item;
             if (!r.wants.isEmpty()) {
-                Paper.line(g, r.item.getHoverName().getString() + (r.once ? " (only once)" : ""), x + 22, at + 4, WIDTH - 110, Paper.INK);
+                Paper.line(g, (r.free ? "A free pull on the Weapon Banner" : r.item.getHoverName().getString()) + (r.once ? " (only once)" : ""), x + 22, at + 4, WIDTH - 110, Paper.INK);
                 Paper.line(g, "for " + r.wants, x + 22, at + 14, WIDTH - 110, r.have > 0 ? Paper.INK : Paper.RED);
                 continue;
             }

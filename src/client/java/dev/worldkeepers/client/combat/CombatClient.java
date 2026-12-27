@@ -70,7 +70,23 @@ public final class CombatClient {
         HelperRenderer.clear();
     }
 
+    private static void oldKey() {
+        var file = net.fabricmc.loader.api.FabricLoader.getInstance().getGameDir().resolve("options.txt");
+        String old = "key_Extra weapon skill:";
+        if (!java.nio.file.Files.isRegularFile(file)) return;
+        try {
+            var lines = java.nio.file.Files.readAllLines(file);
+            if (lines.stream().anyMatch(line -> line.startsWith("key_" + Relic.KEY + ":"))) return;
+            for (String line : lines) if (line.startsWith(old)) {
+                RELIC.setKey(com.mojang.blaze3d.platform.InputConstants.getKey(line.substring(old.length())));
+                KeyMapping.resetMapping();
+                return;
+            }
+        } catch (java.io.IOException | IllegalArgumentException ignored) {}
+    }
+
     public static void init() {
+        oldKey();
         EntityRendererRegistry.register(CombatSystem.SHOT, ShotRenderer::new);
         EntityRendererRegistry.register(CombatSystem.HELPER, HelperRenderer::new);
         ClientPlayNetworking.registerGlobalReceiver(CombatNet.Stop.TYPE, (p, ctx) -> stopUntil = Math.max(stopUntil, Util.getMillis() + (long) (Math.min(150, p.millis()) * ClientFx.calm)));
@@ -177,12 +193,12 @@ public final class CombatClient {
         return r == null ? 0 : r.all;
     }
 
-    /** The key of the extra weapon was pressed just now. */
+    /** The key of the special weapon was pressed just now. */
     public static boolean skilled() {
         return ticks - skilledAt < 3;
     }
 
-    /** The shade on an extra weapon in the hotbar while its skill rests. */
+    /** The shade on a special weapon in the hotbar while its skill rests. */
     private static void relic(GuiGraphics g, LocalPlayer p) {
         for (int i = 0; i < 9; i++) {
             if (!(p.getInventory().getItem(i).getItem() instanceof Weapon w) || resting(w) <= 0) continue;

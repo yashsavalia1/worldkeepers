@@ -3,6 +3,7 @@ package dev.worldkeepers.client.combat;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.math.Axis;
+import dev.worldkeepers.client.mob.MobClient;
 import dev.worldkeepers.combat.Shot;
 import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.client.renderer.MultiBufferSource;
@@ -57,16 +58,8 @@ final class ShotRenderer extends EntityRenderer<Shot> {
         float turn = Mth.rotLerp(partial, s.yRotO, s.getYRot()), tilt = Mth.lerp(partial, s.xRotO, s.getXRot());
         pose.pushPose();
         switch (s.look()) {
-            case Shot.ORB -> {
-                Visuals.ball(vc, m, s.size() * .55f, Visuals.a(c, .45f));
-                Visuals.ball(vc, m, s.size() * .34f, Visuals.a(Visuals.mix(c), .95f));
-            }
-            case Shot.FEATHER -> {
-                pose.mulPose(Axis.YP.rotationDegrees(turn));
-                pose.mulPose(Axis.XP.rotationDegrees(-tilt));
-                pose.translate(0, 0, -.35);
-                Visuals.beam(vc, pose.last().pose(), .7f, s.size() * .4f, c, 1);
-            }
+            case Shot.ORB -> MobClient.shot("worldkeepers:shot_spark", s.size() * 1.5f, c, s.tickCount + partial, turn, tilt, pose, buffers);
+            case Shot.FEATHER -> MobClient.shot("worldkeepers:shot_feather", s.size() * 1.4f, c, 0, turn, tilt, pose, buffers);
             case Shot.ITEM -> {
                 pose.mulPose(Axis.YP.rotationDegrees(turn - 90));
                 pose.mulPose(Axis.ZP.rotationDegrees(s.stuck ? 45 : -(s.tickCount + partial) * 42));

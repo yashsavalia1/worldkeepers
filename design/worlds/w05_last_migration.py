@@ -38,7 +38,7 @@ raw('milestone', 'Walker Core', 'boss', 'The Giant Walker drops 4. Keep one. You
 raw('white_hide', 'White Hide', 'boss', 'The Giant Walker drops 8.', where='bide', new=True)
 
 # --- first steps: the wool that does the job of a metal ---
-item('world_map', 'Road Map', 'Right-click it to open your map (or press M). It draws the land and shows every dungeon, the boss and where the town is.', type='gear', new=True)
+item('world_map', 'Road Map', 'Right-click once. The paper disappears. Press M to reopen. It draws the land and shows every dungeon, the boss and where the town is.', type='gear', new=True)
 craft('world_map', 'PPP/PLP/PPP', P='mc:paper', L='mc:leather')
 item('treadwool', 'Walker Wool', 'The metal of this world: wool so tough that nothing cuts it.')
 make('wash', 'treadwool', 'dirty_wool', note='A fan that blows through water washes it')
@@ -182,7 +182,7 @@ person('wen', 'Wen', 'an old driver without a house', 'The stable at the foot of
 person('perrin', 'Perrin', 'who keeps the lost luggage', 'The Lost Luggage Yard', was='Old Perrin of the Low Wall')
 
 quest('map', 'The Town With Legs', 'rolf', 'See those lamps? That\'s our town. Yes, it has legs. Come on up and make a map on the way. I\'m the scout and even I lose track of it.',
-      [('Walk up the big stairs into the Walking Town.', ''), ('Craft the Road Map. Hurrybeasts on the plains drop the leather.', 'world_map')], 30, 'A Spyglass, before you start. The map always shows where the town is')
+      [('Walk up the big stairs into the Walking Town.', ''), ('Craft the Road Map and right-click it. Hurrybeasts on the plains drop the leather.', 'world_map')], 30, 'A Spyglass, before you start. The map always shows where the town is')
 quest('deployer', 'Wool Like Iron', 'lina', 'No scissors can cut our wool. No sword either. Dig some out and wash it. Then build a machine with a hand. Mine are always full.',
       [('Dig Dirty Walker Wool out of the gray stripes and wash it.', 'treadwool'), ('Build a Deployer.', 'create:deployer'), ('Make a Hook Strap. Burrs at the River Crossing drop the hooks.', 'hook_strap')], 50, 'A Brass Hand and an Electron Tube, before you start')
 quest('level1', 'Dressed for the Road', 'lina', 'You\'re coming with us dressed like that? Perrin gives away old coats. Check the red suitcases. The nails are in boots. The boots walk around.',
@@ -202,7 +202,7 @@ quest('maxed', 'Better Than Flowers', 'lina', 'A giant tooth and a lamp that nev
 quest('bait', 'A Very Small Town', 'gerda', 'The white beast is close. I hear it at night. It wants a town, so let\'s build it one. A very small one, with a lamp in the window.',
       [('Make the Little Cart. It needs four Iron Wheels.', 'little_cart'), ('Make the Little House with its roof, walls and lamp.', 'little_house'), ('Let a Deployer set the house onto the cart.', 'bait_house')], 75)
 quest('giant', 'The Giant Walker', 'gerda', 'Put the Bait House on the altar in the Sunken Town. Then step back. Farther. It\'s been chasing us all my life. Today it stops.',
-      [('Put the Bait House on the altar and beat the Giant Walker.', 'beat:bide')], 150, '1 skill point, 4 Walker Cores and 8 White Hides', points=1)
+      [('Put the Bait House on the altar in the Sunken Town.', 'beat:bide')], 150, '1 skill point, 4 Walker Cores and 8 White Hides', points=1)
 quest('portal', 'White as Snow', 'rolf', 'White Hide makes the best stones! Four stones and a seal. That\'s our part of the second portal. Don\'t drop them on your foot.',
       [('Make four Walker Stones and the Walker Seal.', 'gate_stone gate_seal'), ('Go back to the Workshop. Take the next key, or build the second portal.', '')], 60, 'One of the three pieces of the second portal')
 

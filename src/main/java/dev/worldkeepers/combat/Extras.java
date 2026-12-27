@@ -9,6 +9,7 @@ import dev.worldkeepers.core.Hooks;
 import dev.worldkeepers.core.Keeper;
 import dev.worldkeepers.economy.Income;
 import dev.worldkeepers.economy.Marks;
+import dev.worldkeepers.economy.gacha.Gacha;
 import dev.worldkeepers.story.StorySystem;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
@@ -17,10 +18,27 @@ import net.minecraft.world.item.ItemStack;
 
 import java.util.*;
 
-/** The extra weapons of design/rare.py and the one sure way to get each. Everybody gets their own, once. Owner: extras. */
+/** Each player can claim each reward in design/rare.py once. */
 public final class Extras {
     /** world: where it belongs, not always the namespace of its id. way: boss, chest, craft, quest or trade. where: that place, quest or person. */
-    public record Extra(String id, String name, String world, String way, String where, List<Forge.Cost> wants, String says) {}
+    public record Extra(String id, String name, String world, String way, String where, List<Forge.Cost> wants, String says, String clazz, String rarity, String best, String kind) {
+        public String owner() {
+            return clazz.substring(0, 1).toUpperCase(Locale.ROOT) + clazz.substring(1);
+        }
+
+        public int color() {
+            return switch (rank()) {
+                case 0 -> 0x5599FF;
+                case 1 -> 0xC47AFF;
+                default -> Relic.COLOR;
+            };
+        }
+
+        /** 0 Rare, 1 Epic, 2 Legendary. */
+        public int rank() {
+            return Math.max(0, List.of("Rare", "Epic", "Legendary").indexOf(rarity));
+        }
+    }
 
     /** By item id. */
     public static final Map<String, Extra> ALL = read();
@@ -38,7 +56,7 @@ public final class Extras {
             List<Forge.Cost> wants = new ArrayList<>();
             for (JsonElement w : Content.list(x, "wants")) wants.add(new Forge.Cost(w.getAsJsonArray().get(0).getAsString(), w.getAsJsonArray().get(1).getAsInt()));
             String id = Content.str(x, "id", "");
-            out.put(id, new Extra(id, Content.str(x, "name", id), world.getKey(), Content.str(x, "way", ""), Content.str(x, "where", ""), List.copyOf(wants), Content.str(x, "says", "")));
+            out.put(id, new Extra(id, Content.str(x, "name", id), world.getKey(), Content.str(x, "way", ""), Content.str(x, "where", ""), List.copyOf(wants), Content.str(x, "says", ""), Content.str(x, "class", ""), Content.str(x, "rarity", "Rare"), Content.str(x, "best", ""), Content.str(x, "kind", "")));
         }
         return Collections.unmodifiableMap(out);
     }
@@ -47,6 +65,7 @@ public final class Extras {
         Relic.add("worldkeepers:makers_mark", new MakersMark());
         Hooks.onSignal((p, id, count) -> {
             if (id.startsWith("won:")) from(p, "boss", id.substring(4));
+            else if (id.equals("chest:buried_sun/winter_garden")) from(p, "chest", id.substring(6));
             else if ((id.startsWith("made:") || id.startsWith("craft:")) && ALL.containsKey(id.substring(id.indexOf(':') + 1))) got(p, id.substring(id.indexOf(':') + 1));
         });
     }
@@ -84,6 +103,11 @@ public final class Extras {
         CompoundTag done = Keeper.of(p).sub(DONE);
         if (x == null || done.getBoolean(id)) return ItemStack.EMPTY;
         done.putBoolean(id, true);
+        if (!x.clazz.equals(Keeper.of(p).tag().getString("class"))) {
+            String article = x.clazz.startsWith("a") ? "an " : "a ";
+            Gacha.free(p, 1, x.name + " is for " + article + x.owner() + ".");
+            return ItemStack.EMPTY;
+        }
         if (has(p, id)) {
             long marks = Income.units(x.world, Content.num(Design.section("coins"), "owned", 0));
             Marks.give(p, marks);

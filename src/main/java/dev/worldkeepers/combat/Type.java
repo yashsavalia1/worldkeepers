@@ -39,6 +39,10 @@ public enum Type {
         this.guard = guard;
     }
 
+    public String owner(Weapon weapon) {
+        return weapon.family instanceof Relic r ? r.extra.clazz() : owner;
+    }
+
     public String id() {
         return name().toLowerCase(Locale.ROOT);
     }

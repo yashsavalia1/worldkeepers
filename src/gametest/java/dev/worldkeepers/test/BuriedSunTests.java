@@ -147,6 +147,10 @@ public final class BuriedSunTests implements FabricGameTest {
         ServerLevel l = world(p.server);
         BlockPos drain = WorldSystem.find(p.server, NS + "spot_drain"), spout = WorldSystem.find(p.server, NS + "spot_spout");
         l.getChunk(drain);
+        BlockPos gap = WorldSystem.find(p.server, NS + "fit_mechanical_pump");
+        t.assertTrue(l.getBlockState(gap).isAir(), "a pump stands there already");
+        l.setBlockAndUpdate(gap, BuiltInRegistries.BLOCK.get(net.minecraft.resources.ResourceLocation.parse("create:mechanical_pump")).defaultBlockState().setValue(net.minecraft.world.level.block.state.properties.BlockStateProperties.FACING, net.minecraft.core.Direction.EAST));
+        WorldSystem.placed(l, gap);
         p.teleportTo(l, drain.getX() + .5, drain.getY(), drain.getZ() + 3.5, 180, 0);
         after(t, p, 200, () -> {
             t.assertTrue(l.getBlockState(drain).isAir() && l.getBlockState(spout).isAir(), "the spots are not empty: " + l.getBlockState(drain) + " " + l.getBlockState(spout));

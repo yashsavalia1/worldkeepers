@@ -100,6 +100,7 @@ public final class Shot extends Projectile {
     }
 
     public void item(ItemStack stack) {
+        entityData.set(LOOK, ITEM);
         entityData.set(STACK, stack.copy());
     }
 

@@ -71,6 +71,8 @@ public final class CombatSystem {
     public static final DataComponentType<Integer> LEVEL = component("level", Codec.INT, ByteBufCodecs.VAR_INT);
     /** A set piece in its own world. */
     public static final DataComponentType<Boolean> HOME = component("home", Codec.BOOL, ByteBufCodecs.BOOL);
+    /** The layer of the world whose strength a special weapon has, when it is not its own. */
+    public static final DataComponentType<Integer> FORGED = component("forged", Codec.INT, ByteBufCodecs.VAR_INT);
     /** What is loaded in a cannon, oldest first: 1 a shell, 2 a hot one. */
     public static final DataComponentType<List<Integer>> SHELLS = component("shells", Codec.INT.listOf(), ByteBufCodecs.VAR_INT.apply(ByteBufCodecs.list()));
 
@@ -165,7 +167,7 @@ public final class CombatSystem {
     /** One good hit with this weapon, before its type's share. The one place that knows how strong a weapon is. */
     public static float damage(ItemStack stack) {
         if (!(stack.getItem() instanceof Weapon w)) return (float) Balance.weapon(0);
-        if (w.family instanceof Relic r) return r.strength();
+        if (w.family instanceof Relic r) return r.damage(stack);
         return w.family instanceof SetFamily f ? (float) Balance.grown(Balance.weapon(f.home), Sets.level(stack), Sets.home(stack)) : FIRST;
     }
 

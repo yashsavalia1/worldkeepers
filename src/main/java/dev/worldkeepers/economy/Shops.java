@@ -135,7 +135,7 @@ public final class Shops {
         return n;
     }
 
-    /** One extra weapon for things of this world, once, or what somebody outside the plan swaps. Returns how often. */
+    /** One special weapon for things of this world, once, or what somebody outside the plan swaps. Returns how often. */
     public static int trade(ServerPlayer p, int i, int times) {
         String person = OPEN.getOrDefault(p.getUUID(), "");
         JsonArray swaps = swaps(person);
@@ -204,6 +204,7 @@ public final class Shops {
             r.addProperty("says", x.says());
             r.addProperty("wants", String.join(" and ", x.wants().stream().map(c -> c.need() + " " + StorySystem.stack(c.item()).getHoverName().getString()).toList()));
             r.addProperty("once", true);
+            r.addProperty("free", !x.clazz().equals(dev.worldkeepers.core.Keeper.of(p).tag().getString("class")));
             r.addProperty("ready", x.wants().stream().allMatch(c -> StorySystem.count(p, c.item()) >= c.need()));
             trades.add(r);
         }

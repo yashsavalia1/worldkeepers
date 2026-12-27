@@ -13,7 +13,7 @@ import net.minecraft.client.gui.GuiGraphics;
 import java.util.ArrayList;
 import java.util.List;
 
-/** Every extra weapon of the worlds one knows, what it does and how to get it. */
+/** Every special weapon of the worlds one knows, what it does and how to get it. */
 final class ExtraPage {
     private ExtraPage() {}
 
@@ -23,10 +23,10 @@ final class ExtraPage {
 
     static List<Row> rows() {
         List<Row> out = new ArrayList<>();
-        for (String ns : Pages.worlds()) {
+        for (boolean mine : new boolean[]{true, false}) for (String ns : Pages.worlds()) {
             String head = UiClient.worldName(ns);
             for (Extras.Extra x : Extras.ALL.values()) {
-                if (!x.world().equals(ns)) continue;
+                if (!x.world().equals(ns) || mine != x.clazz().equals(Keeper.local.getString("class"))) continue;
                 out.add(new Row(x.id(), x.name(), "", head, !has(x.id()), x.id(), has(x.id()) ? "yours" : ""));
                 head = null;
             }
@@ -46,11 +46,14 @@ final class ExtraPage {
         Doll.item(g, Pages.stack(id), px + pw / 2f, ty + 37, 60, -22, false);
         ty += 81;
         ty = Pages.note(g, has ? "check" : "circle", has ? "You have it." : "You don't have it yet.", px, ty, pw, has ? Paper.GREEN : Paper.FAINT);
+        ty += Paper.text(g, x.rarity() + " · " + x.owner(), px, ty, pw, Paper.INK) + 3;
+        ty += Paper.text(g, "Use it for: " + x.best(), px, ty, pw, Paper.INK) + 6;
         ty += Paper.text(g, Content.str(plan, "does", ""), px, ty, pw, Paper.INK) + 6;
         ty = Pages.part(g, "How to get it", px, ty, pw);
         ty = Pages.note(g, "star", Extras.how(id), px, ty, pw, Paper.INK);
         if (has) return ty;
         if (x.way().equals("craft")) return Pages.make(g, id, px, ty, pw, mx, my);
+        if (!x.clazz().equals(Keeper.local.getString("class"))) ty += Paper.text(g, "Your class gets a free pull on the Weapon Banner instead.", px, ty, pw, Paper.INK) + 4;
         if (!x.wants().isEmpty()) return Pages.costs(g, x.wants(), px, ty, pw, mx, my);
         boolean quest = x.way().equals("quest");
         if (!x.world().equals(Pages.here()) || !quest && !x.way().equals("boss") && !x.way().equals("chest")) return ty;

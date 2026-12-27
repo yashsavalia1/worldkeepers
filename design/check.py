@@ -273,7 +273,7 @@ class Run:
         folk = {p['id'] for p in W['people']}; main = [q for q in W['quests'] if q['kind'] == 'main']; done = {t for q in W['quests'] for k in q['tasks'] for t in k['done']}
         if not 8 <= len(main) <= 12: e(f'{len(main)} main quests, 8 to 12 are asked for')
         if len([q for q in W['quests'] if q['kind'] == 'class']) != 1: e('one class quest is asked for')
-        if not 2 <= len([q for q in W['quests'] if q['kind'] == 'side']) <= 4: e('two to four side quests are asked for')
+        if not 2 <= len([q for q in W['quests'] if q['kind'] == 'side']) <= 5: e('two to five side quests are asked for')
         if not 3 <= len(folk) <= 6: e(f'{len(folk)} people, three to six are asked for')
         for q in W['quests']:
             if q['by'] not in folk: e(f'quest {q["id"]}: nobody is called {q["by"]}')

@@ -28,8 +28,8 @@ public final class UiOptions extends Screen {
         /** The light in the world where the next step is. */
         public boolean marker = true;
         public boolean hints = true, combo = true, lowHealth = true;
-        /** How much every hit took, and the comic words. */
-        public boolean numbers, words = true;
+        /** How much the player's own hits take, and the comic words. */
+        public boolean hitNumbers = true, words = true;
         /** Less flashing, pulsing and hit stop. */
         public boolean calm;
         /** The camera never shakes. */
@@ -110,7 +110,7 @@ public final class UiOptions extends Screen {
             if (now.hints) now.told.clear();
         });
         toggle(left, 6, "Combo marks", now.combo, "Three small marks above the crosshair. The third hit is the heavy one.", () -> now.combo = !now.combo);
-        toggle(left, 7, "Damage numbers", now.numbers, "How much each hit took.", () -> now.numbers = !now.numbers);
+        toggle(left, 7, "Damage numbers", now.hitNumbers, "How much damage your hits do.", () -> now.hitNumbers = !now.hitNumbers);
         // This one belongs to the save, like the difficulty.
         if (minecraft.level != null && DifficultyScreen.may(minecraft)) {
             boolean on = !Facts.client.getOrDefault(UiSystem.EVENTS, "on").equals("off");

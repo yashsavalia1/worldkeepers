@@ -2,7 +2,11 @@
   "required": true,
   "package": "dev.worldkeepers.mixin.mob",
   "compatibilityLevel": "JAVA_21",
-  "mixins": ["DamageSourceMixin", "HopperMixin"],
+  "mixins": [
+    "DamageSourceMixin",
+    "DealtMixin",
+    "HopperMixin"
+  ],
   "client": [],
   "injectors": {
     "defaultRequire": 1

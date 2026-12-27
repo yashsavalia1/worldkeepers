@@ -8,7 +8,7 @@ MAIN = (3, 3, 3, 3, 4, 4, 4, 4, 5, 5, 5, 5)  # main quest number 1 to 12, more l
 SIDE, CHEST, CHESTS, FOUND, FINDS = 3, 1, 6, 1, 4  # side and class quest. A dungeon chest, how many of them. A searched wreck or heap, how many of them hold coins
 ENEMY, CARRY, ON_THE_WAY = .6, 50, 60  # an enemy that carries coins (not rounded), how many percent of them do, how many enemies one meets on the way. Minecraft's own monsters count too
 MINI, MINI_AGAIN, BOSS, BOSS_AGAIN = 8, 4, 20, 10
-OWNED = 10  # instead of an extra weapon one has already
+OWNED = 10  # instead of a special weapon one has already
 
 # --- shops: what a piece is worth in units, and how many one buys at once. Anybody can buy as much as they can pay for, also what they have never found ---
 WORTH = dict(ore=1, common=.4, crop=.8, plant=1, drop=1.25, fish=2.5, scavenge=2.5, loot=4)
@@ -61,13 +61,15 @@ LUCKY = dict(
     empty_throne=('Lucky Louis', 'The Palace Gate, beside the kitchen', 'I\'m the oldest of eleven. We each have a machine. Mom\'s very proud.'),
 )
 RARITY = [('Common', 60), ('Uncommon', 27), ('Rare', 10), ('Legendary', 3)]
-LIGHT = dict(Common='white', Uncommon='green', Rare='blue', Legendary='gold')  # the light of the capsule, before it opens
+LIGHT = dict(Common='white', Uncommon='green', Rare='blue', Epic='purple', Legendary='gold')  # the light of the capsule, before it opens
 SURE = dict(Rare=10, Legendary=40)  # at the latest in this many pulls on one banner. The count goes on in the next world
 PICKED = 50  # percent of all legendary prizes that are the one a player has picked. If not, the next one is
-EXTRA = 40  # worth of an extra weapon in units
+WEAPON = [('Common', 92), ('Rare', 5), ('Epic', 2), ('Legendary', 1)]  # the Weapon Banner has its own chances, found with tools/gacha_sim.py
+WEAPON_SURE = dict(Rare=15, Epic=40)
+SPECIAL = dict(Rare=30, Epic=50, Legendary=80)  # worth of a special weapon in units
 BOOKS = dict(small=5, basic=10, special=18, top=60)  # worth in units: twelve bottles of experience, a basic book, a special book of this world at its first level, the same at its highest level
-# the three banners and what one pull costs in units. One price for all, so nobody has to think about it. What they hold: prizes()
-BANNERS = [('Material Banner', 2), ('Book Banner', 2), ('Gear Banner', 2)]
+# the four banners and what one pull costs in units. One price for all, so nobody has to think about it. What they hold: prizes()
+BANNERS = [('Material Banner', 2), ('Book Banner', 2), ('Gear Banner', 2), ('Weapon Banner', 2)]
 TEN = 10  # one can pull once or ten times
 
 
@@ -122,12 +124,13 @@ def stack(run, export, w):
 
 
 def prizes(run, export, w, name):
-    """What the three banners of a world hold, from common to legendary."""
+    """What the four banners of a world hold, from common to legendary."""
     W = plan.WORLDS[w]; metal = name(f'{w}:{list(export[w])[0]}'); n = stack(run, export, w); loot = [x['name'] for x in W['raws'] if x['kind'] == 'loot']; s = W['gearset']['name']; first = next(x for x in W['raws'] if x['kind'] == 'ore')
     special = [x['name'] for x in enchants.of(w)]; both = lambda l, word: ', '.join(l[:-1]) + f' {word} ' + l[-1] if len(l) > 1 else l[0]
     return [[f'A local resource, like {PRIZE["ore"]} {first["name"]}', f'Three items from dungeon chests: {both(loot, "or")}', f'{n} {metal}', f'A big crate: {3 * n} {metal} and two each of {both(loot, "and")}'],
             ['12 Bottles of Experience', 'A book with a basic enchantment like Sharpness or Protection', f'A special book from this world at its first level: {both(special, "or")}', 'One of these special books at max level'],
-            ['Materials for your next level', 'A finished tool upgrade' + (' or farming tool' if W['n'] < 4 else '') + ', plus some materials', f'A level 2, 3 or 4 {s} upgrade for your weapon or armor', f'The {s} weapon for your class, a full set of {s} armor or an extra weapon from this world']]
+            ['Materials for your next level', 'A finished tool upgrade' + (' or farming tool' if W['n'] < 4 else '') + ', plus some materials', f'A level 2, 3 or 4 {s} upgrade for your weapon or armor', f'The {s} weapon for your class or a full set of {s} armor'],
+            ['Materials for your next weapon level, or a book', *(f'{a} special weapon for your class, from this world or an earlier one' for a in ('A rare', 'An epic', 'A legendary'))]]
 
 
 def banners(run, export, w, name=str):
@@ -136,9 +139,11 @@ def banners(run, export, w, name=str):
     loot = raw('loot'); gather = [WORTH[x['kind']] * PRIZE[x['kind']] * U for x in raw('ore', 'crop', 'plant', 'drop', 'fish', 'common')]; bar = value(run, metal, w); bars = stack(run, export, w)
     kits = [value(run, u['id'], w) for u in W['upgrades'] if u['track'] == 'tools' and u['step'] < 3]; ups = [value(run, u['id'], w) for u in W['upgrades'] if u['track'] != 'tools' and u['step'] < 5]
     weapon, armor = value(run, f'{w}:set_weapon', w), sum(value(run, f'{w}:{p}', w) for p in ('set_helmet', 'set_chest', 'set_legs', 'set_boots'))
-    worth = [[mean(gather), 3 * WORTH['loot'] * U, bars * bar, 3 * bars * bar + 2 * len(loot) * WORTH['loot'] * U], [BOOKS[k] * U for k in ('small', 'basic', 'special', 'top')], [mean(gather), mean(kits) + mean(gather), mean(ups), mean([weapon, armor, EXTRA * U])]]
+    worth = [[mean(gather), 3 * WORTH['loot'] * U, bars * bar, 3 * bars * bar + 2 * len(loot) * WORTH['loot'] * U], [BOOKS[k] * U for k in ('small', 'basic', 'special', 'top')], [mean(gather), mean(kits) + mean(gather), mean(ups), mean([weapon, armor, 3 * bars * bar + 2 * len(loot) * WORTH['loot'] * U])], [mean([mean(gather), mean([BOOKS['small'], BOOKS['basic']]) * U]), *(SPECIAL[r] * U for r, _ in WEAPON[1:])]]
     out = []
-    for (box, price), what, v in zip(BANNERS, prizes(run, export, w, name), worth): out.append(dict(name=box, price=copper(price, w), rows=[(r, p, t, round(x)) for (r, p), t, x in zip(RARITY, what, v)], average=round(sum(p / 100 * x for (_, p), x in zip(RARITY, v)) / (price * U), 2)))
+    for (box, price), what, v in zip(BANNERS, prizes(run, export, w, name), worth):
+        rows, sure = (WEAPON, WEAPON_SURE) if box == 'Weapon Banner' else (RARITY, SURE)
+        out.append(dict(name=box, price=copper(price, w), rows=[(r, p, t, round(x)) for (r, p), t, x in zip(rows, what, v)], sure=[sure.get(r, 0) for r, _ in rows], average=round(sum(p / 100 * x for (_, p), x in zip(rows, v)) / (price * U), 2)))
     return out
 
 
@@ -168,26 +173,26 @@ def resale():
 
 
 def sale(run, export, w):
-    """What selling everything out of one capsule brings on average, in copper, on each banner. For the Gear Banner the best that can still be missing."""
+    """What selling everything out of one capsule brings on average, in copper, on each banner. For gear and weapons the best that can still be missing. The Weapon Banner counts with nothing left to win, half of it are books no shop buys."""
     W = plan.WORLDS[w]; pays = resale(); c = chances(); mean = lambda l: sum(l) / len(l); kinds = {x['id']: x['kind'] for x in W['raws']}
     portion = lambda ids: mean([PRIZE[kinds[i]] * pays.get(i, 0) for i in ids]); loot = [i for i, k in kinds.items() if k == 'loot']; metal = f'{w}:{list(export[w])[0]}'; bars = stack(run, export, w) * pays.get(metal, 0)
     gather = portion([i for i, k in kinds.items() if k in PRIZE and k not in ('loot', 'scavenge')]); chest = 3 * mean([pays.get(i, 0) for i in loot]); crate = 3 * bars + 2 * sum(pays.get(i, 0) for i in loot)
     need = [portion(l) for u in W['upgrades'] for l in [[i for i in run.tree(u['id'], w)[2] if kinds.get(i) in PRIZE]] if l]
     material = c[0] * gather + c[1] * chest + c[2] * bars + c[3] * crate
-    return [material, 0, max(material, (c[0] + c[1]) * max(need))]
+    return [material, 0, max(material, (c[0] + c[1]) * max(need)), max(need) / 2]
 
 
 def check(run, export, rare):
     """Nothing one needs may cost coins, everything on sale can also be found, and prices and prizes stay in proportion."""
     bad = []; names = [n for n, *_ in LUCKY.values()]
-    if sum(p for _, p in RARITY) != 100: bad.append('coins: the chances are not 100% together')
+    if any(sum(p for _, p in rows) != 100 for rows in (RARITY, WEAPON)): bad.append('coins: the chances are not 100% together')
     for w, W in plan.WORLDS.items():
         e = lambda s: bad.append(f'{w}: {s}'); plan.cur = W; sold = [plan.full(i) for t in SHOPS[w].values() for i in t.split()]; want = {x['id'] for x in W['raws'] if x['kind'] not in NOT_SOLD}
         for i in set(sold) ^ want: e(f'shop: {i} has to be sold by one person' if i in want else f'shop: {i} must not be sold or does not come from here')
         for i in set(sold): sold.count(i) > 1 and e(f'shop: {i} is sold twice')
         for who in [*SHOPS[w], SMITH.get(w)]:
             if who and who not in {p['id'] for p in W['people']}: e(f'shop: nobody is called {who}')
-        if sum(x['id'].startswith(w) or ':' in x['id'] for x in rare.of(w)) < 3: e('fewer than three extra weapons for the Gear Banner')
+        if len({x['class'] for x in rare.of(w)}) < 6: e('the Weapon Banner has no special weapon of this world for some class')
         if len(LUCKY[w][2].split()) > 24: e(f'{LUCKY[w][0]} talks too long')
         # what all gathering of this world would cost, against what one earns
         need = {}

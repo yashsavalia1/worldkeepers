@@ -262,6 +262,8 @@ public final class Play {
         Quests.start(b, "firstmark:map");
         Quests.start(a, "firstmark:map");
         Hooks.signal(a, "made:firstmark:world_map");
+        is(t, a, "firstmark:map", "step:1|step:2|step:3");
+        Hooks.signal(a, "mapped:firstmark");
         is(t, a, "firstmark:map", "step:2|step:3");
         is(t, b, "firstmark:map", "step:1|step:2|step:3");
         Hooks.signal(a, "lamp:firstmark");
@@ -461,5 +463,82 @@ public final class Play {
     /** What an earlier test did for everybody counts no more. */
     public static void nothingFinished(net.minecraft.server.MinecraftServer s) {
         Save.of(s).all.clear();
+    }
+
+    public static void callers(GameTestHelper t) {
+        ServerPlayer p = fresh(t);
+        int tested = 0;
+        var data = dev.worldkeepers.mob.MobData.of(p.server);
+        for (var boss : Bosses.all()) if (boss.last()) {
+            String ns = boss.ns(), id = boss.mobs().getFirst(), item = strings(boss.json(), "need").getFirst();
+            JsonObject quest = all("quests").values().stream().filter(q -> objects(q, "steps").stream().anyMatch(s -> strings(s, "want").contains("won:" + boss.place()))).findFirst().orElseThrow();
+            JsonObject step = objects(quest, "steps").stream().filter(s -> strings(s, "want").contains("won:" + boss.place())).findFirst().orElseThrow();
+            String missing = Summons.text(p, step), take = str(step, "text", "");
+            t.assertTrue(missing.startsWith("Craft ") && !Ways.of(p, quest, step).line().isBlank(), ns + " needs no parts: " + missing);
+            p.getEnderChestInventory().setItem(0, boss.summon());
+            t.assertTrue(Summons.text(p, step).equals(take) && Ways.of(p, quest, step).line().isEmpty(), ns + " ender chest");
+            p.getEnderChestInventory().clearContent();
+            t.assertTrue(Summons.text(p, step).equals(take), ns + " forgotten");
+            Hooks.signal(p, "summon:" + ns);
+            t.assertTrue(Summons.text(p, step).equals(missing), ns + " used up");
+            Hooks.signal(p, "made:" + item);
+            t.assertTrue(Summons.text(p, step).equals(take), ns + " made");
+            Hooks.signal(p, "summon:" + ns);
+            p.getInventory().setItem(0, boss.summon());
+            t.assertTrue(Summons.text(p, step).equals(take), ns + " inventory");
+            p.getInventory().clearContent();
+            Hooks.signal(p, "summon:" + ns);
+            ItemStack bag = StorySystem.stack("travelersbackpack:standard");
+            var contents = net.minecraft.core.NonNullList.withSize(27, ItemStack.EMPTY);
+            contents.set(26, boss.summon());
+            bag.set(com.tiviacz.travelersbackpack.init.ModDataComponents.BACKPACK_CONTAINER,
+                    com.tiviacz.travelersbackpack.components.BackpackContainerContents.fromItems(27, contents));
+            p.getInventory().setItem(0, bag);
+            t.assertTrue(dev.worldkeepers.combat.Forge.carried(p, item) == 0 && Summons.text(p, step).equals(take), ns + " packed");
+            p.getInventory().clearContent();
+            Hooks.signal(p, "summon:" + ns);
+            data.settle(t.getLevel(), id, p.blockPosition().above(6));
+            t.assertTrue(Summons.text(p, step).equals("Beat " + Quests.low(boss.name()) + ".") && Ways.of(p, quest, step).line().isEmpty(), ns + " already there");
+            dev.worldkeepers.mob.MobSystem.remove(p.server, id);
+            t.assertTrue(Summons.text(p, step).equals(missing), ns + " gone");
+            if (ns.equals("firstmark")) {
+                t.assertTrue(take.equals("Take the horn to the Giant's Rest and blow it."), take);
+                t.assertTrue(dev.emi.trinkets.api.TrinketItem.equipItem(p, bag) && Summons.text(p, step).equals(take), "worn backpack");
+            }
+            tested++;
+        }
+        t.assertTrue(tested == 11, "only " + tested + " bosses");
+        end(t);
+    }
+
+    public static void storage(GameTestHelper t) {
+        ServerPlayer p = fresh(t);
+        int pulls = Keeper.of(p).sub("gacha").getInt("free");
+        for (String ns : List.of("firstmark", "museum", "workshop")) {
+            String id = ns + ":storage";
+            JsonObject q = Content.get("quests", id);
+            is(t, p, id, "locked");
+            for (String prior : strings(q, "after")) {
+                var old = new Save.Quest();
+                old.done = true;
+                Save.of(p.server).own(p).quests.put(prior, old);
+            }
+            is(t, p, id, "new");
+            if (ns.equals("firstmark")) {
+                Quests.start(p, id);
+                Hooks.signal(p, "got:firstmark:steel_chest");
+                is(t, p, id, "step:1|step:2");
+                Hooks.signal(p, "craft:firstmark:steel_chest");
+                is(t, p, id, "step:2");
+                t.assertTrue(Quests.journal(p).toString().contains("\"items\":[\"toms_storage:inventory_connector\",\"toms_storage:storage_terminal\"]"), "no pictures for the first terminal");
+            }
+            fulfil(p, q);
+            Quests.start(p, id);
+            is(t, p, id, "done");
+            Quests.start(p, id);
+            t.assertTrue(Keeper.of(p).sub("gacha").getInt("free") == ++pulls, id + " wrong number of free pulls");
+            for (String spec : strings(q, "reward")) t.assertTrue(StorySystem.count(p, StorySystem.id(spec)) == StorySystem.amount(spec), id + " " + spec);
+        }
+        end(t);
     }
 }

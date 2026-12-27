@@ -14,7 +14,7 @@ import net.minecraft.world.phys.Vec3;
 
 import java.util.*;
 
-/** An extra weapon: a family with a single member, one fixed strength and no levels. Its {@link Power} comes from the class of its world, how to get it stands in {@link Extras}. */
+/** One weapon per family. Its world supplies the power and Extras supplies the plan. */
 public final class Relic extends Family {
     private static final Map<String, Power> POWERS = new HashMap<>();
     private static final Power NONE = new Power() {};
@@ -22,9 +22,10 @@ public final class Relic extends Family {
 
     public static final int COLOR = 0xFFD060;
     /** The name of the key in the controls. */
-    public static final String KEY = "Extra weapon skill";
+    public static final String KEY = "Special weapon skill";
     /** item: its id. world: the one it belongs to in the plan. */
     public final String effect, skill, item, world;
+    public final Extras.Extra extra;
     public final int cooldown;
     private final float strength;
 
@@ -35,9 +36,9 @@ public final class Relic extends Family {
         skill = Content.str(r, "skill", "");
         cooldown = Content.integer(r, "cooldown", 160);
         item = Content.str(Content.objects(json, "weapons").getFirst(), "item", "");
-        Extras.Extra x = Extras.ALL.get(item);
-        if (x == null) throw new IllegalStateException(item + " is no extra weapon in design/rare.py");
-        world = x.world();
+        extra = Extras.ALL.get(item);
+        if (extra == null) throw new IllegalStateException(item + " is no special weapon in design/rare.py");
+        world = extra.world();
         strength = Content.obj(Design.section("numbers"), "weapon").get("" + Design.layer(world)).getAsFloat();
     }
 
@@ -84,8 +85,23 @@ public final class Relic extends Family {
     }
 
     /** One good hit: the set of its world at level 1, before the share of its type. Never more. */
-    public float strength() {
-        return strength;
+    public float strength(ItemStack s) {
+        return s.has(CombatSystem.FORGED) ? (float) dev.worldkeepers.core.Balance.weapon(s.get(CombatSystem.FORGED) - 1) : strength;
+    }
+
+    float damage(ItemStack s) {
+        float share = switch (extra.rank()) {
+            case 0 -> .40f;
+            case 1 -> .50f;
+            default -> effect.equals("empty_throne:paper_dart") ? 1.08f : .72f;
+        };
+        return strength(s) * share;
+    }
+
+    /** As strong as the first set of that world, never weaker than it was. */
+    public static ItemStack forge(ItemStack s, String ns) {
+        if (s.getItem() instanceof Weapon w && w.family instanceof Relic r && Design.layer(ns) > Math.max(Design.layer(r.world), s.getOrDefault(CombatSystem.FORGED, 0))) s.set(CombatSystem.FORGED, Design.layer(ns));
+        return s;
     }
 
     public static boolean owned(ServerPlayer p, String id) {
@@ -93,13 +109,15 @@ public final class Relic extends Family {
     }
 
     /** The whole tooltip under the name. */
-    void lines(List<Component> out, Weapon w) {
+    void lines(List<Component> out, Weapon w, ItemStack s) {
         String kind = w.type.id();
-        out.add(Component.literal("Extra weapon · " + kind.substring(0, 1).toUpperCase(Locale.ROOT) + kind.substring(1) + " · " + Math.round(strength * w.type.power) + " damage").withStyle(ChatFormatting.GRAY));
+        out.add(Component.literal(extra.rarity() + " special weapon · " + extra.owner()).withStyle(x -> x.withColor(extra.color())));
+        out.add(Component.literal("Use it for: " + extra.best()).withStyle(ChatFormatting.GRAY));
+        out.add(Component.literal(kind.substring(0, 1).toUpperCase(Locale.ROOT) + kind.substring(1) + " · " + Math.round(damage(s) * w.type.power) + " damage").withStyle(ChatFormatting.GRAY));
         Tips.wrap(out, w.type.text(), 0xA8A8A8);
         Tips.wrap(out, text, bright);
         // The client puts the player's own key here.
-        out.add(Component.literal("Skill: [").append(Component.keybind(KEY)).append("], again after " + Math.round(cooldown / 20f) + " seconds").withStyle(s -> s.withColor(COLOR)));
+        out.add(Component.literal("Skill: [").append(Component.keybind(KEY)).append("], again after " + Math.round(cooldown / 20f) + " seconds").withStyle(x -> x.withColor(extra.color())));
     }
 
     /** The first time somebody gets it. */
@@ -108,7 +126,7 @@ public final class Relic extends Family {
         Strike.puff(p, p.position().add(0, 1, 0), ParticleTypes.TOTEM_OF_UNDYING, 50, .5, .4);
         Vis.ring(p.serverLevel(), p.position().add(0, .1, 0), 6, bright, 20);
         Vis.pillar(p.serverLevel(), p.position(), 1.2f, 14, bright, 40);
-        p.sendSystemMessage(Component.literal("You got ").append(new ItemStack(w).getDisplayName()).append(", an extra weapon."));
+        p.sendSystemMessage(Component.literal("You got ").append(new ItemStack(w).getDisplayName()).append(", a special weapon."));
         Hooks.signal(p, "worldkeepers:relic");
     }
 

@@ -69,6 +69,21 @@ public final class HandScenes {
             window(mc, 854, 480, 2);
         }, 5, ""));
         roll("hands", all);
+
+        List<Shot> special = new java.util.ArrayList<>();
+        special.add(all.getFirst());
+        for (String id : List.of(
+                "firstmark:landlords_keys", "events:tenth_sack", "firstmark:last_call", "firstmark:good_ladle",
+                "museum:do_not_touch", "museum:one_valley", "night_shift:night_mop", "workshop:tagalong",
+                "workshop:house_brush", "workshop:other_down", "workshop:glue_stick", "buried_sun:night_lantern",
+                "buried_sun:kettle", "buried_sun:icicle_knives", "last_migration:follow_me", "last_migration:back_door",
+                "events:the_last_peg", "sleeping_kingdom:lights_out", "bone_orchard:sows_hat", "bone_orchard:passing_bell",
+                "bone_orchard:rib_bow", "borrowed_moon:pocket_moon", "night_shift:time_puncher", "seventh_expedition:twelfth_coat",
+                "false_heaven:running_stitch", "false_heaven:four_all", "false_heaven:high_five", "empty_throne:best_umbrella")) {
+            special.add(new Shot(mc -> Scenes.command(mc, "item replace entity @s weapon.mainhand with " + id), 12, "special_" + id.split(":")[1]));
+        }
+        special.add(all.getLast());
+        roll("special_hands", special);
     }
 
     public static void roll(String name, List<Shot> shots) {

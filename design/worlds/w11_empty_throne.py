@@ -45,7 +45,7 @@ raw('seal_of_office', 'Crown Core', 'boss', 'The Chalk King drops 3, all for you
 raw('kings_chalk', "King's Chalk", 'boss', 'The Chalk King breaks into 8 pieces. Use them all for your own throne.', where='chair_hall', new=True)
 
 # --- first steps ---
-item('world_map', 'Palace Map', 'Right-click it to open your map (or press M). It draws the land and shows every place of the palace and the throne.', type='gear', new=True)
+item('world_map', 'Palace Map', 'Right-click once. The paper disappears. Press M to reopen. It draws the land and shows every place of the palace and the throne.', type='gear', new=True)
 craft('world_map', 'PPP/PFP/PPP', P='mc:paper', F='mc:feather')
 item('state_timber', 'Palace Timber', 'Dark Oak Logs cut with a saw. For handles and for your own throne.')
 make('saw', 'state_timber*4', 'mc:dark_oak_log')
@@ -198,7 +198,7 @@ person('phyllis', 'Phyllis', 'the lamp keeper', 'Under the ten big lamps, on her
 person('basil', 'Basil', 'the gardener', 'The Palace Garden, with a bucket of green paint', was='Basil Munt')
 
 quest('map', 'The Biggest House of All', 'tolly', 'There you are! More rooms in this palace than I have sheets of paper! Get me a feather from those geese and we\'ll draw the map together.',
-      [('Get a feather from the Queue Geese in the Palace Garden.', 'mc:feather'), ('Craft the Palace Map at a crafting table.', 'world_map')], 100, 'The map shows the three courts and the throne')
+      [('Get a feather from the Queue Geese in the Palace Garden.', 'mc:feather'), ('Craft the Palace Map and right-click it.', 'world_map')], 100, 'The map shows the three courts and the throne')
 quest('gold', 'Royal Gold', 'marta', 'Yes, it\'s me! I carried my hammer through ten worlds for this gold. Search the old coaches for golden handles. They\'re just right for your weapon.',
       [('Crush, wash and melt your first Royal Gold.', 'gilt_lead'), ('Take golden handles off the old coaches in the Coach House.', 'coach_handle'), ('Craft the Royal Weapon for your class at a crafting table.', 'weapon1')], 180, 'Five Bell Metal and two Blaze Cakes, before you start: enough gold for the whole set')
 quest('ruby', 'Red Stones, White Hills', 'basil', 'The white paper eats more of my garden every night. Please collect those red stones! Make armor first. The costumes in the old theater have real white fur. I wore one once.',
@@ -218,7 +218,7 @@ quest('maxed', 'The Best There Is', 'marta', 'One jewel for your weapon, one for
 quest('crown', 'A Crown for the Chalk King', 'tolly', 'The Chalk King wants a crown more than anything. Let\'s make one and he\'ll come to us. I drew you a picture of all five parts.',
       [('Craft the Royal Crown. Its picture shows every part.', 'royal_crown')], 300)
 quest('king', 'The Empty Throne', 'nora', 'Put the crown on the throne and he\'ll come. All the lamps are lit and we\'re all behind you. This time nobody has to fight alone.',
-      [('Put the crown on the empty throne and beat the Chalk King.', 'beat:chair_hall')], 450, "1 skill point, 3 Crown Cores and 8 pieces of King's Chalk", points=1)
+      [('Put the Royal Crown on the empty throne.', 'beat:chair_hall')], 450, "1 skill point, 3 Crown Cores and 8 pieces of King's Chalk", points=1)
 quest('throne', 'Your Own Throne', 'marta', 'One last thing. It\'s our biggest project yet. It takes a core from every world. After this, I\'ll have taught you all I know.',
       [('Get one core from every world. Call an old boss again if one is missing.', 'firstmark:waystone_chip museum:stopped_minute workshop:master_rivet buried_sun:solar_core last_migration:milestone sleeping_kingdom:wink bone_orchard:wishbone borrowed_moon:lunar_fragment seventh_expedition:hard_lesson false_heaven:held_breath seal_of_office'),
        ('Craft the Throne of All Worlds. Then you\'re all done!', 'world_throne')], 300, 'Sit on it at home and travel to any world')

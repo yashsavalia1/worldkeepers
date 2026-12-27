@@ -28,7 +28,7 @@ World 4 is **The Buried Sun**, a huge cave with one small sun hanging from the c
 
 - **A clear way through every world.** Craft the map, gather, craft your set, clear the dungeons, call the boss, build the portal. Play worlds 4, 5 and 6 in any order. Then do the same for 7, 8 and 9.
 - **Eleven sets.** Each world has a weapon for each of the <!--n:classes-->6<!--/--> classes and its own armor. Each set has five levels and its own powers. You can craft all 165 weapons and 44 armor pieces without relying on luck.
-- **81 extra weapons.** Each does something no other weapon can, and each has one sure way to get it.
+- **84 special weapons,** 14 for each class, from Rare to Legendary. Each does something no other weapon can. Find them, or win them at the capsule machine.
 - **Dungeons** are different each time, with a miniboss at the end. Each player gets their own loot from the chests in every world.
 - **Call bosses yourself** with an item you craft. You get a warning before each heavy attack so you can dodge. Choose from four difficulty levels, from Gentle to Merciless, and switch anytime.
 - **Raids, hunts and a fair** come along while you play. Stop thieves from taking your food, follow footprints to a giant beast, or win prizes at four small games.

@@ -10,6 +10,7 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 
+import java.util.List;
 import java.util.Set;
 import java.util.function.Supplier;
 import java.util.stream.Collectors;
@@ -54,6 +55,11 @@ public final class Backpack {
 
     /** Every item that makes a backpack bigger. */
     public static final Supplier<Set<String>> UPS = Suppliers.memoize(() -> IntStream.range(0, Storage.list("steps").size()).mapToObj(Backpack::item).collect(Collectors.toSet()));
+
+    public static List<ItemStack> contents(ItemStack stack) {
+        var contents = stack.get(com.tiviacz.travelersbackpack.init.ModDataComponents.BACKPACK_CONTAINER);
+        return contents == null ? List.of() : contents.getItems();
+    }
 
     /** The one on the player's back. */
     public static ItemStack worn(Player p) {

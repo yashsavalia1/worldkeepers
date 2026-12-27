@@ -22,6 +22,7 @@ public final class Spots {
     private Spots() {}
 
     static void init() {
+        dev.worldkeepers.world.Doubles.init();
         for (String kind : List.of("item", "sign")) WorldSystem.onMark(kind, (level, arg, pos, site) -> add(level, kind, arg, pos));
     }
 
@@ -34,7 +35,7 @@ public final class Spots {
     }
 
     private static boolean visible(ServerPlayer p, Save.Spot s) {
-        if (s.kind().equals("sign")) return true;
+        if (s.kind().equals("sign")) return !s.arg().startsWith("The pipes have two empty spots.");
         String item = StorySystem.id(s.arg());
         // What only a taken out quest asked for does not lie about any more.
         return StorySystem.known(item) && BACK.getOrDefault(p.getUUID() + s.key(), 0) <= p.server.getTickCount() && StorySystem.count(p, item) < 1;

@@ -44,7 +44,6 @@ public final class Hud {
     private static String lastQuest = "";
     private static float gauge, lastGauge;
     private static final int COMBO = 26;
-    private static final Map<Integer, Float> HEALTH = new HashMap<>();
     private static int left, comboAge = COMBO, comboStep;
     /** How far right and down our things at the left edge reach. */
     static int wide, covered;
@@ -92,7 +91,6 @@ public final class Hud {
         NAMES.clear();
         showing = null;
         lastQuest = "";
-        HEALTH.clear();
         Next.asked = 0;
         waiting = null;
         alarm = 0;
@@ -257,7 +255,6 @@ public final class Hud {
         Score.tick(mc);
         combo(mc);
         heart(mc);
-        numbers(mc);
     }
 
     private static void sound(Minecraft mc, String name, float volume) {
@@ -285,26 +282,6 @@ public final class Hud {
             mc.getSoundManager().stop(heart);
             heart = null;
         }
-    }
-
-    /** The client sees the health of everybody near, so the numbers need nobody's help. */
-    private static void numbers(Minecraft mc) {
-        if (!UiOptions.now.numbers) {
-            HEALTH.clear();
-            return;
-        }
-        Map<Integer, Float> now = new HashMap<>();
-        for (LivingEntity e : mc.level.getEntitiesOfClass(LivingEntity.class, mc.player.getBoundingBox().inflate(32), e -> e != mc.player)) {
-            float health = e.getHealth(), before = HEALTH.getOrDefault(e.getId(), health);
-            now.put(e.getId(), health);
-            // What a large creature shows is scaled down to the game's limit.
-            double real = e instanceof WkMob m ? Math.max(1, m.def().health / m.getMaxHealth()) : 1, lost = (before - health) * real;
-            if (lost < .5) continue;
-            double r = e.getBbWidth() * .5 + .3, a = Math.random() * Math.PI * 2;
-            ClientFx.number(e.position().add(Math.cos(a) * r, e.getBbHeight() * (.55 + Math.random() * .4), Math.sin(a) * r), String.valueOf(Math.round(lost)), lost >= e.getMaxHealth() * real * .12 ? 0xFFB02E : 0xF6F1E4);
-        }
-        HEALTH.clear();
-        HEALTH.putAll(now);
     }
 
     private static String signature(JsonObject q) {

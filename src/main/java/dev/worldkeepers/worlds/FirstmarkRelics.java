@@ -29,8 +29,16 @@ final class FirstmarkRelics {
         Extras.init();
         Relic.add("firstmark:good_ladle", new Power() {
             @Override
-            public void slam(ServerPlayer p, ItemStack s, Vec3 at, float radius, float damage) {
+            public void shot(ServerPlayer p, ItemStack s, Shot shot, boolean full) {
                 if (Blows.count(p, "ladle", 3) < 3) return;
+                var end = shot.onEnd;
+                shot.onEnd = (b, at) -> {
+                    end.accept(b, at);
+                    if (b.owner() != null) ring(b.owner(), at, b.damage);
+                };
+            }
+
+            private void ring(ServerPlayer p, Vec3 at, float damage) {
                 Blows.around(p, at, 5).forEach(e -> Blows.stun(e, 34));
                 Vis.ring(p.serverLevel(), at.add(0, .1, 0), 5, 0xE8A04A, 12);
                 Blows.say(p, at.add(0, 2, 0), "DINNER!", 0xE8A04A, 1.4f);

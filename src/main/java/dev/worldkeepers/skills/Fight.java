@@ -3,6 +3,9 @@ package dev.worldkeepers.skills;
 import dev.worldkeepers.Worldkeepers;
 import dev.worldkeepers.combat.Blows;
 import dev.worldkeepers.combat.CombatSystem;
+import dev.worldkeepers.combat.Relic;
+import dev.worldkeepers.combat.Shot;
+import dev.worldkeepers.combat.Weapon;
 import dev.worldkeepers.core.*;
 import dev.worldkeepers.mob.WkMob;
 import dev.worldkeepers.mob.WkNpc;
@@ -104,17 +107,23 @@ final class Fight {
 
     static boolean mine(ServerPlayer p, ItemStack stack) {
         Tree.Clazz c = Tree.of(Keeper.of(p).tag());
+        if (stack.getItem() instanceof Weapon w && w.family instanceof Relic) return c != null && c.id().equals(w.type.owner(w));
         String type = type(stack);
         return c != null && type != null && (c.weapons().contains(type) || type.equals(c.heavy()) && Nodes.has(p, "mastery3"));
     }
 
     static boolean armed(ServerPlayer p) {
+        if (p.getMainHandItem().getItem() instanceof Weapon w && w.family instanceof Relic) return mine(p, p.getMainHandItem());
         return mine(p, p.getMainHandItem()) || mine(p, p.getOffhandItem());
     }
 
     /** 70 percent for the weapon of another class, a tenth more for each mastery with the right one. */
     static float factor(ServerPlayer p) {
         ItemStack stack = type(p.getMainHandItem()) == null ? p.getOffhandItem() : p.getMainHandItem();
+        return factor(p, stack);
+    }
+
+    private static float factor(ServerPlayer p, ItemStack stack) {
         if (Tree.of(Keeper.of(p).tag()) == null || type(stack) == null) return 1;
         if (!mine(p, stack)) return .7f;
         return 1 + (Nodes.has(p, "mastery1") ? .1f : 0) + (Nodes.has(p, "mastery2") ? .1f : 0) + (Nodes.has(p, "mastery3") ? .1f : 0);
@@ -134,8 +143,20 @@ final class Fight {
         return e instanceof Enemy || e instanceof WkMob w && w.json() != null && Content.str(w.json(), "mood", "hostile").equals("hostile") || e instanceof Mob m && m.getTarget() != null || ((LivingEntity) e).getLastHurtByMob() == p;
     }
 
+    private static boolean picked(ServerPlayer p, Entity e) {
+        State s = state(p);
+        return s.picked == e && s.on("picked") && Hooks.mayHurt(p, e);
+    }
+
+    static void pick(ServerPlayer p, State s) {
+        Vec3 eye = p.getEyePosition(), to = eye.add(p.getLookAngle().scale(48));
+        EntityHitResult hit = ProjectileUtil.getEntityHitResult(p.level(), p, eye, to, new AABB(eye, to).inflate(1), e -> Hooks.mayHurt(p, e), .3f);
+        s.picked = hit != null && p.hasLineOfSight(hit.getEntity()) ? (LivingEntity) hit.getEntity() : null;
+        s.set("picked", 100);
+    }
+
     static List<LivingEntity> foes(ServerPlayer p, Vec3 at, double r) {
-        List<LivingEntity> out = p.level().getEntitiesOfClass(LivingEntity.class, AABB.ofSize(at, r * 2 + 2, r * 2 + 2, r * 2 + 2), e -> foe(p, e) && e.getBoundingBox().distanceToSqr(at) <= r * r);
+        List<LivingEntity> out = p.level().getEntitiesOfClass(LivingEntity.class, AABB.ofSize(at, r * 2 + 2, r * 2 + 2, r * 2 + 2), e -> (foe(p, e) || picked(p, e)) && e.getBoundingBox().distanceToSqr(at) <= r * r);
         out.sort(Comparator.comparingDouble(e -> e.distanceToSqr(at)));
         return out;
     }
@@ -159,7 +180,7 @@ final class Fight {
     /** The foe in the crosshair, with some help for the hand. */
     static LivingEntity aim(ServerPlayer p, double range) {
         Vec3 eye = p.getEyePosition(), look = p.getLookAngle();
-        EntityHitResult hit = ProjectileUtil.getEntityHitResult(p.level(), p, eye, eye.add(look.scale(range)), p.getBoundingBox().expandTowards(look.scale(range)).inflate(1), e -> foe(p, e), .3f);
+        EntityHitResult hit = ProjectileUtil.getEntityHitResult(p.level(), p, eye, eye.add(look.scale(range)), p.getBoundingBox().expandTowards(look.scale(range)).inflate(1), e -> foe(p, e) || picked(p, e), .3f);
         if (hit != null && p.hasLineOfSight(hit.getEntity())) return (LivingEntity) hit.getEntity();
         LivingEntity best = null;
         double bestDot = .94;
@@ -573,14 +594,16 @@ final class Fight {
 
     private static float outgoing(ServerPlayer p, LivingEntity t, DamageSource src, float amount) {
         if (depth > 0) return amount;
-        float m = factor(p);
+        ItemStack fired = src.getDirectEntity() instanceof Shot shot ? shot.weapon : ItemStack.EMPTY;
+        boolean special = fired.getItem() instanceof Weapon w && w.family instanceof Relic;
+        float m = special ? factor(p, fired) : factor(p);
         if (!foe(p, t) && !Hooks.mayHurt(p, t)) return amount * m;
         State s = state(p);
         s.set("fight", 200);
         Kit kit = Kit.of(p);
         boolean melee = src.getDirectEntity() == p;
         // A tap while the arm still swings is no hit.
-        if (kit == null || !armed(p) || src.getDirectEntity() instanceof Knife || melee && amount < .4 * p.getAttributeValue(Attributes.ATTACK_DAMAGE)) {
+        if (kit == null || (special ? !mine(p, fired) : !armed(p)) || src.getDirectEntity() instanceof Knife || melee && amount < .4 * p.getAttributeValue(Attributes.ATTACK_DAMAGE)) {
             Trials.plain(s, t);
             return amount * m;
         }

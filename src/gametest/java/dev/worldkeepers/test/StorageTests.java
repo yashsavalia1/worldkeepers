@@ -11,6 +11,10 @@ import com.tom.storagemod.menu.StorageTerminalMenu;
 import com.tom.storagemod.util.TerminalSyncManager;
 import dev.worldkeepers.core.Design;
 import dev.worldkeepers.storage.Backpack;
+import dev.worldkeepers.story.Quests;
+import com.tom.storagemod.block.AbstractInventoryHopperBlock;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.phys.BlockHitResult;
 import net.fabricmc.fabric.api.gametest.v1.FabricGameTest;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -76,7 +80,9 @@ public final class StorageTests implements FabricGameTest {
                 saw[0] = "at once " + list(menu(t, p)).size() + " kinds";
             })
             .thenWaitUntil(() -> t.assertTrue(has(p, Items.DIAMOND, 5) && has(p, Items.EMERALD, 3), "the list is not complete: " + list(menu(t, p))))
+            .thenIdle(3)
             .thenExecute(() -> {
+                for (String key : List.of("storage:terminal", "storage:cable", "storage:remote")) t.assertTrue(Quests.recorded(p, key), "no credit for " + key);
                 t.assertTrue(te(far, terminal).getSlotCount() == 270, "270 slots expected (216 + 54), a double chest counts once: " + te(far, terminal).getSlotCount());
                 menu(t, p).onInteract(stored(Items.DIAMOND, 5), TerminalSyncManager.SlotAction.SHIFT_PULL, false);
                 menu(t, p).onInteract(stored(Items.EMERALD, 3), TerminalSyncManager.SlotAction.SHIFT_PULL, false);
@@ -107,6 +113,41 @@ public final class StorageTests implements FabricGameTest {
                 CombatTests.leave(p);
             })
             .thenSucceed();
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 800, batch = "storage_local")
+    public void realTransfer(GameTestHelper t) {
+        ServerPlayer p = CombatTests.player(t);
+        ServerLevel level = t.getLevel();
+        BlockPos hub = t.absolutePos(new BlockPos(3, 1, 4)), terminal = hub.north();
+        BlockPos source = hub.above(3), chest = hub.east();
+        level.setBlockAndUpdate(chest, block("firstmark:steel_chest").defaultBlockState());
+        level.setBlockAndUpdate(hub, block("toms_storage:inventory_connector").defaultBlockState());
+        level.setBlockAndUpdate(terminal, block("toms_storage:storage_terminal").defaultBlockState().setValue(AbstractStorageTerminalBlock.FACING, Direction.SOUTH));
+        level.setBlockAndUpdate(hub.above(), block("toms_storage:inventory_cable").defaultBlockState().setValue(InventoryCableBlock.UP, true).setValue(InventoryCableBlock.DOWN, true));
+        level.setBlockAndUpdate(hub.above(2), block("toms_storage:basic_inventory_hopper").defaultBlockState()
+                .setValue(AbstractInventoryHopperBlock.FACING, Direction.DOWN).setValue(AbstractInventoryHopperBlock.ENABLED, true));
+        level.setBlockAndUpdate(source, Blocks.CHEST.defaultBlockState());
+        Container input = (Container) level.getBlockEntity(source);
+        t.startSequence().thenIdle(60).thenExecute(() -> {
+            level.getBlockState(terminal).useWithoutItem(level, p, new BlockHitResult(terminal.getCenter(), Direction.NORTH, terminal, true));
+            menu(t, p);
+        }).thenIdle(10).thenExecute(() -> {
+            for (String key : List.of("storage:terminal", "storage:cable", "storage:hopper", "storage:remote")) t.assertFalse(Quests.recorded(p, key), "early credit for " + key);
+            input.setItem(0, new ItemStack(Items.APPLE, 3));
+        }).thenWaitUntil(() -> {
+            t.assertTrue(((Container) level.getBlockEntity(chest)).countItem(Items.APPLE) > 0, "nothing moved");
+            t.assertTrue(Quests.recorded(p, "storage:hopper"), "hopper moved an item without credit");
+        }).thenExecute(() -> {
+            p.closeContainer();
+            level.setBlockAndUpdate(hub.west(), Blocks.CHEST.defaultBlockState());
+            level.getBlockState(terminal).useWithoutItem(level, p, new BlockHitResult(terminal.getCenter(), Direction.NORTH, terminal, true));
+        }).thenWaitUntil(() -> t.assertTrue(Quests.recorded(p, "storage:terminal"), "two chests, no credit"))
+            .thenExecute(() -> {
+                t.assertFalse(Quests.recorded(p, "storage:cable") || Quests.recorded(p, "storage:remote"), "local storage counts as remote");
+                p.closeContainer();
+                CombatTests.leave(p);
+            }).thenSucceed();
     }
 
     private static void asleep(GameTestHelper t, ServerLevel far, BlockPos... at) {

@@ -38,7 +38,7 @@ public final class BoneOrchardTests implements FabricGameTest {
             n++;
             t.assertTrue(r.power().getClass().getName().contains("BoneOrchardRelics"), r.effect + " does nothing");
         }
-        t.assertTrue(n == 7, "7 extra weapons, not " + n);
+        t.assertTrue(n == 8, "8 special weapons, not " + n);
         for (String place : List.of("boar_farm", "skull", "compost_pit", "giants_hand")) for (String mob : Bosses.of(NS + "/" + place).mobs()) t.assertTrue(MobDef.ALL.containsKey(mob), "nobody plays " + mob);
         for (String who : List.of("marrow_grub", "root_boar", "bindweed", "skull_bees", "echo_heron", "mite", "pickbone", "wrong_bone", "ribwalker", "skullet", "snapjaw", "puffcap", "skull_choir", "bone_copy")) t.assertTrue(MobDef.ALL.containsKey(P + who), who + " is missing");
         for (String gone : List.of("bellwether", "unnamed", "little_finger", "mulch_walking", "hollow", "amber_folk")) t.assertTrue(!MobDef.ALL.containsKey(P + gone), gone + " is still there");

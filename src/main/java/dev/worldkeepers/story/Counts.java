@@ -88,6 +88,7 @@ final class Counts {
         List<ItemStack> bag = StorySystem.bag(p);
         bag.addAll(Accessories.stacks(p));
         owned(p, bag);
+        Summons.look(p, bag);
         for (String g : GEAR) Quests.raise(p, g, Sets.level(p, g.substring(g.indexOf(':') + 1), g.substring(0, g.indexOf(':'))));
         if (bag.stream().anyMatch(s -> s.getItem() instanceof Weapon && s.isEnchanted())) Quests.raise(p, "enchanted", 1);
         for (String w : TOOLS) for (int i = 3; i > 0; i--) if (ToolSteps.owns(p, w, i)) {

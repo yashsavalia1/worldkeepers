@@ -66,6 +66,10 @@ public final class HelperRenderer extends EntityRenderer<Helper> {
         float body = Mth.rotLerp(partial, e.yBodyRotO, e.yBodyRot), swing = e.walkAnimation.position(partial), amount = Math.min(1, e.walkAnimation.speed(partial)), age = e.tickCount + partial;
         if (look.startsWith("mob:")) {
             if (Content.get("mobs", id) == null && Content.get("npcs", id) == null) return false;
+            if (e instanceof Helper h) {
+                MobClient.friend(id, h, h.swung() + partial, h.step(), false, size, argb, partial, pose, buffers, light);
+                return true;
+            }
             pose.pushPose();
             pose.scale(size, size, size);
             MobClient.draw(id, pose, buffers, light, age, swing, amount, body, argb);

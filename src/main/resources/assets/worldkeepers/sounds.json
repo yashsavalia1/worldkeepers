@@ -1660,6 +1660,121 @@
    }
   ]
  },
+ "sfx.gacha_lever": {
+  "subtitle": "A capsule machine",
+  "sounds": [
+   "worldkeepers:sfx/gacha_lever"
+  ]
+ },
+ "sfx.gacha_whirl": {
+  "sounds": [
+   "worldkeepers:sfx/gacha_whirl"
+  ]
+ },
+ "sfx.gacha_whirl_long": {
+  "sounds": [
+   "worldkeepers:sfx/gacha_whirl_long"
+  ]
+ },
+ "sfx.gacha_drop": {
+  "sounds": [
+   "worldkeepers:sfx/gacha_drop_1",
+   "worldkeepers:sfx/gacha_drop_2",
+   "worldkeepers:sfx/gacha_drop_3"
+  ]
+ },
+ "sfx.gacha_roll": {
+  "sounds": [
+   "worldkeepers:sfx/gacha_roll_1",
+   "worldkeepers:sfx/gacha_roll_2",
+   "worldkeepers:sfx/gacha_roll_3"
+  ]
+ },
+ "sfx.gacha_shake": {
+  "sounds": [
+   "worldkeepers:sfx/gacha_shake_1",
+   "worldkeepers:sfx/gacha_shake_2",
+   "worldkeepers:sfx/gacha_shake_3"
+  ]
+ },
+ "sfx.gacha_swell_white": {
+  "sounds": [
+   "worldkeepers:sfx/gacha_swell_white"
+  ]
+ },
+ "sfx.gacha_swell_green": {
+  "sounds": [
+   "worldkeepers:sfx/gacha_swell_green"
+  ]
+ },
+ "sfx.gacha_swell_blue": {
+  "sounds": [
+   "worldkeepers:sfx/gacha_swell_blue"
+  ]
+ },
+ "sfx.gacha_swell_purple": {
+  "sounds": [
+   "worldkeepers:sfx/gacha_swell_purple"
+  ]
+ },
+ "sfx.gacha_swell_gold": {
+  "sounds": [
+   "worldkeepers:sfx/gacha_swell_gold"
+  ]
+ },
+ "sfx.gacha_burst_white": {
+  "sounds": [
+   "worldkeepers:sfx/gacha_burst_white"
+  ]
+ },
+ "sfx.gacha_burst_green": {
+  "sounds": [
+   "worldkeepers:sfx/gacha_burst_green"
+  ]
+ },
+ "sfx.gacha_burst_blue": {
+  "sounds": [
+   "worldkeepers:sfx/gacha_burst_blue"
+  ]
+ },
+ "sfx.gacha_burst_purple": {
+  "subtitle": "A capsule bursts",
+  "sounds": [
+   {
+    "name": "worldkeepers:sfx/gacha_burst_purple",
+    "attenuation_distance": 32
+   }
+  ]
+ },
+ "sfx.gacha_burst_gold": {
+  "subtitle": "A capsule blows open",
+  "sounds": [
+   {
+    "name": "worldkeepers:sfx/gacha_burst_gold",
+    "attenuation_distance": 48
+   }
+  ]
+ },
+ "sfx.gacha_drums": {
+  "subtitle": "A drum roll",
+  "sounds": [
+   "worldkeepers:sfx/gacha_drums"
+  ]
+ },
+ "sfx.gacha_fanfare": {
+  "subtitle": "A fanfare",
+  "sounds": [
+   {
+    "name": "worldkeepers:sfx/gacha_fanfare",
+    "attenuation_distance": 48
+   }
+  ]
+ },
+ "sfx.gacha_swing": {
+  "sounds": [
+   "worldkeepers:sfx/gacha_swing"
+  ]
+ },
  "sfx.victory": {
   "subtitle": "Victory",
   "sounds": [

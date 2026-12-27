@@ -40,7 +40,7 @@ raw('eighty_eighth_helm', "Knight's Helmet", 'miniboss', 'The Old Knight drops 4
 raw('stopped_minute', 'Clock Core', 'boss', 'The Museum Guard drops 4. Keep one. You\'ll need it at the very end. Call him again for more.', where='closed_wing')
 
 # --- first steps ---
-item('world_map', 'Museum Map', 'Right-click it to open your map (or press M). It draws the land and shows every dungeon, the boss and the portal.', type='gear', new=True)
+item('world_map', 'Museum Map', 'Right-click once. The paper disappears. Press M to reopen. It draws the land and shows every dungeon, the boss and the portal.', type='gear', new=True)
 craft('world_map', ' S /SCS/ S ', S='paper_dust', C='mc:charcoal')
 item('afterbrass', 'Clock Brass', 'The metal of this world. For machines, your set and the portal.')
 make('smelt', 'afterbrass', 'brass_scrap', note='Works at once, but one for one. Washing first gives double.')
@@ -219,14 +219,14 @@ craft('farm:farmers_loupe', ' N /NGN/S  ', N='mc:gold_nugget', G='amber_glass', 
 
 # --- the people ---
 person('winnie', 'Winnie', 'the tea lady', 'The tea cart in the Museum Hall, right where you arrive', was='Winnie Tupper')
-person('dora', 'Dora', 'the cleaner', 'The Museum Hall, beside the running Press and Fan', was='Dora Finch')
+person('dora', 'Dora', 'the cleaner', 'The Museum Hall, beside the water wheel', was='Dora Finch')
 person('otto', 'Otto', 'the clockmaker', 'The forge in the Museum Hall', was='Septimus Twelvetrees')
 person('rob', 'Rob', 'the storeman', 'The gate of the Storage Yards', was='The Night Porter')
 person('lew', 'Lew', 'the ferryman', 'The Stranded Ferry', was='Lew Garrick')
 
 quest('map', 'Welcome to the Museum', 'winnie', 'A visitor, how lovely! Have some soup, dear. This place is huge, so make a map before you get lost.',
-      [('Beat Label Moths on the lawns and craft the Museum Map from their Paper Scraps.', 'world_map')], 20, 'A bowl of Pear Soup and Charcoal for the map, before you start')
-quest('press', 'Press It Flat', 'dora', 'All my brass is full of dents. That machine over there presses it flat, but it belongs to the museum. Build your own!',
+      [('Get Paper Scraps from Label Moths. Craft the Museum Map and right-click it.', 'world_map')], 20, 'A bowl of Pear Soup and Charcoal for the map, before you start')
+quest('press', 'Press It Flat', 'dora', 'All my brass is full of dents. Build a Press and fit it between the shafts by the water wheel. It will press the brass flat.',
       [('Dig up Dirty Brass on the lawns and smelt it to Clock Brass.', 'afterbrass'), ('Build a Mechanical Press and make Clock Brass Sheets.', 'create:mechanical_press brass_sheet')], 30, 'A Shaft, an Andesite Casing and a Depot, before you start')
 quest('wash', 'Wash It Clean', 'dora', 'Ugh, look at that dirt! Blow air through water and it comes off by itself. You even get twice as much brass.',
       [('Build an Encased Fan from your new sheets.', 'create:encased_fan'), ('Wash Dirty Brass with it.', 'clean_brass')], 30, 'A Shaft, an Andesite Casing and a Water Bucket, before you start')
@@ -245,10 +245,15 @@ quest('maxed', 'Ready for the Guard', 'otto', 'A clock hand for your weapon and 
 quest('alarm', 'A Very Loud Alarm Clock', 'otto', 'The Museum Guard has what you need for the portal, but he sleeps like a stone. The spare helmet makes a wonderful bell.',
       [('Craft the Clock Case, the Clock Works and the Clock Face.', 'clock_case clock_works clock_face'), ("Put them together with the Knight's Helmet to make the Alarm Clock.", 'alarm_clock')], 45)
 quest('guard', 'Wake the Guard', 'winnie', 'He\'s grumpy when he wakes up, dear. Take your Stop Watch. When he glows, he heals, so stop him right then.',
-      [('Put the Alarm Clock on the altar in the Closed Wing. Beat the Museum Guard.', 'beat:closed_wing')], 95, '1 skill point and 4 Clock Cores: 3 for the portal and 1 to keep', points=1)
+      [('Put the Alarm Clock on the altar in the Closed Wing.', 'beat:closed_wing')], 95, '1 skill point and 4 Clock Cores: 3 for the portal and 1 to keep', points=1)
 quest('portal', 'No Ship Needed', 'lew', 'My ship will never sail again. But a portal doesn\'t need water! Build one shaped like a clock and wave when you go through.',
       [('Build the round frame from Portal Marble and four Portal Clocks.', 'portal_stone portal_lamp'), ('Open the Workshop Portal with the Workshop Key.', 'portal_key')], 35)
 
+quest('storage', 'Four Thousand Crates', 'rob', 'I count every crate in the Storage Yards by hand. Can we connect the other room and put things away automatically?',
+      [('Craft a Crafting Terminal. Put it on your Inventory Connector.', 'toms:crafting_terminal'),
+       ('Run Inventory Cables from your connector to an Inventory Cable Connector on another chest.', 'toms:inventory_cable toms:inventory_cable_connector'),
+       ('Stack an Inventory Cable, a Basic Inventory Hopper and a chest. Put something in the chest.', 'toms:basic_inventory_hopper')],
+      20, 'A Wireless Terminal, two Clock Brass Chests and a free pull on the Weapon Banner', kind='side')
 quest('trial', 'Crate Practice', 'rob', 'My crates grew legs and started running around. Practice on them. They won\'t feel a thing, and I\'ll teach you something.',
       [('Beat ten Walking Crates in the Storage Yards with your second skill.', '')], 25, '1 skill point', kind='class', points=1)
 quest('soup', "Winnie's Pear Soup", 'winnie', 'Pears from the snow, Thyme from the lawn. After one bowl nothing slows you down, not even that awful light.',
@@ -258,7 +263,7 @@ quest('fish', 'Fishing Without a Sea', 'lew', 'A ferryman without fish is a sad 
 quest('moths', 'Moths in the Museum', 'dora', 'Those paper moths eat every sign in the building. Chase them off and you\'ll get a badge like the other visitors.',
       [('Beat five Label Moths on the Foggy Lawns.', ''), ('Craft the Visitor Badge.', 'visitors_pin')], 20, 'White Wool and Leather for a pair of White Gloves', kind='side')
 
-tip('See the Press and Fan running in the Museum Hall. Use them as models to build your own.')
+tip('Put your Press between the shafts in the Museum Hall. Put your Fan on the far end.')
 tip('The lighthouse beam spins all day. You can see it from the Foggy Lawns.')
 tip('Closed doors show a picture of what opens them: the Stop Watch at the lighthouse, the Gallery Key at the gallery.')
 tip('Until you bring the Alarm Clock, a faint outline of it appears on the altar.')

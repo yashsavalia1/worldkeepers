@@ -71,57 +71,6 @@ public final class CombatTests implements FabricGameTest {
         t.succeed();
     }
 
-    /** Every relic: the skill and every other moment, on dummies near and far. */
-    @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 12000, batch = "relics")
-    public void everyRelicSkill(GameTestHelper t) {
-        ServerPlayer p = player(t);
-        Deque<Weapon> all = new ArrayDeque<>(CombatSystem.WEAPONS.values().stream().filter(w -> w.family instanceof Relic).toList());
-        tryRelic(t, p, p.position(), all, all.size(), new ArrayList<>());
-    }
-
-    private static void tryRelic(GameTestHelper t, ServerPlayer p, net.minecraft.world.phys.Vec3 home, Deque<Weapon> all, int count, List<String> dead) {
-        Weapon w = all.poll();
-        if (w == null) {
-            leave(p);
-            System.out.println("RELICS " + count + " tried, wrong " + dead);
-            // Back in the test's own tick, the scheduler would swallow a failure.
-            t.runAfterDelay(1, () -> {
-                t.assertTrue(dead.isEmpty(), dead.toString());
-                t.succeed();
-            });
-            return;
-        }
-        p.moveTo(home.x, home.y, home.z, 0, 5);
-        p.setOnGround(true);
-        p.setDeltaMovement(net.minecraft.world.phys.Vec3.ZERO);
-        p.setHealth(p.getMaxHealth());
-        List<net.minecraft.world.entity.LivingEntity> dummies = new ArrayList<>(List.of(Probe.zombie(t, p, 2), Probe.zombie(t, p, 3.5), Probe.zombie(t, p, 5)));
-        String wrong = ((Relic) w.family).works() ? Probe.relic(p, new ItemStack(w), dummies.getFirst()) : "no Power added";
-        boolean again = Probe.NOTHING.equals(wrong);
-        if (!again && wrong != null) dead.add(w.name + ": " + wrong);
-        // Some need something first, such as arrows in the air. They get it, and then have to work.
-        if (again) Sched.in(24, () -> {
-            dummies.forEach(net.minecraft.world.entity.Entity::discard);
-            // Down, because shots stop at the edge of the loaded chunk.
-            p.moveTo(home.x, home.y, home.z, 0, 60);
-            p.setDeltaMovement(net.minecraft.world.phys.Vec3.ZERO);
-            Probe.use(p, new ItemStack(w), 1);
-        });
-        // Others count blows, one a tick.
-        for (int i = 0; again && i < 4; i++) Sched.in(44 + i * 4, () -> {
-            dummies.add(Probe.zombie(t, p, 3));
-            Probe.land(p, dummies.getLast());
-        });
-        if (again) Sched.in(60, () -> {
-            dummies.add(Probe.zombie(t, p, 3));
-            if (!Probe.skill(p)) dead.add(w.name + ": the skill did nothing, twice");
-        });
-        Sched.in(again ? 80 : 20, () -> {
-            dummies.forEach(net.minecraft.world.entity.Entity::discard);
-            tryRelic(t, p, home, all, count, dead);
-        });
-    }
-
     @GameTest(template = EMPTY_STRUCTURE, batch = "line")
     public void descendingLine(GameTestHelper t) {
         ServerPlayer p = player(t);

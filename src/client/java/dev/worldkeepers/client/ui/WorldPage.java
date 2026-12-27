@@ -82,10 +82,10 @@ final class WorldPage {
         int ty = Pages.head(g, UiClient.worldName(ns), px, py, pw);
         ty += Paper.text(g, Content.str(world, "problem", ""), px, ty, pw, Paper.INK) + 6;
         String map = ns + ":world_map";
-        boolean has = Content.flag(UiClient.world, "map", false) || Pages.have(map) > 0;
+        boolean has = Content.flag(UiClient.world, "map", false), carried = Pages.have(map) > 0;
         ty = Pages.part(g, "How this world goes", px, ty, pw);
-        ty = Pages.note(g, has ? "check" : "circle", has ? "You have the map. Press " + UiClient.MAP.getTranslatedKeyMessage().getString() + " to see the dungeons and the boss." : "Craft the " + Pages.name(map) + ". It shows the dungeons and the boss.", px, ty, pw, Paper.INK);
-        if (!has) ty = Pages.make(g, map, px + 15, ty, pw - 15, mx, my);
+        ty = Pages.note(g, has ? "check" : "circle", has ? "You have the map. Press " + UiClient.MAP.getTranslatedKeyMessage().getString() + " to see the dungeons and the boss." : carried ? "Right-click the " + Pages.name(map) + "." : "Craft the " + Pages.name(map) + " and right-click it.", px, ty, pw, Paper.INK);
+        if (!has && !carried) ty = Pages.make(g, map, px + 15, ty, pw - 15, mx, my);
         int weapon = SetPage.level(ns, "weapon"), armor = SetPage.level(ns, "armor"), least = Math.min(weapon, armor);
         ty = Pages.note(g, least > 0 ? "check" : "circle", "Make the " + Sets.name(ns) + " weapon and armor.", px, ty, pw, Paper.INK);
         List<JsonObject> all = Content.objects(world, "places").stream().filter(o -> Content.str(o, "kind", "").equals("dungeon")).toList();
@@ -156,13 +156,13 @@ final class WorldPage {
         return Pages.linkLeft(g, on ? "Stop navigating" : "Navigate there", px + 15, ty, mx, my, () -> TravelClient.goal(to));
     }
 
-    /** What the plan puts here: things to gather and scavenge, chests, the drop of the boss, metal and extra weapons. */
+    /** What the plan puts here: things to gather and scavenge, chests, the drop of the boss, metal and special weapons. */
     private static int loot(GuiGraphics g, String ns, String id, boolean fight, int px, int ty, int pw, int mx, int my) {
         Map<String, String> all = new LinkedHashMap<>();
         for (JsonObject raw : Content.objects(Design.world(ns), "raws")) if (Content.str(raw, "where", "").equals(id)) all.put(Content.str(raw, "id", ""), Content.str(raw, "how", ""));
         var piles = Content.list(Content.obj(Design.section("spoils"), ns), id);
         if (!piles.isEmpty()) for (String metal : piles.get(0).getAsJsonObject().keySet()) all.putIfAbsent(metal, "In the chests, and more from the miniboss.");
-        for (Extras.Extra x : Extras.ALL.values()) if (x.world().equals(ns) && x.where().equals(id) && (x.way().equals("boss") || x.way().equals("chest"))) all.put(x.id(), "Extra weapon. " + Extras.how(x.id()));
+        for (Extras.Extra x : Extras.ALL.values()) if (x.world().equals(ns) && x.where().equals(id) && (x.way().equals("boss") || x.way().equals("chest"))) all.put(x.id(), "Special weapon. " + Extras.how(x.id()) + (x.clazz().equals(dev.worldkeepers.core.Keeper.local.getString("class")) ? "" : " It's for the class " + x.owner() + ", so you get a free pull instead."));
         if (all.isEmpty()) return ty;
         ty = Pages.part(g, fight ? "What lies there" : "What you find", px, ty + 2, pw);
         for (var e : all.entrySet()) {

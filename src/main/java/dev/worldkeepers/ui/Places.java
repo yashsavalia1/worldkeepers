@@ -15,13 +15,13 @@ import dev.worldkeepers.core.Keeper;
 import dev.worldkeepers.mob.WkMob;
 import dev.worldkeepers.mob.WkNpc;
 import dev.worldkeepers.story.Quests;
-import dev.worldkeepers.story.StorySystem;
 import dev.worldkeepers.world.Gate;
 import dev.worldkeepers.world.Spread;
 import dev.worldkeepers.world.WorldSystem;
 import dev.worldkeepers.worlds.LastMigration;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
+import net.fabricmc.fabric.api.event.player.UseItemCallback;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.GlobalPos;
@@ -30,7 +30,10 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
 import net.minecraft.Util;
+import net.minecraft.world.InteractionResultHolder;
 
 import java.io.DataInputStream;
 import java.util.ArrayList;
@@ -48,9 +51,7 @@ final class Places {
     /** What a player was last told, so nothing is sent twice. */
     private static final class Told {
         String map = "", site = "", zone = "", ns = "", world = "";
-        /** Whose sheet the client has, and whether it unrolls as soon as it is there. */
         Atlas atlas;
-        boolean fresh;
         final Map<String, Long> names = new HashMap<>();
     }
 
@@ -83,11 +84,17 @@ final class Places {
             }
             if (players.size() > 1 && server.getTickCount() % 10 == 0) tellOthers(players);
         });
-        Hooks.onSignal((p, id, count) -> {
-            if (id.equals("made:" + ns(p) + ":world_map") && learn(p, true)) {
-                tellWorld(p);
-                tellAtlas(p);
+        UseItemCallback.EVENT.register((player, level, hand) -> {
+            var stack = player.getItemInHand(hand);
+            var id = BuiltInRegistries.ITEM.getKey(stack.getItem());
+            String ns = id.getNamespace();
+            if (player.isSpectator() || !id.getPath().equals("world_map") || Design.world(ns).isEmpty()) return InteractionResultHolder.pass(stack);
+            if (player instanceof ServerPlayer p) {
+                stack.shrink(1);
+                level.playSound(null, p.blockPosition(), SoundEvents.BOOK_PAGE_TURN, SoundSource.PLAYERS, 1, 1);
+                learn(p, ns);
             }
+            return InteractionResultHolder.success(stack);
         });
         ServerPlayConnectionEvents.DISCONNECT.register((handler, server) -> TOLD.remove(handler.player.getUUID()));
         ServerLifecycleEvents.SERVER_STOPPED.register(server -> {
@@ -251,8 +258,6 @@ final class Places {
             all.add(o);
         }
         out.addProperty("ns", ns);
-        // Whoever has made it once knows the way, wherever the paper is now.
-        learn(p, false);
         boolean map = Keeper.of(p).sub("ui_maps").getBoolean(ns);
         out.addProperty("map", map);
         Told told = TOLD.get(p.getUUID());
@@ -265,14 +270,17 @@ final class Places {
         return out;
     }
 
-    /** Whether this player has just got the map of the world they are in. */
-    private static boolean learn(ServerPlayer p, boolean made) {
-        String ns = ns(p);
-        CompoundTag maps = Keeper.of(p).sub("ui_maps");
-        if (maps.getBoolean(ns) || !made && StorySystem.count(p, ns + ":world_map") <= 0) return false;
-        maps.putBoolean(ns, true);
-        TOLD.computeIfAbsent(p.getUUID(), k -> new Told()).fresh = true;
-        return true;
+    private static void learn(ServerPlayer p, String ns) {
+        Keeper.of(p).sub("ui_maps").putBoolean(ns, true);
+        Hooks.signal(p, "mapped:" + ns);
+        tellMap(p);
+        if (ns.equals(ns(p))) {
+            tellWorld(p);
+            tellAtlas(p);
+        }
+        JsonObject o = new JsonObject();
+        o.addProperty("ns", ns);
+        UiSystem.send(p, "unroll", o);
     }
 
     /** The sheet for where this player is, as soon as it is ready. */
@@ -301,11 +309,6 @@ final class Places {
             UiSystem.send(p, "atlas", a.json);
             tellWorld(p);
         }
-        if (!told.fresh) return;
-        told.fresh = false;
-        JsonObject o = new JsonObject();
-        o.addProperty("ns", ns);
-        UiSystem.send(p, "unroll", o);
     }
 
     private static JsonArray row(String name, BlockPos at) {
@@ -390,7 +393,9 @@ final class Places {
                 if (site != null) wanted.add(site.id());
             }
         }
-        for (String ns : worlds.getAllKeys()) {
+        Set<String> sheets = new HashSet<>(worlds.getAllKeys());
+        sheets.addAll(keeper.sub("ui_maps").getAllKeys());
+        for (String ns : sheets) {
             JsonObject world = Content.world(ns), m = new JsonObject();
             m.addProperty("name", Content.str(world, "name", ns));
             BlockPos start = arrival(server, ns);

@@ -25,6 +25,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.LivingEntity;
 
 import java.util.*;
 import java.util.function.BiConsumer;
@@ -92,6 +93,81 @@ public final class MobClient {
         model.enter(pose, a, def.size);
         model.draw(pose, buffers, light, OverlayTexture.NO_OVERLAY, argb);
         pose.popPose();
+    }
+
+    private static final WkModel.Anim FRIEND = new WkModel.Anim();
+    private static int grown;
+    private static boolean walks;
+
+    static {
+        // Low and long bodies would dive into the ground.
+        FRIEND.soft = .45f;
+        FRIEND.extras = s -> switch (s) {
+            case "grown3" -> grown >= 3;
+            case "grown5" -> grown >= 5;
+            case "walks" -> walks;
+            default -> false;
+        };
+    }
+
+    /**
+     * Draws what a player has called, with all its movements: it grows out of nothing, looks around, strikes and flinches.
+     * swung: ticks since its last blow. level: 1 to 5, of the weapon. legs: a totem that walks.
+     */
+    public static void friend(String contentId, LivingEntity e, float swung, int level, boolean legs, float size, int argb, float partial, PoseStack pose, MultiBufferSource buffers, int light) {
+        MobDef def = MobDef.of(contentId);
+        if (def == MobDef.NONE) return;
+        WkModel model = WkModel.of(def);
+        WkModel.Anim a = FRIEND;
+        float body = Mth.rotLerp(partial, e.yBodyRotO, e.yBodyRot), age = e.tickCount + partial, come = Math.min(1, age / 12) - 1;
+        boolean still = def.move.equals("still") && !legs;
+        grown = level;
+        walks = legs;
+        a.age = age;
+        a.seed = e.getId();
+        a.limb = e.walkAnimation.position(partial);
+        a.amount = still ? 0 : Math.min(1, e.walkAnimation.speed(partial));
+        a.speed = (float) Math.hypot(e.getX() - e.xo, e.getZ() - e.zo);
+        a.rise = (float) (e.getY() - e.yo);
+        // Now and then it looks to one side, unless there is something to do.
+        float idle = a.amount < .1f && swung > 30 ? 26 * Mth.clamp(Mth.sin((age + a.seed * 37) * .045f) * 3, -1, 1) * Mth.clamp(Mth.sin((age + a.seed * 37) * .019f) * 4, 0, 1) : 0;
+        a.headYaw = Mth.clamp(Mth.wrapDegrees(Mth.rotLerp(partial, e.yHeadRotO, e.yHeadRot) - body) + idle, -70, 70);
+        a.headPitch = Mth.clamp(Mth.lerp(partial, e.xRotO, e.getXRot()), -50, 50);
+        a.pose = swung < 18 ? still ? 4 : 2 : 0;
+        a.windup = 2;
+        a.active = 4;
+        a.act = swung;
+        a.move = def.move;
+        a.ground = !def.move.equals("fly") && !def.move.equals("float");
+        a.hurt = e.hurtTime > 0;
+        a.squash = a.hurt ? -.2f * Mth.sin((e.hurtTime - partial) / 10 * Mth.PI) : 0;
+        a.death = e.deathTime <= 0 ? 0 : (e.deathTime + partial) / 20;
+        model.pose(a);
+        pose.pushPose();
+        // It shoots up a little too far and settles.
+        float grow = size * (level >= 5 ? 1.2f : level >= 3 ? 1.1f : 1) * Math.max(.02f, 1 + 2.7f * come * come * come + 1.7f * come * come);
+        pose.scale(grow, grow, grow);
+        pose.mulPose(Axis.YP.rotationDegrees(180 - body + 260 * come * come));
+        model.enter(pose, a, def.size);
+        model.draw(pose, buffers, light, OverlayTexture.pack(OverlayTexture.u(0), OverlayTexture.v(a.hurt || a.death > 0)), argb);
+        pose.popPose();
+    }
+
+    /** A white thing in flight, around its own middle, dyed in the color of the weapon. */
+    public static void shot(String contentId, float size, int rgb, float age, float yaw, float pitch, PoseStack pose, MultiBufferSource buffers) {
+        pose.pushPose();
+        pose.mulPose(Axis.YP.rotationDegrees(yaw));
+        pose.mulPose(Axis.XP.rotationDegrees(-pitch));
+        pose.scale(size, size, size);
+        pose.translate(0, -.25, 0);
+        draw(contentId, pose, buffers, 0xF000F0, age * 2.5f, 0, 0, 0, 0xFF000000 | rgb);
+        if (contentId.equals("worldkeepers:shot_spark")) draw("worldkeepers:shot_core", pose, buffers, 0xF000F0, age * 2.5f, 0, 0, 0, 0xFF000000 | mix(rgb));
+        pose.popPose();
+    }
+
+    /** Most of the way to white. */
+    private static int mix(int rgb) {
+        return 0xFFFFFF - ((0xFFFFFF - (rgb & 0xFFFFFF)) >> 1 & 0x7F7F7F);
     }
 
     private static void clear() {

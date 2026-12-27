@@ -3,6 +3,7 @@ package dev.worldkeepers.combat;
 import com.google.gson.JsonObject;
 import dev.worldkeepers.core.Balance;
 import dev.worldkeepers.core.Content;
+import dev.worldkeepers.mob.MobDef;
 import net.minecraft.core.particles.ParticleOptions;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.RandomSource;
@@ -136,11 +137,18 @@ public abstract class Family {
 
     /** Dresses the new helper of a catalyst. */
     void summon(ServerPlayer p, ItemStack s, Helper h) {
-        h.look("mob:worldkeepers:helper_sprite");
-        h.flies = true;
+        String pet = body("pet_");
+        h.look("mob:" + pet);
+        h.flies = !MobDef.of(pet).move.equals("walk");
+        h.level(Sets.level(s));
         h.range = 9;
         h.shotColor = bright;
-        h.tint(bright);
+    }
+
+    /** What this world calls. Weapons from nowhere in particular take the one of the first world. */
+    private String body(String kind) {
+        String own = "worldkeepers:" + kind + id.substring(0, id.indexOf(':'));
+        return Content.get("mobs", own) == null ? "worldkeepers:" + kind + "firstmark" : own;
     }
 
     void dismiss(ServerPlayer p, ItemStack s, Helper h) {
@@ -149,6 +157,9 @@ public abstract class Family {
     }
 
     void totem(ServerPlayer p, ItemStack s, Helper h) {
+        h.look("mob:" + body("totem_"));
+        h.tint(-1);
+        h.level(Sets.level(s));
         h.shotColor = bright;
     }
 }

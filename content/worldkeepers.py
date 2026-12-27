@@ -49,7 +49,7 @@ recipe('waybread', 2, 'wheat*4', 'sugar')
 recipe('long_table_stew', 1, 'bowl', 'potato', 'carrot', 'brown_mushroom', at='cook')
 recipe('honey_drop', 3, 'honey_bottle', 'sugar*2', at='cook')
 loot('traveller', [('waybread', 1, 3, .7), ('honey_drop', 1, 2, .4), ('rope_ladder', 3, 8, .35), ('torch', 4, 10, .5)])
-loot('unfinished', [('spilled_ink', 1, 4, 1), ('graphite', 1, 3, .8), ('chalk_stick', 2, 5, .6), ('travel_map', 1, 1, .1)])
+loot('unfinished', [('spilled_ink', 1, 4, 1), ('graphite', 1, 3, .8), ('chalk_stick', 2, 5, .6)])
 
 # --- starter gear -----------------------------------------------------------------------------------------------------
 family('keeper', 'Keeper', 'tack', ['#9aa0ac', '#6a4a30', '#c8a45a'], text='Plain work, well made. It does what you do.',

@@ -36,7 +36,7 @@ raw('master_rivet', 'Workshop Core', 'boss', 'The Iron Giant drops 5: three for 
 raw('giant_scrap', 'Giant Scrap', 'boss', 'The Iron Giant falls apart into 10 of them, enough for the portal.', where='yard', new=True)
 
 # --- first machines ---
-item('world_map', 'Workshop Map', 'Right-click it to open your map (or press M). It draws the islands and shows every dungeon, the boss and the portal.', type='gear', new=True)
+item('world_map', 'Workshop Map', 'Right-click once. The paper disappears. Press M to reopen. It draws the islands and shows every dungeon, the boss and the portal.', type='gear', new=True)
 craft('world_map', 'PPP/PGP/PPP', P='mc:paper', G='glue')
 machine('compact', 'create:basin', 'Throw things in. A Mechanical Press above packs them. Right-click with an empty hand to take the block out.')
 craft('create:basin', 'A A/CAC', A='create:andesite_alloy', C='clay_lump', note='Create, nearly the usual recipe, now with clay')
@@ -220,7 +220,7 @@ person('margie', 'Margie', 'the painter', 'The painting room in the Workshop Hou
 
 # --- the main quests, in order ---
 quest('house', 'Welcome to the Workshop', 'spare', 'A visitor! Pick any bed you like. Then make a map, please. The last visitor had no map, and we never found his shoes.',
-      [('Check out the forge, kitchen and machine room in the house.', ''), ('Get Glue from a Gluepot and craft the Workshop Map.', 'glue world_map')], 30, 'A bed, and Paper for the map before you start')
+      [('Check out the forge, kitchen and machine room in the house.', ''), ('Get Glue from a Gluepot. Craft the Workshop Map and right-click it.', 'glue world_map')], 30, 'A bed, and Paper for the map before you start')
 quest('mixer', 'The First Machines', 'spare', 'All our machines are broken. You build new ones and I\'ll hold the ladder. I\'m very good at holding ladders.',
       [('Craft a Basin with Good Clay from Kiln Mites, and put a Mechanical Mixer above it.', 'create:basin create:mechanical_mixer'), ('Wash Dusty Tacks, mix them with Firstmark Steel and melt the mix into Tack Steel.', 'tacksteel'), ('Build a Mechanical Saw and cut Pine Boards.', 'create:mechanical_saw pine_board')], 50, 'A Whisk and a Cogwheel, before you start')
 quest('level1', 'Springs in Your Boots', 'huff', 'Hhhff! Sorry, I\'m a bellows. I breathe loudly. Your boots and weapon need springs, and broken toys are full of them. Then you go boing!',
@@ -240,11 +240,15 @@ quest('maxed', 'The Best Gear in the House', 'huff', 'A Winding Key and Living P
 quest('arm', 'The Missing Arm', 'spare', 'The Iron Giant has one arm and he\'s in a very bad mood. If we build the other arm, he\'ll come get it. That\'s the plan.',
       [('Make the three parts: Arm Plates, Arm Ropes and Arm Motor.', 'arm_plates arm_ropes arm_motor'), ('Craft the Iron Arm in nine Mechanical Crafters. Its picture shows every part.', 'iron_arm')], 70)
 quest('giant', 'The Iron Giant', 'hal', 'I see his yard from my crane. He throws an anvil, then a ring spreads across the floor. Jump! I\'ll shout when I see it coming.',
-      [("Lay the arm on the altar in the Giant's Yard and beat the Iron Giant.", 'beat:yard')], 120, '1 skill point, 5 Workshop Cores and his scrap', points=1)
+      [("Lay the Iron Arm on the altar in the Giant's Yard.", 'beat:yard')], 120, '1 skill point, 5 Workshop Cores and his scrap', points=1)
 quest('portal', 'One Door, Three Keys', 'spare', 'Our door leads to three worlds: a hot one, one that walks and one that sleeps. Start wherever you like. I\'ll keep your bed ready.',
       [('Build the Three Worlds Portal from Portal Beams and Portal Gears.', 'portal_beam portal_gear'), ('Craft the Travel Stone, so that you never get lost.', 'travel_stone'), ('Craft the Sun Key, the Road Key or the Dream Key and click the portal.', '')], 60, 'The way to three new worlds')
 
 # --- class and side quests ---
+quest('storage', 'The Long Arm', 'hal', 'My crane reaches everything in the Workshop. You should be able to reach your chests from any world.',
+      [('Craft an Advanced Wireless Terminal with a Workshop Core from the Iron Giant.', 'toms:adv_wireless_terminal'),
+       ('Sneak and right-click your terminal to link it. Right-click the handheld terminal in another world.', '')],
+      35, 'Two Tack Steel Chests and a free pull on the Weapon Banner', kind='side')
 quest('trial', 'Three in a Row', 'huff', 'One skill is nice. Three skills in a row? That\'s music! Show me and I\'ll teach you something extra.',
       [('Hit one enemy with three different skills in ten seconds. Do it five times.', '')], 35, '1 skill point', kind='class', points=1)
 quest('beans', 'Beans up to the Sky', 'bert', 'I\'m a scarecrow, so the birds stay away. The Gluepots don\'t. Plant some beans with me and half this garden is yours.',

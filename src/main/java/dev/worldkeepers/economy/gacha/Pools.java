@@ -3,14 +3,17 @@ package dev.worldkeepers.economy.gacha;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
+import dev.worldkeepers.combat.CombatSystem;
 import dev.worldkeepers.combat.Extras;
 import dev.worldkeepers.combat.Forge;
+import dev.worldkeepers.combat.Relic;
 import dev.worldkeepers.combat.Sets;
 import dev.worldkeepers.core.Design;
 import dev.worldkeepers.core.Keeper;
 import dev.worldkeepers.enchanting.Enchanting;
 import dev.worldkeepers.gear.ToolSteps;
 import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.RandomSource;
@@ -23,9 +26,9 @@ import java.util.function.Predicate;
 
 import static dev.worldkeepers.core.Content.*;
 
-/** What the three banners of one world hold for one player at this moment. Things they own for good are not in it. */
+/** What the four banners of one world hold for one player at this moment. Things they own for good are not in it. */
 public final class Pools {
-    public static final int MATERIAL = 0, BOOK = 1, GEAR = 2;
+    public static final int MATERIAL = 0, BOOK = 1, GEAR = 2, WEAPON = 3;
     private static final List<String> ARMOR = List.of("set_helmet", "set_chest", "set_legs", "set_boots");
     /** What tells that somebody has a thing for good: the signal and the id of the thing. */
     public static final Map<String, String> LASTING = new HashMap<>();
@@ -58,7 +61,6 @@ public final class Pools {
         farming(ns).forEach(i -> LASTING.put("made:" + i, i));
         ARMOR.forEach(i -> LASTING.put("made:" + ns + ":" + i, ns + ":" + i));
         for (JsonElement w : list(Design.section("weapons"), ns)) LASTING.put("made:" + out(w), out(w));
-        for (JsonObject r : objects(Design.section("rare"), ns)) LASTING.put("made:" + str(r, "id", ""), str(r, "id", ""));
     }
 
     private static String out(JsonElement weapon) {
@@ -133,8 +135,9 @@ public final class Pools {
     }
 
     /** Things for the next level of weapon or armor. */
-    private List<ItemStack> forNext() {
-        String up = any(next(u -> !str(u, "track", "").equals("tools")));
+    private List<ItemStack> forNext(boolean weapon) {
+        List<String> first = weapon ? next(u -> str(u, "track", "").equals("weapon")) : List.of();
+        String up = any(!first.isEmpty() ? first : next(u -> !str(u, "track", "").equals("tools")));
         List<ItemStack> out = up == null ? null : portion(strings(obj(plan, "need"), up));
         return out == null ? gather() : out;
     }
@@ -155,7 +158,7 @@ public final class Pools {
         List<String> kits = next(u -> strings(plan, "kits").contains(str(u, "id", "")));
         String id = any(farm.isEmpty() || !kits.isEmpty() && random.nextBoolean() ? kits : farm);
         if (id == null) return null;
-        List<ItemStack> out = new ArrayList<>(stacks(id, Forge.batch(new ItemStack(item(id))))), more = forNext();
+        List<ItemStack> out = new ArrayList<>(stacks(id, Forge.batch(new ItemStack(item(id))))), more = forNext(false);
         if (more != null) out.addAll(more);
         return out;
     }
@@ -190,25 +193,26 @@ public final class Pools {
             case 10 -> bottles();
             case 11 -> basic();
             case 12 -> special();
-            case 20 -> forNext();
+            case 20 -> forNext(false);
             case 21 -> tool();
             case 22 -> {
                 String up = any(next(u -> strings(plan, "ups").contains(str(u, "id", ""))));
                 yield up == null ? null : stacks(up, Forge.batch(new ItemStack(item(up))));
             }
+            case 30 -> random.nextBoolean() ? forNext(true) : random.nextBoolean() ? bottles() : basic();
             default -> null;
         };
         if (out == null) out = rarity == 0 ? gather() : rarity == 1 ? chests() : metal(1);
         return out == null ? List.of() : out;
     }
 
-    /** The big prizes that can still come. Without any left it is the crate. */
+    /** The big prizes that can still come. Without any left it is the crate, and nothing on the Weapon Banner. */
     public List<GachaNet.Big> big(int banner) {
         List<GachaNet.Big> out = new ArrayList<>();
         if (banner == BOOK) for (JsonObject e : objects(obj(Design.section("enchants"), "worlds"), ns)) {
             int top = integer(e, "levels", 1);
             ItemStack s = book(str(e, "name", ""), top);
-            if (!s.isEmpty()) out.add(new GachaNet.Big(str(e, "name", ""), str(e, "name", "") + (top > 1 ? " " + top : ""), List.of(s)));
+            if (!s.isEmpty()) out.add(new GachaNet.Big(str(e, "name", ""), str(e, "name", "") + (top > 1 ? " " + top : ""), 3, List.of(s)));
         }
         if (banner == GEAR) {
             List<List<String>> weapons = new ArrayList<>();
@@ -221,19 +225,49 @@ public final class Pools {
             }
             weapons.forEach(w -> gear(out, w.getFirst(), "", w));
             gear(out, "armor", "The whole " + str(obj(world, "gearset"), "name", "") + " armor", ARMOR.stream().map(i -> ns + ":" + i).toList());
-            for (JsonObject r : objects(Design.section("rare"), ns)) gear(out, str(r, "id", ""), "", List.of(str(r, "id", "")));
         }
-        if (out.isEmpty()) {
+        if (banner == WEAPON) {
+            for (Extras.Extra x : Extras.ALL.values()) if (winnable(x)) out.add(new GachaNet.Big(x.id(), strength(x) > 0 ? x.name() + ", stronger" : "", x.rank() + 1, List.of(Relic.forge(new ItemStack(item(x.id())), ns))));
+            out.sort(Comparator.comparingInt(b -> -b.rarity()));
+        } else if (out.isEmpty()) {
             List<ItemStack> crate = new ArrayList<>(Objects.requireNonNullElse(metal(3), List.of()));
             kind(true).forEach(i -> crate.addAll(stacks(i, 2)));
-            out.add(new GachaNet.Big("crate", "A big crate", crate));
+            out.add(new GachaNet.Big("crate", "A big crate", 3, crate));
         }
         return out;
     }
 
     private void gear(List<GachaNet.Big> out, String key, String name, List<String> ids) {
         List<String> open = ids.stream().filter(i -> exists(i) && !owns(i)).toList();
-        if (!open.isEmpty()) out.add(new GachaNet.Big(key, name, open.stream().map(i -> new ItemStack(item(i))).toList()));
+        if (!open.isEmpty()) out.add(new GachaNet.Big(key, name, 3, open.stream().map(i -> new ItemStack(item(i))).toList()));
+    }
+
+    // ---- special weapons
+
+    /** Of their class, from this world or one before it, and new or stronger than theirs. */
+    private boolean winnable(Extras.Extra x) {
+        int here = Design.layer(ns);
+        return x.clazz().equalsIgnoreCase(Keeper.of(p).tag().getString("class")) && exists(x.id()) && Design.layer(x.world()) <= here && strength(x) < here;
+    }
+
+    /** The layer of the world their own one is as strong as, 0 if they never had it. */
+    private int strength(Extras.Extra x) {
+        int kept = Keeper.of(p).sub(Gacha.KEY).getCompound("forged").getInt(x.id());
+        List<ItemStack> with = Bags.all(p, item(x.id()));
+        if (with.isEmpty() && kept == 0 && !owns(x.id())) return 0;
+        return with.stream().mapToInt(s -> s.getOrDefault(CombatSystem.FORGED, 0)).reduce(Math.max(kept, Design.layer(x.world())), Math::max);
+    }
+
+    /** The prize is theirs: what they have with them gets stronger, else they get one. Returns what the capsule shows. */
+    ItemStack win(String id) {
+        boolean with = !Bags.all(p, item(id)).isEmpty();
+        ItemStack out = Relic.forge(new ItemStack(item(id)), ns);
+        if (with) Bags.change(p, item(id), s -> Relic.forge(s, ns));
+        else p.getInventory().placeItemBackInInventory(out.copy());
+        CompoundTag t = Keeper.of(p).sub(Gacha.KEY), forged = t.getCompound("forged");
+        forged.putInt(id, Design.layer(ns));
+        t.put("forged", forged);
+        return out;
     }
 
     boolean raw(String id) {

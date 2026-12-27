@@ -246,7 +246,7 @@ final class EmptyThroneRelics {
     private static final class Dart implements Power {
         @Override
         public float hit(ServerPlayer p, ItemStack s, LivingEntity target, float damage, boolean heavy) {
-            double up = Math.clamp((p.getY() - target.getY()) / 8, 0, 1);
+            double up = p.getY() - target.getY() >= 8 ? 1 : 0;
             if (up > .6) Blows.say(p, Blows.top(target), "FROM UP THERE!", 0xB5402F, 1.1f);
             return damage * (1 + (float) up);
         }

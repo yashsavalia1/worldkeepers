@@ -36,7 +36,7 @@ public final class Net {
     }
 
     /** The oldest version with all the names of blocks, items and creatures of this one. Raise it to the new version when a name is added. */
-    static final String SINCE = "0.4.3";
+    static final String SINCE = "0.4.4";
 
     /** What a player reads whose game is too old for this server. Null lets them in. heard: the channels of that game. */
     public static String refusal(Set<ResourceLocation> heard, String since) {
@@ -68,6 +68,21 @@ public final class Net {
 
         @Override
         public Type<Popup> type() {
+            return TYPE;
+        }
+    }
+
+    /** What one of the player's own hits took. small: burning, poison and the like. */
+    public record Dealt(int entity, float amount, boolean small) implements CustomPacketPayload {
+        public static final Type<Dealt> TYPE = new Type<>(Worldkeepers.id("dealt"));
+        public static final StreamCodec<RegistryFriendlyByteBuf, Dealt> CODEC = StreamCodec.of((buf, d) -> {
+            buf.writeVarInt(d.entity);
+            buf.writeFloat(d.amount);
+            buf.writeBoolean(d.small);
+        }, buf -> new Dealt(buf.readVarInt(), buf.readFloat(), buf.readBoolean()));
+
+        @Override
+        public Type<Dealt> type() {
             return TYPE;
         }
     }
@@ -169,6 +184,7 @@ public final class Net {
             if (no != null) handler.disconnect(Component.literal(no));
         });
         PayloadTypeRegistry.playS2C().register(Popup.TYPE, Popup.CODEC);
+        PayloadTypeRegistry.playS2C().register(Dealt.TYPE, Dealt.CODEC);
         PayloadTypeRegistry.playS2C().register(Shake.TYPE, Shake.CODEC);
         PayloadTypeRegistry.playS2C().register(Flash.TYPE, Flash.CODEC);
         PayloadTypeRegistry.playS2C().register(Music.TYPE, Music.CODEC);

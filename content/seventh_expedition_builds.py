@@ -59,14 +59,16 @@ def ring_wall(g, cx, cz, r, y, gates, m='sandbags', stake=True, wide=4):
 
 # --- the White Flag Camp ------------------------------------------------------------------------------------------------
 def machines(g, x, y, z):
-    """Three water wheels turn one long shaft, and on it hang a hot Mixer, a Press and a Deployer. The Spout at the end needs no wheel."""
+    """Three water wheels turn one long shaft, and on it hang a hot Mixer, a Press and room for a Deployer. The Spout at the end needs no wheel."""
     S = 'create:shaft[axis=x]'; b, m = z + 2, z + 4; g.box(x - 1, y - 1, z - 1, x + 16, y - 1, z + 8, 'polished_blackstone_bricks')
     g.box(x - 1, y, z, x + 3, y + 5, z + 2, 'glass'); g.box(x, y, z + 1, x + 2, y, z + 1, 'water'); g.box(x, y + 1, z + 1, x + 2, y + 3, z + 1, 'water[level=8]'); g.box(x, y + 4, z + 1, x + 2, y + 4, z + 1, 'water'); g.box(x - 1, y + 5, z, x + 3, y + 5, z + 2, PLANK); g.box(x, y, b, x + 2, y + 1, b, 'polished_blackstone_bricks'); g.box(x, y + 3, b, x + 2, y + 4, b, 'glass')
     for k in range(3): g.set(x + k, y + 2, b, 'create:water_wheel[facing=east]')
     g.set(x + 3, y + 2, b, S); g.set(x + 4, y + 2, b, 'create:large_cogwheel[axis=x]'); g.set(x + 4, y + 3, b + 1, 'create:cogwheel[axis=x]'); g.set(x + 5, y + 3, b + 1, 'create:large_cogwheel[axis=x]'); g.set(x + 5, y + 2, m, 'create:cogwheel[axis=x]')
     g.set(x + 6, y + 2, m, S); g.set(x + 7, y + 2, m, 'create:gearbox[axis=z]'); g.set(x + 7, y + 3, m, 'create:cogwheel[axis=y]'); g.set(x + 7, y + 3, m + 1, 'create:mechanical_mixer'); g.set(x + 7, y + 1, m + 1, 'create:basin'); g.set(x + 7, y, m + 1, 'create:blaze_burner[blaze=kindled]'); g.mark('own:burner', x + 7, y, m + 1)
-    g.box(x + 8, y + 2, m, x + 9, y + 2, m, S); g.set(x + 10, y + 2, m, 'create:mechanical_press[facing=east]'); g.box(x + 11, y + 2, m, x + 11, y + 2, m, S); g.set(x + 12, y + 2, m, 'create:deployer[facing=down,axis_along_first=true]'); g.set(x + 14, y + 2, m, 'create:spout')
-    for k in (10, 12, 14): g.set(x + k, y, m, 'create:depot')
+    g.box(x + 8, y + 2, m, x + 9, y + 2, m, S); g.set(x + 10, y + 2, m, 'create:mechanical_press[facing=east]'); g.box(x + 11, y + 2, m, x + 11, y + 2, m, S); g.mark('point:fit_deployer', x + 12, y + 2, m); g.set(x + 14, y + 2, m, 'create:spout')
+    g.mark('point:fit_depot_deployer', x + 12, y, m)
+    g.mark('sign:Put your Deployer on the shaft. Point its hand down at your Depot.', x + 12, y + 1, m + 1)
+    for k in (10, 14): g.set(x + k, y, m, 'create:depot')
     for k in (4, 9, 11, 13, 15): g.box(x + k, y, m, x + k, y + (1 if k != 13 else 2), m, 'create:andesite_casing')
     g.box(x + 13, y + 3, m, x + 15, y + 3, m, 'create:andesite_casing'); g.set(x + 15, y + 2, m, 'create:andesite_casing')
 

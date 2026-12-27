@@ -2,6 +2,22 @@
 
 All releases so far are early versions. 0.2.0 first appeared as 2.0.0.
 
+## 0.4.4
+
+**Everyone needs 0.4.4**, the server too. Your world goes on, and you keep everything you own.
+
+- **84 special weapons, 14 for each class.** The extra weapons are called special weapons now. Each one belongs to a class and is Rare, Epic or Legendary. Swap to one for its skill. A Legendary one can even beat your main weapon, but only in one kind of fight. Three are new: The Glue Stick, The Icicle Knives and The Rib Bow.
+- **A Weapon Banner at the capsule machine.** It only gives special weapons for your class, as strong as the world you are in. One you already have gets stronger instead. Where a boss or a chest holds a weapon for another class, you get a free pull.
+- **A real show when you pull.** The machine comes to life, the capsule rolls out, light breaks through the crack, and it bursts open. Rarer prizes get a bigger show. Press any key to skip it.
+- **A new pet for every world.** The Summoner's catalyst calls its own animal in each of the eleven worlds, and it dresses up at weapon levels 3 and 5. All totems and skill creatures are new, too.
+- **Damage numbers.** You see how much each of your hits does. Turn them off in the journal (J) with the gear.
+- **Skills hit what you aim at,** peaceful animals too, from the first time on.
+- **Bosses last twice as long.** All bosses and minibosses have their full health back.
+- **Maps are used up.** Craft the map of a world and right-click it once. From then on, M opens it.
+- **Storage quests.** Three side quests in the Overworld, the Museum and the Workshop teach you to search all your chests in one list.
+- Machines that a quest has you build no longer stand in town already. The free shafts are for yours.
+- The quest for the last boss of a world no longer asks for the parts again when you already have the horn, the bell or whatever calls it.
+
 ## 0.4.3
 
 **Everyone needs 0.4.3**, the server too. Your world goes on.

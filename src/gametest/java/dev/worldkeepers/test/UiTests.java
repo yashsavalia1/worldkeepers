@@ -95,7 +95,9 @@ public final class UiTests implements FabricGameTest {
         JsonObject fort = all.stream().filter(o -> Content.str(o, "id", "").equals("fort")).findFirst().orElseThrow();
         t.assertValueEqual(Content.integer(fort, "count", -1), 0, "no fort cleared yet");
         Keeper.of(p).sub("dungeons").putBoolean("done:firstmark/fort@3,4", true);
-        p.getInventory().add(StorySystem.stack("firstmark:world_map"));
+        p.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, StorySystem.stack("firstmark:world_map"));
+        net.fabricmc.fabric.api.event.player.UseItemCallback.EVENT.invoker().interact(p, p.level(), net.minecraft.world.InteractionHand.MAIN_HAND);
+        t.assertTrue(p.getMainHandItem().isEmpty(), "the map is used up");
         Keeper.of(p).sub("bosses").putInt(Bosses.last("firstmark").mobs().getFirst(), 1);
         world = UiSystem.world(p);
         t.assertTrue(Content.flag(world, "map", false), "the map counts");
@@ -159,7 +161,7 @@ public final class UiTests implements FabricGameTest {
         List<String> lost = new ArrayList<>();
         Content.all("quests").forEach((id, q) -> {
             if (!Content.str(q, "cat", "").equals("main") || id.startsWith("test:") || id.startsWith("zz:")) return;
-            for (JsonObject step : Content.objects(q, "steps")) if (Content.str(step, "pin", "").isEmpty() && Content.strings(step, "want").stream().noneMatch(w -> w.matches("(got|weapon|armor|tools|portal|in|did|enchanted|bookshelf|trial).*"))) lost.add(id + "/" + Content.str(step, "id", "") + " " + Content.strings(step, "want"));
+            for (JsonObject step : Content.objects(q, "steps")) if (Content.str(step, "pin", "").isEmpty() && Content.strings(step, "want").stream().noneMatch(w -> w.matches("(mapped|storage|got|weapon|armor|tools|portal|in|did|enchanted|bookshelf|trial).*"))) lost.add(id + "/" + Content.str(step, "id", "") + " " + Content.strings(step, "want"));
         });
         t.assertTrue(lost.isEmpty(), "steps without a place: " + lost);
         t.succeed();

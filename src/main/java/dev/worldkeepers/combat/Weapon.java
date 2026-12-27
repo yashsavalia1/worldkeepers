@@ -102,13 +102,13 @@ public final class Weapon extends Item {
     @Override
     public Component getName(ItemStack stack) {
         String level = family instanceof SetFamily ? ", Level " + Sets.level(stack) : "";
-        return Component.literal(family.name(stack, this) + level).withStyle(s -> s.withColor(family instanceof Relic ? Relic.COLOR : 0xFFFFFF).withItalic(false));
+        return Component.literal(family.name(stack, this) + level).withStyle(s -> s.withColor(family instanceof Relic r ? r.extra.color() : 0xFFFFFF).withItalic(false));
     }
 
     @Override
     public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> out, TooltipFlag flag) {
         if (family instanceof Relic r) {
-            r.lines(out, this);
+            r.lines(out, this, stack);
             return;
         }
         out.add(Component.literal(Math.round(CombatSystem.damage(stack) * type.power) + " damage").withStyle(ChatFormatting.GRAY));

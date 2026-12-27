@@ -306,7 +306,33 @@ final class UiScenes {
                 ClientFx.number(at.add(-.5, .2, 0), "112", 0xFFB02E);
             });
         }
+        // The numbers of the player's own hits, a plain one, a heavy one, quick ones, and fire.
+        Scenes.add("hit_numbers", mc -> {
+            for (String c : new String[]{"time set noon", "kill @e[type=!player,distance=..40]", "tp @s ~ ~ ~ 0 5", "summon minecraft:husk ~-1.5 ~ ~4 {NoAI:1b,Rotation:[180f,0f],Health:20f}", "summon minecraft:ravager ~2 ~ ~6 {NoAI:1b,Rotation:[180f,0f]}"}) Scenes.command(mc, c);
+        }, 20);
+        Scenes.add("hit_numbers_plain", mc -> {
+            for (int k = 0; k < 8; k++) {
+                hit(mc, "husk", 7.4f, false, k * 9);
+                hit(mc, "ravager", 31, false, k * 9);
+            }
+        }, 6);
+        Scenes.add("hit_numbers_quick", mc -> {
+            for (int k = 0; k < 24; k++) hit(mc, "ravager", 6 + k % 5, false, k * 3);
+            for (int k = 0; k < 8; k++) hit(mc, "husk", 1, true, k * 9);
+        }, 6);
         TitleScenes.place();
         HourScenes.init();
+    }
+
+    private static void hit(Minecraft mc, String type, float amount, boolean fire, int in) {
+        var server = mc.getSingleplayerServer();
+        server.execute(() -> dev.worldkeepers.core.Sched.in(in, () -> {
+            var p = server.getPlayerList().getPlayers().getFirst();
+            for (var e : p.serverLevel().getEntitiesOfClass(net.minecraft.world.entity.Mob.class, p.getBoundingBox().inflate(12), m -> net.minecraft.core.registries.BuiltInRegistries.ENTITY_TYPE.getKey(m.getType()).getPath().equals(type))) {
+                e.invulnerableTime = 0;
+                e.setHealth(e.getMaxHealth());
+                e.hurt(fire ? p.damageSources().onFire() : p.damageSources().playerAttack(p), amount);
+            }
+        }));
     }
 }

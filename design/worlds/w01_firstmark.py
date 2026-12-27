@@ -32,7 +32,7 @@ raw('waystone_chip', 'Road Core', 'boss', 'The Road Giant drops 4. Keep one. You
 raw('giant_stone', 'Giant Stone', 'boss', 'The Road Giant falls apart into 12 of them.', where='giants_rest', new=True)
 
 # --- first steps ---
-item('world_map', 'Overworld Map', 'Right-click it to open your map (or press M). It draws the land and shows every dungeon, the boss and the portal.', type='gear', new=True)
+item('world_map', 'Overworld Map', 'Right-click once. The paper disappears. Press M to reopen. It draws the land and shows every dungeon, the boss and the portal.', type='gear', new=True)
 craft('world_map', 'PPP/PFP/PPP', P='mc:paper', F='black_feather')
 machine('cut', 'fd:cutting_board', 'Put something on it, then right-click it with a knife. The pieces fall out.')
 loose('fd:cutting_board', 'mc:oak_planks*2', 'mc:stick*1', note="Farmer's Delight, usual recipe made simpler")
@@ -230,7 +230,7 @@ quest('class', 'Choose Your Class', 'marta', 'Six weapons hang on my wall. Take 
 quest('forge', 'Your First Upgrade', 'marta', 'That old thing\'s just for practice. Let\'s make a real one out of steel. I\'ll give you the first parts for a Millstone.',
       [('Craft the Purse: three Thick Hides, one String. Joan at the gate sells String. Wear it.', 'purse'), ('Build a Millstone and make Firstmark Steel. Right-click the Millstone to take the dust out.', 'firstmark_steel'), ('Craft the Steel Weapon for your class at a crafting table.', 'weapon1')], 25, 'A Cogwheel and an Andesite Casing, before you start')
 quest('map', 'The Mapmaker', 'tolly', 'I draw all the roads here, but I\'m out of paper. Help me and I\'ll show you how to fly.',
-      [('Craft the Overworld Map at a crafting table.', 'world_map'), ('Craft the Paper Glider and jump off the roof of Tolly\'s map shop.', 'glider'), ('Use a torch to light the Road House lamp at the town gate.', '')], 25, 'The map opens by itself when you craft it. Later, right-click it or press M. You can travel between lit lamps')
+      [('Craft the Overworld Map and right-click it.', 'world_map'), ('Craft the Paper Glider and jump off the roof of Tolly\'s map shop.', 'glider'), ('Use a torch to light the Road House lamp at the town gate.', '')], 25, 'Press M to open the map again. You can travel between lit lamps')
 quest('ready', 'Ready for a Fight', 'marta', 'A weapon alone won\'t keep you alive. You need armor and a good pickaxe.',
       [('Craft all four pieces of the Steel Armor.', 'armor1'), ('Put the Steel Tool Upgrade on your tools at the forge. Mine Signal Crystal deep underground.', 'tools1 signal_crystal'), ('Craft the Return Stone. It always brings you back.', 'return_stone')], 25)
 quest('fort', 'The Bandit Fort', 'joan', 'Bandits took the old fort. Their chief carries a ring of keys. I want to know what they open.',
@@ -244,10 +244,14 @@ quest('maxed', 'As Good as It Gets', 'marta', 'A heart that still beats and root
 quest('horn', 'The Road Horn', 'tolly', 'I found it in an old book: a giant sleeps on that hill. Only one horn can wake it. We can build it.',
       [('Craft the Road Horn. Its picture shows every part.', 'road_horn')], 30)
 quest('giant', 'Wake the Giant', 'joan', 'The whole town can see that hill. Eat something first. Then blow the horn. We\'re all watching.',
-      [("Blow the horn at the Giant's Rest and beat the Road Giant.", 'beat:giants_rest')], 60, '1 skill point, 4 Road Cores and his stones', points=1)
+      [("Take the horn to the Giant's Rest and blow it.", 'beat:giants_rest')], 60, '1 skill point, 4 Road Cores and his stones', points=1)
 quest('portal', 'The Way Out', 'tolly', 'Look what it left behind! That\'s enough stone for the old portal. Where does it go? Tell me when you\'re back.',
       [('Build the Museum Portal anywhere in the Overworld and open it with the Museum Key.', 'portal_key portal_stone portal_lamp')], 25)
 
+quest('storage', 'Where Is the Salt?', 'bram', 'My cellar is full of chests. I can never find the salt. Can you put everything in one list?',
+      [('Craft a Steel Chest.', 'steel_chest'),
+       ('Connect two chests. Right-click the Storage Terminal and search for something in the list.', 'toms:inventory_connector toms:storage_terminal')],
+      3, 'Two Steel Chests, a Filing Cabinet and a free pull on the Weapon Banner', kind='side')
 quest('trial', 'Your Class Trial', 'marta', 'Every class has its own trial. Finish yours and I\'ll teach you something extra.',
       [('Use your first skill on ten enemies.', '')], 15, '1 skill point', kind='class', points=1)
 quest('pie', "My Father's Eel Pie", 'bram', 'Nobody makes Eel Pie like my father did. Bring me one and you\'ll eat here for free. Forever.',

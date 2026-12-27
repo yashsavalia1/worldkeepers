@@ -38,7 +38,7 @@ raw('beetle_shell', 'Beetle Shell', 'miniboss', 'The Giant Beetle drops 6 pieces
 raw('wishbone', 'Bone Core', 'boss', 'The Bone Giant drops 4. Keep one. You\'ll need it at the very end. Cook for him again if you need more.', where='giants_hand')
 
 # --- first steps ---
-item('world_map', "Map of the Giant's Bones", 'Right-click it to open your map (or press M). It draws the land and shows every dungeon, the boss and the portal.', type='gear', new=True)
+item('world_map', "Map of the Giant's Bones", 'Right-click once. The paper disappears. Press M to reopen. It draws the land and shows every dungeon, the boss and the portal.', type='gear', new=True)
 craft('world_map', 'PPP/PBP/PPP', P='mc:paper', B='long_bone')
 item('giantiron_ingot', 'Giant Iron', 'The metal of this world. For gear, machines and Bone Steel.')
 make('blast', 'giantiron_ingot', 'raw_giantiron')
@@ -178,7 +178,7 @@ person('teasel', 'Teasel', 'the young cook', 'The kitchen of Rib Village', was='
 person('tansy', 'Tansy', 'the glassmaker', 'The shop with the yellow windows in Rib Village', was='Tansy Moll')
 
 quest('welcome', 'The Village in the Ribs', 'vetch', 'Welcome! Yes, we live in bones. They\'re dry, warm and free. Draw yourself a map first or you\'ll get lost among all these ribs.',
-      [('Break a Giant Bone with your pickaxe.', 'long_bone'), ("Craft the Map of the Giant's Bones.", 'world_map')], 45, 'Paper for the map, and a bed in Rib Village')
+      [('Break a Giant Bone with your pickaxe.', 'long_bone'), ("Craft the Map of the Giant's Bones and right-click it.", 'world_map')], 45, 'Paper for the map, and a bed in Rib Village')
 quest('iron', "The Giant's Pockets", 'quin', 'Bone alone makes a poor blade. But the giant loved fishing and his coat is full of hooks! You can get good metal from the red stones in the hills.',
       [("Search the Giant's Coat for Giant Fishhooks and press them straight.", 'giant_hook hook_blade'), ('Get Giant Iron from the red stones, and Vine String from the Bindweeds in the orchard.', 'giantiron_ingot cord_fibre'), ('Craft the Bone Weapon, the full Bone Armor set and the Giant Iron Tool Upgrade.', 'weapon1 armor1 tools1')], 75)
 quest('wheels', 'Two Big Wheels', 'quin', 'Giant bones break the teeth on my Millstone. Two big wheels might work. I\'ve got the drawing. You\'ve got the muscles.',
@@ -198,7 +198,7 @@ quest('maxed', 'Tooth, Tusk and Shell', 'quin', 'Teeth and a tusk for the weapon
 quest('dinner', 'Dinner for a Giant', 'teasel', 'Every autumn the Bone Giant eats our harvest. Let\'s cook him dinner. You wait by the table. I\'m only eleven, but my pies are great.',
       [('Make the Giant Plate and the Giant Fork.', 'giant_plate giant_fork'), ("Cook the Giant's Stew and bake the Giant Pie.", 'giant_stew giant_pie'), ("Craft the Giant's Dinner from all four.", 'giants_dinner')], 110)
 quest('giant', 'Dinner Is Ready', 'vetch', 'He can smell it already. Eat some Pea Soup before you go. And when he makes copies, hit the one with the dark ring. Save our harvest!',
-      [("Put the dinner on the table at the Giant's Hand and beat the Bone Giant.", 'beat:giants_hand')], 200, '1 skill point and 4 Bone Cores', points=1)
+      [("Put the Giant's Dinner on the table at the Giant's Hand.", 'beat:giants_hand')], 200, '1 skill point and 4 Bone Cores', points=1)
 quest('portal', 'A Piece of the Sky Portal', 'quin', 'You did it! The harvest is ours! Four Rib Stones and a seal. That\'s our part of the Sky Portal. I polished them twice.',
       [('Make four Rib Stones and the Bone Seal.', 'gate_stone gate_seal'), ('Go back to the Workshop. Take the next key, or build the Sky Portal.', '')], 85, 'One of the three pieces of the Sky Portal')
 

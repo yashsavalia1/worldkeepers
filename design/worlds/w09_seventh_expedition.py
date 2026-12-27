@@ -37,7 +37,7 @@ raw('hard_lesson', 'War Core', 'boss', 'The War Machine drops 4. Keep one. You\'
 raw('machine_plate', 'War Machine Plate', 'boss', 'The War Machine falls apart into 16 of them.', where='machine_hall', new=True)
 
 # --- first steps, war steel ---
-item('world_map', 'Battlefield Map', 'Right-click it to open your map (or press M). It draws the land and shows every camp, every dungeon and the boss.', type='gear', new=True)
+item('world_map', 'Battlefield Map', 'Right-click once. The paper disappears. Press M to reopen. It draws the land and shows every camp, every dungeon and the boss.', type='gear', new=True)
 craft('world_map', 'PPP/PWP/PPP', P='mc:paper', W='swatch_wool')
 item('cracked_blank', 'Hot War Steel', 'Still soft. Wash it with a fan and water to harden it.')
 make('heat', 'cracked_blank*2', 'line_scale*2', 'mc:iron_ingot*1', 'workshop:graphite*1')
@@ -178,14 +178,14 @@ person('sandy', 'Sandy', 'the scout', 'The foot of the lookout tower in the Whit
 person('nibbs', 'Nibbs', 'the drill sergeant', 'The gate of the Training Fort', was='Corporal Nibbs')
 
 quest('map', 'The White Flag Camp', 'tib', 'Welcome! Nobody fights in here. Out there, everyone does. Make a map first so you know what you\'re walking into.',
-      [('Get Patterned Wool from the striped sheep near the camp.', 'swatch_wool'), ('Craft the Battlefield Map.', 'world_map')], 40, 'Paper for the map and four Fort Biscuits, before you start')
+      [('Get Patterned Wool from the striped sheep near the camp.', 'swatch_wool'), ('Craft the Battlefield Map and right-click it.', 'world_map')], 40, 'Paper for the map and four Fort Biscuits, before you start')
 quest('wrecks', 'Broken Weapons', 'greta', 'Hot! Careful! Sorry. Every wreck out there is full of good steel in pieces. Bring me the pieces and we\'ll weld you a new weapon.',
       [("Search the wrecks in No Man's Land for Broken Weapons.", 'broken_weapon'), ('Weld them. Craft the War Weapon for your class. Rivets come from the iron crabs.', 'welded_blade weapon1')], 60)
 quest('padding', 'Straw Under Your Armor', 'greta', 'The armies toss every dented helmet on a pile. What a waste! We press them flat and line them with straw and wool. Yes, it itches.',
       [('Make War Steel from Gun Ore, iron and Graphite.', 'proofsteel'), ('Search the scrap heaps in the army camps and craft the War Armor.', 'dented_armor armor1'), ('Add the War Steel Tool Upgrade at the forge. Mine Battle Sulfur in No Man\'s Land.', 'tools1 battle_sulfur')], 70, 'Sixteen Graphite and an Encased Fan, before you start')
 quest('fort', 'The Dummy Hits Back', 'nibbs', 'My soldiers hit the same dummy every day for years. One morning it hit back. Now it owns the whole fort. Please help.',
       [('Beat the Giant Dummy in the Training Fort.', 'beat:training_fort')], 120, '1 skill point for your first time in this dungeon', points=1)
-quest('gearbox', 'Many Machines, One Part', 'greta', 'One machine can do one thing. But put a few in a row, and they build something really clever. Even something for a weapon that explodes!',
+quest('gearbox', 'Many Machines, One Part', 'greta', 'Put your Deployer on the shaft beside the Press. Set your Depot under its hand. Together they can build anything. Even something for a weapon that explodes!',
       [('Turn a Small Gearbox into a Precision Mechanism using a Deployer and a Press.', 'small_gearbox create:precision_mechanism'), ('Bring your weapon to level 3 at the forge.', 'weapon2 weapon3'), ('Bring your armor to level 2 at the forge.', 'armor2')], 90, 'A Depot and a Deployer, before you start')
 quest('crane', 'The Crane Yard', 'olga', 'I used to cook in the Crane Yard. Then the big crane went wild and the gate fell shut. My best pots are in there!',
       [('Craft the Powder Keg and blow open the gate of the Crane Yard.', 'powder_keg'), ('Beat the Twin Crane in the Crane Yard.', 'beat:crane_yard')], 130, '1 skill point for your first time in this dungeon', points=1)
@@ -198,7 +198,7 @@ quest('maxed', 'A Bucket and an Engine', 'greta', 'Still have the second bucket 
 quest('drum', 'The Loudest Drum', 'pike', 'I\'m the whole band here. That big machine can\'t even hear me. Let\'s build a drum it can\'t miss!',
       [('Make the Drum Shell, the Drum Head and the Drum Engine.', 'drum_shell drum_head drum_engine'), ('Craft the War Drum. Its picture shows every part.', 'war_drum')], 100)
 quest('machine', 'Break the War Machine', 'tib', 'Six armies want that machine, and it shoots at all of them. Eat well, beat the drum and break the machine. Then everyone can go home.',
-      [('Beat the drum in the Machine Hall and break the War Machine.', 'beat:machine_hall')], 220, '1 skill point, 4 War Cores and 16 War Machine Plates', points=1)
+      [('Beat the War Drum in the Machine Hall.', 'beat:machine_hall')], 220, '1 skill point, 4 War Cores and 16 War Machine Plates', points=1)
 quest('portal', 'A City in the Sky', 'sandy', 'It\'s so quiet now! From my tower I can see a city above the clouds. Make our part of the Sky Portal and you can go there.',
       [('Make four Cannon Blocks and the War Seal.', 'gate_stone gate_seal'), ('Go back to the Workshop. Take the next key, or build the Sky Portal.', '')], 90, 'One of the three pieces of the Sky Portal')
 

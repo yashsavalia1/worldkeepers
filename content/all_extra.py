@@ -1,4 +1,4 @@
-"""The words of all extra weapons come from the plan, design/rare.py. The files <world>_extra.py only say how they look and how long the skill rests. Owner: extras."""
+"""The words of all special weapons come from the plan, design/rare.py. The files <world>_extra.py only say how they look and how long the skill rests. Owner: extras."""
 import sys
 from pathlib import Path
 from wk import relic

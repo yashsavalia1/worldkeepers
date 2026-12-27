@@ -1503,6 +1503,154 @@ def a_throne(n, r):
     return out + .3 * strew(n, r, 6, lambda r: reverb(string(int(r.integers(2)), r), 1.5, .5, r, .8) * r.uniform(.1, .35))
 
 
+# ---------------------------------------------------------------- the capsule machine
+# Times follow economy/gacha/Reveal.java: 20 ticks are a second.
+
+G = "Capsule machine"
+LIT = ("white", "green", "blue", "purple", "gold")
+
+
+def shell(r, f=1.0):
+    """Two thin halves of a capsule that knock against something: hollow, dry, small."""
+    n = N(.09)
+    f *= r.uniform(.92, 1.08)
+    return fade(modes(n, [(1180 * f, 1, .013), (1930 * f, .6, .009), (640 * f, .8, .016), (3300 * f, .25, .004)], .15, .006) + .3 * norm(hiss(n, 1200, 6000, r)) * dec(n, .0025), .02)
+
+
+@sfx("sfx.gacha_lever", "capsule machine: a mark drops in, the lever goes down", 1, -20, "A capsule machine", group=G)
+def gacha_lever(i, r):
+    teeth = [(.2 + .19 * (j / 6) ** .8, clang(r.uniform(880, 1050), .08, r, .5), .22 + .05 * j) for j in range(7)]
+    return reverb(mix(.75, (0, ping(2350, .22, r), .35), (.07, ping(1900, .2, r), .2), (.13, creak(1, r)[:N(.2)] * env(N(.2), .01, .04), .35), *teeth, (.42, clang(240, .3, r, .6), .8), (.42, thump(105, .25, r, .6), 1)), .5, .12, r, .1)
+
+
+def whirl(d, r):
+    n = N(d)
+    fan = norm(noise(n, lambda f, t: bell(f, 420 + 260 * np.sin(np.pi * np.clip(t / d, 0, 1)), 420), r)) * curve(n, (0, 0), (.2, 1), (.7, .9), (1, 0))
+    motor = tone(74 * curve(n, (0, .5), (.25, 1.25), (.75, 1.15), (1, .5)), lambda k, f: k ** -1.3, 1800, 14) * curve(n, (0, 0), (.2, 1), (.8, .8), (1, 0))
+    knocks = [(d * u, shell(r, r.uniform(.75, 1.35)), r.uniform(.15, .8)) for u in r.beta(1.6, 1.9, int(46 * d))]
+    return mix(d + .1, (0, fan, .3), (0, norm(motor), .25), *knocks)
+
+
+@sfx("sfx.gacha_whirl", "capsule machine: the capsules whirl behind the glass", 1, -22, group=G)
+def gacha_whirl(i, r):
+    return whirl(1.15, r)
+
+
+@sfx("sfx.gacha_whirl_long", "capsule machine: the same for ten at once", 1, -22, group=G)
+def gacha_whirl_long(i, r):
+    return whirl(1.9, r)
+
+
+@sfx("sfx.gacha_drop", "capsule machine: one falls down the pipe and out", 3, -20, group=G)
+def gacha_drop(i, r):
+    v = [1, .9, 1.12][i]
+    pipe = [(u, clang(430 * v * (1 + .5 * u), .16, r, .25), g) for u, g in ((0, .5), (.09, .35), (.16, .28))]
+    return reverb(mix(.5, *pipe, (.2, shell(r, v), .9), (.2, thump(150 * v, .16, r, .4), .7), (.23, shell(r, v * 1.1), .4)), .35, .12, r, .08)
+
+
+@sfx("sfx.gacha_roll", "capsule machine: a capsule bounces, rolls and lies still", 3, -23, group=G)
+def gacha_roll(i, r):
+    v = [1, 1.12, .9][i]
+    hops = [(t, shell(r, v), g) for t, g in ((0, 1), (.17, .6), (.27, .35), (.33, .2))]
+    n = N(.55)
+    rate = curve(n, (0, 19), (1, 5))
+    turn = np.clip(np.sin(TAU * np.cumsum(rate) / SR), 0, 1) ** 2
+    roll = norm(noise(n, lambda f, t: bell(f, 760 * v, 700) + .3 * bell(f, 2100 * v, 900), r)) * turn * curve(n, (0, .2), (.25, 1), (1, 0))
+    return mix(.75, *hops, (.1, roll, .4))
+
+
+@sfx("sfx.gacha_shake", "capsule machine: the capsule shakes, something wants out", 3, -21, group=G)
+def gacha_shake(i, r):
+    v = [1, 1.08, 1.18][i]
+    return mix(.34, *[(.045 * j, shell(r, v * (1 + .06 * (j % 2))), .5 + .5 * np.sin(np.pi * (j + 1) / 7)) for j in range(6)], (0, thump(130 * v, .25, r, .2), .5))
+
+
+def swell(d, notes, r, air, top):
+    """Light that grows inside a closed capsule: glass tones that come up out of nothing, and air."""
+    n = N(d)
+    t = T(n)
+    up = curve(n, (0, 0), (.5, .25), (.92, 1), (1, .5))
+    x = sum(np.sin(TAU * midi(m) * t + j) * (1 + .3 * np.sin(TAU * (5 + j) * t)) + .3 * np.sin(TAU * midi(m) * 2.003 * t) for j, m in enumerate(notes))
+    breath = norm(noise(n, lambda f, q: bell(f, 500 + top * (q / d) ** 2, 300 + top * .5 * q / d), r))
+    return (norm(x) + air * breath) * up * env(n, .01, .04)
+
+
+def _swells():
+    for name, d, notes, air, top, db in zip(LIT, (.3, .45, .85, 1.25, 1.4), ((76,), (74, 79), (69, 76, 81), (57, 64, 69, 76), (50, 57, 62, 69, 74, 78)), (.2, .25, .35, .5, .6), (1200, 1600, 2200, 2600, 3200), (-27, -26, -23, -21, -21)):
+        sfx(f"sfx.gacha_swell_{name}", f"capsule machine: {name} light grows in the seam", 1, db, group=G)(lambda i, r, a=(d, notes), b=(air, top): swell(*a, r, *b))
+
+
+_swells()
+
+
+def crack(r, big):
+    """The capsule comes apart: a dry crack and two hollow halves that fly off."""
+    d = .5 + .3 * big
+    land = [(.24 + .07 * j + .12 * big, shell(r, .9 + .1 * j), .3 / (1 + .6 * j)) for j in range(3)]
+    return mix(d, (0, pop(0 if big < .5 else 2, r), 1), (0, norm(hiss(N(.06), 900, 7000, r)) * dec(N(.06), .008), .5), (0, thump(130 - 60 * big, .2 + .3 * big, r, .5), .5 + .6 * big), *land)
+
+
+@sfx("sfx.gacha_burst_white", "capsule machine: a white one opens", 1, -21, group=G)
+def gacha_white(i, r):
+    return crack(r, 0)
+
+
+@sfx("sfx.gacha_burst_green", "capsule machine: a green one opens", 1, -20, group=G)
+def gacha_green(i, r):
+    return reverb(mix(.9, (0, crack(r, .1), 1), (.05, chime(79, .7, .2), .3), (.12, chime(83, .7, .2), .25)), .5, .12, r, .1)
+
+
+@sfx("sfx.gacha_burst_blue", "capsule machine: a blue one bursts", 1, -18, group=G)
+def gacha_blue(i, r):
+    return reverb(mix(1.5, (0, crack(r, .4), 1), *[(.05 + .07 * j, chime(m, 1, .3), .32) for j, m in enumerate((74, 78, 81, 86))]), .9, .18, r, .2)
+
+
+@sfx("sfx.gacha_burst_purple", "capsule machine: a purple one bursts", 1, -16, "A capsule bursts", 32, group=G)
+def gacha_purple(i, r):
+    deep = sum(np.sin(TAU * midi(m) * T(N(1.6)) + m) for m in (45, 52, 57, 61, 64)) * curve(N(1.6), (0, .2), (.06, 1), (.4, .5), (1, 0))
+    return fade(reverb(mix(2, (0, crack(r, .8), 1.1), (0, sweep(.5, 1300, r, .15, .2), .5), (.02, norm(deep), .4), *[(.08 + .065 * j, chime(m, 1.3, .4), .3) for j, m in enumerate((69, 73, 76, 81, 85, 88))]), 1.4, .22, r, .4), .4)
+
+
+@sfx("sfx.gacha_burst_gold", "capsule machine: a gold one blows open", 1, -14, "A capsule blows open", 48, group=G)
+def gacha_gold(i, r):
+    paper = norm(grains(1.6, r, 130, 700, 7000, 1500, 4500, .005, ((0, 1), (.3, .7), (1, .05))))
+    return fade(reverb(mix(2.2, (0, crack(r, 1), 1), (0, sat(thump(46, 1.1, r, .5), 1.8), 1), (0, sweep(.7, 1500, r, .12, .2), .7), (.05, clang(520, 1.2, r, .3), .25), (.1, paper, .4)), 1.6, .22, r, .4), .5)
+
+
+@sfx("sfx.gacha_drums", "capsule machine: the drum roll before a gold one", 1, -17, "A drum roll", group=G)
+def gacha_drums(i, r):
+    d = 1.4
+    hits, t = [], 0.
+    while t < d - .03:
+        u = t / d
+        n = N(.11)
+        snare = .55 * thump(195 * r.uniform(.98, 1.02), .11, r, .1) + norm(hiss(n, 1300, 6500, r)) * dec(n, .02)
+        hits.append((t, snare, (.22 + .78 * u ** 1.6) * r.uniform(.8, 1)))
+        t += .052 - .014 * u + r.normal(0, .0015)
+    return reverb(mix(d + .06, *hits), .5, .12, r, .08)
+
+
+def _brass_note(f, d, r, bright):
+    n = N(d)
+    swell_ = curve(n, (0, 0), (min(.4, .03 / d), 1), (.5, .8), (1, 0))
+    return tone(f * vib(n, 5.2, .1, .15) * curve(n, (0, .985), (min(.3, .05 / d), 1), (1, 1)), lambda k, g: k ** -.75 / (1 + (g / (900 + bright * swell_)) ** 3), 9000, 24) * swell_
+
+
+@sfx("sfx.gacha_fanfare", "capsule machine: the fanfare for a gold one", 1, -15, "A fanfare", 48, group=G)
+def gacha_fanfare(i, r):
+    tune = ((0, .13, (62, 66, 69)), (.15, .13, (62, 66, 69)), (.3, .13, (62, 66, 69)), (.45, .3, (67, 71, 74)), (.79, .15, (66, 69, 74)), (.96, 1.25, (69, 74, 78)))
+    parts = [(at + r.uniform(0, .006), norm(_brass_note(midi(m), d + .06, r, 2600 if j == 2 else 1700)), (.5, .42, .7)[j]) for at, d, chord in tune for j, m in enumerate(chord)]
+    low = [(at, norm(_brass_note(midi(m), d + .05, r, 900)), .5) for at, d, m in ((0, .13, 50), (.15, .13, 50), (.3, .13, 50), (.45, .3, 43), (.79, .15, 45), (.96, 1.2, 50))]
+    snare = [(at, .5 * thump(190, .12, r, .1) + norm(hiss(N(.12), 1300, 6500, r)) * dec(N(.12), .03), .3) for at in (0, .15, .3, .45, .79, .96)]
+    bells = [(.96 + .06 * j, chime(m, 1.2, .5), .16) for j, m in enumerate((86, 90, 93, 98))]
+    return fade(reverb(mix(2.4, *parts, *low, *snare, (.96, thump(62, .6, r, .3), 1.1), *bells), 1.3, .2, r, .4), .4)
+
+
+@sfx("sfx.gacha_swing", "capsule machine: the new weapon swings once", 1, -18, group=G)
+def gacha_swing(i, r):
+    return reverb(mix(.9, (0, sweep(.36, 1700, r, .5, .18), 1), (.16, ping(2100, .6, r), .25)), .7, .15, r, .15)
+
+
 def takes(name, n):
     """More takes of an event whose code knows only one or two: new noise from the seed, a slightly different size."""
     s = SFX[name]

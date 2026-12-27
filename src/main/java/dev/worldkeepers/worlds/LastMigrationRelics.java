@@ -11,7 +11,6 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.ItemStack;
@@ -75,12 +74,14 @@ final class LastMigrationRelics {
             }
 
             @Override
-            public void parried(ServerPlayer p, ItemStack s, DamageSource source, float amount) {
+            public boolean cast(ServerPlayer p, ItemStack s, Vec3 at, float full, float damage) {
+                if (full < 1) return false;
                 Blows.say(p, p.getEyePosition().add(flat(p)), "SLAM!", LAMP, 1.3f);
                 for (LivingEntity e : Blows.cone(p, 6, 100)) {
                     Blows.hurt(p, e, Blows.power(s) * 1.2f);
                     Blows.push(e, flat(p).scale(1.3).add(0, .35, 0));
                 }
+                return false;
             }
         };
     }
@@ -284,7 +285,8 @@ final class LastMigrationRelics {
     private static Power bell() {
         return new Power() {
             @Override
-            public void slam(ServerPlayer p, ItemStack s, Vec3 at, float radius, float damage) {
+            public void shot(ServerPlayer p, ItemStack s, Shot shot, boolean full) {
+                Vec3 at = p.position();
                 sound(p, "bell", 1, .8f);
                 Vis.ring(p.serverLevel(), at.add(0, .2, 0), 9, LAMP, 14);
                 for (LivingEntity e : Blows.around(p, at, 9)) Blows.push(e, at.subtract(e.position()).multiply(1, 0, 1).normalize().scale(.7).add(0, .15, 0));

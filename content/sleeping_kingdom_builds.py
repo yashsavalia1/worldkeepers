@@ -206,13 +206,15 @@ def smithy(g, p, x, y, z):
 
 
 def weaving_shop(g, p, x, y, z):
-    """Barnaby's workshop beside the forge: looms, and a fan that runs. 14 by 10, open to the south."""
+    """Barnaby's workshop beside the forge: looms and a place for a fan. 14 by 10, open to the south."""
     q = ('rose_quilt', 'sky_quilt', 'mint_quilt', 'plum_quilt') if p.dream else ('dusty_rose_quilt', 'dusty_blue_quilt', 'night_quilt', 'dusty_grey_quilt'); g.floor(x, y - 1, z, x + 13, z + 9, p.floor, border=p.base); [g.box(a, y, b, a, y + 5, b, p.frame + '[axis=y]') for a in (x, x + 13) for b in (z, z + 9)]; g.box(x, y, z, x + 13, y + 5, z, p.plain); g.hip(x, y + 6, z, x + 13, z + 9, p.roof, .6)
     for i, a in enumerate((x + 1, x + 3, x + 5)): g.set(a, y, z + 1, 'loom[facing=south]'); g.box(a, y + 2, z + 1, a, y + 4, z + 1, q[i])
     g.set(x + 1, y, z + 3, 'thread_peg'); g.set(x + 1, y, z + 5, 'chest[facing=east]'); g.set(x + 1, y, z + 6, 'crafting_table'); g.table(x + 3, y, z + 5, 2, 1, p.wood); g.set(x + 1, y, z + 7, 'white_wool'); g.set(x + 1, y + 1, z + 7, 'light_blue_wool')
     # the fan: a wheel under falling water turns it, a depot lies in its wind
     g.box(x + 8, y, z + 1, x + 10, y + 4, z + 3, 'light_blue_stained_glass'); g.box(x + 9, y + 1, z + 2, x + 9, y + 3, z + 2, 'water[level=8]'); g.set(x + 9, y + 4, z + 2, 'water'); g.set(x + 9, y, z + 2, 'water'); g.set(x + 9, y + 5, z + 2, p.brick); g.set(x + 9, y, z + 3, p.brick); g.set(x + 9, y + 2, z + 3, 'create:water_wheel[facing=east]')
-    g.set(x + 10, y + 2, z + 3, 'create:shaft[axis=x]'); g.set(x + 11, y + 2, z + 3, 'create:gearbox[axis=y]'); g.set(x + 11, y + 2, z + 4, 'create:encased_fan[facing=south]'); g.box(x + 11, y, z + 4, x + 11, y + 1, z + 4, 'create:andesite_casing'); g.set(x + 11, y + 1, z + 6, 'create:depot'); g.set(x + 11, y, z + 6, p.brick); g.set(x + 11, y + 1, z + 5, 'air'); g.set(x + 11, y, z + 5, p.brick)
+    g.set(x + 10, y + 2, z + 3, 'create:shaft[axis=x]'); g.set(x + 11, y + 2, z + 3, 'create:gearbox[axis=y]'); g.mark('point:fit_encased_fan', x + 11, y + 2, z + 4)
+    g.mark('sign:Put your Fan on the gearbox. Aim it at the Depot.', x + 10, y + 1, z + 5)
+    g.box(x + 11, y, z + 4, x + 11, y + 1, z + 4, 'create:andesite_casing'); g.set(x + 11, y + 1, z + 6, 'create:depot'); g.set(x + 11, y, z + 6, p.brick); g.set(x + 11, y + 1, z + 5, 'air'); g.set(x + 11, y, z + 5, p.brick)
     g.set(x + 4, y + 5, z + 4, 'lantern[hanging=true]'); g.set(x + 6, y + 5, z + 7, 'lantern[hanging=true]'); g.box(x + 1, y + 6, z + 4, x + 12, y + 6, z + 4, p.frame + '[axis=x]'); g.box(x + 1, y + 6, z + 7, x + 12, y + 6, z + 7, p.frame + '[axis=x]'); g.mark('npc:barnaby', x + 6, y, z + 4)
 
 

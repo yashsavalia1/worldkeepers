@@ -34,7 +34,7 @@ raw('wink', 'Dream Core', 'boss', 'The Sleepless King drops 4. Keep one. You\'ll
 raw('sleep_sand', 'Sleep Sand', 'boss', 'The Sleepless King drops 12 when you beat him.', where='kings_house', new=True)
 
 # --- first steps: dream fire and dream cloth ---
-item('world_map', 'Dream Kingdom Map', 'Right-click it to open your map (or press M). It draws the land and shows every dungeon, the boss and the portal.', type='gear', new=True)
+item('world_map', 'Dream Kingdom Map', 'Right-click once. The paper disappears. Press M to reopen. It draws the land and shows every dungeon, the boss and the portal.', type='gear', new=True)
 craft('world_map', 'PPP/PLP/PPP', P='mc:paper', L='lavender')
 item('dream_fire', 'Dream Fire', 'Put it in front of a fan to turn items in the airflow into dream items.', type='machine', new=True)
 machine('haunt', 'dream_fire', 'A fan blows through the fire. Throw things into the wind, wait, then pick them up.')
@@ -171,9 +171,9 @@ person('percy', 'Percy', 'the boy with the fishing rod', 'The pond beside the We
 
 # --- the main quests, in order ---
 quest('map', 'Two of Everything', 'mabel', 'Welcome! Everything here exists twice. Blue sky means you\'re awake. Pink sky means you\'re dreaming. Start with a map or you\'ll get lost twice.',
-      [('Pick Lavender in the Lavender Fields.', 'lavender'), ('Craft the Dream Kingdom Map. It shows every dungeon.', 'world_map')], 30, 'A free bed in Lull')
+      [('Pick Lavender in the Lavender Fields.', 'lavender'), ('Craft the Dream Kingdom Map and right-click it. It shows every dungeon.', 'world_map')], 30, 'A free bed in Lull')
 quest('cloth', 'Cloth from a Fire', 'barnaby', 'You need a lantern to enter the dream. Use a fan and a strange fire to make the cloth. No, the fire won\'t burn it. I checked. Twice.',
-      [('Craft a Dream Fire and put it in front of a fan.', 'dream_fire'), ('Wash Old Bed Sheets and weave them with Dream Thread.', 'woven_cloth'), ('Drop the cloth into the wind. It turns into Dream Cloth.', 'dreamweave'),
+      [('Put your Fan on the gearbox. Craft a Dream Fire and put it in front.', 'dream_fire'), ('Wash Old Bed Sheets and weave them with Dream Thread.', 'woven_cloth'), ('Drop the cloth into the wind. It turns into Dream Cloth.', 'dreamweave'),
        ('Craft the Dream Lantern. Click to dream. Click again to wake up.', 'dream_lantern')], 70, 'An Encased Fan, a Lantern and a Sea Amber, before you start')
 quest('set', 'Soft but Strong', 'barnaby', 'Everyone laughs at feathers in armor until they hit you. For a blade, search the old looms in my mill. I left good knives in there. Rusty, but good.',
       [('Search the old looms on the ground floor of the Weaving Mill for Rusty Cloth Knives.', 'cloth_knife'), ('Polish them with Red Sand Paper and craft the Dream Weapon of your class.', 'create:red_sand_paper weapon1'),
@@ -193,7 +193,7 @@ quest('maxed', 'Dressed Like a King', 'barnaby', 'Red Velvet for armor! My mothe
 quest('pillow', 'A Pillow for the King', 'barnaby', 'The king can\'t sleep, so he yells at everyone. I\'ve seen his pillow. It\'s flat as a pancake. Let\'s make him a new one.',
       [('Make the Pillow Filling: feathers, lavender and a round fish.', 'pillow_filling'), ('Make the Pillow Case and two Silver Borders.', 'pillow_case pillow_border'), ("Craft the King's Pillow. Its picture shows every part.", 'kings_pillow')], 70)
 quest('king', 'Good Night, King', 'mabel', 'Lay the pillow on his bed and be careful. He\'s tired and angry. When he yawns, step into the dream. That\'s where he sleeps.',
-      [("Lay the pillow on the King's Bed and beat the Sleepless King.", 'beat:kings_house')], 150, '1 skill point, 4 Dream Cores and 12 Sleep Sand', points=1)
+      [("Lay the King's Pillow on the King's Bed.", 'beat:kings_house')], 150, '1 skill point, 4 Dream Cores and 12 Sleep Sand', points=1)
 quest('portal', 'Sand from a King', 'tibby', 'He\'s asleep! He snores like a bear! Take the sand he left behind. Four stones and a seal. That\'s our part of the second portal.',
       [('Make four Sleep Stones and the Dream Seal.', 'gate_stone gate_seal'), ('Go back to the Workshop. Take the next key, or build the second portal.', '')], 60, 'One of the three pieces of the second portal')
 

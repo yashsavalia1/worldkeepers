@@ -1,4 +1,4 @@
-"""The extra weapons with an id of the events. The world each belongs to stands in design/rare.py. Owner: extras."""
+"""The special weapons with an id of the events. The world each belongs to stands in design/rare.py. Owner: extras."""
 from wk import *  # noqa: F403
 from all_extra import extra
 

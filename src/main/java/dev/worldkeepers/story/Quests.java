@@ -67,6 +67,7 @@ public final class Quests {
         WANTS.clear();
         WANTED.clear();
         all("quests").values().forEach(q -> objects(q, "steps").forEach(s -> wants(q, s).forEach(w -> WANTED.addAll(w.keys))));
+        Summons.index();
         Counts.index();
     }
 
@@ -119,6 +120,7 @@ public final class Quests {
     }
 
     private static boolean available(ServerPlayer p, JsonObject quest) {
+        if (quest.has("pulls") && (!dev.worldkeepers.storage.Storage.loaded("toms_storage") || !dev.worldkeepers.storage.Storage.loaded("reinfchest"))) return false;
         return strings(quest, "after").stream().allMatch(b -> done(p, b));
     }
 
@@ -151,7 +153,7 @@ public final class Quests {
         JsonObject now = Content.get("quests", Keeper.of(p).tag().getString("tracked"));
         Save.Quest old = get(p, now);
         if (old == null || old.done || main(json) && !main(now)) track(p, id);
-        StorySystem.toast(p, "start", str(json, "name", id), "", rewards(json));
+        StorySystem.toast(p, "start", str(json, "name", id), "", rewards(p, json));
         check(p.server);
     }
 
@@ -246,6 +248,10 @@ public final class Quests {
         return who + " beat " + (name.startsWith("The ") ? low(name) : name).replace(" and The ", " and the ");
     }
 
+    public static boolean recorded(ServerPlayer p, String key) {
+        return Save.of(p.server).own(p).seen.getOrDefault(key, 0) > 0;
+    }
+
     static boolean wanted(String signal) {
         return WANTED.contains(signal);
     }
@@ -268,7 +274,8 @@ public final class Quests {
             return;
         }
         String made = id.startsWith("craft:") || id.startsWith("made:") ? "got:" + id.substring(id.indexOf(':') + 1) : id;
-        if (!wanted(made) && !id.startsWith("boss:")) return;
+        Summons.signal(p, made);
+        if (!wanted(made) && !wanted(id) && !id.startsWith("boss:")) return;
         Save save = Save.of(p.server);
         if (id.startsWith("won:")) won = p.server.getTickCount();
         if (id.startsWith("kill:")) kill(save, p, id, count);
@@ -365,7 +372,7 @@ public final class Quests {
         q.done = again = true;
         q.have.clear();
         if (!pay(p, json) && p.isDeadOrDying()) OWED.add(p.getUUID());
-        StorySystem.toast(p, "done", str(json, "name", id), "", rewards(json));
+        StorySystem.toast(p, "done", str(json, "name", id), "", rewards(p, json));
         if (Keeper.of(p).tag().getString("tracked").equals(id)) follow(p);
         return true;
     }
@@ -408,10 +415,10 @@ public final class Quests {
         Save.of(server).setDirty();
     }
 
-    /** What a note and the talk show: things, the extra weapon, experience. */
-    static List<String> rewards(JsonObject json) {
+    /** What a note and the talk show: things, the special weapon of the own class, experience. */
+    static List<String> rewards(ServerPlayer p, JsonObject json) {
         List<String> out = new ArrayList<>(strings(json, "reward").stream().filter(r -> r.contains(":") && !Hooks.DOERS.containsKey(r.substring(0, r.indexOf(':')))).toList());
-        extras(json).forEach(x -> out.add(x.id()));
+        extras(json).stream().filter(x -> x.clazz().equals(Keeper.of(p).tag().getString("class"))).forEach(x -> out.add(x.id()));
         if (integer(json, "xp", 0) > 0) out.add("xp:" + integer(json, "xp", 0));
         return out;
     }
@@ -427,6 +434,8 @@ public final class Quests {
         if (paid.getBoolean(id) || p.isDeadOrDying()) return false;
         paid.putBoolean(id, true);
         reward(p, strings(json, "reward"));
+        int pulls = integer(json, "pulls", 0);
+        if (pulls > 0) dev.worldkeepers.economy.gacha.Gacha.free(p, pulls, "");
         Extras.from(p, "quest", id.replace(':', '/'));
         String[] w = id.split(":");
         if (Design.world(w[0]).isEmpty()) return true;
@@ -568,11 +577,14 @@ public final class Quests {
                 int need = one ? wants.getFirst().n : wants.size();
                 int have = done ? need : one ? Math.min(need, wants.getFirst().keys.stream().mapToInt(k -> value(b, q, sid, k)).max().orElse(0)) : (int) wants.stream().filter(w -> met(b, q, sid, w)).count();
                 String more = done ? "" : Hooks.STEPS.getOrDefault(id + " " + sid, x -> "").apply(p);
-                JsonObject t = step(sid, str(s, "text", "") + (more.isEmpty() ? "" : " " + more), need, have, done, !done && first);
+                String text = done ? str(s, "text", "") : Summons.text(p, s);
+                JsonObject t = step(sid, text + (more.isEmpty() ? "" : " " + more), need, have, done, !done && first);
                 String by = done ? by(p, json, s) : "";
                 if (!by.isEmpty()) t.addProperty("by", by + ".");
                 if (!done) {
                     JsonArray items = new JsonArray();
+                    for (String item : strings(s, "items")) items.add(item);
+                    if (wants.stream().anyMatch(w -> w.keys.getFirst().startsWith("mapped:"))) items.add(world(json) + ":world_map");
                     for (Want w : wants) if (w.keys.getFirst().startsWith("got:") && !met(b, q, sid, w)) items.add(w.keys.getFirst().substring(4));
                     if (!items.isEmpty()) t.add("items", items);
                     if (first) light(t, Ways.of(p, json, s), world(json));

@@ -1,4 +1,4 @@
-"""The extra weapons of this world. Owner: extras."""
+"""The special weapons of this world. Owner: extras."""
 from wk import *  # noqa: F403
 from all_extra import extra
 
@@ -12,3 +12,14 @@ extra('bad_teeth', ['#efe5c8', '#7a4526', '#c94f3d'], 200, [B((-4, -3, -4), (8, 
 extra('sows_hat', [BONE, '#5a4030', '#ff7a3a'], 240, [B((-1, -16, -1), (2, 44, 2), '#7d6547', 'wood'), *[B((-6 + i, 14 + i * 4, -1), (12 - i * 2, 2, 2), BONE, 'bone') for i in range(4)], B((-1.6, 12, -1.6), (3.2, 18, 3.2), BONE_D, 'bone'), B((-2, 29, -1.4), (4, 5, 2.8), BONE_L, 'bone'), B((-1, 34, -1), (2, 5, 2), '#ffffff', 'bone'), B((-7, 13, -1), (2, 7, 2), BONE_L, 'bone'), B((5, 13, -1), (2, 7, 2), BONE_L, 'bone'), B((-2, 4, -1.8), (4, 4, 3.6), '#ff7a3a', 'cloth')], 'bone_orchard')
 extra('pointing_finger', [BONE, '#cfa97a', MOSS], 200, [B((-3, -6, -3), (6, 12, 6), BONE_D, 'bone'), B((-4, 5, -4), (8, 3, 8), BONE_L, 'bone'), B((-3.4, 8, -3.4), (6.8, 9, 6.8), BONE, 'bone'), B((-4, 16, -4), (8, 3, 8), BONE_L, 'bone'), B((-3, 19, -3), (6, 8, 6), BONE, 'bone'), B((-2.4, 21, -4), (4.8, 7, 1.4), '#cfa97a', 'bone'), B((-1.6, 27, -1.6), (3.2, 1, 3.2), '#2a231d'), B((-1, -10, 1), (2, 6, 3), WOOD, 'wood'), B((-3.8, 9, 2), (7.6, 6, 2), MOSS, 'fur')], 'bone_orchard')
 extra('growing_pain', ['#e2aa36', '#a98a63', '#c94f3d'], 600, [B((-1.6, -7, -1.4), (3.2, 7, 2.8), '#c94f3d', 'cloth'), B((-4, 0, -1.6), (8, 2, 3.2), '#8b6e4a', 'wood'), B((-2.4, 2, -.8), (4.8, 26, 1.6), '#e2aa36', 'wood'), *[B((-2.4 if i % 2 else -.6, 4 + i * 2.6, -1), (4.8 if i % 2 else 3, .7, 2), '#5a4030') for i in range(9)], B((-2, 28, -.8), (4, 2, 1.6), '#f4cf6a', 'wood'), B((-1, 30, -.8), (2, 1.4, 1.6), '#ffe9a8', 'wood'), B((2.2, 12, -1.1), (1.2, 2, 2.2), '#c94f3d')], 'bone_orchard')
+
+extra('rib_bow', [BONE_D, BONE, '#ffd98a'], 180, [
+    B((1, -5, -1.4), (3, 10, 2.8), MOSS_D, 'cloth'),
+    B((-.1, -1.5, -1.8), (5, 3, 3.6), BONE_D, 'bone'),
+    B((4, -1, -1), (1.5, 2, 2), '#ffd98a', 'glow', True),
+    *[B((x, y if side > 0 else -y-h, -w/2), (w, h, w), col, 'bone')
+      for side in (-1, 1) for x, y, h, w, col in ((.5,4,4,3.5,BONE_D), (1,7,5,2.5,BONE), (-1,11,4,2.5,BONE), (-3,14,3,2.3,BONE_L), (-6,16,2,3,BONE_D))],
+    *[B((3, y, -.8), (3, 1.5, 1.6), BONE_L, 'bone') for y in (-10, -7, 5.5, 8.5)],
+    *[B((-5.8, y, -1.7), (2, 1.5, 3.4), MOSS, 'cloth') for y in (-18, 16.5)],
+    B((-5.5, -17, -.2), (.4, 34, .4), '#fff0c9', 'plain')
+], 'bone_orchard')

@@ -19,9 +19,10 @@ block('capsule_machine', 'Capsule Machine', 'metal', [RED], shape='prop', hard=4
 block('capsule_side', 'Capsule Machine', 'metal', [RED], shape='prop', hard=4, blast=1200, sound='metal', use='gacha', drops=None, model=[
     B((0, 0, 0), (16, 16, 16), RED, 'plain'), B((0, 12, -.5), (16, 2, 1), WHITE, 'plain'), B((0, 1, -.5), (16, 1, 1), GOLD, 'metal')])
 block('capsule_glass', 'Capsules', 'glass', ['#e8f4fa'], shape='prop', hard=4, blast=1200, light=9, sound='glass', use='gacha', drops=None, model=[
-    B((.6, 0, .6), (15, 16, 15), '#e8f0f4', 'plain'),
-    *[B(p, s, BALLS[(3 * f + 2 * i + 3 * j + i * j) % 5], 'plain') for f in range(4) for i in range(3) for j in range(3) for u in [.5 + 5.3 * i + (j % 2) * .6] for y in [1 + 5 * j]
-      for p, s in [[((u, y, 0), (4, 4, 1)), ((u, y, 15.2), (4, 4, 1)), ((0, y, u), (1, 4, 4)), ((15.2, y, u), (1, 4, 4))][f]]]])
+    B((.6, 0, .6), (15, 16, 15), '#a88468', 'plain'),
+    *[B(p, s, c, 'metal' if c == GOLD else 'plain') for f in range(4) for i in range(3) for j in range(3) for u in [.5 + 5.3 * i + (j % 2) * .6] for y in [1 + 5 * j]
+      for up, high, c in [(0, 1.7, WHITE), (1.7, .6, GOLD), (2.3, 1.7, BALLS[(3 * f + 2 * i + 3 * j + i * j) % 5])] for e in [.2 if c == GOLD else 0]
+      for p, s in [[((u - e, y + up, 0), (4 + 2 * e, high, 1)), ((u - e, y + up, 15.2), (4 + 2 * e, high, 1)), ((0, y + up, u - e), (1, high, 4 + 2 * e)), ((15.2, y + up, u - e), (1, high, 4 + 2 * e))][f]]]])
 
 # --- the eleven brothers and sisters ----------------------------------------------------------------------------------
 # world: skin, hair, trousers, style, hat, hair style, age, voice, the colour of the world in the tent, its lamp

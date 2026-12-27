@@ -109,14 +109,16 @@ final class SleepingKingdomRelics {
 
             @Override
             public float hit(ServerPlayer p, ItemStack s, LivingEntity target, float damage, boolean heavy) {
+                Set<LivingEntity> heard = Blows.keep(p, "heard_bell", () -> Collections.newSetFromMap(new WeakHashMap<>()));
                 Long until = asleep(p).remove(target.getUUID());
-                if (until == null || until < p.level().getGameTime()) return damage;
+                if (!heard.add(target) || until == null || until < p.level().getGameTime()) return damage;
                 Blows.say(p, Blows.top(target), "GOOD MORNING", GOLD, 1.5f);
                 return damage * 3;
             }
 
             @Override
             public boolean skill(ServerPlayer p, ItemStack s) {
+                asleep(p).clear();
                 Vis.orb(p.serverLevel(), p.position().add(0, 1, 0), 8, DUSK, 24);
                 Vis.ring(p.serverLevel(), p.position().add(0, .1, 0), 8, GOLD, 16);
                 Blows.say(p, p.getEyePosition().add(0, 1, 0), "LIGHTS OUT", GOLD, 1.6f);
@@ -125,7 +127,7 @@ final class SleepingKingdomRelics {
                     Blows.stun(e, 110);
                     Blows.effect(e, MobEffects.BLINDNESS, 110, 0);
                     Blows.say(p, Blows.top(e), "zzz", 0x8FA3CF, 1);
-                    asleep(p).put(e.getUUID(), p.level().getGameTime() + 110);
+                    asleep(p).put(e.getUUID(), p.level().getGameTime() + 100);
                 }
                 return true;
             }

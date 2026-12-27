@@ -46,7 +46,7 @@ public final class ClientFx {
         Popup(Net.Popup data, boolean number) {
             this.data = data;
             this.number = number;
-            life = number ? 16 : POPUP_LIFE;
+            life = number ? 22 : POPUP_LIFE;
             tilt = number ? 0 : (float) (Math.random() * 30 - 15);
         }
     }
@@ -59,7 +59,7 @@ public final class ClientFx {
     public static float calm = 1;
     /** Comic words in the world, from the options. */
     public static boolean words = true;
-    private static int tint;
+    private static int tint, hits;
     private static float shakePower;
     private static int shakeTicks;
     private static int shakeTotal = 1;
@@ -89,6 +89,7 @@ public final class ClientFx {
     public static void init() {
         ClientConfigurationNetworking.registerGlobalReceiver(Net.Pack.TYPE, (p, ctx) -> {});
         ClientPlayNetworking.registerGlobalReceiver(Net.Popup.TYPE, (p, ctx) -> popup(p));
+        ClientPlayNetworking.registerGlobalReceiver(Net.Dealt.TYPE, (p, ctx) -> dealt(p));
         ClientPlayNetworking.registerGlobalReceiver(Net.Shake.TYPE, (p, ctx) -> shake(p.intensity(), p.ticks()));
         ClientPlayNetworking.registerGlobalReceiver(Net.Flash.TYPE, (p, ctx) -> flash(p.argb(), p.ticks()));
         ClientPlayNetworking.registerGlobalReceiver(Net.Music.TYPE, (p, ctx) -> music(p.sound()));
@@ -126,7 +127,27 @@ public final class ClientFx {
     /** A small, straight, short popup for damage numbers. Shown whatever {@link #words} says. */
     public static void number(Vec3 pos, String text, int rgb) {
         here();
-        POPUPS.add(new Popup(new Net.Popup(pos, text, rgb, .45f), true));
+        number(pos, text, rgb, .45f);
+    }
+
+    private static void number(Vec3 pos, String text, int rgb, float scale) {
+        POPUPS.add(new Popup(new Net.Popup(pos, text, rgb, scale), true));
+    }
+
+    private static final float[] ASIDE = {-.9f, .75f, -.3f, 1.1f, .2f};
+
+    /** In front of the body, on the side of whoever hits. Quick ones stand side by side. */
+    private static void dealt(Net.Dealt d) {
+        Minecraft mc = Minecraft.getInstance();
+        if (!UiOptions.now.hitNumbers || mc.level == null || mc.player == null || !(mc.level.getEntity(d.entity()) instanceof net.minecraft.world.entity.LivingEntity e)) return;
+        here();
+        boolean big = !d.small() && d.amount() >= 20 && d.amount() >= e.getMaxHealth() * .12;
+        Vec3 to = mc.player.position().subtract(e.position()).multiply(1, 0, 1);
+        double away = to.length(), wide = e.getBbWidth() * .5 + .3;
+        to = away < .1 ? new Vec3(0, 0, 1) : to.scale(1 / away);
+        Vec3 at = e.position().add(to.scale(Math.min(wide + .4, away * .6))).add(new Vec3(-to.z, 0, to.x).scale(wide * ASIDE[hits++ % 5])).add(0, e.getBbHeight() * (.62 + .1 * (hits % 4)), 0);
+        float n = d.amount();
+        number(at, n < 9.95f && Math.abs(n - Math.round(n)) > .05f ? String.format(java.util.Locale.ROOT, "%.1f", n) : String.valueOf(Math.round(n)), d.small() ? 0xFF9A4A : big ? 0xFFC83C : 0xF6F1E4, d.small() ? .36f : big ? .85f : .55f);
     }
 
     public static void shake(float intensity, int ticks) {

@@ -1,4 +1,4 @@
-"""The extra weapons of this world. Owner: extras."""
+"""The special weapons of this world. Owner: extras."""
 from wk import *  # noqa: F403
 from all_extra import extra
 

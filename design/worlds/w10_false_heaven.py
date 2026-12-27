@@ -36,7 +36,7 @@ raw('held_breath', 'Sky Core', 'boss', 'The Sky Queen drops 4. Keep one. You\'ll
 raw('frame_arm', "Queen's Iron", 'boss', "The Sky Queen's iron armor breaks into 6 of them, enough for the whole portal.", where='white_dome')
 
 # --- first steps ---
-item('world_map', 'Sky City Map', 'Right-click it to open your map (or press M). It draws the land and shows every dungeon, the boss and the portal.', type='gear', new=True)
+item('world_map', 'Sky City Map', 'Right-click once. The paper disappears. Press M to reopen. It draws the land and shows every dungeon, the boss and the portal.', type='gear', new=True)
 craft('world_map', 'PPP/PMP/PPP', P='mc:paper', M='bell_metal_scrap')
 item('standing_rain', 'Sky Berry Juice', 'Drink it and you fall slowly for 45 seconds. Good on the Broken Stairs.', type='food')
 loose('standing_rain', 'waitfruit*2', 'mc:glass_bottle*1')
@@ -181,7 +181,7 @@ person('verity', 'Verity', 'the trainer', 'The practice yard behind the forge', 
 person('loft', 'Loft', 'the boy with the broken rod', 'The Wishing Fountain', was='Increase Loft')
 
 quest('map', 'Mind the Edge', 'patience', 'Welcome, dear! Watch my roses. And watch your step. It\'s a long way down. Make a map before you set out.',
-      [('Mine Raw Bell Metal from the brown veins in the cliffs near the gate.', 'bell_metal_scrap'), ('Craft the Sky City Map.', 'world_map')], 80, 'Three Sky Berry Juices, so you fall slowly. The map shows every dungeon and the boss')
+      [('Mine Raw Bell Metal from the brown veins in the cliffs near the gate.', 'bell_metal_scrap'), ('Craft the Sky City Map and right-click it.', 'world_map')], 80, 'Three Sky Berry Juices, so you fall slowly. The map shows every dungeon and the boss')
 quest('metal', 'Harder Than Stone', 'clement', 'Those statues are made of stone. Your weapon won\'t even scratch them. Let\'s make a new one. The Sewing House has thread and unfinished coats. Good for armor!',
       [('Crush Raw Bell Metal and melt it with copper to get Bell Metal.', 'bell_metal'), ('In the Sewing House, beat Gold Menders for Golden Thread and search for five Unfinished Coats.', 'gold_thread unfinished_coat'), ('Craft the Angel Weapon for your class at a crafting table.', 'weapon1')], 120, 'Eight Copper Ingots, before you start')
 quest('ready', 'Down the Broken Stairs', 'clement', 'Next you\'ll need Sky Gold from the bottom of the Broken Stairs. The wind down there is awful, so finish those coats first. I built those stairs. They weren\'t broken then.',
@@ -201,7 +201,7 @@ quest('maxed', 'My Best Work', 'clement', 'Two clappers! One for your weapon and
 quest('bell', 'A Bigger Bell', 'comfort', 'He knows my name again! Thank you. The Queen only comes when a big bell rings, so she broke them all. My husband says we can build one.',
       [('Build the Bell Mold and pour Liquid Bell Metal into it.', 'bell_body'), ('Make the Bell Beam and the Bell Rope.', 'bell_beam bell_rope'), ('Clean the second Bell Clapper with Bell Polish.', 'shiny_clapper'), ('Put all four parts together to make the Sky Bell.', 'sky_bell')], 180)
 quest('queen', 'Ring for the Queen', 'patience', 'Every statue does what she says. Ring the bell in the White Dome and she has to come. Eat something first, dear.',
-      [('Ring the Sky Bell in the White Dome and beat the Sky Queen.', 'beat:white_dome')], 340, "1 skill point, 4 Sky Cores and 6 Queen's Iron", points=1)
+      [('Ring the Sky Bell in the White Dome.', 'beat:white_dome')], 340, "1 skill point, 4 Sky Cores and 6 Queen's Iron", points=1)
 quest('portal', 'The Way to the Palace', 'patience', 'Listen to how quiet it is! Now the Royal Palace needs you. A chalk drawing came to life there and wants to be king. Build the big portal, dear.',
       [('Craft Golden Marble, Portal Clamps and Sky Lamps for the frame.', 'gold_seam clamp morning_lamp'), ('Build the Palace Portal anywhere in the Sky City and open it with the Palace Key.', 'portal_key')], 160)
 

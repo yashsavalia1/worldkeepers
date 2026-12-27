@@ -216,14 +216,18 @@ final class QuestPage {
         return y;
     }
 
-    /** What a quest pays: the words of the plan, the things, the extra weapon, marks and experience. */
+    /** What a quest pays: the words of the plan, the things, the special weapon, marks and experience. */
     private static int pay(GuiGraphics g, JsonObject def, String id, boolean done, int px, int py, int pw, int mx, int my) {
         int ty = Pages.part(g, done ? "You got" : "You get", px, py, pw);
         String gives = Content.str(def, "gives", ""), ns = id.substring(0, id.indexOf(':')), key = id.substring(id.indexOf(':') + 1);
         if (!gives.isEmpty()) ty = Pages.note(g, "chest", gives + (gives.endsWith(".") ? "" : "."), px, ty, pw, Paper.INK);
         for (Extras.Extra x : Extras.at("quest", ns + "/" + key)) {
+            if (!done && !x.clazz().equals(Keeper.local.getString("class"))) {
+                ty = Pages.note(g, "star", "One free pull on the Weapon Banner.", px, ty, pw, Paper.INK);
+                continue;
+            }
             g.renderItem(Pages.stack(x.id()), px - 2, ty - 2);
-            Paper.line(g, "Extra weapon: " + x.name(), px + 18, ty + 3, pw - 18, Paper.INK);
+            Paper.line(g, "Special weapon: " + x.name(), px + 18, ty + 3, pw - 18, Paper.INK);
             Pages.touch(g, x.id(), px - 2, ty - 2, pw, 17, mx, my);
             ty += 18;
         }

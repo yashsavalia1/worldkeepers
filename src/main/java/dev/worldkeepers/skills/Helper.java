@@ -30,7 +30,7 @@ public final class Helper extends PathfinderMob implements OwnableEntity {
     /** Age in ticks at which it ends, 0 = never. */
     int life;
     LivingEntity bitten;
-    private int rest, walkUntil, bigUntil;
+    private int rest, walkUntil, bigUntil, swung = -99;
     private double size = 1;
 
     public Helper(EntityType<? extends Helper> type, Level level) {
@@ -72,6 +72,21 @@ public final class Helper extends PathfinderMob implements OwnableEntity {
 
     public String kind() {
         return entityData.get(KIND);
+    }
+
+    /** Ticks since it last struck. */
+    public int swung() {
+        return tickCount - swung;
+    }
+
+    @Override
+    public void swing(InteractionHand hand, boolean self) {
+        swung = tickCount;
+        super.swing(hand, self);
+    }
+
+    public void kind(String kind) {
+        entityData.set(KIND, kind);
     }
 
     public boolean walks() {
@@ -159,7 +174,7 @@ public final class Helper extends PathfinderMob implements OwnableEntity {
         LivingEntity t = s.target();
         if (t != null && t.level() == level() && s.on("that_one")) return t;
         if (t != null && s.on("fight") && t.distanceTo(p) < 18 && Fight.foe(p, t)) return t;
-        return Fight.foes(p, position(), 10).stream().filter(e -> e instanceof Mob m && (m.getTarget() == p || m.getTarget() == this) || totem() && hasLineOfSight(e)).findFirst().orElse(null);
+        return Fight.foes(p, position(), 10).stream().filter(e -> Fight.foe(p, e)).filter(e -> e instanceof Mob m && (m.getTarget() == p || m.getTarget() == this) || totem() && hasLineOfSight(e)).findFirst().orElse(null);
     }
 
     void bite(LivingEntity t, double times) {

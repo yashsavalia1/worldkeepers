@@ -517,6 +517,7 @@ public final class SkillSystem {
                 return false;
             }
         }
+        Fight.pick(p, s);
         String before = s.skill;
         s.skill = id;
         s.skilled = Fight.now;

@@ -74,6 +74,9 @@ public final class StorySystem {
             forget(handler.player.getUUID());
             Save.of(server).own(handler.player).name = handler.player.getGameProfile().getName();
             Save.of(server).setDirty();
+            var maps = Keeper.of(handler.player).sub("ui_maps");
+            for (String ns : maps.getAllKeys()) if (maps.getBoolean(ns)) Quests.raise(handler.player, "mapped:" + ns, 1);
+            for (String key : Quests.WANTED) if (key.startsWith("made:") && Keeper.of(handler.player).sub("seen").getBoolean(key)) Quests.raise(handler.player, key, 1);
             Quests.late(handler.player);
         });
         ServerPlayConnectionEvents.DISCONNECT.register((handler, server) -> {

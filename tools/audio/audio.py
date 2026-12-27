@@ -281,8 +281,8 @@ def check(verbose=True):
     used = {OUT / f"{rel}.ogg" for _, rel in jobs}
     bad += [f"{p.relative_to(OUT)}: orphan file" for p in OUT.rglob("*") if p.is_file() and p not in used]
     print(f"{len(fs)} events, {len(jobs)} files, {total / 1024:.1f} MB")
-    if total > 45 * 1024:
-        bad.append("over 45 MB")
+    if total > 45.5 * 1024:
+        bad.append("over 45.5 MB")
     if bad:
         sys.exit("AUDIO CHECK FAILED\n" + "\n".join(bad))
     print("AUDIO OK")

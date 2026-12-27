@@ -18,10 +18,10 @@ FOOD = 'I am hungry.'
 
 # --- tasks the plan has no token for, by quest and number of the task. '+' keeps the tokens and adds something -----------
 TASKS = {
-    'firstmark': {'food 1': 'firstmark:fed', 'class 1': 'worldkeepers:class_chosen', 'class 2': 'firstmark:first_spell', 'class 3': 'firstmark:first_win', 'map 3': 'lamp:firstmark', 'portal 1': '+ portal:museum',
+    'firstmark': {'storage 2': 'storage:terminal', 'food 1': 'firstmark:fed', 'class 1': 'worldkeepers:class_chosen', 'class 2': 'firstmark:first_spell', 'class 3': 'firstmark:first_win', 'map 3': 'lamp:firstmark', 'portal 1': '+ portal:museum',
                   'trial 1': 'trial:firstmark', 'enchant 1': 'enchanted', 'enchant 2': 'bookshelf*2', 'birds 1': 'kill:firstmark:tattler*5', 'towers 1': 'chest:firstmark/watchtower*5'},
-    'museum': {'portal 2': '+ portal:workshop', 'trial 1': 'trial:museum', 'moths 1': 'kill:museum:label_moth*5'},
-    'workshop': {'house 1': 'find:workshop/house_room*3', 'portal 3': 'portal:buried_sun|portal:last_migration|portal:sleeping_kingdom', 'trial 1': 'trial:workshop', 'pencils 1': 'find:workshop/giant_pencil*3'},
+    'museum': {'storage 2': 'storage:cable', 'storage 3': 'storage:hopper', 'portal 2': '+ portal:workshop', 'trial 1': 'trial:museum', 'moths 1': 'kill:museum:label_moth*5'},
+    'workshop': {'storage 2': 'storage:remote', 'house 1': 'find:workshop/house_room*3', 'portal 3': 'portal:buried_sun|portal:last_migration|portal:sleeping_kingdom', 'trial 1': 'trial:workshop', 'pencils 1': 'find:workshop/giant_pencil*3'},
     'buried_sun': {'arrive 1': 'buried_sun:warm', 'portal 2': 'in:workshop', 'trial 1': 'trial:buried_sun', 'moths 1': 'kill:buried_sun:snuffer*5', 'roses 1': 'chest:buried_sun/winter_garden*4'},
     'last_migration': {'map 1': 'last_migration:town', 'whistle 2': 'did:ride', 'portal 2': 'in:workshop', 'trial 1': 'trial:last_migration', 'luggage 1': 'kill:last_migration:trunk_crab*5'},
     'sleeping_kingdom': {'portal 2': 'in:workshop', 'trial 1': 'trial:sleeping_kingdom', 'milk 1': 'did:awake_moths*5', 'pine 1': 'chest:sleeping_kingdom/pine'},
@@ -58,9 +58,9 @@ BEFORE = {
     'empty_throne': {'gold': 'false_heaven:bell_metal*5 create:blaze_cake*2'},
 }
 AFTER = {
-    'firstmark': {'class': 'signal:firstmark:pack', 'enchant': 'mc:bookshelf*4', 'birds': 'farm:copper_watering_can fd:onion*4 fd:cabbage_seeds*4 fd:tomato_seeds*4', 'towers': 'signal:firstmark:pony'},
-    'museum': {'soup': 'wednesday_soup*3 late_thyme*4', 'fish': 'fish_glue*4 tide:bait*10', 'moths': 'mc:white_wool*2 mc:leather*2'},
-    'workshop': {'brass': 'create:goggles', 'beans': 'fd:tomato_seeds*4 fd:onion*4 mc:dirt*16', 'cloud_fish': 'bean_rope*8 tide:lucky_bait*8',
+    'firstmark': {'storage': 'steel_chest*2 toms:filing_cabinet', 'class': 'signal:firstmark:pack', 'enchant': 'mc:bookshelf*4', 'birds': 'farm:copper_watering_can fd:onion*4 fd:cabbage_seeds*4 fd:tomato_seeds*4', 'towers': 'signal:firstmark:pony'},
+    'museum': {'storage': 'toms:wireless_terminal brass_chest*2', 'soup': 'wednesday_soup*3 late_thyme*4', 'fish': 'fish_glue*4 tide:bait*10', 'moths': 'mc:white_wool*2 mc:leather*2'},
+    'workshop': {'storage': 'tack_chest*2', 'brass': 'create:goggles', 'beans': 'fd:tomato_seeds*4 fd:onion*4 mc:dirt*16', 'cloud_fish': 'bean_rope*8 tide:lucky_bait*8',
                  'pencils': 'graphite*8 ' + ' '.join(f'mc:{c}_dye*4' for c in 'white orange magenta light_blue yellow lime pink gray light_gray cyan purple blue brown green red black'.split())},
     'buried_sun': {'arrive': 'pipe_soup*2', 'supper': 'fd:onion*4 mc:brown_mushroom*4 sunwort*4', 'moths': 'sunwort_wick*2', 'roses': 'night_bell'},
     'last_migration': {'stew': 'walking_stew*4', 'field': 'fd:rich_soil*16', 'luggage': 'rolled_bridge brass_corner*6'},
@@ -88,17 +88,17 @@ TALK = {
     'buried_sun': {'arrive 1': ('', [('Thank you!', ['signal:buried_sun:warm'])])},
 }
 ALONE = {'firstmark': ('food', 'class'), 'buried_sun': ('arrive',)}  # these start without being asked
-OPEN = {'firstmark': dict(trial='forge', pie='map', enchant='forge', birds='map', towers='ready')}  # side and class quests: after which main quest. Else after the second one
+OPEN = {'firstmark': dict(trial='forge', pie='map', enchant='forge', birds='map', towers='ready', storage='ready'), 'museum': dict(storage='press'), 'workshop': dict(storage='giant')}  # side and class quests: after which main quest. Else after the second one
 
 # --- what they say when it is done, and when there is nothing to do ---------------------------------------------------------
 THANKS = {
-    'firstmark': dict(food='', **{'class': 'You did well at the well. This backpack is for you.'}, forge='Now that\'s a weapon!', map='Now you\'ll never get lost.', ready='You look like a real fighter.', fort='The Bandit Chief is gone? Well done!', gears='Listen to it hum. Good work.',
+    'firstmark': dict(storage='There it is! The salt was under the flour.', food='', **{'class': 'You did well at the well. This backpack is for you.'}, forge='Now that\'s a weapon!', map='Now you\'ll never get lost.', ready='You look like a real fighter.', fort='The Bandit Chief is gone? Well done!', gears='Listen to it hum. Good work.',
                       cellar='So that was the noise down there. Thank you.', maxed='I can\'t make it any better than that.', horn='What a horn! Don\'t blow it in here.', giant='We saw it from the wall. The whole town cheered!', portal='You came back! And there are other worlds? I have to draw that.',
                       trial='You know your class. That was your trial.', pie='It tastes like it did when I was little. From today you eat for free.', enchant='See? Easy. Here are more books for the table.', birds='It\'s quiet! Take these. They will grow well here.', towers='All five? Then the horse is yours.'),
-    'museum': dict(map='Now you can find your way. Take some soup along.', press='Flat as a coin. Very good.', wash='So shiny! Now it\'s ready for the forge.', set='Do you hear it tick? It works.', stores='It stands still. I can go back inside!', watch='Try the button. Everything stops. Lovely.',
+    'museum': dict(storage='All four thousand crates, and I can sit down!', map='Now you can find your way. Take some soup along.', press='Flat as a coin. Very good.', wash='So shiny! Now it\'s ready for the forge.', set='Do you hear it tick? It works.', stores='It stands still. I can go back inside!', watch='Try the button. Everything stops. Lovely.',
                    lighthouse='It\'s dark. I can sleep again.', gallery='The shutters are open. Finally some light.', maxed='The Guard should be afraid of you.', alarm='That\'s the loudest clock I ever made.', guard='He is beaten! Tea for everybody!', portal='A door between worlds. And I bought a ship.',
                    trial='Ten crates! You know that skill now.', soup='That\'s just how it should taste. Take three more.', fish='You fish without a sea. I like you.', moths='No more holes in the curtains. Thank you!'),
-    'workshop': dict(house='NOW YOU KNOW THE HOUSE. GOOD.', mixer='IT TURNS. IT MIXES. I AM HAPPY.', level1='Boing! That\'s the right sound.', kiln='Puff! It\'s out. Keep the heart warm.', brass='REAL BRASS. IT SHINES LIKE ME.', shelf='You came back in one piece! And the soldier didn\'t.',
+    'workshop': dict(storage='That reaches farther than my crane!', house='NOW YOU KNOW THE HOUSE. GOOD.', mixer='IT TURNS. IT MIXES. I AM HAPPY.', level1='Boing! That\'s the right sound.', kiln='Puff! It\'s out. Keep the heart warm.', brass='REAL BRASS. IT SHINES LIKE ME.', shelf='You came back in one piece! And the soldier didn\'t.',
                      motors='Whirr! I could listen to it all day.', painting='It doesn\'t move any more. I can paint again.', maxed='Puff! That\'s the best this house can make.', arm='A VERY BIG ARM. HE WILL WANT IT.', giant='I saw him fall from my crane. What a noise!', portal='THREE DOORS IN ONE. COME BACK SOON.',
                      trial='One, two, three! That\'s how it\'s done.', beans='They reach the clouds! Here, plant some more.', cloud_fish='Three! My record is two.', pencils='All three? Then take these. I have too many.'),
     'buried_sun': dict(arrive='Warm again? Good.', first_set='It holds the heat. Well made.', pipes='Drip, drip. That\'s how it should sound.', mines='It\'s quiet in the mines. First time in years.', brass='Old brass is still good brass.', library='My books stand still again. Thank you!',
@@ -181,6 +181,8 @@ def quests(ns, plan, ids):
             at = f'{q["id"]} {n}'; more = G(TASKS).get(at, ''); want = {}
             for d in [] if more and not more.startswith('+') else t['done']:
                 if d.startswith('beat:'): want[f'won:{ns}/{d[5:]}'] = 1
+                elif q['id'] == 'storage': want[f'craft:{d}|made:{d}'] = 1
+                elif d == ns + ':world_map': want['mapped:' + ns] = 1
                 elif d == 'armor1': want.update({f'got:{ns}:set_{x}': 1 for x in ('helmet', 'chest', 'legs', 'boots')})  # the level begins with the first piece
                 elif ':' not in d: k = d.rstrip('12345'); want[f'{k}:{ns}'] = max(want.get(f'{k}:{ns}', 0), int(d[len(k):]))
                 else: d = full(d, ns); want[f'got:{d}'] = int(many.get(d, 1))
@@ -188,6 +190,7 @@ def quests(ns, plan, ids):
             assert want, f'{ns}:{at} has nothing to wait for'
             want = [f'{k}*{v}' if v > 1 else k for k, v in want.items()]; first = want[0]
             s = dict(id=str(n), text=t['text'], goal='have:' + first[4:] if first.startswith('got:') else 'signal:' + first.split('*')[0].split('|')[0], want=want, pin=G(PINS).get(at) or said(t['text']) or next(filter(None, map(pin, want)), ''))
+            if q['id'] == 'storage': s['items'] = t['done']
             if at in G(TALK): say, ask = G(TALK)[at]; s.update(say=say or q['says'], ask=[dict(text=a, do=do, when=w[0] if w else {}) for a, do, *w in ask], pin=ids[q['by']])
             if at == 'class 3' and ns == 'firstmark': s['pin'] = 'firstmark:well'
             steps.append(s)
@@ -195,6 +198,7 @@ def quests(ns, plan, ids):
         after = [f'{ns}:{mains[k - 1]}'] if k > 0 else [] if k == 0 else [f'{ns}:{G(OPEN).get(q["id"], mains[min(1, len(mains) - 1)])}']
         if ns.startswith('gate'): after = [f'{w}:portal' for w in plan['order'] if L[w] == int(W['layer'])]
         e = dict(id=f'{ns}:{q["id"]}', name=q['name'], cat={'side': 'world'}.get(q['kind'], q['kind']), giver=ids[q['by']], why=q['says'], steps=steps, before=give(G(BEFORE).get(q['id'], ''), ns), reward=give(G(AFTER).get(q['id'], ''), ns), gives=q['gives'], after=after, thanks=G(THANKS)[q['id']], points=q['points'], xp=q['xp'])
+        if q['id'] == 'storage': e['pulls'] = 1
         if q['id'] in G(EVER): a, x, cost = G(EVER)[q['id']]; e['ever'] = dict(text=a, item=full(x, ns), cost=full(cost, ns) if cost else '')
         if q['id'] in G(ALONE): e['alone'] = True
         out.append(e)

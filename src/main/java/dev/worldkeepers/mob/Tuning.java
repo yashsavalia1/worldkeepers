@@ -3,7 +3,7 @@ package dev.worldkeepers.mob;
 import java.util.HashMap;
 import java.util.Map;
 
-/** For each boss: share of its written damage, share of its written hits (halved health included), pauses, damage on Cruel. Measured in played fights. One hit is one plain blow with the set that the plan wants at that place. */
+/** For each boss: share of its written damage, half the share of its written hits, pauses, damage on Cruel. Measured in played fights. One hit is one plain blow with the set that the plan wants at that place. */
 final class Tuning {
     private static final Map<String, Float> DAMAGE = new HashMap<>(), HEALTH = new HashMap<>(), CALM = new HashMap<>(), CRUEL = new HashMap<>();
 
@@ -65,14 +65,14 @@ final class Tuning {
             String[] a = line.trim().split(" ");
             if (a.length < 3) continue;
             DAMAGE.put(a[0], Float.parseFloat(a[1]));
-            HEALTH.put(a[0], Float.parseFloat(a[2]));
+            HEALTH.put(a[0], Float.parseFloat(a[2]) * 2);
             if (a.length > 3) CALM.put(a[0], Float.parseFloat(a[3]));
             if (a.length > 4) CRUEL.put(a[0], Float.parseFloat(a[4]));
         }
     }
 
     /** So many plain hits a miniboss stands at most, two that fight together share them. Some were full bosses once. */
-    static final double MOST = 90;
+    static final double MOST = 180;
 
     private Tuning() {}
 
@@ -91,6 +91,6 @@ final class Tuning {
     }
 
     static float health(String id, boolean boss) {
-        return HEALTH.getOrDefault(id, boss ? .8f : 1);
+        return HEALTH.getOrDefault(id, boss ? 1.6f : 1);
     }
 }

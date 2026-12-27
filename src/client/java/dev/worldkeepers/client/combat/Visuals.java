@@ -110,7 +110,7 @@ final class Visuals {
 
     private static final java.util.Set<Integer> HEARD = new java.util.HashSet<>();
 
-    /** A light over extra weapons that lie there, and a sound the first time it is seen. */
+    /** A light over special weapons that lie there, and a sound the first time it is seen. */
     private static void loot(WorldRenderContext ctx, PoseStack pose) {
         var mc = Minecraft.getInstance();
         if (mc.player == null) return;
@@ -118,11 +118,11 @@ final class Visuals {
         float partial = ctx.tickCounter().getGameTimeDeltaPartialTick(false);
         var buffers = mc.renderBuffers().bufferSource();
         for (var e : mc.level.getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, mc.player.getBoundingBox().inflate(48))) {
-            if (!(e.getItem().getItem() instanceof dev.worldkeepers.combat.Weapon w) || !(w.family instanceof dev.worldkeepers.combat.Relic)) continue;
+            if (!(e.getItem().getItem() instanceof dev.worldkeepers.combat.Weapon w) || !(w.family instanceof dev.worldkeepers.combat.Relic r)) continue;
             if (HEARD.size() > 500) HEARD.clear();
             if (HEARD.add(e.getId())) mc.level.playLocalSound(e.getX(), e.getY(), e.getZ(), dev.worldkeepers.core.Sounds.get("sfx.chest_rare"), net.minecraft.sounds.SoundSource.PLAYERS, .8f, 1.3f, false);
             Vec3 at = e.getPosition(partial).subtract(cam);
-            int c = dev.worldkeepers.combat.Relic.COLOR;
+            int c = r.extra.color();
             float breath = .8f + .2f * Mth.sin((e.tickCount + partial) * .12f), h = 7.9f;
             pose.pushPose();
             pose.translate(at.x, at.y, at.z);

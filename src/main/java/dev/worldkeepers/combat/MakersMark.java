@@ -56,18 +56,18 @@ final class MakersMark implements Power {
     @Override
     public float hit(ServerPlayer p, ItemStack s, LivingEntity target, float damage, boolean heavy) {
         if (stamped(p).getOrDefault(target, 0L) > p.level().getGameTime()) {
-            damage *= 1.4f;
             p.heal(1);
             Blows.puff(p, target.getBoundingBox().getCenter(), ParticleTypes.LAVA, 4, .3, 0);
         }
-        return damage * (1 + .1f * Blows.<int[]>keep(p, "beat", () -> new int[1])[0]);
+        int beat = Blows.<int[]>keep(p, "beat", () -> new int[1])[0];
+        return damage * (beat >= 10 ? 3 : 1 + .1f * beat);
     }
 
     /** Ten in time, and a miss starts it over. */
     @Override
     public void slam(ServerPlayer p, ItemStack s, Vec3 at, float radius, float damage) {
         int[] beat = Blows.keep(p, "beat", () -> new int[1]);
-        beat[0] = Blows.around(p, at, radius + .5).isEmpty() ? 0 : Math.min(10, beat[0] + 1);
+        beat[0] = Fighter.of(p).hitAt == Fighter.of(p).now ? Math.min(10, beat[0] + 1) : 0;
         if (beat[0] == 0) return;
         Fx.sound(p.level(), at, SoundEvents.ANVIL_PLACE, .5f, .7f + beat[0] * .1f);
         Blows.say(p, at.add(0, 2, 0), beat[0] == 10 ? "CLANG!" : "clang", HOT, .6f + beat[0] * .08f);

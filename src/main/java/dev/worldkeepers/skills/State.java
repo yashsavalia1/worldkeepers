@@ -56,7 +56,8 @@ final class State {
     final List<Helper> helpers = new ArrayList<>();
     final List<Knife> knives = new ArrayList<>();
     final Deque<String> armed = new ArrayDeque<>();
-    LivingEntity target, partner;
+    /** picked: whoever the player looked straight at with the last skill. A skill hurts them like a plain blow, peaceful or not. */
+    LivingEntity target, partner, picked;
     Vec3 last = Vec3.ZERO, home;
     int still, walked, air;
     long parried, swung = -1, felled = -1, skilled = -1;

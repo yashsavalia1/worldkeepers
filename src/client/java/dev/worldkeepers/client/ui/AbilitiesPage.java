@@ -84,8 +84,8 @@ public final class AbilitiesPage {
         ItemStack held = mc.player.getMainHandItem();
         String relic = key(CombatClient.RELIC);
         out.add(held.getItem() instanceof Weapon w && w.family instanceof Relic r
-                ? new Entry("relic", "", null, r.skill, id(held), relic, r.text, true, "This is the extra weapon in your hand.")
-                : new Entry("relic", "", null, "Extra weapon skill", "", relic, "What only this one weapon can do.", false, "Hold an extra weapon in your hand. Bosses, chests, quests and people have them."));
+                ? new Entry("relic", "", null, r.skill, id(held), relic, r.text, true, "This is the special weapon in your hand.")
+                : new Entry("relic", "", null, "Special weapon skill", "", relic, "What only this one weapon can do.", false, "Hold a special weapon in your hand. Bosses, chests, quests and people have them."));
 
         String whistle = key(RideClient.MOUNT), now = ride.getString("mount");
         for (Kind m : Kind.KEPT) {

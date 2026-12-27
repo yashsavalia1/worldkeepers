@@ -3,6 +3,7 @@ package dev.worldkeepers.worlds;
 import dev.worldkeepers.combat.Blows;
 import dev.worldkeepers.combat.Power;
 import dev.worldkeepers.combat.Relic;
+import dev.worldkeepers.combat.Shot;
 import dev.worldkeepers.combat.Vis;
 import dev.worldkeepers.core.Fx;
 import dev.worldkeepers.core.Sched;
@@ -35,6 +36,7 @@ final class WorkshopRelics {
 
     static void init() {
         Relic.add("workshop:tagalong", new TagAlong());
+        Relic.add("workshop:glue_stick", new Glue());
         Relic.add("workshop:oven_door", new OvenDoor());
         Relic.add("workshop:other_down", new OtherDown());
         Relic.add("workshop:winding_keys", new WindingKeys());
@@ -124,15 +126,10 @@ final class WorkshopRelics {
             if (by != 0) gravity.addTransientModifier(new AttributeModifier(UP, by, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL));
         }
 
-        private static boolean[] hanging(ServerPlayer p) {
-            return Blows.keep(p, "other_down", () -> new boolean[1]);
-        }
-
         @Override
         public boolean skill(ServerPlayer p, ItemStack s) {
             ServerLevel level = p.serverLevel();
             double from = p.getY();
-            hanging(p)[0] = true;
             pull(p, -2.2);
             Fx.launch(p, new Vec3(0, .62, 0));
             Vis.pillar(level, p.position(), 1.6f, HIGH, BLUE, 20);
@@ -149,7 +146,6 @@ final class WorkshopRelics {
             // The weight comes back whatever happened to the fight in between.
             Sched.in(HANG + 2, () -> pull(p, 0));
             Blows.later(p, HANG, q -> {
-                hanging(q)[0] = false;
                 pull(q, 0);
                 Blows.fling(q, new Vec3(0, -1.9, 0), true);
                 boolean[] down = {false};
@@ -172,18 +168,6 @@ final class WorkshopRelics {
             Vis.ring(p.serverLevel(), at.add(0, .1, 0), 6, BLUE, 12);
             Blows.say(p, at.add(0, 2.4, 0), "AND BACK", 0xFFFFFF, 1.6f);
             Blows.feel(p, at, 3, true);
-        }
-
-        /** From up there every thrust falls all the way to the floor. */
-        @Override
-        public boolean swing(ServerPlayer p, ItemStack s, int step, boolean heavy) {
-            if (!hanging(p)[0]) return false;
-            Vec3 at = Blows.spot(p, 18);
-            Vis.beam(p.serverLevel(), p.position().add(0, .8, 0), at, heavy ? .4f : .2f, BRASS, 8);
-            Vis.ring(p.serverLevel(), at.add(0, .1, 0), heavy ? 3.2f : 2.2f, BLUE, 8);
-            for (LivingEntity e : Blows.around(p, at, heavy ? 3 : 2)) Blows.hurt(p, e, Blows.power(s) * (heavy ? 1.5f : .9f));
-            Fx.sound(p.level(), at, SoundEvents.TRIDENT_HIT_GROUND, 1, heavy ? .7f : 1);
-            return true;
         }
 
         @Override
@@ -243,15 +227,20 @@ final class WorkshopRelics {
         }
 
         @Override
-        public boolean swing(ServerPlayer p, ItemStack s, int step, boolean heavy) {
-            Vec3 at = Blows.ground(p, p.position().add(p.getLookAngle().multiply(1, 0, 1).normalize().scale(2.6)));
+        public void shot(ServerPlayer p, ItemStack s, Shot shot, boolean full) {
+            int step = Blows.count(p, "brush", 3) - 1;
+            shot.color(List.of(BLUE, RED, YELLOW).get(step));
+            shot.onEnd = (b, at) -> {
+                if (b.owner() != null) paint(b.owner(), Blows.ground(b.owner(), at), step, b.color());
+            };
+        }
+
+        private void paint(ServerPlayer p, Vec3 at, int step, int color) {
             List<Coat> all = coats(p);
             if (all.size() > 8) all.remove(0);
-            int color = List.of(BLUE, RED, YELLOW).get(Math.clamp(step, 0, 2));
             all.add(new Coat(at, color, p.level().getGameTime() + 160));
             Vis.disc(p.serverLevel(), at.add(0, .05 + step * .01, 0), 2.6f, color, 160);
             Fx.sound(p.level(), at, SoundEvents.SLIME_BLOCK_PLACE, .8f, .9f + step * .15f);
-            return false;
         }
 
         @Override
@@ -273,7 +262,7 @@ final class WorkshopRelics {
 
         @Override
         public boolean skill(ServerPlayer p, ItemStack s) {
-            List<Coat> all = List.copyOf(coats(p));
+            List<Coat> all = coats(p).stream().filter(c -> c.until >= p.level().getGameTime()).toList();
             if (all.isEmpty()) return false;
             coats(p).clear();
             Blows.repeat(p, all.size(), 3, (q, i) -> {
@@ -324,6 +313,33 @@ final class WorkshopRelics {
         public float hit(ServerPlayer p, ItemStack s, LivingEntity target, float damage, boolean heavy) {
             double far = p.distanceTo(target);
             return far > 2.4 && far < 3.6 ? damage * 1.3f : damage;
+        }
+    }
+
+    private static final class Glue implements Power {
+        private static void spill(ServerPlayer p, Vec3 at, boolean big) {
+            float radius = big ? 5 : 1.8f;
+            Vis.disc(p.serverLevel(), at.add(0, .07, 0), radius, 0xFFCB56, big ? 60 : 30);
+            Fx.sound(p.level(), at, SoundEvents.SLIME_BLOCK_PLACE, 1, .8f);
+            Blows.repeat(p, big ? 12 : 6, 5, (o, i) -> {
+                for (LivingEntity e : Blows.around(o, at, radius)) {
+                    Blows.effect(e, MobEffects.MOVEMENT_SLOWDOWN, 6, big ? 9 : 2);
+                    if (big) e.setDeltaMovement(0, e.getDeltaMovement().y, 0);
+                }
+            });
+        }
+
+        @Override
+        public void shot(ServerPlayer p, ItemStack s, Shot shot, boolean full) {
+            shot.onEnd = (b, at) -> {
+                if (b.owner() != null) spill(b.owner(), Blows.ground(b.owner(), at), false);
+            };
+        }
+
+        @Override
+        public boolean skill(ServerPlayer p, ItemStack s) {
+            spill(p, Blows.spot(p, 18), true);
+            return true;
         }
     }
 }

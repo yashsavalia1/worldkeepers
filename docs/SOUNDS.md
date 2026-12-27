@@ -339,6 +339,30 @@ Silent client: the real client with the master volume at 0 and a listener that l
 | `ambient.false_heaven` | a chord that never breathes, very far away |  |
 | `ambient.empty_throne` | height, thin wind, cords that hum |  |
 
+## Capsule machine
+
+| Event | What | Subtitle |
+| --- | --- | --- |
+| `sfx.gacha_lever` | capsule machine: a mark drops in, the lever goes down | A capsule machine |
+| `sfx.gacha_whirl` | capsule machine: the capsules whirl behind the glass |  |
+| `sfx.gacha_whirl_long` | capsule machine: the same for ten at once |  |
+| `sfx.gacha_drop` | capsule machine: one falls down the pipe and out |  |
+| `sfx.gacha_roll` | capsule machine: a capsule bounces, rolls and lies still |  |
+| `sfx.gacha_shake` | capsule machine: the capsule shakes, something wants out |  |
+| `sfx.gacha_swell_white` | capsule machine: white light grows in the seam |  |
+| `sfx.gacha_swell_green` | capsule machine: green light grows in the seam |  |
+| `sfx.gacha_swell_blue` | capsule machine: blue light grows in the seam |  |
+| `sfx.gacha_swell_purple` | capsule machine: purple light grows in the seam |  |
+| `sfx.gacha_swell_gold` | capsule machine: gold light grows in the seam |  |
+| `sfx.gacha_burst_white` | capsule machine: a white one opens |  |
+| `sfx.gacha_burst_green` | capsule machine: a green one opens |  |
+| `sfx.gacha_burst_blue` | capsule machine: a blue one bursts |  |
+| `sfx.gacha_burst_purple` | capsule machine: a purple one bursts, 32 blocks | A capsule bursts |
+| `sfx.gacha_burst_gold` | capsule machine: a gold one blows open, 48 blocks | A capsule blows open |
+| `sfx.gacha_drums` | capsule machine: the drum roll before a gold one | A drum roll |
+| `sfx.gacha_fanfare` | capsule machine: the fanfare for a gold one, 48 blocks | A fanfare |
+| `sfx.gacha_swing` | capsule machine: the new weapon swings once |  |
+
 ## Stingers
 
 | Event | What | Subtitle |

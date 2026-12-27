@@ -27,6 +27,7 @@ final class BoneOrchardRelics {
 
     static void init() {
         Relic.add(id("last_shovel"), new Shovel());
+        Relic.add(id("rib_bow"), new Ribs());
         Relic.add(id("passing_bell"), new Bell());
         Relic.add(id("ninety_first"), new Evening());
         Relic.add(id("bad_teeth"), new Teeth());
@@ -339,6 +340,62 @@ final class BoneOrchardRelics {
             int n = Blows.count(p, "notch", 10);
             Blows.say(p, Blows.top(dead), "| " + n, 0xE2AA36, 1.1f);
             if (n == 10) Blows.<boolean[]>keep(p, "marks", () -> new boolean[1])[0] = true;
+        }
+    }
+
+    private static final class Ribs implements Power {
+        private static Deque<LivingEntity> arrows(ServerPlayer p) {
+            Deque<LivingEntity> all = Blows.keep(p, "ribs", ArrayDeque::new);
+            all.removeIf(e -> !e.isAlive() || e.level() != p.level() || e.distanceToSqr(p) > 64 * 64);
+            return all;
+        }
+
+        @Override
+        public void shot(ServerPlayer p, ItemStack s, Shot shot, boolean full) {
+            shot.onHit = (b, e) -> {
+                ServerPlayer o = b.owner();
+                if (o == null) return;
+                var all = arrows(o);
+                if (all.size() == 8) all.removeFirst();
+                all.addLast(e);
+                Blows.say(o, Blows.top(e), all.size() + " OF 8", BRASS, .9f);
+            };
+        }
+
+        @Override
+        public void held(ServerPlayer p, ItemStack s) {
+            if (p.tickCount % 4 != 0) return;
+            int i = 0;
+            for (LivingEntity e : arrows(p)) {
+                double a = i++ * 2.4;
+                Vec3 from = e.getBoundingBox().getCenter().add(0, Math.sin(a * 2) * e.getBbHeight() * .25, 0);
+                Vec3 tip = from.add(new Vec3(Math.cos(a), .35, Math.sin(a)).scale(e.getBbWidth() * .5 + .55));
+                Vis.beam(p.serverLevel(), from, tip, .05f, BONE, 5);
+                Vis.beam(p.serverLevel(), tip.lerp(from, .16), tip, .11f, BRASS, 5);
+            }
+        }
+
+        @Override
+        public boolean skill(ServerPlayer p, ItemStack s) {
+            var all = arrows(p);
+            if (all.isEmpty()) return false;
+            while (!all.isEmpty()) {
+                Vec3 from = all.removeFirst().getBoundingBox().getCenter();
+                Shot a = Blows.shot(p, s, Shot.ARROW, BONE, .5f, Blows.power(s) * 1.1f, 1, 0);
+                a.setPos(from);
+                a.pierce = 12;
+                a.life = 40;
+                a.onTick = b -> {
+                    if (b.owner() == null) return;
+                    Vec3 to = b.owner().getEyePosition().subtract(b.position());
+                    if (to.length() < 1 && !b.seen.isEmpty()) b.discard();
+                    else b.fly(to.normalize().scale(Math.min(2, to.length())));
+                };
+                a.fly(p.getEyePosition().subtract(from).normalize().scale(2));
+                Blows.fly(p, s, a);
+            }
+            sound(p, p.position(), "sfx.whoosh", 1, 1.3f);
+            return true;
         }
     }
 }

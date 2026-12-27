@@ -28,6 +28,8 @@ final class Shapes {
     }
 
     private static final Map<Integer, Drawn> ALL = new LinkedHashMap<>();
+    private static final int ROPE = 0xC9A26B, LURE = 0xE2573F, POST = 0xF5F0E6;
+    private static final double[] HOOPS = {.35, 1};
     private static BufferBuilder out;
     private static Matrix4f m;
     private static int rgb;
@@ -47,6 +49,7 @@ final class Shapes {
             }
         });
         WorldRenderEvents.AFTER_TRANSLUCENT.register(Shapes::render);
+        WorldRenderEvents.AFTER_ENTITIES.register(Shapes::bodies);
     }
 
     private static void here() {
@@ -92,6 +95,7 @@ final class Shapes {
                 if (e == null) continue;
                 at = e.getPosition(partial).add(at);
             }
+            if (body(s) != null) continue;
             pose.pushPose();
             pose.translate(at.x - cam.x, at.y - cam.y, at.z - cam.z);
             float t = d.age + partial, in = Mth.clamp(t / 6, .1f, 1), fade = Mth.clamp((d.left - partial) / 8, 0, 1);
@@ -117,7 +121,6 @@ final class Shapes {
                 case "dome" -> dome(s.r() * in, t, fade);
                 case "line" -> wall(s.b().subtract(s.a()), s.r() * in, t, fade);
                 case "crack" -> crack(s.r() * in, s.id(), fade);
-                case "road" -> road(s.b(), s.r() * in, fade);
                 case "mark" -> mark(s.r(), t, fade);
                 case "box" -> box(s.r(), .8f * fade * (.75f + .25f * Mth.sin(t * .3f)));
                 default -> {}
@@ -130,6 +133,44 @@ final class Shapes {
         RenderSystem.depthMask(true);
         RenderSystem.enableCull();
         RenderSystem.disableBlend();
+    }
+
+    /** Traps and paving are things, not lines. The server only sends their circle, see Archer.trap and Abilities.road. */
+    private static String body(Shape s) {
+        return switch (s.kind()) {
+            case "road" -> "worldkeepers:road_slab";
+            case "circle" -> s.color() == ROPE && s.r() < 3 ? "worldkeepers:trap_snare" : s.color() == LURE && s.r() < 1 ? "worldkeepers:trap_lure" : s.color() == POST && s.r() < 1 ? "worldkeepers:trap_post" : null;
+            default -> null;
+        };
+    }
+
+    private static void bodies(WorldRenderContext ctx) {
+        PoseStack pose = ctx.matrixStack();
+        if (ALL.isEmpty() || pose == null || ctx.consumers() == null) return;
+        Minecraft mc = Minecraft.getInstance();
+        Vec3 cam = ctx.camera().getPosition();
+        float partial = ctx.tickCounter().getGameTimeDeltaPartialTick(false);
+        for (Drawn d : ALL.values()) {
+            Shape s = d.s;
+            boolean trip = s.kind().equals("line") && s.r() < 1;
+            String body = trip ? "worldkeepers:trap_post" : body(s);
+            if (body == null) continue;
+            float t = d.age + partial, in = Mth.clamp(t / 6, .05f, 1) * Mth.clamp((d.left - partial) / 6, .05f, 1), wide = 1, yaw = 0;
+            if (s.kind().equals("road")) {
+                yaw = (float) (Mth.atan2(-s.b().x, s.b().z) * Mth.RAD_TO_DEG);
+                wide = s.r() / 1.3f;
+            } else if (s.color() == ROPE) wide = s.r() / 1.6f;
+            thing(mc, pose, ctx, body, s.a(), cam, in, wide, yaw, t);
+            if (trip) thing(mc, pose, ctx, body, s.b(), cam, in, wide, yaw, t);
+        }
+    }
+
+    private static void thing(Minecraft mc, PoseStack pose, WorldRenderContext ctx, String body, Vec3 at, Vec3 cam, float in, float wide, float yaw, float t) {
+        pose.pushPose();
+        pose.translate(at.x - cam.x, at.y - cam.y + .01, at.z - cam.z);
+        pose.scale(wide, in, wide);
+        dev.worldkeepers.client.mob.MobClient.draw(body, pose, ctx.consumers(), net.minecraft.client.renderer.LevelRenderer.getLightColor(mc.level, net.minecraft.core.BlockPos.containing(at.x, at.y + .3, at.z)), t, 0, 0, yaw, -1);
+        pose.popPose();
     }
 
     private static void v(double x, double y, double z, float a) {
@@ -168,35 +209,87 @@ final class Shapes {
         v(x0 - nx, .06, z0 - nz, a);
     }
 
+    /** Bars that taper to a point, on two hoops. */
     private static void cage(float r, float in, float a) {
         double h = 3.2 * in;
-        for (int i = 0; i < 20; i++) {
-            double p = Math.PI * 2 * i / 20, q = p + .05;
-            v(Math.cos(p) * r, 0, Math.sin(p) * r, .95f * a);
-            v(Math.cos(p) * r, h, Math.sin(p) * r, .5f * a);
-            v(Math.cos(q) * r, h, Math.sin(q) * r, .5f * a);
-            v(Math.cos(q) * r, 0, Math.sin(q) * r, .95f * a);
+        for (int i = 0; i < 18; i++) {
+            double p = Math.PI * 2 * i / 18, c = Math.cos(p), s = Math.sin(p), w = .07;
+            for (int j = 0; j < 2; j++) {
+                double x = j == 0 ? -s * w : c * w, z = j == 0 ? c * w : s * w;
+                v(c * r - x, 0, s * r - z, .95f * a);
+                v(c * r - x, h, s * r - z, .7f * a);
+                v(c * r + x, h, s * r + z, .7f * a);
+                v(c * r + x, 0, s * r + z, .95f * a);
+                v(c * r - x * 2, h, s * r - z * 2, .9f * a);
+                v(c * r, h + .45 * in, s * r, .9f * a);
+                v(c * r, h + .45 * in, s * r, .9f * a);
+                v(c * r + x * 2, h, s * r + z * 2, .9f * a);
+            }
         }
-        ring(r - .12, r + .05, h, .9f * a, .9f * a, 48, 0, 0);
+        for (double y : HOOPS) {
+            ring(r - .11, r + .11, h * y, .9f * a, .9f * a, 48, 0, 0);
+            ring(r - .11, r + .11, h * y + .1, .7f * a, .7f * a, 48, 0, 0);
+        }
+        ring(0, r, .04, .02f * a, .22f * a, 48, 0, 0);
     }
 
+    /** Glass that shows at the rim, held by pencil ribs. A light runs up along them. */
     private static void dome(float r, float t, float a) {
-        for (int j = 0; j < 6; j++) for (int i = 0; i < 24; i++) {
-            double e0 = Math.PI / 2 * j / 6, e1 = Math.PI / 2 * (j + 1) / 6, p = Math.PI * 2 * i / 24, q = Math.PI * 2 * (i + 1) / 24;
-            float f = (i + j) % 2 == 0 ? .1f : .2f + .06f * Mth.sin(t * .2f + i);
-            v(Math.cos(p) * Math.cos(e0) * r, Math.sin(e0) * r, Math.sin(p) * Math.cos(e0) * r, f * a);
-            v(Math.cos(p) * Math.cos(e1) * r, Math.sin(e1) * r, Math.sin(p) * Math.cos(e1) * r, f * a);
-            v(Math.cos(q) * Math.cos(e1) * r, Math.sin(e1) * r, Math.sin(q) * Math.cos(e1) * r, f * a);
-            v(Math.cos(q) * Math.cos(e0) * r, Math.sin(e0) * r, Math.sin(q) * Math.cos(e0) * r, f * a);
+        int up = 8, round = 24;
+        for (int j = 0; j < up; j++) {
+            double e0 = Math.PI / 2 * j / up, e1 = Math.PI / 2 * (j + 1) / up, c0 = Math.cos(e0) * r, c1 = Math.cos(e1) * r, y0 = Math.sin(e0) * r, y1 = Math.sin(e1) * r;
+            float f0 = a * (.05f + .3f * (float) Math.pow(1 - j / (float) up, 2)), f1 = a * (.05f + .3f * (float) Math.pow(1 - (j + 1) / (float) up, 2));
+            float run = .45f + .5f * Math.max(0, 1 - Math.abs(t * .12f % 5 - j * .5f));
+            for (int i = 0; i < round; i++) {
+                double p = Math.PI * 2 * i / round, q = Math.PI * 2 * (i + 1) / round;
+                v(Math.cos(p) * c0, y0, Math.sin(p) * c0, f0);
+                v(Math.cos(p) * c1, y1, Math.sin(p) * c1, f1);
+                v(Math.cos(q) * c1, y1, Math.sin(q) * c1, f1);
+                v(Math.cos(q) * c0, y0, Math.sin(q) * c0, f0);
+                if (i % 2 != 0) continue;
+                // Every second row of ribs leans the other way, so that they cross into diamonds.
+                for (int lean = -1; lean <= 1; lean += 2) {
+                    double m0 = p + lean * Math.PI * 2 / round * j / 2, m1 = p + lean * Math.PI * 2 / round * (j + 1) / 2, w0 = .035 * r / Math.max(.4, c0), w1 = .035 * r / Math.max(.4, c1);
+                    if (j == up - 1) continue;
+                    v(Math.cos(m0 - w0 / 2) * c0 * 1.004, y0, Math.sin(m0 - w0 / 2) * c0 * 1.004, run * a);
+                    v(Math.cos(m1 - w1 / 2) * c1 * 1.004, y1, Math.sin(m1 - w1 / 2) * c1 * 1.004, run * a);
+                    v(Math.cos(m1 + w1 / 2) * c1 * 1.004, y1, Math.sin(m1 + w1 / 2) * c1 * 1.004, run * a);
+                    v(Math.cos(m0 + w0 / 2) * c0 * 1.004, y0, Math.sin(m0 + w0 / 2) * c0 * 1.004, run * a);
+                }
+            }
         }
-        ring(r - .1, r, .06, .9f * a, .9f * a, 64, 0, 0);
+        double top = Math.PI / 2 * (up - 1) / up;
+        ring(Math.cos(top) * r - .06, Math.cos(top) * r + .06, Math.sin(top) * r, .9f * a, .9f * a, 24, 0, 0);
+        ring(r - .1, r, .06, .95f * a, .95f * a, 64, 0, 0);
+        ring(r + .06, r + .5, .05, .35f * a, 0, 64, 0, 0);
+        ring(r - .34, r - .28, .06, .7f * a, .7f * a, 60, t * .012, 3);
     }
 
+    /** A guard line: a light curtain and pencil spears that lean on each other. */
     private static void wall(Vec3 d, float h, float t, float a) {
-        float pulse = .28f + .1f * Mth.sin(t * .25f);
-        quad(d, 0, h, pulse * a, .04f * a);
-        quad(d, 0, .07, a, a);
-        quad(d, h - .05, h, .8f * a, .8f * a);
+        if (h < 1) {
+            // The rope of a tripline.
+            quad(d, .2, .26, a, a);
+            quad(d, .22, .24, a * .5f, a * .5f);
+            return;
+        }
+        quad(d, 0, h, (.2f + .06f * Mth.sin(t * .25f)) * a, 0);
+        quad(d, 0, .08, a, a);
+        double len = Math.max(.1, d.horizontalDistance()), ux = d.x / len, uz = d.z / len;
+        int n = Math.max(2, (int) (len / .9));
+        for (int i = 0; i <= n; i++) {
+            double at = len * i / n, y = d.y * i / n, lean = i % 2 == 0 ? .24 : -.24, w = .05;
+            double x0 = ux * (at - lean), z0 = uz * (at - lean), x1 = ux * (at + lean), z1 = uz * (at + lean);
+            v(x0 - ux * w, y, z0 - uz * w, .95f * a);
+            v(x1 - ux * w, y + h, z1 - uz * w, .8f * a);
+            v(x1 + ux * w, y + h, z1 + uz * w, .8f * a);
+            v(x0 + ux * w, y, z0 + uz * w, .95f * a);
+            v(x1 - ux * w * 3, y + h, z1 - uz * w * 3, a);
+            v(x1 + ux * lean * .2, y + h + .36, z1 + uz * lean * .2, a);
+            v(x1 + ux * lean * .2, y + h + .36, z1 + uz * lean * .2, a);
+            v(x1 + ux * w * 3, y + h, z1 + uz * w * 3, a);
+        }
+        quad(d, h * .55, h * .55 + .06, .8f * a, .8f * a);
     }
 
     private static void quad(Vec3 d, double y0, double y1, float a0, float a1) {
@@ -217,14 +310,6 @@ final class Shapes {
                 x = nx;
                 z = nz;
             }
-        }
-    }
-
-    private static void road(Vec3 dir, float r, float a) {
-        Vec3 side = new Vec3(-dir.z, 0, dir.x);
-        for (int i = -2; i <= 2; i++) {
-            double o = i * r * .4;
-            stroke(side.x * o - dir.x * .8, side.z * o - dir.z * .8, side.x * o + dir.x * .8, side.z * o + dir.z * .8, i == 0 ? .05 : .22, (i == 0 ? .9f : .4f) * a);
         }
     }
 

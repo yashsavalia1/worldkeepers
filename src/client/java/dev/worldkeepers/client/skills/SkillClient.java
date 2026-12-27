@@ -101,6 +101,7 @@ public final class SkillClient {
         EntityRendererRegistry.register(SkillSystem.HELPER, HelperRenderer::new);
         EntityRendererRegistry.register(SkillSystem.KNIFE, KnifeRenderer::new);
         Shapes.init();
+        Farewell.init();
         ClientPlayNetworking.registerGlobalReceiver(Shape.TYPE, (s, ctx) -> Shapes.add(s));
         ClientPlayNetworking.registerGlobalReceiver(Bar.TYPE, (b, ctx) -> bar(b));
         ClientPlayConnectionEvents.DISCONNECT.register((h, mc) -> mc.execute(() -> {
@@ -115,6 +116,7 @@ public final class SkillClient {
         HudRenderCallback.EVENT.register((g, delta) -> hud(g));
         PointsSign.init();
         scenes();
+        PetScenes.init();
         dev.worldkeepers.client.ride.RideClient.init();
     }
 

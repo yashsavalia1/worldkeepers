@@ -91,12 +91,12 @@ public final class Talks {
             ask.addAll(0, objects(words, "ask"));
         } else if (!news.isEmpty()) {
             JsonObject q = news.getFirst();
-            text.add(str(q, "why", "") + "\n" + tasks(objects(q, "steps")) + gives(q));
+            text.add(str(q, "why", "") + "\n" + tasks(p, objects(q, "steps")) + gives(p, q));
             ask.add(0, answer("I will do it.", "start:" + str(q, "id", "")));
             ask.add(1, answer("Not now."));
         } else if (!open.isEmpty()) {
             JsonObject q = open.getFirst();
-            text.add((thanks.isEmpty() ? str(q, "why", "") + "\n" : "") + tasks(Quests.left(q, Quests.get(p, q))));
+            text.add((thanks.isEmpty() ? str(q, "why", "") + "\n" : "") + tasks(p, Quests.left(q, Quests.get(p, q))));
         } else if (thanks.isEmpty()) text.add(strings(npc, "idle").isEmpty() ? "Hello!" : strings(npc, "idle").getFirst());
         // Whoever lives outside the town is mentioned as long as they have something new.
         if (words == null && news.isEmpty()) strings(npc, "tips").stream().filter(t -> Quests.offers(p).stream().anyMatch(q -> t.contains(str(get("npcs", str(q, "giver", "")), "name", "?")))).findFirst().ifPresent(text::add);
@@ -113,12 +113,12 @@ public final class Talks {
         return node;
     }
 
-    private static String tasks(List<JsonObject> steps) {
-        return String.join("\n", steps.stream().map(s -> "- " + str(s, "text", "")).toList());
+    private static String tasks(ServerPlayer p, List<JsonObject> steps) {
+        return String.join("\n", steps.stream().map(s -> "- " + Summons.text(p, s)).toList());
     }
 
-    private static String gives(JsonObject quest) {
-        String more = String.join(" and ", Quests.extras(quest).stream().map(x -> x.name()).toList()), gives = str(quest, "gives", "");
+    private static String gives(ServerPlayer p, JsonObject quest) {
+        String more = String.join(" and ", Quests.extras(quest).stream().map(x -> x.clazz().equals(dev.worldkeepers.core.Keeper.of(p).tag().getString("class")) ? x.name() : "a free pull on the Weapon Banner").toList()), gives = str(quest, "gives", "");
         if (gives.isEmpty() && more.isEmpty()) return "";
         return "\nFor you: " + (gives.isEmpty() || more.isEmpty() ? gives + more : gives + ", and " + more) + (gives.endsWith(".") ? "" : ".");
     }

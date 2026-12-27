@@ -27,6 +27,7 @@ public final class Helper extends PathfinderMob implements OwnableEntity {
     private static final EntityDataAccessor<Optional<UUID>> OWNER = SynchedEntityData.defineId(Helper.class, EntityDataSerializers.OPTIONAL_UUID);
     private static final EntityDataAccessor<String> LOOK = SynchedEntityData.defineId(Helper.class, EntityDataSerializers.STRING);
     private static final EntityDataAccessor<Integer> TINT = SynchedEntityData.defineId(Helper.class, EntityDataSerializers.INT);
+    private static final EntityDataAccessor<Integer> LEVEL = SynchedEntityData.defineId(Helper.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Float> SIZE = SynchedEntityData.defineId(Helper.class, EntityDataSerializers.FLOAT);
 
     /** The one that stays until sent home. */
@@ -42,14 +43,14 @@ public final class Helper extends PathfinderMob implements OwnableEntity {
     public int life = -1;
     /** Blocks. Above 3 it shoots. */
     public double range = 2.4;
-    public int every = 22, shots = 1, level = 1;
+    public int every = 22, shots = 1;
     public float power = 2;
     public int shotColor = -1;
     public Consumer<Helper> onTick = h -> {}, onEnd = h -> {};
     public BiConsumer<Helper, LivingEntity> onHit = (h, t) -> {};
     /** Damage it would take. Returns what it takes. */
     public java.util.function.BiFunction<DamageSource, Float, Float> onHurt = (s, a) -> a;
-    private int wait = 12, age;
+    private int wait = 12, age, swung = -99;
 
     public Helper(EntityType<? extends Helper> type, Level level) {
         super(type, level);
@@ -70,7 +71,7 @@ public final class Helper extends PathfinderMob implements OwnableEntity {
     @Override
     protected void defineSynchedData(SynchedEntityData.Builder b) {
         super.defineSynchedData(b);
-        b.define(OWNER, Optional.empty()).define(LOOK, "").define(TINT, -1).define(SIZE, 1f);
+        b.define(OWNER, Optional.empty()).define(LOOK, "").define(TINT, -1).define(SIZE, 1f).define(LEVEL, 1);
     }
 
     /** "mob:ns:id", "type:minecraft:zombie" or "player:uuid". */
@@ -99,6 +100,32 @@ public final class Helper extends PathfinderMob implements OwnableEntity {
     public void size(float size) {
         entityData.set(SIZE, size);
         refreshDimensions();
+    }
+
+    /** Of the weapon that called it. Only for the eye. */
+    public int step() {
+        return entityData.get(LEVEL);
+    }
+
+    public void level(int level) {
+        entityData.set(LEVEL, level);
+    }
+
+    /** Ticks since it last struck. */
+    public int swung() {
+        return tickCount - swung;
+    }
+
+    @Override
+    public void swing(net.minecraft.world.InteractionHand hand, boolean self) {
+        swung = tickCount;
+        super.swing(hand, self);
+    }
+
+    @Override
+    public void aiStep() {
+        updateSwingTime();
+        super.aiStep();
     }
 
     void toughness(float health) {
@@ -144,7 +171,8 @@ public final class Helper extends PathfinderMob implements OwnableEntity {
             t = pick(p);
             setTarget(t);
         }
-        if (!still && distanceTo(p) > 26) {
+        boolean walker = !still && !flies && range > 3;
+        if (!still && distanceTo(p) > (walker && t == null ? 14 : 26)) {
             Vec3 back = Strike.ground((ServerLevel) level(), p.position().add(Strike.flat(p.getLookAngle()).scale(-1.5)));
             teleportTo(back.x, back.y, back.z);
             getNavigation().stop();
@@ -152,7 +180,7 @@ public final class Helper extends PathfinderMob implements OwnableEntity {
         if (t != null) {
             getLookControl().setLookAt(t, 40, 40);
             boolean near = Strike.gap(t, getEyePosition()) <= range;
-            if (!near) go(t.position(), 1.25);
+            if (!near || walker && !hasLineOfSight(t)) go(t.position(), 1.25);
             else if (range > 3) getNavigation().stop();
             if (--wait <= 0 && near && hasLineOfSight(t)) {
                 wait = every;
@@ -160,6 +188,7 @@ public final class Helper extends PathfinderMob implements OwnableEntity {
             }
         } else if (!still && distanceTo(p) > 4) go(p.position(), distanceTo(p) > 9 ? 1.5 : 1);
         if (flies) hover(t != null ? t : p);
+        else if (!still && isInWater()) getJumpControl().jump();
     }
 
     private void go(Vec3 to, double speed) {

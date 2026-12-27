@@ -136,7 +136,7 @@ public final class Rescue {
         String did = world == null || left.isEmpty() ? null : world.fix(p, id, str(left.getFirst(), "id", ""));
         if (did == null && appear(p, giver)) did = str(get("npcs", giver), "name", giver) + " had wandered off and is back.";
         if (did != null) said.add(did);
-        said.add(left.isEmpty() ? str(get("npcs", giver), "name", giver) + " has something new for you." : str(left.getFirst(), "text", ""));
+        said.add(left.isEmpty() ? str(get("npcs", giver), "name", giver) + " has something new for you." : Summons.text(p, left.getFirst()));
         if (way != null && !way.line().isEmpty()) said.add(way.line());
         GlobalPos at = way == null ? Quests.where(p, giver) : way.at();
         if (at == null) return answer(p, str(json, "name", id), said);

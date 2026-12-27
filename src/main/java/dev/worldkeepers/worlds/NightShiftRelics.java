@@ -6,6 +6,7 @@ import dev.worldkeepers.combat.CombatSystem;
 import dev.worldkeepers.combat.Power;
 import dev.worldkeepers.combat.Relic;
 import dev.worldkeepers.combat.Shot;
+import dev.worldkeepers.combat.Type;
 import dev.worldkeepers.combat.Vis;
 import dev.worldkeepers.core.*;
 import dev.worldkeepers.mob.MobDef;
@@ -44,7 +45,6 @@ import static dev.worldkeepers.worlds.NightShift.*;
 /** Five extra weapons and the small gear of the Night Shift. Below: notes, stands, the puzzle and the Blank Page. */
 final class NightShiftRelics {
     private static final int WARM = 0xFFD98A, INK = 0x2A2438;
-    private static final Map<UUID, Map<UUID, Integer>> HOURS = new HashMap<>();
     private static final Map<UUID, Deque<Vec3[]>> LINES = new HashMap<>();
     private static final Map<String, Long> READY = new HashMap<>();
 
@@ -89,27 +89,32 @@ final class NightShiftRelics {
             }
         });
         Relic.add(NS + "time_puncher", new Power() {
+            private Map<LivingEntity, Integer> hours(ServerPlayer p) {
+                return Blows.keep(p, "hours", java.util.WeakHashMap::new);
+            }
+
             @Override
             public void landed(ServerPlayer p, ItemStack s, LivingEntity t, float damage, boolean heavy) {
-                int n = HOURS.computeIfAbsent(p.getUUID(), u -> new HashMap<>()).merge(t.getUUID(), heavy ? 2 : 1, Integer::sum);
+                int n = hours(p).merge(t, 1, Integer::sum);
                 Blows.say(p, t.getEyePosition().add(0, .5, 0), Math.min(12, n) + " OF 12", WARM, .8f);
                 if (n < 12) return;
-                HOURS.get(p.getUUID()).remove(t.getUUID());
+                hours(p).remove(t);
                 sound(p.serverLevel(), t.position(), "sfx.clock_strike", 1);
-                Blows.repeat(p, 12, 2, (q, i) -> strike(q, t, Blows.power(s) * .5f));
+                float echo = Blows.power(s) * Type.DAGGERS.power * 2 * 7 / 6;
+                Blows.repeat(p, 12, 2, (q, i) -> strike(q, t, echo));
             }
 
             @Override
             public boolean skill(ServerPlayer p, ItemStack s) {
-                Map<UUID, Integer> all = HOURS.getOrDefault(p.getUUID(), Map.of());
+                Map<LivingEntity, Integer> all = hours(p);
                 Vis.ring(p.serverLevel(), p.position().add(0, .2, 0), 16, WARM, 16);
                 sound(p.serverLevel(), p.position(), "sfx.bell", .7f);
                 for (LivingEntity e : Blows.around(p, p.position(), 16)) {
-                    int n = Math.min(12, all.getOrDefault(e.getUUID(), 0));
+                    int n = Math.min(12, all.getOrDefault(e, 0));
                     strike(p, e, Blows.power(s) * (2 + n * .6f));
                     Blows.stun(e, 20);
                 }
-                HOURS.remove(p.getUUID());
+                all.clear();
                 return true;
             }
         });

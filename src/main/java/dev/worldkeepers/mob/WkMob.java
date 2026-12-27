@@ -149,7 +149,7 @@ public class WkMob extends PathfinderMob {
     }
 
     /** Everything that makes it last longer. */
-    private double stamina() {
+    public double stamina() {
         return def().pool() * group * hard().health * tough * (wild() ? 1.3 : 1) * (elite == null ? 1 : elite.stamina());
     }
 

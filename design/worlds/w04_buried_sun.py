@@ -40,7 +40,7 @@ raw('solar_core', 'Solar Core', 'boss', 'The Sunkeeper drops 4. Keep one. You\'l
 raw('living_flame', 'Living Flame', 'boss', 'The Sunkeeper drops 6. Small flames that never go out.', where='temple')
 
 # --- first steps ---
-item('world_map', 'Buried Sun Map', 'Right-click it to open your map (or press M). It draws the land and shows every dungeon, the boss and the portal.', type='gear', new=True)
+item('world_map', 'Buried Sun Map', 'Right-click once. The paper disappears. Press M to reopen. It draws the land and shows every dungeon, the boss and the portal.', type='gear', new=True)
 craft('world_map', ' P /PEP/ P ', P='mc:paper', E='raw_embersteel')
 item('ember_dust', 'Ember Dust', 'Melt it to get Embersteel.', new=True)
 make('mill', 'ember_dust*2', 'raw_embersteel')
@@ -186,11 +186,11 @@ person('wim', 'Wim', 'the oldest man in the city', 'The bench at the lift', was=
 person('hob', 'Hob', 'the old miner', 'The entrance of the Royal Mines', was='Hob Lodd')
 
 quest('arrive', 'Come In, It\'s Warm', 'oda', 'You look frozen! Warm up by my furnace. It\'s free. Then make a map. It\'s too cold in the snow and too hot near the slag.',
-      [('Right-click Oda. She gives you two bowls of soup.', ''), ('Mine Raw Embersteel next to the city and craft the Buried Sun Map.', 'raw_embersteel world_map')], 40, 'Two bowls of Sunwort Soup. The map shows every dungeon and the boss')
+      [('Right-click Oda. She gives you two bowls of soup.', ''), ('Mine Raw Embersteel next to the city. Craft the Buried Sun Map and right-click it.', 'raw_embersteel world_map')], 40, 'Two bowls of Sunwort Soup. The map shows every dungeon and the boss')
 quest('first_set', 'Hot Metal', 'ruth', "Embersteel stays warm for a week. Good for swords, bad for pockets. For armor, we patch up what the king's guards left in the first mine tunnels.",
       [('Grind Raw Embersteel, melt the dust and craft the Solheart Weapon.', 'embersteel weapon1'), ('Find Old Guard Armor in the Royal Mines, mend it and craft the Solheart Armor.', 'guard_armor armor1'), ("Put on the Ember Tool Upgrade. Eat Oda's soup. Mine Frost Quartz in the Ice Edge.", 'tools1 pipe_soup frost_quartz')], 80)
-quest('pipes', 'Two Empty Spots', 'oda', 'Our workshop pipes are missing two parts. The drain draws liquid from an item. The spout pours it onto another. Build both!',
-      [('Build the Item Drain and the Spout.', 'create:item_drain create:spout'), ('Drain a Wick Eel from the Light River and pour the oil on an Embersteel Plate.', 'wick_eel hard_plate')], 60, 'Two Copper Casings and a pump, before you start')
+quest('pipes', 'Two Empty Spots', 'oda', 'I have a pump for you. Fit it between the pipes in the workshop. Build a drain and a spout for the two ends.',
+      [('Fit your Pump between the pipes. Build the Item Drain and the Spout.', 'create:item_drain create:spout'), ('Drain a Wick Eel from the Light River and pour the oil on an Embersteel Plate.', 'wick_eel hard_plate')], 60, 'Two Copper Casings and a pump, before you start')
 quest('mines', 'The Machine That Never Stops', 'hob', 'We all went home long ago. The Drill Machine didn\'t. Now it tries to drill through anyone who comes in. Please stop it. I want my mine back.',
       [('Beat the Drill Machine in the Royal Mines.', 'beat:mines')], 80, '1 skill point for your first time in this dungeon', points=1)
 quest('brass', 'Good Old Brass', 'ruth', 'Brass rings from the mines! Keep them. Sew them between guard plates to make ring mail. In a sword, they hold the hot glass. That\'s two more levels.',
@@ -206,7 +206,7 @@ quest('maxed', 'Hot Sword, Cold Armor', 'ruth', 'Swords that never get warm and 
 quest('bell', 'The Noon Bell', 'tam', 'The drawing shows a bell! When it rings, the Sunkeeper has to come. It takes four parts. You\'ve been to all the places you\'ll find them.',
       [('Make the Bell Body, the Burning Clapper, the Striker and the Cold Handle.', 'bell_body burning_clapper striker cold_handle'), ('Craft the Noon Bell from the four parts and the Bell Plan.', 'noon_bell')], 70)
 quest('sunkeeper', 'Ring the Bell', 'oda', 'The Sunkeeper keeps all the heat for herself, and our homes keep getting colder. Ring the bell at her altar. Come back, please. I\'m making tea.',
-      [('Ring the Noon Bell in the Sun Temple and beat the Sunkeeper.', 'beat:temple')], 130, '1 skill point, 4 Solar Cores and 6 Living Flames', points=1)
+      [('Ring the Noon Bell in the Sun Temple.', 'beat:temple')], 130, '1 skill point, 4 Solar Cores and 6 Living Flames', points=1)
 quest('portal', 'A Piece of the Sun', 'ruth', 'A Solar Core! Never touch it with your bare hands. I did. Four stones and a seal. That\'s our part of the second portal.',
       [('Make four Sun Stones and the Sun Seal.', 'gate_stone gate_seal'), ('Go back to the Workshop. Take the next key, or build the second portal.', '')], 70, 'One of the three pieces of the second portal')
 
@@ -221,6 +221,6 @@ quest('roses', "My Grandmother's Roses", 'wim', 'My grandmother grew roses in a 
 # Grandmother's Little Bell is today's accessory night_bell with a plain name. It works once a minute.
 
 tip('The small sun hangs from a long chain. Follow it south to the Sun Temple.')
-tip('The pipes in the city workshop have two empty spots. They show pictures of the Item Drain and the Spout.')
+tip('In the city workshop, put your Pump between the pipes. Aim it at the Spout.')
 tip('White breath and snow mean it is too cold. Red air and sparks mean it is too hot.')
 tip('Locked doors show a picture of what opens them. The altar shows the Noon Bell.')

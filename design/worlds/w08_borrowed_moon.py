@@ -40,7 +40,7 @@ raw('lunar_fragment', 'Moon Core', 'boss', 'The Moon Thief drops 4. Keep one. Yo
 raw('district_cord', 'Red Cord', 'boss', 'The Moon Thief drops 8, the red cords that hang behind her.', where='tall_office')
 
 # --- first steps ---
-item('world_map', 'Moon Map', 'Right-click it to open your map (or press M). It draws the land and shows every dungeon, the boss and the portal.', type='gear', new=True)
+item('world_map', 'Moon Map', 'Right-click once. The paper disappears. Press M to reopen. It draws the land and shows every dungeon, the boss and the portal.', type='gear', new=True)
 craft('world_map', 'PPP/PDP/PPP', P='mc:paper', D='moon_dust')
 item('hawser', 'Moon Rope', 'Strong rope from Balloon Silk. Holds things together.')
 craft('hawser*2', 'S/S/S', S='bag_silk')
@@ -174,7 +174,7 @@ person('joss', 'Joss', 'the farmer', 'The small hut at the edge of Yellow Town',
 person('ines', 'Ines', 'the office worker', 'The front door of the Tall Office', was='Ines One')
 
 quest('map', 'Welcome to the Moon', 'pim', 'Careful! Don\'t jump so high! Our neighbor flew away last week. He waved. You need a map and something heavy in your boots.',
-      [('Dig Moon Dust with a shovel and craft the Moon Map.', 'world_map'), ('Catch a Heavy Cod in the Standing Sea and cut it up for Cod Stones.', 'cod_stone'), ('Get Balloon Silk from Drifters and craft the Boot Weights.', 'weighted_boots')], 100, 'Paper for the map and bait for your fishing rod, before you start')
+      [('Dig Moon Dust with a shovel. Craft the Moon Map and right-click it.', 'world_map'), ('Catch a Heavy Cod in the Standing Sea and cut it up for Cod Stones.', 'cod_stone'), ('Get Balloon Silk from Drifters and craft the Boot Weights.', 'weighted_boots')], 100, 'Paper for the map and bait for your fishing rod, before you start')
 quest('blue_fire', 'Blue Fire', 'corr', 'Moon Iron laughs at normal fire. It needs blue fire. And for that, my burner wants cake. I\'m serious.',
       [('Get Lamp Oil on the Lamp Street and make a Blaze Cake.', 'create:blaze_cake'), ('Wash Rusty Staples and melt them over the blue fire. You get Moon Iron.', 'staple_iron')], 80, 'A Lava Bucket before you start. Corr refills it whenever it\'s empty')
 quest('gear1', 'The Moon Set', 'corr', 'Good iron! But Moon Iron alone is too heavy for jumping. Ships from the Earth wrecked by the sea have thin, strong plates. Take a look!',
@@ -194,7 +194,7 @@ quest('maxed', 'An Anchor and a Staple', 'corr', 'Two anchors for your weapon, o
 quest('little_earth', 'The Little Earth', 'ines', 'My boss is the Moon Thief. She wants every piece of the Earth. Let\'s build her a little one. She\'ll come running.',
       [('Craft the Diamond Fishing Rod and catch a Glowing Starfish in the Standing Sea.', 'tide:diamond_fishing_rod loose_star'), ('Craft the Little Earth. Its picture shows every part.', 'little_earth')], 110)
 quest('thief', 'The Moon Thief', 'ines', 'Top floor. Eat something and stay heavy. Her floor tilts. I\'ll wait down here and hold the door. That\'s important too.',
-      [('Put the Little Earth on the altar in the Tall Office and beat the Moon Thief.', 'beat:tall_office')], 200, '1 skill point, 4 Moon Cores and 8 Red Cords', points=1)
+      [('Put the Little Earth on the altar in the Tall Office.', 'beat:tall_office')], 200, '1 skill point, 4 Moon Cores and 8 Red Cords', points=1)
 quest('portal', 'Lights in the Dark', 'pim', 'You did it! Nobody\'s pulling on the Earth now. At night I see a city of gold high above us. Our tiles will help you get there.',
       [('Make four Corded Tiles and the Moon Seal.', 'gate_stone gate_seal'), ('Go back to the Workshop. Take the next key, or build the Sky Portal.', '')], 80, 'One of the three pieces of the Sky Portal')
 

@@ -286,14 +286,18 @@ def forge(g, x, y, z):
     g.set(x + 4, y, z + 2, 'worldkeepers:forge'); g.set(x + 6, y, z + 1, 'smithing_table'); g.set(x, y, z + 5, 'furnace[facing=east]'); g.set(x, y, z + 6, 'crafting_table'); g.set(x, y + 1, z + 6, 'old_clock'); g.set(x, y, z + 4, 'grindstone[face=floor]'); dial(g, x + 5, y + 3, z - 1, 2, 1, 4) if False else None
     g.set(x + 6, y, z + 6, 'barrel[facing=up]'); g.set(x + 6, y + 1, z + 6, 'lantern'); g.mark('npc:otto', x + 4, y, z + 4)
 def machines(g, x, y, z):
-    """The Press and the Fan, running: a little waterfall turns the wheel, the wheel turns both. Look at them and build the same."""
+    """The press joins the two shafts. The fan goes on the far end."""
     S = 'create:shaft[axis=x]'; g.box(x - 1, y - 1, z - 1, x + 9, y - 1, z + 8, 'parquet')
     # the fall, behind glass: it drops past the wheel into a basin
     g.box(x - 1, y, z, x + 1, y + 4, z + 2, 'skylight'); g.box(x, y + 1, z + 1, x, y + 3, z + 1, 'water[level=8]'); g.set(x, y + 4, z + 1, 'water'); g.set(x, y, z + 1, 'water'); g.set(x, y, z + 2, 'plinth_stone'); g.set(x, y + 5, z + 1, 'brass'); g.box(x, y + 2, z + 2, x, y + 2, z + 2, 'create:water_wheel[facing=east]')
-    g.box(x + 1, y + 2, z + 2, x + 2, y + 2, z + 2, S); g.set(x + 3, y + 2, z + 2, 'create:mechanical_press[facing=east]'); g.set(x + 3, y, z + 2, 'create:depot'); g.set(x + 4, y + 2, z + 2, S); g.set(x + 5, y + 2, z + 2, 'create:encased_fan[facing=east]')
+    g.box(x + 1, y + 2, z + 2, x + 2, y + 2, z + 2, S); g.set(x + 4, y + 2, z + 2, S)
+    g.mark('point:fit_mechanical_press', x + 3, y + 2, z + 2); g.mark('point:fit_depot_press', x + 3, y, z + 2)
+    g.mark('point:fit_encased_fan', x + 5, y + 2, z + 2); g.mark('point:fit_depot_fan', x + 7, y + 1, z + 2)
+    g.mark('sign:Put your Press between the shafts. Set a Depot on the floor below it.', x + 2, y + 1, z + 3)
+    g.mark('sign:Put your Fan on the end of the shaft. Aim it at the water.', x + 6, y + 1, z + 3)
     for a in (2, 4): g.box(x + a, y, z + 2, x + a, y + 1, z + 2, 'create:andesite_casing')
     g.set(x + 5, y + 1, z + 2, 'create:andesite_casing'); g.set(x + 5, y, z + 2, 'create:andesite_casing')
-    g.set(x + 6, y + 1, z + 2, 'plinth_stone'); g.set(x + 6, y, z + 2, 'plinth_stone'); g.set(x + 6, y + 2, z + 2, 'iron_bars[waterlogged=true,east=true,west=true]'); [g.set(x + 6, y + 2, z + 2 + q, 'skylight') for q in (-1, 1)]; g.set(x + 7, y + 1, z + 2, 'create:depot'); g.set(x + 7, y, z + 2, 'plinth_stone')
+    g.set(x + 6, y + 1, z + 2, 'plinth_stone'); g.set(x + 6, y, z + 2, 'plinth_stone'); g.set(x + 6, y + 2, z + 2, 'iron_bars[waterlogged=true,east=true,west=true]'); [g.set(x + 6, y + 2, z + 2 + q, 'skylight') for q in (-1, 1)]; g.set(x + 7, y, z + 2, 'plinth_stone')
     for a, b in ((x + 1, z + 5), (x + 7, z + 5)): g.set(a, y, b, 'brass_post')
     g.box(x + 2, y, z + 5, x + 6, y, z + 5, 'rope_barrier'); g.set(x + 8, y, z + 6, 'cauldron'); g.mark('npc:dora', x + 4, y, z + 7)
 

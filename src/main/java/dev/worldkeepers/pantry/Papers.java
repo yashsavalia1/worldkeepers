@@ -118,7 +118,7 @@ public final class Papers {
         CompoundTag t = Keeper.of(p).sub("pantry");
         ListTag beaten = t.getList("beaten", 8);
         beaten.removeIf(x -> !MobDef.ALL.containsKey(x.getAsString()));
-        if (beaten.isEmpty()) return no(p, "Nobody who has lost to you is looking for work. Beat a miniboss first.");
+        if (beaten.isEmpty()) return no(p, "Beat a miniboss first, then you can hire it.");
         int i = Math.floorMod(t.getInt("hire"), beaten.size());
         if (p.isShiftKeyDown()) {
             i = (i + 1) % beaten.size();

@@ -109,6 +109,48 @@ public final class Probe {
         Sets.look(p);
     }
 
+    /** The same as if the player stood in that world. "" is the Nether. */
+    public static void look(ServerPlayer p, String here) {
+        Sets.look(p, here);
+    }
+
+    /** What reaches somebody from this player in that world with a weapon of this set at that level: a swing, a full bow, a pet, a totem, and the skill of a special weapon. */
+    public static double[] lands(GameTestHelper t, ServerPlayer p, String ns, int level, String relic, String here) {
+        double[] out = new double[5];
+        String[] with = {ns + ":set_weapon", ns + ":set_bow", ns + ":set_catalyst", ns + ":set_totem", relic};
+        for (int i = 0; i < with.length; i++) {
+            ItemStack s = new ItemStack(CombatSystem.WEAPONS.get(with[i]));
+            if (i < 4) s.set(CombatSystem.LEVEL, level);
+            p.setItemInHand(InteractionHand.MAIN_HAND, s);
+            Sets.look(p, here);
+            Fighter f = Fighter.of(p);
+            f.fall();
+            Zombie z = zombie(t, p, 1.8);
+            z.getAttribute(Attributes.ARMOR).setBaseValue(0);
+            if (i == 0) {
+                f.step = 2;
+                f.ready = f.now;
+                Moves.swing(p);
+            } else if (i == 1) {
+                loose(p, s);
+                for (Shot shot : t.getLevel().getEntitiesOfClass(Shot.class, p.getBoundingBox().inflate(6))) {
+                    out[i] = shot.damage;
+                    shot.discard();
+                }
+            } else if (i < 4) {
+                Moves.special(p, s, (Weapon) s.getItem());
+                f.helpers.getLast().strike(p, z, 1);
+            } else {
+                Relic.refresh(p, s);
+                Relic.use(p);
+            }
+            if (i != 1) out[i] = 1000 - z.getHealth();
+            z.discard();
+            f.fall();
+        }
+        return out;
+    }
+
     /** At a forge: everything in the bag and on the body that takes this upgrade gets one, as long as there are any. How many got better. */
     public static int make(ServerPlayer p, String upgrade) {
         int n = 0;

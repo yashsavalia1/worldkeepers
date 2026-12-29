@@ -475,7 +475,7 @@ final class GachaScreen extends Screen {
         Paper.line(g, have, Math.max(x + 130, x + W - 9 - font.width(have)), y + 11, Math.min(W - 139, font.width(have)), Paper.INK);
         int px = x + 24, py = y + 50, size = 70;
         if (big == null) {
-            Paper.text(g, Keeper.local.getString("class").isEmpty() ? "Pick your class first. Then this banner has special weapons for you." : "You have every special weapon you can win here. New ones come with the next world.", x + 10, y + 56, 98, Paper.INK);
+            Paper.text(g, Keeper.local.getString("class").isEmpty() ? "Pick your class first. Then this banner has special weapons for you." : "You have every special weapon from here. The next world has new ones.", x + 10, y + 56, 98, Paper.INK);
         } else {
             int l = light(big.rarity());
             String name = name(big.name(), big.items());

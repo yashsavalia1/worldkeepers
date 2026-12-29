@@ -56,6 +56,8 @@ final class WkModel {
     private float leg = 0;
     private int legs, arms, jaws;
     private final float height;
+    /** A body called waddle rocks from foot to foot, a head called tuck goes into the shell behind it. */
+    private boolean waddles, tucks;
 
     // Set by pose(), used by draw(): how the whole body stands.
     private float pitch, yaw, tilt, lift, forward, tall = 1, broad = 1;
@@ -88,6 +90,8 @@ final class WkModel {
             }
             if (p.role.equals("arm") && !under(p, "arm")) arms++;
             if (p.role.equals("jaw")) jaws++;
+            waddles |= p.name.startsWith("waddle");
+            tucks |= p.name.startsWith("tuck");
         }
     }
 
@@ -258,7 +262,7 @@ final class WkModel {
             }
             default -> {
                 lift += Math.abs(Mth.sin(step)) * amt * Math.min(1.4f, leg * .1f);
-                tilt += Mth.sin(step) * amt * .045f;
+                tilt += Mth.sin(step) * amt * (waddles ? .2f : .045f);
             }
         }
         // Hands on the reins.
@@ -294,6 +298,7 @@ final class WkModel {
                 headDrop = .7f;
             }
             case HIDE -> {
+                if (tucks) break;
                 tall *= 1 - .45f * blend;
                 broad *= 1 + .08f * blend;
                 headDrop = .4f;
@@ -340,6 +345,7 @@ final class WkModel {
             m.setRotation(p.rx, p.ry, p.rz);
             m.xScale = m.yScale = m.zScale = 1;
             m.visible = p.blink ? shut : p.extra == null || a.extras.test(p.extra);
+            if (a.state == State.HIDE && p.name.startsWith("tuck")) m.z += 8 * blend;
             float[] turn = a.held.get(p.name);
             if (turn != null) {
                 m.setRotation(p.rx - turn[0] * Mth.DEG_TO_RAD, p.ry + turn[1] * Mth.DEG_TO_RAD, p.rz - turn[2] * Mth.DEG_TO_RAD);
@@ -398,7 +404,7 @@ final class WkModel {
                 }
                 case "wing" -> {
                     boolean hangs = p.down > p.wide, flies = !a.ground || a.move.equals("fly") || a.move.equals("float");
-                    float span = Math.max(p.wide, p.down) * def.size / 16, beat = Mth.clamp(.5f / Math.max(.1f, span), .22f, 2f), flap = Mth.sin(age * beat - p.depth * .7f);
+                    float span = Math.max(p.wide, p.down) * def.size / 16, beat = p.name.startsWith("slow") ? .13f : Mth.clamp(.5f / Math.max(.1f, span), .22f, 2f), flap = Mth.sin(age * beat - p.depth * .7f);
                     float raise = flies && a.state != State.SLEEP ? hangs ? 1.35f + flap * .65f : flap * (p.depth > 0 ? .35f : .6f) : hangs ? .05f + pulse(age, 160) * .5f : .12f + pulse(age, 120) * .3f;
                     m.zRot -= side * (raise + armZ * .5f + wind * .35f - hit * .5f);
                 }

@@ -9,6 +9,7 @@ The owner wants: a layered Twilight Forest. You arrive, gather, craft the weapon
 The owner said about today's pack: "completely nonsensical", "I do not understand this modpack". So:
 
 - **Plain names.** A name says what the thing is: "The Bandit Fort", "Steel Edge", "Cellar Key". Today's odd names (Nearly, Quarter To, Any Other Business) are replaced. Put the old name into `was=` so the builders find it. No jokes, riddles, sayings, lore or poetry.
+- **Short, like Minecraft.** `docs/text-style.md` is binding for every text: what a person says has at most 18 words (24 in need), a task 12.
 - **Plain sentences.** Every text says who drops it, where it is or what it does, in at most 24 words, better 12. Start with the verb where you can. Words a ten-year-old knows.
 - **Nobody has to be asked.** No step is "talk to somebody". One guide per world, who only says the next goal.
 - **No popups.** The world shows it: big buildings one sees from afar, locked doors with a picture of their key, an altar with a see-through picture of the item it wants, a glow on what can be used. Write two to four of these as `tip()`.

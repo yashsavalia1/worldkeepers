@@ -109,18 +109,22 @@ public final class Sets {
         return worldOf(p.getMainHandItem()).equals(ns) && level(p.getMainHandItem()) >= level;
     }
 
-    /** Writes whether this is the set's own world on everything the player carries, never a level. The first piece begins the set. */
     static void look(ServerPlayer p) {
+        look(p, Worldkeepers.ns(p.level()));
+    }
+
+    /** Writes what this world, here, makes of every weapon and piece of armor the player carries, never a level. The first piece begins the set. */
+    static void look(ServerPlayer p, String here) {
         CompoundTag sets = Keeper.of(p).tag().getCompound("sets");
-        String here = Worldkeepers.ns(p.level());
         Set<String> fresh = new LinkedHashSet<>();
         for (int i = 0; i < p.getInventory().getContainerSize(); i++) {
             ItemStack s = p.getInventory().getItem(i);
-            String ns = s.isEmpty() ? "" : worldOf(s);
-            if (ns.isEmpty()) continue;
-            if (sets.getInt(ns + ":" + trackOf(s)) == 0) fresh.add(ns + ":" + trackOf(s));
-            boolean home = ns.equals(here);
+            if (!(s.getItem() instanceof Weapon) && !(s.getItem() instanceof Armour.Piece)) continue;
+            String ns = worldOf(s);
+            boolean home = !ns.isEmpty() && ns.equals(here), old = old(s, here);
             if (home(s) != home) s.set(CombatSystem.HOME, home);
+            if (old(s) != old) s.set(CombatSystem.OLD, old);
+            if (!ns.isEmpty() && sets.getInt(ns + ":" + trackOf(s)) == 0) fresh.add(ns + ":" + trackOf(s));
         }
         for (String set : fresh) level(p, set.substring(0, set.indexOf(':')), set.substring(set.indexOf(':') + 1), 1);
     }
@@ -132,6 +136,27 @@ public final class Sets {
 
     static boolean home(ItemStack s) {
         return s.getOrDefault(CombatSystem.HOME, false);
+    }
+
+    static boolean old(ItemStack s) {
+        return s.getOrDefault(CombatSystem.OLD, false);
+    }
+
+    /** Half as strong here as at home: in every later world and in the others of its group. What one begins with is from the first world. The Nether, the End and the Night Shift have no layer, nothing is old there. */
+    private static boolean old(ItemStack s, String here) {
+        if (s.getItem() instanceof Weapon w && w.family instanceof Relic r) return r.old(s, here);
+        String ns = worldOf(s).isEmpty() ? "firstmark" : worldOf(s);
+        return !ns.equals(here) && Design.layer(here) >= Design.layer(ns);
+    }
+
+    /** What is left of its strength at home when it is old. */
+    static double share(ItemStack s) {
+        return old(s) ? .5 : 1;
+    }
+
+    /** Of a set piece, from what its world gives at level 1: the bonus of its own world, half of all that where it is old, neither in an earlier world. */
+    static double strength(ItemStack s, double base) {
+        return Balance.grown(base, level(s), home(s) || old(s)) * share(s);
     }
 
     // ---- the plan

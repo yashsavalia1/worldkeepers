@@ -229,14 +229,7 @@ public final class StoryClient {
 
     /** Late in the game hearts take several rows, and the armour sits on top of them. */
     public static int aboveHearts(Minecraft mc) {
-        if (mc.player == null || mc.gameMode == null || !mc.gameMode.canHurtPlayer()) return 62;
-        int rows = Mth.ceil((mc.player.getMaxHealth() + mc.player.getAbsorptionAmount()) / 20);
-        return Math.max(62, 53 + (rows - 1) * Math.max(12 - rows, 3));
-    }
-
-    /** How far a second and third row of hearts pushes the chat up. */
-    public static int hearts(Minecraft mc) {
-        return mc.player == null || mc.gameMode == null || !mc.gameMode.canHurtPlayer() || mc.player.getMaxHealth() + mc.player.getAbsorptionAmount() <= 20 ? 0 : aboveHearts(mc) - 52;
+        return 62;
     }
 
     /** How far the last spoken line reached up from the lower edge, in GUI pixels, and when it was drawn. */

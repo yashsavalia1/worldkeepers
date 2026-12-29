@@ -1,7 +1,7 @@
 {
  "trunk": [
-  {"id": "basic", "name": "Basic Training", "cost": 1, "text": "The first lesson in Marta Hask's yard. Every fourth hit in a row lands with a thump and throws the enemy back."},
-  {"id": "mastery1", "name": "Weapon Mastery I", "icon": "iron_ingot", "cost": 2, "text": "Your class weapons are quicker in the hand and hit a tenth harder."},
+  {"id": "basic", "name": "Basic Training", "cost": 1, "text": "Every 4th hit in a row knocks the mob back."},
+  {"id": "mastery1", "name": "Weapon Mastery I", "icon": "iron_ingot", "cost": 2, "text": "Swing your class weapons faster and hit a tenth harder."},
   {"id": "mastery2", "name": "Weapon Mastery II", "icon": "gold_ingot", "cost": 3, "text": "Another tenth. Whatever you hit stumbles for a moment."},
   {"id": "mastery3", "name": "Weapon Mastery III", "icon": "diamond", "cost": 4, "text": "Another tenth. Opens the heavier weapon of your class: "}
  ],
@@ -21,9 +21,9 @@
      "name": "Duelist",
      "habit": "Wait",
      "techs": [
-      {"id": "perfect_parry", "name": "Perfect Parry", "icon": "firstmark:set_shield", "cost": 3, "text": "Tap the key, or start to block, at the last moment. You take nothing and the attacker staggers.", "cd": 1.4},
+      {"id": "perfect_parry", "name": "Perfect Parry", "icon": "firstmark:set_shield", "cost": 3, "text": "Tap the key or block just before a hit to take no damage. The attacker staggers.", "cd": 1.4},
       {"id": "riposte", "name": "Riposte", "icon": "firstmark:set_weapon", "cost": 7, "text": "The next hit after a parry goes through armour."},
-      {"id": "counterattack", "name": "Counterattack", "icon": "ender_pearl", "cost": 12, "text": "Parry a heavy blow. You trade places with an ordinary enemy. Against a boss you step behind them."},
+      {"id": "counterattack", "name": "Counterattack", "icon": "ender_pearl", "cost": 12, "text": "Parry a heavy hit to trade places with the attacker. If it's a boss, you step behind it."},
       {"id": "phantom_dance", "name": "Phantom Dance", "icon": "phantom_membrane", "cost": 18, "text": "For six seconds every parry strikes everybody around you.", "cd": 40.0}
      ],
      "nodes": [
@@ -44,10 +44,10 @@
      "name": "Berserker",
      "habit": "Go on",
      "techs": [
-      {"id": "bloodlust", "name": "Bloodlust", "icon": "redstone", "cost": 3, "text": "Each hit in a row is faster. At full speed every third one goes all the way round."},
-      {"id": "frenzy", "name": "Frenzy", "icon": "blaze_powder", "cost": 7, "text": "At full speed nothing pushes you, and once a second a hit heals you. In a fight with the very big ones, almost nothing."},
-      {"id": "executioner", "name": "Executioner", "icon": "worldkeepers:keeper_greatsword", "cost": 12, "text": "Weak enemies fall at once and refill the chain. A boss that low takes half as much again."},
-      {"id": "undying_rage", "name": "Undying Rage", "icon": "totem_of_undying", "cost": 18, "text": "For five seconds you can't fall. Then the bill comes. Every kill makes it smaller.", "cd": 60.0}
+      {"id": "bloodlust", "name": "Bloodlust", "icon": "redstone", "cost": 3, "text": "Hits in a row get faster. At full speed, every 3rd one hits all around you."},
+      {"id": "frenzy", "name": "Frenzy", "icon": "blaze_powder", "cost": 7, "text": "At full speed you can't be pushed, and your hits heal you once a second. Against huge bosses they heal very little."},
+      {"id": "executioner", "name": "Executioner", "icon": "worldkeepers:keeper_greatsword", "cost": 12, "text": "Mobs low on health die at once and fill your Bloodlust. Bosses take +50% damage instead."},
+      {"id": "undying_rage", "name": "Undying Rage", "icon": "totem_of_undying", "cost": 18, "text": "You can't die for 5 seconds. Then you take the damage you held off, less for every kill.", "cd": 60.0}
      ],
      "nodes": [
       {"name": "Warm Hands", "fx": "+bloodlust.time=20", "text": "The chain waits a second longer before it breaks."},
@@ -70,7 +70,7 @@
       {"id": "elemental_edge", "name": "Elemental Edge", "icon": "blaze_rod", "cost": 3, "text": "Coat the blade. Fire, frost and spark take turns.", "cd": 9.0},
       {"id": "mana_infusion", "name": "Mana Infusion", "icon": "lapis_lazuli", "cost": 7, "text": "Every fourth hit lets the coating burst."},
       {"id": "arcane_slash", "name": "Arcane Slash", "icon": "amethyst_shard", "cost": 12, "text": "Send the coating ahead as a wave.", "cd": 6.0},
-      {"id": "reality_sever", "name": "Reality Sever", "icon": "shears", "cost": 18, "text": "One cut through the room. Everything on the line is hit a second later.", "cd": 40.0}
+      {"id": "reality_sever", "name": "Reality Sever", "icon": "shears", "cost": 18, "text": "Cut a long line ahead. Everything on it is hit after 1 second.", "cd": 40.0}
      ],
      "nodes": [
       {"name": "Thick Coat", "fx": "+elemental_edge.time=100", "text": "The coating lasts five seconds longer."},
@@ -88,7 +88,7 @@
    ],
    "mixes": [
     {"id": "thrown_coat", "a": "duelist", "b": "spellblade", "text": "A perfect parry throws the coating at the enemy."},
-    {"id": "blood_coat", "a": "berserker", "b": "spellblade", "text": "Pay a heart and a half to coat the blade again at once."},
+    {"id": "blood_coat", "a": "berserker", "b": "spellblade", "text": "Coat your blade again right away for 1.5 hearts."},
     {"id": "unbroken_chain", "a": "duelist", "b": "berserker", "text": "A parry keeps the chain alive and adds two hits to it."}
    ]
   },
@@ -108,7 +108,7 @@
      "habit": "Aim",
      "techs": [
       {"id": "weak_spot", "name": "Weak Spot", "icon": "target", "cost": 3, "text": "A small mark appears on the enemy you aim at. Hit it."},
-      {"id": "long_breath", "name": "Long Breath", "icon": "feather", "cost": 7, "text": "Drawn fully, the arrow flies straight and fast, through two enemies and into a third."},
+      {"id": "long_breath", "name": "Long Breath", "icon": "feather", "cost": 7, "text": "Fully drawn arrows fly fast and straight and hit up to 3 mobs."},
       {"id": "straight_through", "name": "Straight Through", "icon": "spectral_arrow", "cost": 12, "text": "A hit on the mark flies on into the next enemy."},
       {"id": "one_arrow", "name": "One Arrow", "icon": "arrow", "cost": 18, "text": "Stand still for four seconds. The next arrow counts for ten.", "cd": 40.0}
      ],
@@ -131,7 +131,7 @@
      "habit": "Move",
      "techs": [
       {"id": "hang_time", "name": "Hang Time", "icon": "phantom_membrane", "cost": 3, "text": "Drawing in mid-air slows the fall. Arrows shot from up there burst where they hit."},
-      {"id": "kick_off", "name": "Kick Off", "icon": "leather_boots", "cost": 7, "text": "Jump back off an enemy and shoot. If there is a wall behind them, all the better.", "cd": 5.0},
+      {"id": "kick_off", "name": "Kick Off", "icon": "leather_boots", "cost": 7, "text": "Jump back off a mob and shoot it. Works best with a wall behind it.", "cd": 5.0},
       {"id": "three_steps", "name": "Three Steps", "icon": "rabbit_foot", "cost": 12, "text": "Every third arrow while you move splits."},
       {"id": "never_landed", "name": "Never Landed", "icon": "elytra", "cost": 18, "text": "Each hit keeps you up. After fifteen seconds you come down anyway.", "cd": 45.0}
      ],
@@ -153,10 +153,10 @@
      "name": "Trapper",
      "habit": "Plan",
      "techs": [
-      {"id": "snare", "name": "Snare", "icon": "string", "cost": 3, "text": "Your next arrow is a trap. It holds the first one who steps there and pulls the others in.", "cd": 5.0},
-      {"id": "lure", "name": "Lure", "icon": "sweet_berries", "cost": 7, "text": "Your next arrow is bait. Ordinary enemies walk to it. Then it goes off, and whoever is near staggers.", "cd": 12.0},
-      {"id": "tripline", "name": "Tripline", "icon": "tripwire_hook", "cost": 12, "text": "Your next two arrows have a line between them. Anyone who crosses it falls.", "cd": 10.0},
-      {"id": "my_ground", "name": "My Ground", "icon": "tnt", "cost": 18, "text": "All your traps go off, one after another, in the order you laid them.", "cd": 35.0}
+      {"id": "snare", "name": "Snare", "icon": "string", "cost": 3, "text": "Your next arrow sets a trap that holds the first mob and pulls others in.", "cd": 5.0},
+      {"id": "lure", "name": "Lure", "icon": "sweet_berries", "cost": 7, "text": "Your next arrow lures mobs, but not bosses. Then it explodes and staggers all mobs nearby.", "cd": 12.0},
+      {"id": "tripline", "name": "Tripline", "icon": "tripwire_hook", "cost": 12, "text": "Your next 2 arrows stretch a line. Mobs that cross it trip.", "cd": 10.0},
+      {"id": "my_ground", "name": "My Ground", "icon": "tnt", "cost": 18, "text": "Sets off all your traps in the order you placed them.", "cd": 35.0}
      ],
      "nodes": [
       {"name": "Good Knot", "fx": "+snare.hold=30", "text": "A Snare holds half as long again."},
@@ -195,7 +195,7 @@
      "techs": [
       {"id": "spark_frost_flame", "name": "Spark, Frost, Flame", "icon": "fire_charge", "cost": 3, "text": "Three small spells on one key. They take turns.", "cd": 1.1},
       {"id": "steam", "name": "Steam", "icon": "water_bucket", "cost": 7, "text": "Freeze a burning enemy, or burn a frozen one, and it explodes."},
-      {"id": "conduct", "name": "Conduct", "icon": "copper_ingot", "cost": 12, "text": "Sparks jump through everybody who stands in water, rain or your own steam."},
+      {"id": "conduct", "name": "Conduct", "icon": "copper_ingot", "cost": 12, "text": "Sparks jump between all mobs in water, rain or your own steam."},
       {"id": "all_at_once", "name": "All at Once", "icon": "nether_star", "cost": 18, "text": "Everything that burns, freezes or crackles nearby does all three.", "cd": 40.0}
      ],
      "nodes": [
@@ -216,7 +216,7 @@
      "name": "Geometer",
      "habit": "Place",
      "techs": [
-      {"id": "circle", "name": "Circle", "icon": "ender_eye", "cost": 3, "text": "Draw one where you look. Enemies in it are slow. Fire, water or copper on the ground flows into it.", "cd": 4.0},
+      {"id": "circle", "name": "Circle", "icon": "ender_eye", "cost": 3, "text": "Draw a circle that slows mobs. Fire inside adds fire, water adds frost, copper adds sparks.", "cd": 4.0},
       {"id": "overlap", "name": "Overlap", "icon": "glass", "cost": 7, "text": "Where two circles meet, everything hits harder."},
       {"id": "move_it", "name": "Move It", "icon": "lead", "cost": 12, "text": "Drag the nearest circle to where you look, with whoever stands in it.", "cd": 5.0},
       {"id": "closed_figure", "name": "Closed Figure", "icon": "iron_bars", "cost": 18, "text": "Three circles that touch become a cage.", "cd": 35.0}
@@ -239,8 +239,8 @@
      "name": "Reader",
      "habit": "Hold",
      "techs": [
-      {"id": "long_word", "name": "Long Word", "icon": "book", "cost": 3, "text": "Hold the key and the spell grows, and its letters bite whoever comes close. Let go to send it.", "cd": 5.0, "hold": true},
-      {"id": "unbroken", "name": "Unbroken", "icon": "leather", "cost": 7, "text": "While you read, no hit moves you and small ones no longer interrupt you. They make the word longer and throw the reader's critics back."},
+      {"id": "long_word", "name": "Long Word", "icon": "book", "cost": 3, "text": "Hold the key to grow a word that hurts nearby mobs. Let go to send it.", "cd": 5.0, "hold": true},
+      {"id": "unbroken", "name": "Unbroken", "icon": "leather", "cost": 7, "text": "Nothing pushes you during Long Word or The Whole Page. Small hits don't interrupt you, but make the word grow and push mobs back."},
       {"id": "footnote", "name": "Footnote", "icon": "paper", "cost": 12, "text": "The last spell happens again, small, for free."},
       {"id": "whole_page", "name": "The Whole Page", "icon": "enchanted_book", "cost": 18, "text": "Read for eight seconds. Friends should keep the others away.", "cd": 70.0}
      ],
@@ -302,9 +302,9 @@
      "name": "Stepper",
      "habit": "Be elsewhere",
      "techs": [
-      {"id": "step_over", "name": "Step Over", "icon": "ender_pearl", "cost": 3, "text": "Appear where your kill fell, blades out all round. Sneak to stay where you are."},
-      {"id": "swap", "name": "Swap", "icon": "chorus_fruit", "cost": 7, "text": "Trade places with an ordinary enemy you marked, or look at. Against a boss you step behind them.", "cd": 7.0},
-      {"id": "afterwards", "name": "Afterwards", "icon": "armor_stand", "cost": 12, "text": "A copy takes the hit you stepped out of, and bursts in their faces."},
+      {"id": "step_over", "name": "Step Over", "icon": "ender_pearl", "cost": 3, "text": "Kills teleport you to the dead mob and hurt others around it. Sneak to stay put."},
+      {"id": "swap", "name": "Swap", "icon": "chorus_fruit", "cost": 7, "text": "Trade places with a mob you hit or look at, or step behind a boss.", "cd": 7.0},
+      {"id": "afterwards", "name": "Afterwards", "icon": "armor_stand", "cost": 12, "text": "After Step Over or Swap, a copy of you takes the next hit and explodes."},
       {"id": "everywhere", "name": "Everywhere", "icon": "clock", "cost": 18, "text": "Five steps in two seconds, one stab each.", "cd": 35.0}
      ],
      "nodes": [
@@ -325,7 +325,7 @@
      "name": "Thrower",
      "habit": "Keep the air full",
      "techs": [
-      {"id": "pin", "name": "Pin", "icon": "iron_nugget", "cost": 3, "text": "A thrown knife nails cloth and feet. Against a wall it holds twice as long.", "cd": 3.0},
+      {"id": "pin", "name": "Pin", "icon": "iron_nugget", "cost": 3, "text": "Throws a knife that pins a mob. Against a wall, it holds twice as long.", "cd": 3.0},
       {"id": "fan", "name": "Fan", "icon": "prismarine_shard", "cost": 7, "text": "Five at once, close range.", "cd": 4.0},
       {"id": "off_the_wall", "name": "Off the Wall", "icon": "slime_ball", "cost": 12, "text": "Knives bounce once and seek."},
       {"id": "come_back", "name": "Come Back", "icon": "lead", "cost": 18, "text": "Every knife you threw returns, through whoever is in the way.", "cd": 25.0}
@@ -365,9 +365,9 @@
      "name": "Bulwark",
      "habit": "Stand",
      "techs": [
-      {"id": "brace", "name": "Brace", "icon": "firstmark:set_shield", "cost": 3, "text": "Hold the key. You block everything from the front. Let go, and all of it goes back. You also take less damage all the time.", "cd": 3.0, "hold": true},
+      {"id": "brace", "name": "Brace", "icon": "firstmark:set_shield", "cost": 3, "text": "Hold the key to block everything in front. Let go to strike back. You always take less damage.", "cd": 3.0, "hold": true},
       {"id": "dome", "name": "Dome", "icon": "turtle_helmet", "cost": 7, "text": "Blocked damage becomes a shield over your friends.", "cd": 14.0},
-      {"id": "behind_me", "name": "Behind Me", "icon": "lead", "cost": 12, "text": "Pull a friend out of danger to your back. Alone, you shout, and they come to you.", "cd": 10.0},
+      {"id": "behind_me", "name": "Behind Me", "icon": "lead", "cost": 12, "text": "Pull a friend to safety behind you. Alone, you shout and mobs come to you.", "cd": 10.0},
       {"id": "nobody_falls", "name": "Nobody Falls", "icon": "golden_chestplate", "cost": 18, "text": "For six seconds, hits on friends land on you, at half strength.", "cd": 50.0}
      ],
      "nodes": [
@@ -389,7 +389,7 @@
      "habit": "Hit once",
      "techs": [
       {"id": "stagger", "name": "Stagger", "icon": "firstmark:set_hammer", "cost": 3, "text": "A slam breaks what the enemy was about to do.", "cd": 6.0},
-      {"id": "crack", "name": "Crack", "icon": "cobblestone", "cost": 7, "text": "The ground stays broken after a slam. It slows, and it keeps shaking."},
+      {"id": "crack", "name": "Crack", "icon": "cobblestone", "cost": 7, "text": "Slams break the ground. It slows mobs and keeps hurting them."},
       {"id": "follow_through", "name": "Follow Through", "icon": "piston", "cost": 12, "text": "A slam on a staggered ordinary enemy throws it into the others."},
       {"id": "landslide", "name": "Landslide", "icon": "anvil", "cost": 18, "text": "Three slams, each wider.", "cd": 40.0}
      ],
@@ -413,7 +413,7 @@
      "techs": [
       {"id": "reach", "name": "Reach", "icon": "worldkeepers:keeper_spear", "cost": 3, "text": "Longer than their arm. Every third hit sweeps the whole front."},
       {"id": "pin_down", "name": "Pin Down", "icon": "pointed_dripstone", "cost": 7, "text": "The tip holds one enemy in place.", "cd": 8.0},
-      {"id": "charge", "name": "Charge", "icon": "goat_horn", "cost": 12, "text": "Take the first ordinary enemy in line with you. A boss stops the Charge.", "cd": 8.0},
+      {"id": "charge", "name": "Charge", "icon": "goat_horn", "cost": 12, "text": "Charge forward and push the first mob in your way along. A boss stops you.", "cd": 8.0},
       {"id": "hold_the_line", "name": "Hold the Line", "icon": "chain", "cost": 18, "text": "Nothing crosses it. Works with friends side by side.", "cd": 45.0}
      ],
      "nodes": [
@@ -452,16 +452,16 @@
      "habit": "Care",
      "techs": [
       {"id": "call", "name": "Call", "icon": "bone", "cost": 3, "text": "One creature follows you and grows with you. Call again to have it beside you.", "cd": 8.0},
-      {"id": "good_dog", "name": "Good Dog", "icon": "cookie", "cost": 7, "text": "Praise it right after a bite and it does the trick again, harder.", "cd": 1.5},
+      {"id": "good_dog", "name": "Good Dog", "icon": "cookie", "cost": 7, "text": "Praise your creature right after it bites, and it bites again, harder.", "cd": 1.5},
       {"id": "pack", "name": "Pack", "icon": "rabbit_hide", "cost": 12, "text": "Two small ones join."},
-      {"id": "old_friend", "name": "Old Friend", "icon": "lead", "cost": 18, "text": "It grows huge for ten seconds. It never dies, it goes home to rest.", "cd": 60.0}
+      {"id": "old_friend", "name": "Old Friend", "icon": "lead", "cost": 18, "text": "Your creature grows huge for 10 seconds. It never dies, it only rests.", "cd": 60.0}
      ],
      "nodes": [
       {"name": "Good Appetite", "fx": "+call.power=0.15", "text": "Your creature bites harder."},
       {"name": "Well Timed", "fx": "+good_dog.window=12", "text": "There is more time for praise."},
       {"name": "Warm Fur", "fx": "praise>heal:2", "text": "Good praise gives you back a heart."},
       {"name": "Hold On", "fx": "bite*4>daze:22", "text": "Every fourth bite makes the enemy stagger."},
-      {"name": "Over Here", "fx": "low>ring:5:1.3", "text": "When you are badly hurt, everybody is thrown back. Once every thirty seconds."},
+      {"name": "Over Here", "fx": "low>ring:5:1.3", "text": "Throws mobs back when your health is low, once every 30 seconds."},
       {"name": "Three Small Ones", "fx": "+pack.count=1", "text": "One more small one joins."},
       {"name": "Run With Me", "fx": "kill>speed:3:1", "text": "A kill makes you quick for three seconds."},
       {"name": "Big Bark", "fx": "praise>slowall:7:3", "text": "Good praise makes it bark. Everybody near is slow."},
@@ -474,8 +474,8 @@
      "name": "Tinker",
      "habit": "Build",
      "techs": [
-      {"id": "totem", "name": "Totem", "icon": "carved_pumpkin", "cost": 3, "text": "Plant one. The first shoots, the next heals, the third draws attacks. In a fight with the very big ones it heals your friends, but hardly you.", "cd": 4.0},
-      {"id": "spare_parts", "name": "Spare Parts", "icon": "iron_nugget", "cost": 7, "text": "Fallen enemies are building material. Totems last longer and the next is ready at once."},
+      {"id": "totem", "name": "Totem", "icon": "carved_pumpkin", "cost": 3, "text": "Place totems in turn: one shoots, one heals, one draws attacks. Against bosses they hardly heal you.", "cd": 4.0},
+      {"id": "spare_parts", "name": "Spare Parts", "icon": "iron_nugget", "cost": 7, "text": "Kills make your totems last longer, and the next one is ready at once."},
       {"id": "relay", "name": "Relay", "icon": "redstone_torch", "cost": 12, "text": "Totems in sight of each other share effects. The line between them burns."},
       {"id": "the_works", "name": "The Works", "icon": "clock", "cost": 18, "text": "All totems stand up and walk.", "cd": 50.0}
      ],
@@ -497,8 +497,8 @@
      "name": "Conductor",
      "habit": "Point",
      "techs": [
-      {"id": "that_one", "name": "That One", "icon": "spyglass", "cost": 3, "text": "Everything on your side attacks what you point at, then the next one. Alone, a paper bird comes to help.", "cd": 6.0},
-      {"id": "places", "name": "Places", "icon": "ender_eye", "cost": 7, "text": "Trade two of your helpers, or a helper and a friend. Both arrive with a bang.", "cd": 7.0},
+      {"id": "that_one", "name": "That One", "icon": "spyglass", "cost": 3, "text": "Helpers attack what you point at, then the next mob. Without helpers, a paper bird comes.", "cd": 6.0},
+      {"id": "places", "name": "Places", "icon": "ender_eye", "cost": 7, "text": "Swap two helpers, or a helper and a friend. Both arrive with a bang.", "cd": 7.0},
       {"id": "in_time", "name": "In Time", "icon": "clock", "cost": 12, "text": "Helpers that strike together strike twice."},
       {"id": "tutti", "name": "Tutti", "icon": "bell", "cost": 18, "text": "Everything you ever called in this fight comes back for one beat.", "cd": 50.0}
      ],
@@ -524,14 +524,14 @@
   }
  ],
  "abilities": [
-  {"id": "ask_the_way", "name": "Ask the Way", "world": "firstmark", "icon": "filled_map", "cd": 24000, "text": "Once a day, when you don't know where to go, ask somebody near you for the closest place you haven't seen yet."},
-  {"id": "finish", "name": "Finish", "world": "workshop", "icon": "scaffolding", "cd": 24000, "text": "Once a day, look at a field and it is ripe, at an oven and it is done, or at a gap from its edge and it gets a bridge."},
-  {"id": "roadmaking", "name": "Roadmaking", "world": "last_migration", "icon": "dirt_path", "cd": 10, "text": "On long ways, walk for ten seconds and a road forms behind you: everybody on it is faster and walks up full blocks."},
-  {"id": "nap", "name": "Nap", "world": "sleeping_kingdom", "icon": "white_bed", "cd": 2400, "text": "Before you go in somewhere, lie down in a safe spot and look around for 30 seconds, up to 60 blocks away, and no enemy sees you."},
-  {"id": "ear_to_the_ground", "name": "Ear to the Ground", "world": "bone_orchard", "icon": "bone", "cd": 400, "text": "When you look for treasure, touch the ground: buried chests and bones within 24 blocks light up."},
-  {"id": "shift", "name": "Shift", "world": "borrowed_moon", "icon": "stone", "cd": 40, "text": "Look at an enemy to make it so light that it flies away, then at another one to make it heavy and slow, or sneak to use it on yourself."},
-  {"id": "size_up", "name": "Size Up", "world": "seventh_expedition", "icon": "spyglass", "cd": 60, "text": "Look at an enemy for two seconds before you fight, and you read what it does next and how to hit it."},
-  {"id": "ring_out", "name": "Ring Out", "world": "false_heaven", "icon": "bell", "cd": 1200, "text": "When you burn, are poisoned or slow, ring once: every effect within eight blocks ends, good and bad."},
-  {"id": "go_halves", "name": "Go Halves", "world": "empty_throne", "icon": "shears", "cd": 1200, "text": "Before a hard hit, share all damage with the friend you look at for ten seconds. Alone you only take half."}
+  {"id": "ask_the_way", "name": "Ask the Way", "world": "firstmark", "icon": "filled_map", "cd": 24000, "text": "Once a day, ask someone near you for the closest place you haven't seen yet."},
+  {"id": "finish", "name": "Finish", "world": "workshop", "icon": "scaffolding", "cd": 24000, "text": "Once a day, finish the field or furnace you look at, or bridge a gap from its edge."},
+  {"id": "roadmaking", "name": "Roadmaking", "world": "last_migration", "icon": "dirt_path", "cd": 10, "text": "Walk 10 seconds and a road forms. Everyone on it is faster and walks up full blocks."},
+  {"id": "nap", "name": "Nap", "world": "sleeping_kingdom", "icon": "white_bed", "cd": 2400, "text": "Lie down in a safe spot and scout up to 60 blocks away for 30 seconds, unseen by mobs."},
+  {"id": "ear_to_the_ground", "name": "Ear to the Ground", "world": "bone_orchard", "icon": "bone", "cd": 400, "text": "Touch the ground to light up buried chests and bones within 24 blocks."},
+  {"id": "shift", "name": "Shift", "world": "borrowed_moon", "icon": "stone", "cd": 40, "text": "Makes one mob fly away and the next one heavy and slow. Sneak to use it on yourself."},
+  {"id": "size_up", "name": "Size Up", "world": "seventh_expedition", "icon": "spyglass", "cd": 60, "text": "Look at a mob for 2 seconds to see its next attack and its weakness."},
+  {"id": "ring_out", "name": "Ring Out", "world": "false_heaven", "icon": "bell", "cd": 1200, "text": "Ends every effect within 8 blocks, good and bad, like fire, poison and slowness."},
+  {"id": "go_halves", "name": "Go Halves", "world": "empty_throne", "icon": "shears", "cd": 1200, "text": "For 10 seconds, share all damage with the friend you look at. Alone, you take half."}
  ]
 }

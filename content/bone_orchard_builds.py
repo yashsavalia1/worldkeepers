@@ -414,7 +414,7 @@ LIGHT = {'village': '73,1,-1,p -33,1,19,p -71,1,36,p -33,1,37,p -16,1,37,p -31,1
 # --- where everything lies --------------------------------------------------------------------------------------------
 site('village', 'Rib Village', 0, icon='house', known=True, safe=True, pad=12, hint='Safe. Forge, kitchen, shops and beds between giant ribs.')
 site('gardens', 'The Village Gardens', 0, at=(-58, 99), icon='tree', known=True, pad=4, hint='Rosemary, onions, tomatoes and a few peas.')
-site('giants_hand', "The Giant's Hand", 370, 200, icon='skull', known=True, pad=16, hint='The bone arm you can see from everywhere. The altar is the stone table at its foot.')
+site('giants_hand', "The Giant's Hand", 370, 200, icon='skull', known=True, pad=16, hint='The giant bone arm. The altar is at its foot.')
 spread('gardens', ['gardens_wild'], zones=['gardens'])
 spread('orchard', ['orchard_rows'], zones=['orchard'])
 spread('footprint_pond', ['footprint_pond'], zones=['pond_meadows'], pad=8)

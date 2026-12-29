@@ -235,7 +235,7 @@ final class Gadgets {
         word(level, at.add(0, 3.6, 0), "TO ME!", GOLD, 2.2f);
         Vis.pillar(level, at, .8f, 26, GOLD, 60);
         for (Mob m : level.getEntitiesOfClass(Mob.class, p.getBoundingBox().inflate(60), m -> m instanceof OwnableEntity o && p.getUUID().equals(o.getOwnerUUID()) && !(m instanceof TamableAnimal t && t.isOrderedToSit()))) m.teleportTo(at.x, at.y, at.z);
-        for (ServerPlayer f : level.players()) if (f != p) f.sendSystemMessage(Component.literal(p.getGameProfile().getName() + " has raised a banner. Sneak for two seconds and you stand beside it.").withColor(GOLD));
+        for (ServerPlayer f : level.players()) if (f != p) f.sendSystemMessage(Component.literal(p.getGameProfile().getName() + " raised a banner. Sneak for 2 seconds to teleport to it.").withColor(GOLD));
         Map<UUID, Integer> kneel = new HashMap<>();
         Blows.repeat(p, 160, 5, (o, i) -> {
             for (ServerPlayer f : level.players()) if (f != o && f.isAlive() && f.position().distanceTo(at) > 12) {
@@ -279,7 +279,7 @@ final class Gadgets {
         ServerLevel level = p.serverLevel();
         BlockPos c = BlockPos.containing(ahead(p, 4).add(0, .1, 0));
         for (BlockPos q : BlockPos.betweenClosed(c.offset(-2, 0, -2), c.offset(2, 0, 2)))
-            if (!level.getBlockState(q).canBeReplaced() || !level.getFluidState(q).isEmpty() || level.getBlockState(q.below()).canBeReplaced() || !level.getEntitiesOfClass(LivingEntity.class, new net.minecraft.world.phys.AABB(q)).isEmpty()) return no(p, "A pond needs five by five flat steps, four in front of you.");
+            if (!level.getBlockState(q).canBeReplaced() || !level.getFluidState(q).isEmpty() || level.getBlockState(q.below()).canBeReplaced() || !level.getEntitiesOfClass(LivingEntity.class, new net.minecraft.world.phys.AABB(q)).isEmpty()) return no(p, "A pond needs 5x5 blocks of flat, free ground in front of you.");
         for (int pass = 0; pass < 2; pass++) for (int x = -2; x <= 2; x++) for (int z = -2; z <= 2; z++) {
             boolean rim = Math.max(Math.abs(x), Math.abs(z)) == 2;
             if (rim == (pass == 0)) Temp.put(p, c.offset(x, 0, z), rim ? Drinks.block("pond_rim") : Blocks.WATER.defaultBlockState(), 2400);
@@ -606,7 +606,7 @@ final class Gadgets {
             Vis.disc(level, p.position().add(0, .06, 0), 1.3f, WHITE, 100);
             sound(p, "sfx.chalk", 1.2f, 1);
             word(level, top(p), "HERE.", WHITE, 1.4f);
-            tell(p, "Use the chalk again, from anywhere in this world, and you stand here. Sneak and use: a new circle.");
+            tell(p, "Use it anywhere in this world to return here. Sneak and use for a new circle.");
             return true;
         }
         Vec3 to = Vec3.atBottomCenterOf(at);
@@ -640,7 +640,7 @@ final class Gadgets {
             sound(p, "sfx.click", 1, 1.2f);
             return false;
         }
-        if (at == null) return no(p, "Use it on wool, glass, concrete, terracotta or carpet. Sneak and use for another colour.");
+        if (at == null) return no(p, "Use it on wool, glass, concrete, terracotta or carpet. Sneak and use for another color.");
         ServerLevel level = p.serverLevel();
         Block from = level.getBlockState(at).getBlock(), to = dyed(from, color);
         if (to == null || to == from) return no(p, to == from ? "It is that colour already. It is proud of it." : "The paint doesn't want to stick to this.");

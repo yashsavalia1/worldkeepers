@@ -201,7 +201,7 @@ def city(g):
             g.lamp_post(C + 4 * s, F, C + q, 4, 'dark_oak_fence', LAMP, None)
             if q != 36: g.lamp_post(C + (q - 2) * s, F, C + 4, 4, 'dark_oak_fence', LAMP, None); g.lamp_post(C + (q - 2) * s, F, C - 4, 4, 'dark_oak_fence', LAMP, None)
     g.box(C - 19, G, C - 24, C - 13, G, C - 21, BRASS); g.mark('portal_back', C - 16, F, C - 22)
-    g.mark("sign:The small sun hangs on a long chain. Follow the chain south and you stand at the Sun Temple.", C - 5, F, C + 23)
+    g.mark("sign:Follow the small sun's chain south to the Sun Temple.", C - 5, F, C + 23)
     # what the small sun does to the streets
     for x in range(C - 54, C + 55, 6):
         for z in range(C - 54, C + 55, 6): math.hypot(x - C, z - C) < 56 and g.light(x, F + 2, z, 12)

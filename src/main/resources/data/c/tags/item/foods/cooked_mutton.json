@@ -1,0 +1,12 @@
+{
+  "values": [
+    {
+      "id": "seventh_expedition:grilled_patchwork_chop",
+      "required": false
+    },
+    {
+      "id": "false_heaven:roast_still_lamb",
+      "required": false
+    }
+  ]
+}

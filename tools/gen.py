@@ -112,7 +112,8 @@ def generate(ns, look=False, walk=False):
         for p in list((GEN / top).rglob('*')):
             if p.is_file() and str(p.relative_to(GEN)) not in files: p.unlink()
     if d['world'] is None: d.pop('world')
-    write(GEN / f'wk/{ns}.json', json.dumps({'stamp': made_from, 'ns': ns, **d}, ensure_ascii=False, separators=(',', ':'))); common()
+    write(GEN / f'wk/{ns}.json', json.dumps({'stamp': made_from, 'ns': ns, **d}, ensure_ascii=False, separators=(',', ':')))
+    if 'WK_PART' not in os.environ: common()  # it rewrites the texts of every world: only once, after all of them
     import look as L
     for c in list(L.complaints)[:8]: print('note:', c)
     print(f'{ns}: ' + ', '.join(f'{len(d[k])} {k}' for k in wk.SECTIONS if d.get(k)) + f' ({time.time() - t0:.1f} s)')
@@ -394,7 +395,7 @@ def main(a):
         while run and (len(run) >= 4 or ns is None):
             n, p = run.pop(0); out = p.communicate()[0]; print(out, end=''); ok &= p.returncode == 0
             if ns is None and not run: break
-        if ns: run.append((ns, subprocess.Popen([sys.executable, __file__, ns, *extra], stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)))
+        if ns: run.append((ns, subprocess.Popen([sys.executable, __file__, ns, *extra], stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, env={**os.environ, 'WK_PART': '1'})))
     common(); import bridge; bridge.missing(GEN); sys.exit(0 if ok else 1)
 
 

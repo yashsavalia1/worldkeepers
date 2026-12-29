@@ -113,7 +113,8 @@ final class Elite {
     final Set<Affix> affixes;
     final List<Atk> attacks;
     /** STUBBORN: ticks until the shield is back. LOADED: ticks until it is gone. */
-    private int open, clock, left, blink;
+    int open;
+    private int clock, left, blink;
     private Vec3 trail = Vec3.ZERO;
 
     private Elite(WkMob mob, Set<Affix> affixes) {
@@ -257,7 +258,7 @@ final class Elite {
             var sub = Keeper.of(p).sub("elites");
             if (!sub.getBoolean("told")) {
                 sub.putBoolean("told", true);
-                p.sendSystemMessage(Component.literal("Some creatures stood too close to a blank place, or to a shock. It left them with more than their share. They drop more, too.").withStyle(s -> s.withColor(0xD8D4C8)));
+                p.sendSystemMessage(Component.literal("Some mobs got too close to a blank place and grew stronger. They drop more loot, too.").withStyle(s -> s.withColor(0xD8D4C8)));
             }
             Fx.sound(level, mob.position(), Sounds.get("sfx.elite"), 1, 1);
             String how = String.join(". ", affixes.stream().map(a -> Character.toUpperCase(a.how.charAt(0)) + a.how.substring(1)).toList());
@@ -363,6 +364,8 @@ final class Elite {
     // --- the treasure thief -------------------------------------------------------------------------------------------
 
     private void run(ServerLevel level) {
+        // Already on its way out: sitting down again every tick would keep it here for good.
+        if (mob.state() == WkMob.State.SIT) return;
         ServerPlayer near = level.getPlayers(p -> !p.isSpectator() && !p.isCreative() && p.distanceToSqr(mob) < 13 * 13 && p.hasLineOfSight(mob)).stream().min(Comparator.comparingDouble(mob::distanceToSqr)).orElse(null);
         if (near != null) {
             mob.setTarget(null);
@@ -377,7 +380,7 @@ final class Elite {
         if (clock % 3 == 0) level.sendParticles(ParticleTypes.WAX_ON, mob.getX(), mob.getY(.4), mob.getZ(), 2, .3, .3, .3, 1);
         if (open % 20 == 0) Fx.sound(level, mob.position(), Sounds.get("sfx.coin"), .8f, .9f + level.random.nextFloat() * .3f);
         if (open < 20 * 32) return;
-        Fx.popup(level, mob.getEyePosition(), "PLEASURE DOING BUSINESS", 0xFFD030, 1.2f);
+        Fx.popup(level, mob.getEyePosition(), "GOT AWAY!", 0xFFD030, 1.2f);
         mob.sit(6);
     }
 
@@ -409,6 +412,8 @@ final class Elite {
         }
         for (int i = 0; i < rolls; i++) toss(mob, stack(metal(mob), 1 + (int) (random.nextInt(2) * luck)));
         List<JsonObject> rings = Content.objects(Content.file(Worldkeepers.ns(mob.level())), "accessories");
-        if (!rings.isEmpty() && random.nextDouble() < .06 * luck) toss(mob, stack(Content.str(rings.get(random.nextInt(rings.size())), "id", ""), 1));
+        // Those that turn up by chance are rare, so each brings five times as many trinkets as one that a hunt or the Night Shift sends.
+        double ring = mob.natural || !mob.den.isEmpty() ? .3 : .06;
+        if (!rings.isEmpty() && random.nextDouble() < ring * luck) toss(mob, stack(Content.str(rings.get(random.nextInt(rings.size())), "id", ""), 1));
     }
 }

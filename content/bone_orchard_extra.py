@@ -1,6 +1,7 @@
 """The special weapons of this world. Owner: extras."""
 from wk import *  # noqa: F403
 from all_extra import extra
+from meats import dish, meat
 
 BONE, BONE_D, BONE_L, MOSS, MOSS_D, OCHRE, RUST, SLATE, SOIL = '#e6dcc3', '#c2b592', '#f5efdf', '#6e7f3a', '#4c5a28', '#b98a4b', '#9c4a2f', '#4b5358', '#2a231d'
 WOOD, IRON, IRON_L = '#8b6e4a', '#6b6f76', '#a9b0b8'
@@ -23,3 +24,9 @@ extra('rib_bow', [BONE_D, BONE, '#ffd98a'], 180, [
     *[B((-5.8, y, -1.7), (2, 1.5, 3.4), MOSS, 'cloth') for y in (-18, 16.5)],
     B((-5.5, -17, -.2), (.4, 34, .4), '#fff0c9', 'plain')
 ], 'bone_orchard')
+
+# what the animal of this world gives: raw, cooked, a dish. Name, hunger, saturation, colors, picture. The dish: effect, its text, what goes into it
+meat('raw_snail', 'Raw Snail', 2, 0.3, ['#cdb58a', '#8f7350'], '...33333......|..3444443.....|.344bbb443....|.34b444b43..d.|34b4bb4b43.d.d|34b4b4bb43.3.3|34b4b44443344.|344bbbb433443.|.34444443444..|.2334444444332|..22333333332.|....22222222..')
+meat('baked_snail', 'Baked Snail', 6, 0.6, ['#9a5f34', '#4f2c1a'], '...33333......|..3454443.....|.344bbb433....|.34b444b33..d.|34b4bb4b33.d.d|34b4b4bb33.3.3|33b4b33332333.|333bbbb322332.|.33333332332..|.1223333332221|..11222222221.|....11111111..', of='raw_snail')
+dish('snail_stew', 'Snail Stew', 10, 0.8, ['#b0703c', '#4f2c1a', '#7cb03e', '#8a5a34', '#c98a48'], '....33333.....|...3444443....|..344bbb443...|..34b444b43.3.|..34b4bb4b4343.|..34b4b4bb333..|wxVDEbb443VVxw.|xVVDDWVVVWDEVx|yxVWVVDEVVDDxy|yyxxVVDDVxxyyx|.xyyxxxxxxyyx.|..xxyyyyyyxx..|...wxxxxxxw...|....vvvvvv....',
+     ('resistance', 120, 0), 'Take less damage for 2 minutes.', ['baked_snail', 'marrowfat_peas', 'farmersdelight:onion'])

@@ -1,0 +1,20 @@
+{
+  "values": [
+    {
+      "id": "museum:raw_dodo",
+      "required": false
+    },
+    {
+      "id": "buried_sun:raw_soot_hen",
+      "required": false
+    },
+    {
+      "id": "sleeping_kingdom:raw_eider",
+      "required": false
+    },
+    {
+      "id": "empty_throne:raw_goose",
+      "required": false
+    }
+  ]
+}

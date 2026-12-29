@@ -7,10 +7,14 @@
     "AnvilMenuMixin",
     "BlockMixin",
     "EnchantingTableBlockMixin",
+    "EnchantmentHelperMixin",
     "FileToIdConverterMixin",
     "RegistryDataLoaderMixin",
     "SlotAccessor",
     "TagLoaderMixin"
+  ],
+  "client": [
+    "AnvilScreenMixin"
   ],
   "injectors": {
     "defaultRequire": 1

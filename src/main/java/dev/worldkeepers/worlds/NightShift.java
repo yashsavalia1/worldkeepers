@@ -94,10 +94,10 @@ public final class NightShift {
     static final List<Hall> HALLS = List.of(
             new Hall("room_stokehole", "The Stokehole", "buried_sun", "vents", "Hot steam shoots out of the floor. Leave the marked spots."), new Hall("room_carousel", "The Carousel", "firstmark", "spin", "The floor turns and takes you with it."), new Hall("room_platform", "Platform Nought", "last_migration", "train", "A train comes through. Leave the tracks when it whistles."),
             new Hall("room_banquet", "The Giant's Table", "sleeping_kingdom", "cutlery", "Forks and knives fall from above. The cake throws you up."), new Hall("room_dormitory", "The Big Beds", "sleeping_kingdom", "nightmare", "Dark rings run over the floor. Jump over them."), new Hall("room_ribcage", "Inside Something", "bone_orchard", "ribs", "Bones shoot up in lines. Step to the side."),
-            new Hall("room_crater", "The Crater", "borrowed_moon", "gravity", "You jump high here, and sometimes everybody flies up."), new Hall("room_drill_yard", "The Drill Yard", "seventh_expedition", "cannons", "Cannons fire across the hall. Leave the marked lines."), new Hall("room_cloister", "The Cloister", "false_heaven", "bell", "When the bell rings, a ring runs over the floor. Jump over it."),
+            new Hall("room_crater", "The Crater", "borrowed_moon", "gravity", "You jump high here, and sometimes everybody flies up."), new Hall("room_drill_yard", "The Drill Yard", "seventh_expedition", "cannons", "Cannons fire across the hall. Leave the marked lines."), new Hall("room_cloister", "The Cloister", "false_heaven", "bell", "When the bell rings, jump over the ring on the floor."),
             new Hall("room_antechamber", "The Waiting Room", "empty_throne", "next", "Stand in the light circle: it heals you and makes you stronger."), new Hall("room_library", "The Library", "museum", "books", "Books fall from the shelves. Leave the marked spots."), new Hall("room_clockwork", "Inside the Clock", "museum", "hands", "Two clock hands sweep over the floor. Jump over them."),
             new Hall("room_greenhouse", "The Greenhouse", "workshop", "spores", "The plants puff out green clouds. Stay out of them."), new Hall("room_theatre", "The Small Theatre", "sleeping_kingdom", "spotlight", "Stand in the moving light: it heals you and makes you much stronger."), new Hall("room_rink", "The Rink", "firstmark", "snowball", "A giant snowball rolls through. Leave the marked line."),
-            new Hall("room_rooftops", "The Rooftops", "firstmark", "lightning", "Lightning strikes the marked spots. Leave them."), new Hall("room_aquarium", "The Aquarium", "borrowed_moon", "tide", "The water pushes you to one side, then to the other."), new Hall("room_chess", "The Long Game", "seventh_expedition", "squares", "First the white squares fall, then the black ones. Stand on the other colour."),
+            new Hall("room_rooftops", "The Rooftops", "firstmark", "lightning", "Lightning strikes the marked spots. Leave them."), new Hall("room_aquarium", "The Aquarium", "borrowed_moon", "tide", "The water pushes you to one side, then to the other."), new Hall("room_chess", "The Long Game", "seventh_expedition", "squares", "First the white squares fall, then the black ones. Stand on the other color."),
             new Hall("room_kitchen", "The Hob", "buried_sun", "hob", "Two of the cooking plates get hot. Leave the marked ones."), new Hall("room_lost_property", "The Sorting Hall", "last_migration", "belts", "The belts carry you along."), new Hall("room_observatory", "The Observatory", "borrowed_moon", "stars", "Burning stars fall from above. Leave the marked spots."),
             new Hall("room_blueprint", "The Drawing Board", "workshop", "crumble", "Holes open in the floor. Leave the marked spots."), new Hall("room_bellows", "The Bellows", "buried_sun", "wind", "A strong wind blows. Stand behind something."), new Hall("room_toybox", "The Toy Box", "workshop", "jack", "The box in the middle opens. Get away and jump over the ring."),
             new Hall("room_gallery", "The Long Gallery", "museum", "beams", "Red beams light up one after the other. Leave the marked lines."));
@@ -420,7 +420,7 @@ public final class NightShift {
         if (run == null) {
             ServerLevel level = p.serverLevel();
             if (Facts.get(p.server, "night_shift:gate").equals(Facts.UNKNOWN)) {
-                p.displayClientMessage(Component.literal("The card works once the Museum Guard in The Clock Museum is beaten."), true);
+                p.displayClientMessage(Component.literal("Beat the Museum Guard in The Clock Museum to use this card."), true);
                 return true;
             }
             if (Worldkeepers.ns(level).equals("night_shift")) {
@@ -442,7 +442,7 @@ public final class NightShift {
             if (run.crew.get(p.getUUID()).leaving > run.level.getGameTime()) run.leave(p, "You clock off early. Nobody says anything.");
             else {
                 run.crew.get(p.getUUID()).leaving = run.level.getGameTime() + 100;
-                p.displayClientMessage(Component.literal("Clock off? You keep your overtime. Sneak and use it again to go home."), true);
+                p.displayClientMessage(Component.literal("Sneak and use the card again to go home. You keep your overtime."), true);
             }
         } else run.crew.get(p.getUUID()).list();
         return true;
@@ -577,7 +577,7 @@ public final class NightShift {
                 Fx.tint(p, 0);
                 Fx.title(p, words(room.offer.hall.name, room.offer.kind == Kind.BLANK ? 0xFFFFFF : room.offer.kind.color), words(blank ? "The last boss of the Night Shift" : "Round " + round, 0xE8E0D0), 6, 36, 14);
                 n.room();
-                if (old == null && !blank && fresh(p)) p.sendSystemMessage(words("Beat everything that turns up. Then the doors at the far end open.", 0xE8E0D0));
+                if (old == null && !blank && fresh(p)) p.sendSystemMessage(words("Kill all mobs to open the doors at the far end.", 0xE8E0D0));
             }
             if (old != null) old.close();
             for (ItemEntity i : level.getEntitiesOfClass(ItemEntity.class, room.box.inflate(12, 80, 12))) i.discard();
@@ -1131,7 +1131,7 @@ public final class NightShift {
             }
             if (offer.kind == Kind.BLANK) return;
             open();
-            if (run.round == run.start) for (ServerPlayer p : run.players()) p.sendSystemMessage(words("Right click one of the stands to take that note. Then walk through a door, the sign above it says what is behind.", GOLD));
+            if (run.round == run.start) for (ServerPlayer p : run.players()) p.sendSystemMessage(words("Right-click a stand to take its note, then walk through a door. Signs say what is behind.", GOLD));
         }
 
         private void open() {
@@ -1189,7 +1189,7 @@ public final class NightShift {
             if (slow.isEmpty()) return false;
             if (atDoor++ == 0) {
                 p.sendSystemMessage(words(String.join(" and ", slow.stream().map(o -> o.getGameProfile().getName()).toList()) + " may still choose something. The door waits ten seconds.", GOLD));
-                for (ServerPlayer o : slow) o.sendSystemMessage(words(p.getGameProfile().getName() + " stands at a door. Choose something, in ten seconds you all go through.", GOLD));
+                for (ServerPlayer o : slow) o.sendSystemMessage(words(p.getGameProfile().getName() + " is at a door. Take a note from a stand, everyone goes through in 10 seconds.", GOLD));
             }
             return true;
         }
@@ -1789,7 +1789,7 @@ public final class NightShift {
         Hooks.use(NS + "locker", (p, level, pos, stack) -> {
             BlockPos row = WorldSystem.find(p.server, NS + "locker");
             if (row == null || level != stage(p.server) || !row.closerToCenterThan(p.position(), 5)) {
-                p.displayClientMessage(Component.literal("There is no locker here. They stand in the staff room, past the counter."), true);
+                p.displayClientMessage(Component.literal("Lockers are in the staff room, past the counter."), true);
                 return true;
             }
             stack.consume(1, p);
@@ -1802,7 +1802,7 @@ public final class NightShift {
         Hooks.rule("night_shift", new Hooks.Rule() {
             @Override
             public void enter(ServerPlayer p) {
-                if (of(p) == null && fresh(p)) p.sendSystemMessage(words("Right click the small time clock at the foot of the big clock to start a shift. You keep everything you own if you fall. The Watchman beside it explains the rest.", GOLD));
+                if (of(p) == null && fresh(p)) p.sendSystemMessage(words("Right-click the small clock below the big one to start a shift. You keep your items if you die. The Watchman explains more.", GOLD));
             }
 
             @Override

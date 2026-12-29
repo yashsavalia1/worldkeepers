@@ -141,7 +141,7 @@ public final class Town {
         @Override
         protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
             if (state.getValue(FILLED)) return InteractionResult.PASS;
-            if (player instanceof ServerPlayer p) p.displayClientMessage(Component.literal("A free spot. Click it with a Bookshelf, and the Enchanting Table can do more."), true);
+            if (player instanceof ServerPlayer p) p.displayClientMessage(Component.literal("Place a Bookshelf here to improve the Enchanting Table."), true);
             return InteractionResult.sidedSuccess(level.isClientSide);
         }
 

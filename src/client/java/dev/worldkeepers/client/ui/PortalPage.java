@@ -81,7 +81,7 @@ final class PortalPage {
         if (lit) ty = Pages.note(g, "check", "It is built and open. Walk in.", px, ty, pw, Paper.GREEN) + 2;
         else {
             ty = Pages.note(g, "gear", f.keys().getFirst().how(), px, ty, pw, Paper.INK);
-            ty = Pages.note(g, "eye", "Click the frame with the key at any time. It shows you which blocks are still missing.", px, ty, pw, Pages.SOFT) + 2;
+            ty = Pages.note(g, "eye", "Click the frame with the key to see which blocks are missing.", px, ty, pw, Pages.SOFT) + 2;
             ty = Pages.part(g, "The blocks", px, ty, pw);
             ty = Pages.costs(g, need.entrySet().stream().sorted(Map.Entry.comparingByKey()).map(e -> new Forge.Cost(e.getKey(), e.getValue())).toList(), px, ty, pw, mx, my);
         }

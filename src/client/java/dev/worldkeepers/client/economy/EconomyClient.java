@@ -32,6 +32,7 @@ public final class EconomyClient {
             Shops.open(p, "firstmark/joan");
         }), 30);
         Scenes.add("market_late", mc -> server(mc, p -> Shops.open(p, "empty_throne/nora")), 30);
+        for (String cook : new String[]{"museum/winnie", "borrowed_moon/joss", "empty_throne/bess"}) Scenes.add("market_" + cook.split("/")[1], mc -> server(mc, p -> Shops.open(p, cook)), 30);
         Scenes.add("market_trade", mc -> server(mc, p -> Shops.open(p, "firstmark/tolly")), 30);
         Scenes.add("market_fair", mc -> server(mc, p -> Shops.open(p, "events:nutt")), 30);
         Scenes.add("purse", mc -> {

@@ -231,7 +231,7 @@ class Run:
             for p in W.builds:
                 known = next((x for x in P['places'] if x['id'] == p), None)
                 if known and p not in open_: continue
-                put(W.goods(p) if known else [], f'chests and heaps of {p}'); put({m[6:] for m in W.marks[p] if m.startswith('extra:')}, f'chest of its own at {p}'); put({m[5:] for m in W.marks[p] if m.startswith('item:')}, f'lies at {p}')
+                put(W.goods(p) if known else [], f'chests and heaps of {p}'); put({m[6:] for m in W.marks[p] if m.startswith('extra:')}, f'chest of its own at {p}'); p == 'winter_garden' and put(['buried_sun:icicle_knives'], 'first chest of the Winter Garden, Extras.init'); put({m[5:] for m in W.marks[p] if m.startswith('item:')}, f'lies at {p}')
                 put({i for b in W.walls[p] if b.split(':')[0] in D for i in of_block(b)}, f'broken out of {p}')
                 if known and known.get('boss'):
                     put(W.boss(p), f'won at {p}'); W.boss(p) and put({x['id'] for x in PLAN['rare'][w] if x['way'] == 'boss' and x['where'] == p}, f'won at {p}')

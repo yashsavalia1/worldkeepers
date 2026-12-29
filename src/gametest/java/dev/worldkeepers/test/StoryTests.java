@@ -100,6 +100,11 @@ public final class StoryTests implements FabricGameTest {
         Play.callers(t);
     }
 
+    @GameTest(template = EMPTY_STRUCTURE, batch = "story13")
+    public void unfollowed(GameTestHelper t) {
+        Play.unfollowed(t);
+    }
+
     @GameTest(template = EMPTY_STRUCTURE, batch = "story11")
     public void storage(GameTestHelper t) {
         Play.storage(t);

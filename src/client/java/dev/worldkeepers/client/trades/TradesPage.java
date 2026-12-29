@@ -19,7 +19,7 @@ public final class TradesPage {
 
     private static final Map<String, String[]> LOOK = Map.of("cook", new String[]{"The Cook", "trades:long_pot"}, "finder", new String[]{"The Finder", "trades:twig"});
 
-    private static final Map<String, String> GOOD = Map.of("cook", "Get more out of food: extra dishes, faster eating, and food that helps friends in a fight.", "finder", "Find buried treasure, get lost gear back, and get more out of chests.");
+    private static final Map<String, String> GOOD = Map.of("cook", "Get more from food: extra dishes, faster eating and help for friends in a fight.", "finder", "Find buried treasure and lost gear, and get more from chests.");
 
     private TradesPage() {}
 

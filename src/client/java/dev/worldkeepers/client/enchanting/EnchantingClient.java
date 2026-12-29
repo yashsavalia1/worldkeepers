@@ -1,6 +1,7 @@
 package dev.worldkeepers.client.enchanting;
 
 import dev.worldkeepers.client.Scenes;
+import dev.worldkeepers.combat.CombatSystem;
 import dev.worldkeepers.enchanting.EnchantMenu;
 import dev.worldkeepers.enchanting.Enchants;
 import dev.worldkeepers.enchanting.Town;
@@ -10,13 +11,20 @@ import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.MenuScreens;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.renderer.RenderType;
+import net.minecraft.core.HolderLookup;
 import net.minecraft.core.component.DataComponents;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.SimpleMenuProvider;
+import net.minecraft.world.inventory.AnvilMenu;
+import net.minecraft.world.item.EnchantedBookItem;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.enchantment.Enchantment;
+import net.minecraft.world.item.enchantment.EnchantmentInstance;
 import net.minecraft.world.item.enchantment.ItemEnchantments;
 
 import java.util.concurrent.CompletableFuture;
@@ -81,6 +89,36 @@ public final class EnchantingClient {
             s.go.onPress();
         });
         scene("enchanting", 360, 40, true, null);
+        anvil("anvil_never", "firstmark:set_weapon", "", 1, "book", "minecraft:mending", 1);
+        anvil("anvil_unfit", "firstmark:set_weapon", "", 1, "book", "minecraft:blast_protection", 1);
+        anvil("anvil_apart", "minecraft:diamond_pickaxe", "minecraft:silk_touch", 1, "book", "minecraft:fortune", 1);
+        anvil("anvil_highest", "firstmark:set_weapon", "minecraft:smite", 1, "book", "minecraft:smite", 1);
+        anvil("anvil_swap", "firstmark:set_weapon", "minecraft:smite", 1, "firstmark:set_weapon", "minecraft:smite", 3);
+        anvil("anvil_combines", "firstmark:set_weapon", "minecraft:sharpness", 3, "firstmark:set_weapon", "minecraft:knockback", 1);
+    }
+
+    /** Both slots of an anvil filled, each with one enchantment at its highest level. */
+    private static void anvil(String name, String one, String with, int level, String two, String and, int step) {
+        Scenes.add(name, mc -> {
+            mc.options.guiScale().set(mc.getWindow().getHeight() / 240);
+            mc.resizeDisplay();
+            for (String c : new String[]{"gamemode survival", "experience set @s 40 levels", "clear @s"}) Scenes.command(mc, c);
+            mc.execute(() -> mc.getSingleplayerServer().execute(() -> {
+                var p = mc.getSingleplayerServer().getPlayerList().getPlayers().getFirst();
+                p.openMenu(new SimpleMenuProvider((id, bag, who) -> new AnvilMenu(id, bag), Component.translatable("container.repair")));
+                p.containerMenu.getSlot(0).set(filled(p.registryAccess(), one, with, level));
+                p.containerMenu.getSlot(1).set(filled(p.registryAccess(), two, and, step));
+            }));
+        }, 40);
+    }
+
+    private static ItemStack filled(HolderLookup.Provider access, String item, String with, int level) {
+        var on = with.isEmpty() ? null : access.lookupOrThrow(Registries.ENCHANTMENT).getOrThrow(ResourceKey.create(Registries.ENCHANTMENT, ResourceLocation.parse(with)));
+        if (item.equals("book")) return EnchantedBookItem.createForEnchantment(new EnchantmentInstance(on, on.value().getMaxLevel()));
+        ItemStack s = new ItemStack(BuiltInRegistries.ITEM.get(ResourceLocation.parse(item)));
+        if (item.startsWith("firstmark")) s.set(CombatSystem.LEVEL, level);
+        if (on != null) s.enchant(on, on.value().getMaxLevel());
+        return s;
     }
 
     /** The menu at a table with 15 bookshelves. Size: how many pixels of the menu fit into the height of the window, 240 is the least Minecraft allows. */

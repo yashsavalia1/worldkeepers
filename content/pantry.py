@@ -73,57 +73,57 @@ def toy(id, name, colors, lore, stack=16): item(id, name, id, colors, lore, kind
 
 
 # --- thrown -----------------------------------------------------------------------------------------------------------
-toy('storm_jar', 'Bottled Winter Storm', ['#5b6b94', '#e8762c', '#cfe6f0'], 'Throw it: six bolts of lightning hit the enemies there, twice as hard over water. Egon Fitch corked it where the warm pipe meets the winter.')
-toy('bee_jar', 'Jar of Bees with Opinions', ['#f2b62e', '#3a2a1e', '#cfe6f0'], 'Throw it at enemies: five bees sting them and leave you alone. From Cyril Moss, whose bees have opinions.')
-toy('pocket_cage', "Mr Bellamy's Folding Cage", ['#c9a24e', '#2b2440', '#ffffff'], 'Throw it at a small or weak enemy to catch it. Throw it again, and it fights for you for a minute. Mr Bellamy built it for a lion that is always on holiday.')
-toy('glue_bomb', 'Undecided Glue', ['#e3cf8e', '#8a5f35', '#fbf4d8'], "Throw it: enemies there stick together, and hitting one hurts them all. From the Maker's bench. Nobody told it what to hold.")
-toy('teacup_hole', 'Hole in a Teacup', ['#f3f1ea', '#5c7fd0', '#14101f'], 'Throw it: everything near is pulled in, and then it bursts. Bell One put an empty cup on her scale, and it weighed more than the scale.')
-toy('wall_card', 'Wall, First Draft', ['#c4553a', '#f3ead2', '#7a2c22'], 'Puts up a wall in front of you for fifteen seconds. Look down and it is a floor, also while you fall. Margin never drew the other side.')
-toy('mirror_dust', 'Heatglass Dust', ['#ffd9a0', '#d7a83e', '#ffffff'], 'For eight seconds, whatever is shot at you flies back to whoever shot it. Ruth Anvers dropped a pane and swept it up.')
-toy('upside_bulb', 'Upside-Down Harbour Lamp', ['#6f86b8', '#f3e6a8', '#9fd0e8'], 'Throw it: enemies there fall upwards for two seconds, and then down again. You only float. Ster Five lost a tide once and wired this to call it back.')
-toy('confetti', "Bellamy's Grand Finale", ['#e8476a', '#ffd23f', '#3fb6e8'], 'Throw it: everybody there dances for five seconds and cannot hit you. Bosses do not dance. Mr Bellamy has the finale and not yet the show.')
-toy('hen_dream', 'A Dream About Hens', ['#fbf6ea', '#e23b3b', '#f2a52e'], "Throw it: up to four enemies are hens for eight seconds. Somebody in Tibby Crumb's ward dreams this every night.")
+toy('storm_jar', 'Bottled Winter Storm', ['#5b6b94', '#e8762c', '#cfe6f0'], 'Throw to hit mobs with 6 lightning bolts. Double damage over water.')
+toy('bee_jar', 'Jar of Bees with Opinions', ['#f2b62e', '#3a2a1e', '#cfe6f0'], 'Throw to release 5 bees that sting mobs, not you.')
+toy('pocket_cage', "Mr Bellamy's Folding Cage", ['#c9a24e', '#2b2440', '#ffffff'], 'Throw at a small or weak mob to catch it. Throw again and it fights for you for 1 minute.')
+toy('glue_bomb', 'Undecided Glue', ['#e3cf8e', '#8a5f35', '#fbf4d8'], "Throw to stick mobs together. Hitting one hurts them all.")
+toy('teacup_hole', 'Hole in a Teacup', ['#f3f1ea', '#5c7fd0', '#14101f'], 'Throw to pull in everything nearby. Then it bursts.')
+toy('wall_card', 'Wall, First Draft', ['#c4553a', '#f3ead2', '#7a2c22'], 'Puts a wall in front of you for 15 seconds. Look down to make it a floor, even while falling.')
+toy('mirror_dust', 'Heatglass Dust', ['#ffd9a0', '#d7a83e', '#ffffff'], 'For 8 seconds, projectiles fly back at the shooter.')
+toy('upside_bulb', 'Upside-Down Harbour Lamp', ['#6f86b8', '#f3e6a8', '#9fd0e8'], 'Throw to make mobs fall up for 2 seconds, then back down. You only float.')
+toy('confetti', "Bellamy's Grand Finale", ['#e8476a', '#ffd23f', '#3fb6e8'], "Throw to make mobs dance for 5 seconds. They can't hit you. Doesn't work on bosses.")
+toy('hen_dream', 'A Dream About Hens', ['#fbf6ea', '#e23b3b', '#f2a52e'], "Throw to turn up to 4 mobs into hens for 8 seconds.")
 
-toy('bottled_argument', 'Bottled Argument', ['#a8442f', '#4a2a24', '#ede6d3'], 'Throw it: the enemies there fight each other. Sib of Crooked Mile corked it at the Short Bridge. It is about a goat.')
-toy('soap_bar', "Dora's Brass Soap", ['#f3dfae', '#a8703a', '#e8f0ef'], 'Throw it: the floor gets wet. Enemies slip on it, and you slide fast. Goes well with lightning. Dora Finch polishes nine miles of railing with it.')
+toy('bottled_argument', 'Bottled Argument', ['#a8442f', '#4a2a24', '#ede6d3'], 'Throw to make mobs fight each other.')
+toy('soap_bar', "Dora's Brass Soap", ['#f3dfae', '#a8703a', '#e8f0ef'], 'Throw to make the floor wet. Mobs slip on it, and you slide fast. Works well with lightning.')
 
 # --- poured -----------------------------------------------------------------------------------------------------------
-toy('mouse_tonic', 'Mouse Tonic', ['#b9b3ad', '#f0a0b0', '#cfe6f0'], 'You are as small as a mouse for half a minute, and enemies hardly notice you. The Conservator dusts the small models with it, from inside.')
-toy('giant_broth', 'Knucklebone Broth', ['#9c4a2f', '#6e7f3a', '#f5efdf'], "You are a giant for fifteen seconds, and every step hits whoever stands there. Dock Harrow boils it on a giant's knuckle.")
-toy('ghost_milk', 'Ghost Milk', ['#f5efdf', '#8fa3b5', '#2c3050'], 'Takes you through one wall, floor or ceiling, the one you look at. Candlemas Roe puts it out for visitors who never learned to use the door.')
-toy('twin_cordial', 'Twin Cordial', ['#c94f3d', '#4c78a8', '#f5efdf'], 'A second you stands beside you for 25 seconds and copies every hit. Medlar Boyce always pours two and never knew why.')
-toy('time_treacle', 'Clock Treacle', ['#b9791f', '#f7efdc', '#2e2118'], 'For seven seconds every enemy near you is slow, and so are their arrows. Septimus Twelvetrees oils the clocks with it.')
-toy('moonshine', 'Moonshine', ['#f6ecb4', '#26305e', '#9fc0e8'], 'For 45 seconds you jump as high as a house, and landing hard hurts others and not you. Dot Four says it is only lemonade.')
-toy('shadow_cordial', 'Shadow Cordial', ['#2a2540', '#6d9048', '#efd28a'], 'You jump to where you look. Your shadow stays, enemies hit it, and it bursts. Wick of Lower Lamps collects the ones the caravan leaves behind.')
-toy('ten_ago', 'Tea from Ten Seconds Ago', ['#d7b25a', '#fbf5e4', '#7a1f2b'], "Puts you back where you were ten seconds ago, as healthy as you were. You had this tea at Winnie Tupper's, and you liked it.")
+toy('mouse_tonic', 'Mouse Tonic', ['#b9b3ad', '#f0a0b0', '#cfe6f0'], 'Shrinks you to mouse size for 30 seconds. Mobs hardly notice you.')
+toy('giant_broth', 'Knucklebone Broth', ['#9c4a2f', '#6e7f3a', '#f5efdf'], "Makes you a giant for 15 seconds. Every step hurts nearby mobs.")
+toy('ghost_milk', 'Ghost Milk', ['#f5efdf', '#8fa3b5', '#2c3050'], 'Takes you through the wall, floor or ceiling you look at.')
+toy('twin_cordial', 'Twin Cordial', ['#c94f3d', '#4c78a8', '#f5efdf'], 'A copy of you stands beside you for 25 seconds and repeats your hits.')
+toy('time_treacle', 'Clock Treacle', ['#b9791f', '#f7efdc', '#2e2118'], 'Slows nearby mobs and their arrows for 7 seconds.')
+toy('moonshine', 'Moonshine', ['#f6ecb4', '#26305e', '#9fc0e8'], 'Jump as high as a house for 45 seconds. Hard landings hurt mobs, not you.')
+toy('shadow_cordial', 'Shadow Cordial', ['#2a2540', '#6d9048', '#efd28a'], 'Teleports you to where you look. Your shadow stays behind, draws mobs and then bursts.')
+toy('ten_ago', 'Tea from Ten Seconds Ago', ['#d7b25a', '#fbf5e4', '#7a1f2b'], "Takes you back to where you were 10 seconds ago, with the health you had.")
 
-toy('statue_syrup', 'Everwell Syrup', ['#e2d7c3', '#a79bb5', '#e7b84a'], 'You are marble for four seconds: nothing hurts you, and you heal. Wait Barlow had some on a ladder and is still there.')
-toy('back_pay', 'Back Pay, Bottled', ['#d0a045', '#c3c8cc', '#fff3b8'], 'For a minute and a half, the next six enemies you beat give you marks. Two hundred years of wages for the Third, never counted out.')
-toy('listeners_squash', "Listeners' Squash", ['#8a5a3a', '#e8c9a8', '#ff9a3a'], 'For half a minute you see enemies and chests through walls. Dell Rusk drinks one before putting an ear to the pipe.')
-toy('tea_for_two', 'One Place Too Many', ['#e8788a', '#6aa8d8', '#ffffff'], 'Heals you a bit, and a lot when friends or pets stand near. Bram Odel lays one cup more than he has guests, every evening.')
+toy('statue_syrup', 'Everwell Syrup', ['#e2d7c3', '#a79bb5', '#e7b84a'], 'Turns you to marble for 4 seconds. Nothing hurts you and you heal.')
+toy('back_pay', 'Back Pay, Bottled', ['#d0a045', '#c3c8cc', '#fff3b8'], 'The next 6 mobs you kill within 90 seconds drop marks.')
+toy('listeners_squash', "Listeners' Squash", ['#8a5a3a', '#e8c9a8', '#ff9a3a'], 'See mobs and chests through walls for 30 seconds.')
+toy('tea_for_two', 'One Place Too Many', ['#e8788a', '#6aa8d8', '#ffffff'], 'Heals you a little, or a lot near friends or pets.')
 
 # --- signed -----------------------------------------------------------------------------------------------------------
-toy('siege_order', 'Order for One Siege Shot', ['#d8cba6', '#e8762c', '#3a383d'], 'Look at a place up to a hundred steps away: a huge stone lands there a moment later. The Third has waited two hundred years for somebody to sign one.')
-toy('hiring_contract', 'Contract for One Show', ['#f7f1e0', '#2e3a66', '#c9a24a'], 'A miniboss you have beaten fights for you for 45 seconds. Crouch and use it to choose another. Mr Bellamy signs anybody who loses nicely.')
-toy('lottery_ticket', 'Even Odds Ticket', ['#efd28a', '#a8442f', '#ffffff'], 'Gives you something at random, mostly good. One of the prizes is hens. Bettany of Even Odds prints them and has never lost.', 64)
-toy('excuse_note', 'Excuse Note', ['#fbf7f0', '#8f7fb0', '#e7b84a'], 'Carry it, and it saves you once when you would die. The next one waits five minutes. "Please excuse the bearer from dying today." Silence Dray, House of Audit.')
+toy('siege_order', 'Order for One Siege Shot', ['#d8cba6', '#e8762c', '#3a383d'], 'Drops a huge stone where you look, up to 100 blocks away.')
+toy('hiring_contract', 'Contract for One Show', ['#f7f1e0', '#2e3a66', '#c9a24a'], "A miniboss you've beaten fights for you for 45 seconds. Sneak and use to choose another.")
+toy('lottery_ticket', 'Even Odds Ticket', ['#efd28a', '#a8442f', '#ffffff'], 'Gives you a random prize. Most are good.', 64)
+toy('excuse_note', 'Excuse Note', ['#fbf7f0', '#8f7fb0', '#e7b84a'], 'Carry it and it saves you from death once. Another one only works 5 minutes later.')
 
-toy('treasure_map', "Tolly's Spare Map", ['#e8cf94', '#4a6a98', '#d0382c'], 'Shows you an X. Walk there and dig: a chest is buried under it. Tolly Rule drew it without looking up.')
-toy('one_way_door', 'One-way Door', ['#8f7a55', '#a8442f', '#efd28a'], 'Takes you to the nearest friend, or to your bed if you are alone. Nan Underbeam has six floors and one door too many.')
-toy('eviction_notice', 'Notice of Removal', ['#f3f1ea', '#5c6672', '#c89b3c'], 'One enemy leaves at once, upwards, and what it carries stays here. Not for bosses. From the desk of Hale One, who has had bigger things fetched.')
-toy('chain_letter', 'Chain Letter', ['#e9e4d4', '#e8762c', '#74787a'], 'Look at an enemy and use it: the enemy explodes, and then up to three others near it, and so on. Drummer Pike sent it to the Fourth, and the Fourth sent it on.')
+toy('treasure_map', "Tolly's Spare Map", ['#e8cf94', '#4a6a98', '#d0382c'], 'Shows you an X. Walk there and dig up the chest.')
+toy('one_way_door', 'One-way Door', ['#8f7a55', '#a8442f', '#efd28a'], "Takes you to the nearest friend, or to your bed if you're alone.")
+toy('eviction_notice', 'Notice of Removal', ['#f3f1ea', '#5c6672', '#c89b3c'], "Sends the mob you look at away into the sky. Its drops stay. Doesn't work on bosses.")
+toy('chain_letter', 'Chain Letter', ['#e9e4d4', '#e8762c', '#74787a'], 'Blows up the mob you look at, then up to 3 others near it, and so on.')
 
 # --- put down ---------------------------------------------------------------------------------------------------------
-toy('pocket_house', 'House on Paper', ['#f4f1ea', '#4a78c8', '#c99a3c'], 'Puts up a small house with a bed, a stove and a chest. Use it again to fold it up, and what you left inside is kept. It never got past the plan, so it still folds.', 1)
-toy('pepper_mill', 'Pepper Mill for a Long Table', ['#6b2a3a', '#b79a5b', '#3a3230'], 'Put it down: for 30 seconds it shoots pepper at the enemies near it. Laid out in the throne hall for a supper nobody came down to.')
-toy('scarecrow', "Hettie's Scarecrow", ['#e0b64a', '#7a4a2a', '#c2403a'], 'Put it down in a fight: enemies hit it and not you, and then it blows up. Hettie Cobb taught it what she says to crows.')
-toy('merchant_bell', "Pell Quickly's Bell", ['#f2c14e', '#8a5a2a', '#fff3c0'], 'Ring it, and Pell Quickly stands behind you for two minutes and sells you things like this one, from every world you have been to.')
-toy('zipline_kit', 'Three-to-One Rope', ['#d8c08a', '#7a5232', '#6d9048'], 'A rope to ride on. Use it on two places up to eighty steps apart, then use a post to ride. Break a post to get it back. Ottoline of Far Paddock ties it wet.')
-toy('camp_kettle', 'The Little Kettle', ['#8a7a6a', '#8a5a34', '#ffb03a'], 'A fire for a minute, anywhere. You heal beside it, and what you eat there lasts twice as long. Marn Pike lends it out when the Kettle is full.')
-toy('rally_banner', 'Line Flag', ['#a8442f', '#8f7a55', '#efd28a'], 'Put it down in a fight: whoever stands near it hits harder. Friends far away can come to it. Gerda of Drum Hill raises it when the line gets too long.')
-toy('trampoline', 'Mattress Without a Bed', ['#56719f', '#d8d2c4', '#c99a3e'], 'Unrolls under you and throws you up. It also saves you from a long fall. Barnaby Moss put in all the springs and then ran out of evening.')
-toy('pond_bottle', 'A Spoonful of Sea', ['#4a88b8', '#d3b45a', '#dfe6ea'], 'Makes a pond for two minutes, and fish jump out of it onto the grass. Eleven seas hang over the Moon, and Hob Five spilled some.')
-block('bounce_shroom', 'Bounce Cap', 'moss', ['#e0483c'], shape='prop', hard=.3, light=6, sound='wool', tool=None, text='Barley Tunn ploughs around them. They grew where giants used to jump, and they miss it.', model=[
+toy('pocket_house', 'House on Paper', ['#f4f1ea', '#4a78c8', '#c99a3c'], 'Places a small house with a bed, stove and chest. Use again to pack it up with everything inside.', 1)
+toy('pepper_mill', 'Pepper Mill for a Long Table', ['#6b2a3a', '#b79a5b', '#3a3230'], 'Place it and it shoots pepper at nearby mobs for 30 seconds.')
+toy('scarecrow', "Hettie's Scarecrow", ['#e0b64a', '#7a4a2a', '#c2403a'], 'Place in a fight. Mobs attack it instead of you, then it blows up.')
+toy('merchant_bell', "Pell Quickly's Bell", ['#f2c14e', '#8a5a2a', '#fff3c0'], "Calls Pell Quickly for 2 minutes to sell you items like this one, from every world you've visited.")
+toy('zipline_kit', 'Three-to-One Rope', ['#d8c08a', '#7a5232', '#6d9048'], 'A rope to ride. Use it on 2 spots up to 80 blocks apart. Use a post to ride, break one to get it back.')
+toy('camp_kettle', 'The Little Kettle', ['#8a7a6a', '#8a5a34', '#ffb03a'], 'Makes a fire for 1 minute. It heals you, and food eaten there lasts twice as long.')
+toy('rally_banner', 'Line Flag', ['#a8442f', '#8f7a55', '#efd28a'], 'Place in a fight. Everyone near it hits harder. Friends far away can teleport to it.')
+toy('trampoline', 'Mattress Without a Bed', ['#56719f', '#d8d2c4', '#c99a3e'], 'Unrolls under you and launches you up. Also saves you from long falls.')
+toy('pond_bottle', 'A Spoonful of Sea', ['#4a88b8', '#d3b45a', '#dfe6ea'], 'Makes a pond for 2 minutes. Fish jump out of it.')
+block('bounce_shroom', 'Bounce Cap', 'moss', ['#e0483c'], shape='prop', hard=.3, light=6, sound='wool', tool=None, text='Launches you high up when you step on it. Sneak to stay on the ground.', model=[
     B((6, 0, 6), (4, 5, 4), '#f1e6cf', 'plain'), B((1, 4, 1), (14, 4, 14), '#e0483c', 'plain'), B((3, 8, 3), (10, 2, 10), '#ec6a55', 'plain'), B((2, 7.2, 3), (3, 1, 3), '#fff6e0', 'plain'), B((10, 7.2, 9), (4, 1, 3), '#fff6e0', 'plain'), B((6, 9.3, 5), (3, 1, 3), '#fff6e0', 'plain'), B((2, 3, 2), (12, 1, 12), '#f7d9a8', 'glow', True)])
 block('card_wall', 'Card Wall', 'bricks', ['#c4553a', '#f3ead2'], hard=1, sound='paper', drops=None)
 block('mill_prop', 'Pepper Mill at Work', 'planks', ['#6b2a3a'], shape='prop', hard=.5, sound='wood', drops=None, model=[
@@ -142,25 +142,25 @@ mob('straw_man', "Hettie's Scarecrow", mood='calm', move='still', voice='wood', 
     *[P(f'arm_{n}', (s * 4, 22, 0), [B((0 if s > 0 else -10, -1.5, -1.5), (10, 3, 3), '#c2403a', 'cloth'), B((10 if s > 0 else -13, -2, -2), (3, 4, 4), '#e0b64a', 'fur')], role='sway') for n, s in (('l', 1), ('r', -1))]], text='It started it.')
 
 # --- useful -----------------------------------------------------------------------------------------------------------
-toy('ore_whistle', 'Seam Whistle', ['#c89a4a', '#ff8a2a', '#5a3a30'], 'Shows you the ore near you through the rock, each kind with its own note. Ola Pym blows it and the seam answers.', 1)
-toy('tidy_bag', 'Bag with Five Rooms', ['#8f7a55', '#ede6d3', '#6d9048'], 'Sorts your bag, and puts things into chests within eight steps that already hold the same. Marl of the Bread Stair keeps a house in hers.', 1)
-toy('recall_chalk', "Iddo's Chalk", ['#f6f3e6', '#6d9048', '#a8442f'], "Draws a circle. Use it again anywhere in the same world, and you are back in the circle. Iddo of Cutter's Row teaches geography with it.")
-toy('block_paint', 'Paint by Jot', ['#c9ced6', '#4a78c8', '#d8483c'], 'Paints up to 32 blocks of wool, glass, concrete or terracotta that touch. Crouch and use it for the next colour. Mixed from the colours Jot has so far.', 64)
-toy('copy_stamp', 'Stamp out of Drawer 114', ['#8a5f35', '#5d6975', '#4a78c8'], 'Copies a building. Crouch and use it on two corners, then use it to build the same thing out of the blocks in your bag. There was one in Drawer 114.', 1)
-toy('weather_vane', "Wilf's Weather Vane", ['#8a94a0', '#4a6a98', '#c9a24e'], 'Changes the weather: rain, then thunder, then sun. In a world without weather it makes a wind that carries you. Wilf Tarn has had enough of all of it.', 1)
-toy('music_box', "Bed Twelve's Music Box", ['#3a4a7c', '#f3d98b', '#e8c8ff'], 'For ten seconds nobody near you wants to fight. Whoever is hit stops listening. Mabel Lamb winds it when bed twelve is on the turn.', 1)
-toy('camera', "The Cataloguer's Eye", ['#7a4a34', '#cfa55a', '#9db9bd'], 'Takes a picture of what you see and uses up one sheet of paper. Hang it in an item frame. If it is not in the record, it did not not happen.', 1)
-food('long_lunch', 'Long Table Lunch', 'long_lunch', ['#d8a45a', '#f3dfae', '#7ab04a'], 10, 1.2, [], 'For four minutes you have three more hearts, and you heal while you crouch. Bram Odel says sit, so you sit.')
-food('hour_sandwich', 'Sandwich of a Later Hour', 'hour_sandwich', ['#e8c88a', '#e0786a', '#8ab85a'], 9, 1.0, [], 'For four minutes, one hit in every 25 seconds does nothing to you. Mrs Pound made it before you were hungry.')
-food('builders_lunch', "Halyard's Lunch Tin", 'builders_lunch', ['#c43a34', '#e8e4da', '#f2c86a'], 9, 1.0, [], 'For four minutes you reach four blocks further and dig almost twice as fast. Eaten up on the crane, where everything is far away.')
-food('road_dumplings', 'Walking Dumplings', 'road_dumplings', ['#f0dcae', '#8a5a34', '#e8f0f4'], 9, 1.0, [], 'For four minutes you get faster with every step, until you stop. Dob of the Bread Stair makes them to be eaten walking.')
-food('pillow_pancakes', 'Pillow Pancakes', 'pillow_pancakes', ['#eab868', '#c4742a', '#fff6d8'], 9, 1.0, [], 'For four minutes no fall hurts, and you bounce. The watch keeps a stack warm, in case somebody wakes up.')
-food('marrow_roast', 'Marrow Roast', 'marrow_roast', ['#a8482e', '#6a7a4a', '#f4ecd8'], 11, 1.1, [], 'For four minutes every enemy you beat gives you a heart and some armour. Dock Harrow serves it with a story about whoever it was.')
-food('moon_mousse', 'Tied-Down Mousse', 'moon_mousse', ['#f6efc8', '#8a94d8', '#dfe8f4'], 8, 1.0, [], 'For four minutes you weigh half and jump further, and some of the enemies you hit float away. Nan Two serves it on a string.')
-food('iron_ration', 'Iron Ration', 'iron_ration', ['#8b929a', '#5a6066', '#e8762c'], 9, 1.4, [], 'For four minutes you take less damage, and whoever hits you gets hurt. You clank. Olga from Canteen says it was voted.')
-food('breath_sponge', 'Held-Breath Sponge', 'breath_sponge', ['#fbf7f0', '#e7b84a', '#bfd7e6'], 9, 1.0, [], 'For four minutes long falls turn into flying where you look. Crouch to drop. Temperance Gow holds her breath while it rises.')
-food('banquet', 'Supper for One', 'banquet', ['#6b2a3a', '#5a9a4a', '#e8c050'], 16, 1.4, [], 'Gives you the effects of three dishes from the other worlds at once. The kitchen chooses which. Kept warm for somebody who is always about to come down.')
-food('volcano_curry', "Stoker's Curry", 'volcano_curry', ['#f0622a', '#4a3a5a', '#ffd24a'], 10, 1.0, [('fire_resistance', 240, 0)], 'For four minutes you breathe fire at whoever stands close, and fire does not hurt you. After this the pipes feel cold.')
+toy('ore_whistle', 'Seam Whistle', ['#c89a4a', '#ff8a2a', '#5a3a30'], 'Shows nearby ores through rock. Each kind has its own note.', 1)
+toy('tidy_bag', 'Bag with Five Rooms', ['#8f7a55', '#ede6d3', '#6d9048'], 'Sorts your inventory. Moves items into chests within 8 blocks that already hold the same.', 1)
+toy('recall_chalk', "Iddo's Chalk", ['#f6f3e6', '#6d9048', '#a8442f'], "Draws a circle. Use again in the same world to teleport back to it.")
+toy('block_paint', 'Paint by Jot', ['#c9ced6', '#4a78c8', '#d8483c'], 'Paints up to 32 connected wool, glass, concrete or terracotta blocks. Sneak and use to change color.', 64)
+toy('copy_stamp', 'Stamp out of Drawer 114', ['#8a5f35', '#5d6975', '#4a78c8'], 'Sneak and use on 2 corners to copy a building. Then use to build it again from your own blocks.', 1)
+toy('weather_vane', "Wilf's Weather Vane", ['#8a94a0', '#4a6a98', '#c9a24e'], 'Switches between rain, thunder and sun. In worlds without weather, a wind carries you.', 1)
+toy('music_box', "Bed Twelve's Music Box", ['#3a4a7c', '#f3d98b', '#e8c8ff'], "Calms nearby mobs for 10 seconds, or until they're hit.", 1)
+toy('camera', "The Cataloguer's Eye", ['#7a4a34', '#cfa55a', '#9db9bd'], 'Takes a picture of what you see. Uses 1 paper. Hang it in an Item Frame.', 1)
+food('long_lunch', 'Long Table Lunch', 'long_lunch', ['#d8a45a', '#f3dfae', '#7ab04a'], 10, 1.2, [], '+3 hearts for 4 minutes. Sneak to heal.')
+food('hour_sandwich', 'Sandwich of a Later Hour', 'hour_sandwich', ['#e8c88a', '#e0786a', '#8ab85a'], 9, 1.0, [], 'Blocks one hit every 25 seconds for 4 minutes.')
+food('builders_lunch', "Halyard's Lunch Tin", 'builders_lunch', ['#c43a34', '#e8e4da', '#f2c86a'], 9, 1.0, [], 'Reach 4 blocks farther and dig almost twice as fast for 4 minutes.')
+food('road_dumplings', 'Walking Dumplings', 'road_dumplings', ['#f0dcae', '#8a5a34', '#e8f0f4'], 9, 1.0, [], 'Get faster with every step until you stop. Lasts 4 minutes.')
+food('pillow_pancakes', 'Pillow Pancakes', 'pillow_pancakes', ['#eab868', '#c4742a', '#fff6d8'], 9, 1.0, [], 'No fall damage for 4 minutes. You bounce instead.')
+food('marrow_roast', 'Marrow Roast', 'marrow_roast', ['#a8482e', '#6a7a4a', '#f4ecd8'], 11, 1.1, [], 'Every mob you kill heals you and gives golden hearts. Lasts 4 minutes.')
+food('moon_mousse', 'Tied-Down Mousse', 'moon_mousse', ['#f6efc8', '#8a94d8', '#dfe8f4'], 8, 1.0, [], 'For 4 minutes you weigh half and jump farther. Some mobs you hit float away.')
+food('iron_ration', 'Iron Ration', 'iron_ration', ['#8b929a', '#5a6066', '#e8762c'], 9, 1.4, [], 'Take less damage for 4 minutes. Stuns mobs that hit you up close.')
+food('breath_sponge', 'Held-Breath Sponge', 'breath_sponge', ['#fbf7f0', '#e7b84a', '#bfd7e6'], 9, 1.0, [], 'Turns long falls into flying for 4 minutes. Look to steer, sneak to drop.')
+food('banquet', 'Supper for One', 'banquet', ['#6b2a3a', '#5a9a4a', '#e8c050'], 16, 1.4, [], 'Gives the effects of 3 random dishes from other worlds.')
+food('volcano_curry', "Stoker's Curry", 'volcano_curry', ['#f0622a', '#4a3a5a', '#ffd24a'], 10, 1.0, [('fire_resistance', 240, 0)], "Breathe fire at mobs close to you for 4 minutes. Fire doesn't hurt you.")
 
 # --- made of ----------------------------------------------------------------------------------------------------------
 SHEET = 'minecraft:paper'
@@ -189,7 +189,7 @@ recipe('volcano_curry', 1, 'bowl', 'beef', 'potato', 'brown_mushroom', at='cook'
 C = lambda id, n, marks: (f'coin*{marks}', f'{id}*{n}')
 SETTLED = ['keep', 'free', 'share', 'other']
 npc('pell', 'Pell Quickly', 'Buys halves of ideas', voice=1.25, look=person('#c98a62', '#6a3a22', '#3f7a56', '#5a4636', style='coat', hat='brim'),
-    idle=['Everything must go. I must go.', 'No refunds. No returns. No loitering, me first.', 'Cyril Moss wants the jars back. The bees don\'t.', 'That one bites. Three marks.', 'Septimus says I\'m late. I sold him that clock.'],
+    idle=['Everything must go. I must go.', 'No refunds. No returns. No loitering, me first.', 'Cyril Moss wants the bee jars back.', 'That one bites. Three marks.', "Septimus says I'm late."],
     shop=[  # Finds.java shows only what lies along the open roads
           C('merchant_bell', 1, 3), C('confetti', 3, 3), C('tea_for_two', 2, 4), C('scarecrow', 1, 4), C('pocket_cage', 1, 4), C('treasure_map', 1, 6), C('hiring_contract', 1, 8), C('weather_vane', 1, 10),
           C('bee_jar', 2, 3), C('soap_bar', 2, 3), C('mouse_tonic', 2, 4), C('time_treacle', 1, 7), C('ten_ago', 1, 6), C('camera', 1, 14),
@@ -201,10 +201,10 @@ npc('pell', 'Pell Quickly', 'Buys halves of ideas', voice=1.25, look=person('#c9
           C('moonshine', 1, 4), C('upside_bulb', 2, 5), C('teacup_hole', 1, 5), C('eviction_notice', 1, 5), C('pond_bottle', 1, 4),
           C('siege_order', 1, 5), C('chain_letter', 1, 5), C('back_pay', 1, 9),
           C('statue_syrup', 2, 5), C('excuse_note', 1, 12), C('pepper_mill', 1, 5)],
-    talk=[node(when={'workshop:resolution': SETTLED}, text=['You rang! Have you heard? Somebody finished something.', 'A few of them come out of the Workshop whole now. Three halves of a kind and twelve marks, and I bring you one that doesn\'t run out.'],
+    talk=[node(when={'workshop:resolution': SETTLED}, text=['You rang! Have you heard? Somebody finished something.', 'Bring me three of the same thing I sell and twelve marks, and you get one that never runs out.'],
                ask=[opt('Show me everything.', do=['shop']), opt('Have this one finished.', do=['signal:pantry:finish']), opt('Who thinks of these things?', goto='who')]),
-          node(text=['You rang! They always ring.', 'Quickly now, by name and by nature. What do you need, and how loud may it be?'], ask=[opt('Show me everything.', do=['shop']), opt('Why does it all work only once?', goto='once'), opt('Who thinks of these things?', goto='who')]),
-          node('once', text=['Because nobody can finish anything any more. You must have noticed. Half a bridge, half a song.', 'A half-done thing works once. So I buy the halves.'], ask=[opt('Show me everything.', do=['shop']), opt('And if somebody could finish them?', goto='whole')]),
-          node('whole', text=['Then I would need a bigger coat.', 'There\'s a Workshop where it used to be done. Put that right, and ring me again.'], ask=[opt('Show me everything.', do=['shop']), opt('I will.')]),
-          node('who', text=['People. Everybody has half an idea and nobody to tell. Dora Finch has the soap, Cyril Moss has the bees.', 'Open me a road and I ask at the other end. By Tuesday it\'s on my coat.'], ask=[opt('Show me everything.', do=['shop']), opt('Did you send me a parcel?', goto='parcel')]),
-          node('parcel', text=['Free samples. You wouldn\'t believe how many people keep them in a chest for a better day.', 'There\'s no better day. Throw the bees.'], ask=[opt('Show me everything.', do=['shop']), opt('I\'ll throw the bees.')])])
+          node(text=['You rang! They always ring.', 'Quickly now. What do you need?'], ask=[opt('Show me everything.', do=['shop']), opt('Why does it all work only once?', goto='once'), opt('Who thinks of these things?', goto='who')]),
+          node('once', text=['Because nobody can finish anything anymore. Half a bridge, half a song.', 'A half-done thing only works once. So I buy the halves.'], ask=[opt('Show me everything.', do=['shop']), opt('And if somebody could finish them?', goto='whole')]),
+          node('whole', text=['Then I would need a bigger coat.', 'Things used to get finished in the Workshop. Fix it, then ring me again.'], ask=[opt('Show me everything.', do=['shop']), opt('I will.')]),
+          node('who', text=['People with half an idea. Dora Finch brought the soap, Cyril Moss the bees.', "Open the way to a new world and I'll sell things from there too."], ask=[opt('Show me everything.', do=['shop']), opt('Did you send me a parcel?', goto='parcel')]),
+          node('parcel', text=['Free samples. Most people keep them in a chest for a better day.', 'There\'s no better day. Throw the bees.'], ask=[opt('Show me everything.', do=['shop']), opt('I\'ll throw the bees.')])])

@@ -101,41 +101,41 @@ public final class UiOptions extends Screen {
         column = (w - 34) / 2;
         int left = x + 12, right = x + 22 + column;
         toggle(left, 0, "Next step", now.tracker, "Your quest, top left.", () -> now.tracker = !now.tracker);
-        toggle(left, 1, "Compass", now.compass, "Top middle. It gives way to the bar of a boss.", () -> now.compass = !now.compass);
-        toggle(left, 2, "Light at the goal", now.marker, "A pillar of light where the next step is.", () -> now.marker = !now.marker);
+        toggle(left, 1, "Compass", now.compass, "Top middle. Hidden during boss fights.", () -> now.compass = !now.compass);
+        toggle(left, 2, "Light at the goal", now.marker, "A beam of light at the next step.", () -> now.marker = !now.marker);
         toggle(left, 3, "World gauge", now.gauge, "Heat, weight, attention: what each world measures.", () -> now.gauge = !now.gauge);
         toggle(left, 4, "Names of places", now.names, "Written across the sky when you arrive.", () -> now.names = !now.names);
-        toggle(left, 5, "Hints", now.hints, "Small notes, each of them once. Switching them on tells you everything again.", () -> {
+        toggle(left, 5, "Hints", now.hints, "Each one shows once. Turn on again to see them all again.", () -> {
             now.hints = !now.hints;
             if (now.hints) now.told.clear();
         });
-        toggle(left, 6, "Combo marks", now.combo, "Three small marks above the crosshair. The third hit is the heavy one.", () -> now.combo = !now.combo);
+        toggle(left, 6, "Combo marks", now.combo, "3 marks above the crosshair. The third hit is heavy.", () -> now.combo = !now.combo);
         toggle(left, 7, "Damage numbers", now.hitNumbers, "How much damage your hits do.", () -> now.hitNumbers = !now.hitNumbers);
         // This one belongs to the save, like the difficulty.
         if (minecraft.level != null && DifficultyScreen.may(minecraft)) {
             boolean on = !Facts.client.getOrDefault(UiSystem.EVENTS, "on").equals("off");
-            toggle(left, 8, "Visitors", on, "Raids, the fair, hunts and rare weather, for everybody in this world. All of them ask first.", () -> {
+            toggle(left, 8, "Visitors", on, "Raids, fairs, hunts and rare weather for everyone in this world.", () -> {
                 Facts.client.put(UiSystem.EVENTS, on ? "off" : "on");
                 if (ClientPlayNetworking.canSend(UiSystem.Ask.TYPE)) ClientPlayNetworking.send(new UiSystem.Ask("events", on ? "off" : "on"));
             });
         }
         toggle(right, 0, "Larger talk", now.largeTalk, "What people say, and what you can answer.", () -> now.largeTalk = !now.largeTalk);
-        toggle(right, 1, "Press, don't hold", now.toggle, "One press sneaks, sprints, draws a bow or raises a shield, the next one ends it.", () -> {
+        toggle(right, 1, "Press, don't hold", now.toggle, "Sneak, sprint, draw and block with one press. Press again to stop.", () -> {
             now.toggle = !now.toggle;
             minecraft.options.toggleCrouch().set(now.toggle);
             minecraft.options.toggleSprint().set(now.toggle);
             minecraft.options.save();
         });
-        toggle(right, 2, "Less flashing", now.calm, "Flashes become faint, nothing pulses, nothing stops for a hit.", () -> now.calm = !now.calm);
-        toggle(right, 3, "No camera shake", now.still, "The picture stays still, whatever falls down. Strange weather holds still too, and doesn't push.", () -> now.still = !now.still);
-        toggle(right, 4, "Picture stays upright", now.upright, "On ceilings the picture doesn't turn over. You hang, the world doesn't.", () -> now.upright = !now.upright);
-        toggle(right, 5, "Clear warnings", now.clearWarnings, "Danger on the ground gets a white rim and is orange, safe ground is blue. For colour-blind eyes, or tired ones.", () -> now.clearWarnings = !now.clearWarnings);
+        toggle(right, 2, "Less flashing", now.calm, "Weaker flashes, no pulsing, no pause on hits.", () -> now.calm = !now.calm);
+        toggle(right, 3, "No camera shake", now.still, "No camera shake. Weather doesn't push you.", () -> now.still = !now.still);
+        toggle(right, 4, "Picture stays upright", now.upright, "The camera doesn't flip when you walk on ceilings.", () -> now.upright = !now.upright);
+        toggle(right, 5, "Clear warnings", now.clearWarnings, "Danger is orange with a white rim, safe ground is blue. For color-blind players.", () -> now.clearWarnings = !now.clearWarnings);
         toggle(right, 6, "Low health warning", now.lowHealth, "A red edge when it gets serious.", () -> now.lowHealth = !now.lowHealth);
         toggle(right, 7, "BONK!", now.words, "The big words in the world.", () -> now.words = !now.words);
-        toggle(right, 8, "Far land", now.horizon, "Hills and towers beyond the view distance. Off saves some work on slow computers.", () -> now.horizon = !now.horizon);
+        toggle(right, 8, "Far land", now.horizon, "Shows hills and towers beyond your render distance. Turn off for better performance.", () -> now.horizon = !now.horizon);
         int foot = y + 35 + 9 * step;
         addRenderableWidget(Paper.button("Size: " + (now.size < 0 ? "small" : now.size > 0 ? "large" : "normal"), left, foot, column, 16, () -> set(() -> now.size = now.size > 0 ? -1 : now.size + 1)));
-        if (minecraft.level != null) addRenderableWidget(Paper.button("sword", "Difficulty: " + DifficultyScreen.current().label, "How hard this world is, for everybody in it.", right, foot, column, 16, () -> minecraft.setScreen(new DifficultyScreen(this))));
+        if (minecraft.level != null) addRenderableWidget(Paper.button("sword", "Difficulty: " + DifficultyScreen.current().label, "How hard this world is for everyone in it.", right, foot, column, 16, () -> minecraft.setScreen(new DifficultyScreen(this))));
         addRenderableWidget(Paper.button("Done", x + w / 2 - 45, foot + 24, 90, 18, this::onClose));
     }
 

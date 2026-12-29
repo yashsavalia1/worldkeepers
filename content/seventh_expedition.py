@@ -9,20 +9,21 @@ COAT = [WOOL, POWDER, BRICK, '#4a4346', '#7b7f80', ORANGE]
 # --- the land: the machine in the middle, the six camps and the town around it. Further out each dungeon stands in its own kind of land -----------
 MEADOW = dict(grass='#8f9f56', water='#6f97a8')
 NIGHT = [sp('linewalker', 2, 1, night=True), sp('deserter', 3, (1, 2), night=True)]
+CROPS = [sc('farmersdelight:wild_potatoes', .2, 4), sc('farmersdelight:wild_cabbages', .2, 4), sc('farmersdelight:wild_beetroots', .2, 4)]  # what grows wild here, the same three as in FOOD of design/coins.py
 world('seventh_expedition', 'The Battlefield', act=2, subtitle='Six armies fight over a huge machine. It shoots at everybody', arrival='camp', tint=ORANGE,
       gen=gen('hills', base=72, amp=8, rough=.4, scale=130, fluid='water', level=58, stone='yard_rock', deep='yard_deep', drama=.3),
       sky=sky(day=True, fog='#c3c4bd', sky='#7ea6c4', light=.15, clouds=True, fog_near=300, fog_far=1000),
       zones=[
           zone('machine_field', 'The Machine Field', ring(0, 235), 'trodden_mud', 'dirt', amp=1, base=72, **MEADOW,
-               scatter=[sc('stake_row', .2), sc('dud_cannon', .07), sc('crater', .16), sc('pipe_stump', .08), sc('sandbag_wall', .16), sc('short_grass', .5, 8, on='grass_block'), sc('dead_bush', .3, 3)], spawns=[sp('swatch_sheep', 8, (3, 5)), sp('pressure_moth', 4, (3, 6)), sp('tryhound', 3, (1, 2))]),   # the sheep of the first quest graze between the camps and the town
+               scatter=[sc('stake_row', .2), sc('dud_cannon', .07), sc('crater', .16), sc('pipe_stump', .08), sc('sandbag_wall', .16), sc('short_grass', .5, 8, on='grass_block'), sc('dead_bush', .3, 3), *CROPS], spawns=[sp('swatch_sheep', 8, (3, 5)), sp('pressure_moth', 4, (3, 6)), sp('tryhound', 3, (1, 2))]),   # the sheep of the first quest graze between the camps and the town
           zone('no_mans_land', "No Man's Land", around('no_mans_land'), 'trodden_mud', 'coarse_dirt', amp=4, base=70, grass='#7a7a52', water='#6a6a50',
                scatter=[sc('crater', .7, 2), sc('sulfur_crater', .3), sc('trench_piece', .28), sc('stake_row', .4), sc('sandbag_wall', .35), sc('dead_tree', .4), sc('dud_cannon', .14), sc('dead_wheel', .1), sc('dead_bush', .6, 5)],
                spawns=[sp('soldier_3', 6, (1, 3)), sp('pikehedge', 5, (1, 2)), sp('deserter', 5, (1, 2)), *NIGHT]),
           zone('farm_land', 'The Wheat Fields', around('army_farm'), 'grass_block', 'dirt', amp=3, base=70, grass='#a9b56a', water='#6f97a8',
-               scatter=[sc('hay_rick', .3), sc('dry_wall', .35), sc('shed', .1), sc('beanpoles', .2), sc('washing_line', .1), sc('row_birch', .4, 2), sc('short_grass', .9, 14), sc('oxeye_daisy', .6, 8), sc('wild_wheat', .6, 9)],
-               spawns=[sp('scarecut', 6, (1, 2)), sp('backchat', 8, (1, 3)), sp('swatch_sheep', 4, (1, 3)), *NIGHT]),
+               scatter=[sc('hay_rick', .3), sc('dry_wall', .35), sc('shed', .1), sc('beanpoles', .2), sc('washing_line', .1), sc('row_birch', .4, 2), sc('short_grass', .9, 14), sc('oxeye_daisy', .6, 8), sc('wild_wheat', .6, 9), *CROPS],
+               spawns=[sp('scarecut', 6, (1, 2)), sp('backchat', 8, (1, 3)), sp('swatch_sheep', 4, (2, 4)), *NIGHT]),
           zone('wet_land', 'The Wet Land', around('flooded_trench'), 'grass_block', 'dirt', amp=3, base=66, grass='#6f8a52', water='#57705a',
-               scatter=[sc('crater', .3), sc('trench_piece', .25), sc('fern', .8, 10), sc('dead_tree', .25), sc('sandbag_wall', .2), sc('short_grass', .9, 12), sc('pipe_stump', .1)],
+               scatter=[sc('crater', .3), sc('trench_piece', .25), sc('fern', .8, 10), sc('dead_tree', .25), sc('sandbag_wall', .2), sc('short_grass', .9, 12), sc('pipe_stump', .1), *CROPS],
                spawns=[sp('rivetjack', 9, (1, 2)), sp('backchat', 4, (1, 2)), sp('deserter', 3, 1), *NIGHT]),
           zone('parade', 'The Red Fields', around('training_fort'), 'grass_block', 'dirt', amp=5, base=74, grass='#7f9a3e',
                scatter=[sc('clipped_poplar', .7, 3), sc('stake_row', .2), sc('target_stand', .25), sc('straw_dummy', .3, 2), sc('dud_cannon', .1), sc('red_flag', .12), sc('parade_gravel', .3, 12, on='grass_block'), sc('square_bush', .4, 2), sc('short_grass', .7, 12), sc('red_tulip', .4, 6)],
@@ -34,7 +35,7 @@ world('seventh_expedition', 'The Battlefield', act=2, subtitle='Six armies fight
                scatter=[sc('wind_pine', .7, 3), sc('rope_cairn', .2), sc('orange_tuft', .8, 12), sc('boulder_heap', .35), sc('needle', .18), sc('lost_sail', .1), sc('fern', .4, 8)],
                spawns=[sp('soldier_6', 7, (1, 3)), sp('linewalker', 5, 1), sp('pressure_moth', 4, (2, 4)), *NIGHT]),
           zone('white_hills', 'The Sheep Hills', None, 'grass_block', 'dirt', amp=8, base=74, **MEADOW,
-               scatter=[sc('short_grass', 1, 16), sc('tidy_oak', .35, 2), sc('dry_wall', .2), sc('hay_rick', .1), sc('crater', .15), sc('trench_piece', .08), sc('stake_row', .12), sc('poppy', .5, 7), sc('oxeye_daisy', .4, 5), sc('boulder_heap', .14), sc('dud_cannon', .06), sc('square_bush', .2)],
+               scatter=[sc('short_grass', 1, 16), sc('tidy_oak', .35, 2), sc('dry_wall', .2), sc('hay_rick', .1), sc('crater', .15), sc('trench_piece', .08), sc('stake_row', .12), sc('poppy', .5, 7), sc('oxeye_daisy', .4, 5), sc('boulder_heap', .14), sc('dud_cannon', .06), sc('square_bush', .2), *CROPS],
                spawns=[sp('swatch_sheep', 7, (2, 5)), sp('soldier_1', 3, (1, 2)), sp('soldier_2', 3, (1, 2)), sp('tryhound', 4, (1, 2)), sp('pikehedge', 3, 1), sp('deserter', 2, 1), *NIGHT]),
       ])
 
@@ -140,11 +141,11 @@ def uniform(n, skin=None, hair='#5a4632', hair_style='short', extra=(), age='adu
 # The guards of the camps (1, 2, 4) are weaker: one meets them before the first armor.
 NUGGET = ('iron_nugget', 1, 3, .6)
 TROOPS = [('Black Hat Guard', [atk('push', 18, 70, 4, .6, 'MIND OUT', radius=4), atk('melee', 16, 45, 3.5, .8, 'SHOO', arc=120)], 'A guard of the first army. He shoves you away.'),
-          ('White Wig Guard', [atk('beam', 26, 90, 14, .9, 'LOOK HERE', color=POWDER, length=14, sweep=40, ticks=24), atk('melee', 15, 40, 3, .7, 'TUT')], 'A guard of the second army. He burns a line into the grass with a lens.'),
-          ('Redcoat', [atk('shoot', 28, 75, 18, 1.1, 'FIRE!', pose='aim', look='iron_nugget', speed=2.2), atk('charge', 20, 80, 9, 1, 'CHARGE!', length=9)], 'A soldier of the third army. One shot, then he runs at you.'),
-          ('Hammer Guard', [atk('slam', 26, 80, 4, 1.3, 'HUP', radius=4), atk('melee', 18, 45, 3, 1, 'CLANG')], 'A guard of the fourth army. He is slow, but he hits hard.'),
+          ('White Wig Guard', [atk('beam', 26, 90, 14, .9, 'LOOK HERE', color=POWDER, length=14, sweep=40, ticks=24), atk('melee', 15, 40, 3, .7, 'TUT')], 'Guard of the second army. Burns a line into the grass with a lens.'),
+          ('Redcoat', [atk('shoot', 28, 75, 18, 1.1, 'FIRE!', pose='aim', look='iron_nugget', speed=2.2), atk('charge', 20, 80, 9, 1, 'CHARGE!', length=9)], 'Soldier of the third army. Shoots once, then runs at you.'),
+          ('Hammer Guard', [atk('slam', 26, 80, 4, 1.3, 'HUP', radius=4), atk('melee', 18, 45, 3, 1, 'CLANG')], 'Guard of the fourth army. Slow, but hits hard.'),
           ('Spanner Guard', [atk('melee', 14, 35, 3, .7, 'AND ONE'), atk('shoot', 20, 90, 12, .6, 'CATCH', look='line_rivet', count=2, arc=True)], 'A soldier of the fifth army. He is never alone.'),
-          ('Rope Guard', [atk('pull', 22, 90, 10, .5, 'HOOK', radius=9), atk('zone', 26, 120, 13, .7, 'FLARE', color=ORANGE, radius=3, ticks=60, look='flame')], 'A soldier of the sixth army. The hook pulls you close, the flare burns the ground.')]
+          ('Rope Guard', [atk('pull', 22, 90, 10, .5, 'HOOK', radius=9), atk('zone', 26, 120, 13, .7, 'FLARE', color=ORANGE, radius=3, ticks=60, look='flame')], 'Soldier of the sixth army. The hook pulls you in, the flare burns the ground.')]
 for i, (n, a, t) in enumerate(TROOPS, 1):
     mob(f'soldier_{i}', n, uniform(i), hits=[4, 4, 5, 5, 4, 4][i - 1], hurts=['light', 'light', 'normal', 'light', 'normal', 'normal'][i - 1], speed=[.8, .95, 1, .85, 1.05, 1.15][i - 1], box=(.7, 1.95), traits=['pack'] if i == 5 else [], attacks=a,
         drops=[NUGGET, *([('string', 0, 2, .5)] if i == 6 else [('arrow', 0, 3, .5)] if i == 3 else [])], voice='person', gesture=['shell', 'spit', 'throw', 'charge', 'throw', 'grab'][i - 1], text=t)
@@ -172,7 +173,7 @@ mob('pikehedge', 'Rolling Hedge', [P('body', (0, 10, 0), [B((-9, -9, -9), (18, 1
     hits=5, move='roll', box=(1.2, 1.2), attacks=[atk('charge', 22, 80, 12, 1.1, 'RUSTLE', length=12), atk('slam', 20, 90, 3, .8, 'PRICKLE', radius=3)], drops=[('stick', 1, 3, .8), ('sweet_berries', 0, 2, .5)], voice='leaves', gesture='charge', text='It grows thorns on the side you hit last. Hit another side.')
 mob('backchat', 'Backchat', [P('body', (0, 5, 0), [B((-8, -1, -6), (16, 9, 15), '#6a8f5a', 'spots'), B((-8, 7, -7), (5, 5, 5), '#7fa56a'), B((3, 7, -7), (5, 5, 5), '#7fa56a'), B((-7, 9, -8), (3, 2, 1), SOOT), B((4, 9, -8), (3, 2, 1), SOOT), B((-7, 3, -8), (14, 1, 2), '#3f5a36')], role='body'),
     P('throat', (0, 4, -6), [B((-5, -3, -5), (10, 6, 5), '#e6dcae', 'skin')], parent='body', role='bob'), P('full', (0, 4, -6), [B((-10, -4, -14), (20, 13, 13), '#f0d27a', 'skin'), B((-7, -2, -15), (14, 9, 1), '#f7e3a6', 'skin')], parent='body', role='extra:full'),
-    *[P(f'leg{n}', (x, 5, z), [B((-2, -5, -5), (4, 5, 8), '#5a7a4c')], role='leg') for n, (x, z) in enumerate([(-8, -3), (8, -3), (-9, 7), (9, 7)])]], hits=5, move='hop', box=(1.1, 1), attacks=[atk('leap', 18, 70, 7, .8, 'BRRP', radius=2.5), atk('cone', 24, 90, 6, .8, 'BLAH', angle=70)], drops=[('drumskin', 1, 2, 1), ('slime_ball', 0, 2, .5)], voice='beast', gesture='spit', text='A big frog. It swallows the first hit. Wait for the croak, then hit it.')
+    *[P(f'leg{n}', (x, 5, z), [B((-2, -5, -5), (4, 5, 8), '#5a7a4c')], role='leg') for n, (x, z) in enumerate([(-8, -3), (8, -3), (-9, 7), (9, 7)])]], hits=5, move='hop', box=(1.1, 1), attacks=[atk('leap', 18, 70, 7, .8, 'BRRP', radius=2.5), atk('cone', 24, 90, 6, .8, 'BLAH', angle=70)], drops=[('drumskin', 1, 2, 1), ('slime_ball', 0, 2, .5)], voice='beast', gesture='spit', text='Swallows the first hit. Wait for the croak, then hit it.')
 mob('rivetjack', 'Rivetjack', bug('#5c6064', ORANGE, legs=6, shell=True) + [P(f'tong{s}', (s * 8, 8, -8), [B((-2, -2, -14), (4, 4, 14), IRON, 'metal'), B((-4, -3, -20), (3, 6, 8), ORANGE, 'metal'), B((2, -3, -20), (3, 6, 8), ORANGE, 'metal')], rot=(0, -s * 14, 0), role='arm') for s in (-1, 1)],
     hits=5, speed=.95, box=(1.2, .9), traits=['front_armour'], attacks=[atk('grab', 20, 90, 4, .6, 'CLACK', ticks=30, effect='weakness:4:0'), atk('melee', 16, 45, 3, .9, 'SNIP', arc=60)], drops=[('line_rivet', 1, 3, 1)], voice='metal', gesture='grab', text='An iron crab. Its front is hard, so hit it from behind.')
 mob('linewalker', 'Rope Walker', [P('body', (0, 40, 0), [B((-3, 0, -2), (6, 16, 5), '#3f4a52', 'skin')], role='body'), P('head', (0, 40, -1), [B((-3, -9, -4), (6, 9, 6), '#cfd6d8', 'skin'), B((-2, -6, -5), (1, 3, 1), SOOT), B((1, -6, -5), (1, 3, 1), SOOT)], role='head'),
@@ -180,14 +181,14 @@ mob('linewalker', 'Rope Walker', [P('body', (0, 40, 0), [B((-3, 0, -2), (6, 16, 
     *[P(f'arm_{s}', (s * 4, 42, 0), [B((-1, -32, -1), (2, 34, 2), '#4d5a63'), B((-2, -38, -2), (4, 7, 4), '#cfd6d8', 'skin')], role='arm') for s in (-1, 1)]], hits=5, hurts='heavy', speed=.8, box=(.9, 3.6), traits=['invisible_far', 'climbs'], attacks=[atk('blink', 26, 140, 20, .5, '...', behind=True), atk('grab', 24, 90, 4, .9, 'UP YOU COME', ticks=40), atk('melee', 20, 50, 4.5, 1, 'SWISH', arc=140)],
     drops=[('string', 1, 3, .9)], voice='whisper', gesture='grab', text='It has very long arms and climbs on ropes.')
 mob('swatch_sheep', 'Swatch Sheep', quad('#efe8d8', '#4a4038', length=14, height=11, leg=7, head='goat', pattern='fur') + [P('swatch', (0, 14, 0), [B((-7, -4, -8), (7, 10, 6), POWDER, 'stripes'), B((0, -4, -8), (7, 10, 6), ORANGE, 'spots'), B((-7, -4, -2), (7, 10, 6), '#e8b23c', 'spots'), B((0, -4, -2), (7, 10, 6), BRICK, 'stripes'), B((-7, -4, 4), (14, 10, 5), '#8fae7a', 'letters')], parent='body')],
-    hits=2, mood='shy', drops=[('swatch_wool', 1, 3, 1), ('mutton', 1, 2, .8)], voice='beast', text='A sheep with stripes and dots. It drops Patterned Wool.')
+    hits=2, mood='shy', drops=[('swatch_wool', 1, 3, 1), ('patchwork_chop', 2, 3, 1)], voice='beast', text='A sheep with stripes and dots. Drops Patchwork Chop and Patterned Wool.')
 mob('pressure_moth', 'Steam Moth', [P('body', (0, 6, 0), [B((-1, -1, -4), (3, 3, 9), '#8a7a6a', 'fur')], role='body'), *[P(f'wing{s}', (s, 7, 0), [B((0 if s > 0 else -11, 0, -6), (11, 1, 12), ORANGE, 'spots', glow=True)], parent='body', role='wing') for s in (-1, 1)]], hits=1, mood='shy', move='fly', box=(.7, .5), traits=['flees'], drops=[('glowstone_dust', 0, 1, .4)], voice='moth', text='They like the warm pipes.')
 mob('crane_load', 'Hanging Load', [P('body', (0, 0, 0), [B((-24, 0, -24), (48, 4, 48), PLANK, 'wood'), *[B(p, s, IRON, 'metal') for p, s in (((-25, 0, -25), (50, 5, 3)), ((-25, 0, 22), (50, 5, 3)), ((-25, 0, -22), (3, 5, 44)), ((22, 0, -22), (3, 5, 44)))], *[B((x, 5, z), (2, 40, 2), '#74787a', 'metal') for x in (-22, 20) for z in (-22, 20)],
     B((-23, 44, -23), (46, 3, 46), ORANGE, 'metal'), B((-1.5, 47, -1.5), (3, 60, 3), '#74787a', 'metal'), B((-3, 40, -3), (6, 5, 6), '#ffd9a0', 'glow', True)], role='body')], hits=5000, mood='calm', move='still', box=(2.8, .6), voice='metal', text='It swings over the wall. Step on it.')
 
 # --- minibosses and the final boss. What they drop stands in the plan ----------------------------------------------------
 HL = dict(music='boss_seventh_expedition')
-miniboss('dummy', 'The Giant Dummy', tip='When it knocks twice on its bucket, stop hitting, or your own hit comes back to you.', body=[
+miniboss('dummy', 'The Giant Dummy', tip='Stop hitting when it knocks twice on its bucket, or your hit comes back to you.', body=[
     P('post', (0, 0, 0), [B((-3, 0, -3), (6, 30, 6), WOOD, 'wood'), B((-4, 0, -4), (8, 3, 8), IRON, 'metal')], role='bob'),
     P('body', (0, 24, 0), [B((-9, -8, -6), (18, 20, 12), STRAW, 'fur'), B((-10, -3, -7), (20, 2, 14), '#8a6f4a', 'cloth'), B((-10, 6, -7), (20, 2, 14), '#8a6f4a', 'cloth'), B((-4, 0, -7), (8, 5, 1), BRICK, 'cloth'), B((3, 7, -8), (2, 3, 1), SOOT), B((-7, -6, -7), (3, 4, 1), '#8a6f4a', 'cloth')], parent='post', role='body'),
     P('arm_r', (0, 34, 0), [B((-24, -2, -2), (48, 4, 4), PLANK, 'wood'), B((-28, -4, -4), (7, 8, 8), STRAW, 'fur'), B((21, -4, -4), (7, 8, 8), STRAW, 'fur')], parent='body', role='sway'),
@@ -203,7 +204,7 @@ def cab(s, c, trim):
             P('arm_' + n, (x, 44, -8), [B((-3, -3, -34), (6, 6, 34), trim, 'metal'), B((-4, -4, -36), (8, 8, 4), ORANGE, 'metal'), B((-1, -26, -35), (2, 24, 2), IRON, 'metal'), B((-5, -34, -38), (10, 9, 8), c, 'metal'), B((-2, -40, -36), (4, 6, 4), IRON, 'metal')], parent='cab_' + n, role='arm')]
 
 
-miniboss('argument', 'The Twin Crane', tip='Pull the orange brake on both sides within 8 seconds. Both arms jam, then hit it.', body=[
+miniboss('argument', 'The Twin Crane', tip='Pull the orange brake on both sides within 8 seconds to jam its arms, then hit it.', body=[
     P('base', (0, 0, 0), [B((-22, 0, -16), (44, 8, 32), '#4b4d50', 'metal'), *[B((x, -1, z), (9, 9, 5), SOOT, 'metal') for x in (-21, 12) for z in (-18, 13)], B((-14, 8, -10), (28, 6, 20), IRON, 'metal')]),
     P('tower', (0, 14, 0), [B((-7, 0, -7), (14, 44, 14), WOOD, 'wood'), B((-9, 8, -9), (18, 3, 18), IRON, 'metal'), B((-9, 28, -9), (18, 3, 18), IRON, 'metal'), B((-34, 40, -4), (68, 7, 8), WOOD, 'wood'), B((-3, 47, -3), (6, 14, 6), IRON, 'metal'), B((-2, 20, -8), (4, 5, 1), BRASS, 'letters')], role='body'),
     *cab(-1, '#3a383d', '#7a4a26'), *cab(1, CAST, BRICK),
@@ -213,7 +214,7 @@ miniboss('argument', 'The Twin Crane', tip='Pull the orange brake on both sides 
         phase(.5, [atk('beam', 34, 120, 22, 1.2, 'DING DING', length=20, sweep=160, ticks=50, color=ORANGE), atk('slam', 32, 95, 14, 1.2, 'HEAVY LOAD', radius=12, rings=2), atk('rain', 30, 90, 26, 1.2, 'LOOK OUT!', count=7, radius=13, look='anvil')], say='Both arms swing now.')], **HL, text='One crane, two arms, two drivers.')
 
 OLD = person('#d8a98a', '#e6e3da', ORANGE, '#4a3f36', style='coat', hair_style='bun', age='old', extra=[*hat(6), *ARMS[6], P('patch', (0, 20, 0), [B((-4, -1, -3), (5, 2, 1), WHITE, 'letters')], parent='body'), P('flares', (0, 14, 0), [B((-6, -2, -3), (2, 5, 2), '#d9483b'), B((4, -2, -3), (2, 5, 2), '#d9483b'), B((4, -3, 1), (3, 3, 3), BRASS, 'metal')], parent='body')])
-miniboss('ilse', 'Captain Hask', tip='An orange light shows where her archers shoot. Step out of it, then run to her and hit.', body=OLD, hits=130, size=1.05, box=(.8, 2), speed=1.1, arena=18, mercy=True, voice='person', gesture='grab', phases=[
+miniboss('ilse', 'Captain Hask', tip='Leave the orange light before her archers shoot, then run to her and hit.', body=OLD, hits=130, size=1.05, box=(.8, 2), speed=1.1, arena=18, mercy=True, voice='person', gesture='grab', phases=[
     phase(1, [atk('rain', 34, 80, 24, 1, 'ARCHERS!', count=5, radius=8, look='arrow', color=ORANGE), atk('pull', 24, 110, 14, .5, 'ROPE!', radius=13), atk('melee', 18, 50, 3.5, .9, 'HA!', arc=120), atk('summon', 30, 460, 26, tell='TO ME!', mob='soldier_6', count=1)]),
     phase(.5, [atk('rain', 30, 70, 24, 1, 'ALL ARCHERS!', count=8, radius=10, look='arrow', color=ORANGE), atk('lines', 28, 100, 20, 1, 'CANNONS!', count=4, length=18, width=2, color=ORANGE), atk('blink', 20, 140, 20, .4, 'UP TOP', behind=False), atk('melee', 16, 45, 3.5, .9, 'HA!', arc=120)], say='Faster! All of you!')], end='All right. You win. Nobody ever got this far.', **HL, text='The captain of the sixth army.')
 

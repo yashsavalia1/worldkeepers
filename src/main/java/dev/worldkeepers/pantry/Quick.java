@@ -111,7 +111,7 @@ public final class Quick {
         String id = belt.get(m.slot);
         Kind k = id.isEmpty() ? null : ALL.get(id.substring(id.indexOf(':') + 1));
         if (k == null) {
-            tell(p, "Nothing on this part of the belt. Things from the pantry go there by themselves.");
+            tell(p, "This belt slot is empty. Things from the pantry go there by themselves.");
             return;
         }
         Item item = k.item();

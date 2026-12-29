@@ -5,6 +5,7 @@ import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import dev.worldkeepers.Worldkeepers;
+import dev.worldkeepers.combat.Armour;
 import dev.worldkeepers.combat.Weapon;
 import dev.worldkeepers.core.Content;
 import dev.worldkeepers.core.Design;
@@ -57,34 +58,37 @@ public final class Enchants {
             Map.entry("create:potato_recovery", "Now and then a shot of the potato cannon uses up nothing."),
             Map.entry("farmersdelight:backstabbing", "More damage from behind."),
             Map.entry("minecraft:aqua_affinity", "You dig as fast under water as on land."),
-            Map.entry("minecraft:bane_of_arthropods", "More damage to spiders and other insects."),
+            Map.entry("minecraft:bane_of_arthropods", "More damage to spiders and other insects. Slows them."),
             Map.entry("minecraft:binding_curse", "A curse: once you wear it, you can't take it off."),
             Map.entry("minecraft:blast_protection", "Explosions hurt you less."),
-            Map.entry("minecraft:breach", "The armor of an enemy helps it less."),
-            Map.entry("minecraft:channeling", "In a thunderstorm a thrown trident calls lightning."),
+            Map.entry("minecraft:breach", "Goes through part of a mob's armor."),
+            Map.entry("minecraft:channeling", "Calls lightning in a thunderstorm."),
             Map.entry("minecraft:depth_strider", "You walk faster under water."),
             Map.entry("minecraft:fire_protection", "Fire hurts you less."),
             Map.entry("minecraft:frost_walker", "Water freezes under your feet."),
-            Map.entry("minecraft:impaling", "More damage to animals of the sea."),
+            Map.entry("minecraft:impaling", "More damage to sea animals."),
             Map.entry("minecraft:infinity", "You only need one arrow."),
-            Map.entry("minecraft:knockback", "Your hits push enemies away."),
+            Map.entry("minecraft:knockback", "Your hits push mobs away."),
             Map.entry("minecraft:loyalty", "A thrown trident comes back to you."),
             Map.entry("minecraft:mending", "Experience repairs it."),
-            Map.entry("minecraft:multishot", "The crossbow shoots three arrows at once."),
-            Map.entry("minecraft:piercing", "Arrows go through several enemies."),
+            Map.entry("minecraft:multishot", "The crossbow shoots 3 arrows at once."),
+            Map.entry("minecraft:piercing", "Arrows go through more mobs."),
             Map.entry("minecraft:projectile_protection", "Arrows and other shots hurt you less."),
-            Map.entry("minecraft:punch", "Arrows push enemies away."),
+            Map.entry("minecraft:punch", "Shots push mobs away."),
             Map.entry("minecraft:quick_charge", "The crossbow is loaded faster."),
             Map.entry("minecraft:respiration", "You can stay under water longer."),
-            Map.entry("minecraft:riptide", "In water or rain the trident pulls you along when you throw it."),
-            Map.entry("minecraft:smite", "More damage to zombies, skeletons and other undead."),
+            Map.entry("minecraft:riptide", "Thrown tridents pull you along in water or rain."),
+            Map.entry("minecraft:smite", "More damage to skeletons, zombies and ghosts."),
             Map.entry("minecraft:soul_speed", "You walk faster on soul sand and soul soil."),
-            Map.entry("minecraft:sweeping_edge", "A wide swing hurts the enemies next to your target more."),
+            Map.entry("minecraft:sweeping_edge", "Your swings hurt the mobs next to your target more."),
             Map.entry("minecraft:swift_sneak", "You move faster while you crouch."),
-            Map.entry("minecraft:thorns", "Whoever hits you gets hurt as well."),
+            Map.entry("minecraft:thorns", "Mobs that hit you get hurt."),
             Map.entry("minecraft:unbreaking", "It lasts longer."),
             Map.entry("minecraft:vanishing_curse", "A curse: it is gone when you die."),
-            Map.entry("minecraft:wind_burst", "A mace blow from above throws you into the air again."));
+            Map.entry("minecraft:wind_burst", "Hits from above throw you back up."));
+
+    /** Which of our mobs, in the plan, and the game's group that Smite, Bane of Arthropods and Impaling ask for. */
+    static final Map<String, String> FOES = Map.of("undead", "sensitive_to_smite", "bugs", "sensitive_to_bane_of_arthropods", "sea", "sensitive_to_impaling");
 
     private Enchants() {}
 
@@ -212,10 +216,14 @@ public final class Enchants {
             tags.values().forEach(l -> l.removeIf(e -> cut.contains(e.entry().toString().replace("?", ""))));
         }
         if (folder.equals(Registries.tagsDirPath(Registries.BLOCK))) into(tags, ResourceLocation.withDefaultNamespace("anvil"), BuiltInRegistries.BLOCK.getKey(Town.ANVIL));
+        if (folder.equals(Registries.tagsDirPath(Registries.ENTITY_TYPE))) FOES.forEach((of, tag) -> Content.strings(PLAN, of).forEach(id -> into(tags, ResourceLocation.withDefaultNamespace(tag), ResourceLocation.parse(id))));
         if (!folder.equals(Registries.tagsDirPath(Registries.ITEM))) return;
         ALL.values().forEach(e -> tags.put(tag(e), new ArrayList<>()));
+        JsonObject groups = Content.obj(PLAN, "groups");
         for (Item item : BuiltInRegistries.ITEM) {
             Set<String> kinds = kinds(item);
+            // Those of the game are in there already.
+            if (item instanceof Weapon || item instanceof Armour.Piece) for (String group : groups.keySet()) if (!Collections.disjoint(Content.strings(groups, group), kinds)) into(tags, ResourceLocation.withDefaultNamespace(group), BuiltInRegistries.ITEM.getKey(item));
             if (!kinds.isEmpty()) for (Entry e : ALL.values()) if (!Collections.disjoint(e.kinds, kinds)) into(tags, tag(e), BuiltInRegistries.ITEM.getKey(item));
         }
     }
@@ -227,8 +235,10 @@ public final class Enchants {
     /** Name, levels, items and values of the plan on top of what a mod or the game says. */
     public static JsonElement patch(ResourceLocation id, JsonElement json) {
         Entry e = ALL.get(id);
-        if (e == null) return json;
         JsonObject o = json.getAsJsonObject().deepCopy();
+        // Any number of books goes on one item. Only the pairs of the plan stay apart, below.
+        o.remove("exclusive_set");
+        if (e == null) return o;
         if (!id.getNamespace().equals("minecraft")) o.add("description", read("{text:'" + e.name + "'}"));
         o.addProperty("supported_items", "#" + tag(e));
         o.remove("primary_items");
@@ -238,8 +248,7 @@ public final class Enchants {
         JsonObject least = Content.obj(o, "min_cost");
         if (e.levels > 1 && Content.integer(least, "base", 0) > 20) least.addProperty("base", 20);
         Entry apart = apart(e);
-        if (apart == null) o.remove("exclusive_set");
-        else o.addProperty("exclusive_set", apart.id.toString());
+        if (apart != null) o.addProperty("exclusive_set", apart.id.toString());
         values(e.id.getPath(), o);
         return o;
     }

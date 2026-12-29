@@ -8,10 +8,10 @@ import java.util.Locale;
 /** How hard the whole save is. Chosen at the start, can be changed at any time: every number is read at the moment it is needed. */
 public enum Difficulty {
     //        damage health pause warning crowd loot elites chain
-    GENTLE(   .55f,  .8f,   1.35f, 1.25f,  1,   1,     .025f, .2f),
-    FAIR(     1,     1,     1,     1,      2,   1,     .05f,  .5f),
-    CRUEL(    1.25f, 1.1f,  .9f,   .95f,   3,   1.5f,  .08f,  .6f),
-    MERCILESS(1.85f, 1.25f, .7f,   .82f,   4,   2.25f, .12f,  .8f);
+    GENTLE(   .55f,  .8f,   1.35f, 1.25f,  1,   1,     .005f, .2f),
+    FAIR(     1,     1,     1,     1,      2,   1,     .01f,  .5f),
+    CRUEL(    1.25f, 1.1f,  .9f,   .95f,   3,   1.5f,  .016f, .6f),
+    MERCILESS(1.85f, 1.25f, .7f,   .82f,   4,   2.25f, .024f, .8f);
 
     public static final String FACT = "worldkeepers:difficulty";
     /** What a hit does and what one takes. */

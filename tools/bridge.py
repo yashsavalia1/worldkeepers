@@ -165,6 +165,7 @@ def create(w, wk, id, x):
         stone = look().get(f'{w.ns}:gate_stone')
         if id == 'gate_seal' and stone: b.update(look=stone[0], colors=stone[1], stamp=True)
         return
+    if full not in look(): raise SystemExit(f'{full} ({name}) has no picture: give it a line in tools/bridge_look.py')
     s, c = picture(full, name)
     if type == 'food' or full in FOODS: h, f, e = FOODS.get(full, (6, .8, [])); wk.food(id, name, s, c, h, f, e, text(x))
     else: wk.item_(id, name, s, c, text(x), kind='key' if type in ('key', 'summon') else 'tool' if type in ('gear', 'machine', 'farm', 'storage') else 'material', stack=1 if type in ('gear', 'key', 'summon') else 64)

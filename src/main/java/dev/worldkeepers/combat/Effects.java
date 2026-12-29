@@ -169,7 +169,7 @@ final class Effects {
             if (l.getBlockState(at).getBlock() instanceof DoorBlock || solid(l, at.north()) && solid(l, at.south()) && !solid(l, at.east()) && !solid(l, at.west()) || solid(l, at.east()) && solid(l, at.west()) && !solid(l, at.north()) && !solid(l, at.south())) hold(f, 1);
         });
         tick("buried_sun:night_bell", 5, f -> {
-            if (f.player.getHealth() > f.player.getMaxHealth() * .4f || !f.fighting() || !f.daily("night_bell")) return;
+            if (f.player.getHealth() > f.player.getMaxHealth() * .4f || !f.fighting() || !SetPower.rested(f.player, "night_bell", 1200)) return;
             Strike.around(f.player, f.player.position(), 10).forEach(e -> Strike.stun(e, 60));
             Strike.sound(f.player, f.player.position(), SoundEvents.BELL_BLOCK, 1, .5f);
             Vis.ring(f.player.serverLevel(), f.player.position().add(0, .2, 0), 10, 0x7088C0, 20);

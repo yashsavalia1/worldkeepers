@@ -4,6 +4,7 @@ import dev.worldkeepers.combat.*;
 import dev.worldkeepers.core.Fx;
 import dev.worldkeepers.core.Hooks;
 import dev.worldkeepers.core.Sched;
+import dev.worldkeepers.mob.WkMob;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.fabricmc.fabric.api.tag.convention.v2.ConventionalBlockTags;
@@ -12,9 +13,12 @@ import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.particles.BlockParticleOption;
 import net.minecraft.core.particles.ParticleOptions;
 import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
+import net.minecraft.tags.DamageTypeTags;
+import net.minecraft.tags.EntityTypeTags;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.EntityType;
@@ -39,7 +43,8 @@ import java.util.function.Consumer;
 
 /** What enchantments do in our own fighting, with our numbers and only to enemies. The data of NeoEnchant+ does the same for the game's own weapons, and all that is not fighting. */
 public final class Hits {
-    private static final float EACH = .04f;
+    private static final float EACH = .04f, AGAINST = .1f;
+    private static final EquipmentSlot[] ARMOR = {EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET};
     private static final List<String> DAMAGE = List.of("Sharpness", "Density", "Power", "Spell Power");
     /** While an enchantment does damage, no enchantment answers to it. */
     private static boolean busy;
@@ -57,6 +62,7 @@ public final class Hits {
             @Override
             public void shot(ServerPlayer p, ItemStack weapon, Shot shot, boolean full) {
                 fly(weapon, shot);
+                if (weapon.getItem() instanceof Weapon w && w.type == Type.CROSSBOW) bolts(p, weapon, shot);
             }
 
             @Override
@@ -81,6 +87,7 @@ public final class Hits {
             }
         });
         CombatSystem.MORE.add(p -> on(p.getItemBySlot(EquipmentSlot.HEAD), "Fury") > 0 ? List.of(FURY) : List.of());
+        CombatSystem.MORE.add(p -> thorny(p).isEmpty() ? List.of() : List.of(THORNS));
         ServerTickEvents.END_SERVER_TICK.register(server -> server.getPlayerList().getPlayers().forEach(Hits::tick));
         ServerLifecycleEvents.SERVER_STOPPED.register(server -> {
             GROUND.clear();
@@ -91,6 +98,31 @@ public final class Hits {
     private static int on(ItemStack s, String name) {
         return s.isEnchanted() ? Enchanting.level(s, name) : 0;
     }
+
+    /** One of Minecraft's own that is not in the plan's list. Which ones do something here stands in design/enchants.py, MINECRAFT. */
+    private static int mc(ItemStack s, String id) {
+        return s.isEnchanted() ? Enchants.level(s, ResourceLocation.withDefaultNamespace(id)) : 0;
+    }
+
+    /** The levels of Thorns on what is worn. */
+    private static List<Integer> thorny(ServerPlayer p) {
+        List<Integer> out = new ArrayList<>();
+        for (EquipmentSlot slot : ARMOR) if (mc(p.getItemBySlot(slot), "thorns") > 0) out.add(mc(p.getItemBySlot(slot), "thorns"));
+        return out;
+    }
+
+    /** As in Minecraft: every piece has its own chance, 15% for each level. The game's own mobs meet the game's own Thorns. */
+    private static final Hooks.Effect THORNS = new Hooks.Effect() {
+        @Override
+        public float hurt(ServerPlayer p, DamageSource source, float damage) {
+            if (!(source.getEntity() instanceof WkMob by)) return damage;
+            long n = thorny(p).stream().filter(level -> p.getRandom().nextFloat() < .15f * level).count();
+            if (n > 0) Blows.later(p, 1, now -> {
+                if (by.isAlive()) quietly(() -> Blows.spell(now, by, Blows.power(now.getMainHandItem()) * .5f * n));
+            });
+            return damage;
+        }
+    };
 
     private static final Hooks.Effect FURY = new Hooks.Effect() {
         private int level(ServerPlayer p) {
@@ -133,6 +165,11 @@ public final class Hits {
     public static float before(ServerPlayer p, LivingEntity t, ItemStack s, float damage) {
         if (busy || !s.isEnchanted()) return damage;
         for (String name : DAMAGE) damage *= 1 + EACH * on(s, name);
+        if (t.getType().is(EntityTypeTags.SENSITIVE_TO_SMITE)) damage *= 1 + AGAINST * mc(s, "smite");
+        if (t.getType().is(EntityTypeTags.SENSITIVE_TO_BANE_OF_ARTHROPODS)) damage *= 1 + AGAINST * mc(s, "bane_of_arthropods");
+        if (t.getType().is(EntityTypeTags.SENSITIVE_TO_IMPALING)) damage *= 1 + AGAINST * mc(s, "impaling");
+        int wide = mc(s, "sweeping_edge");
+        if (wide > 0 && beside(p, t)) damage *= 1 + .1f * wide;
         int xp = on(s, "Experience Strike");
         if (xp > 0 && p.experienceLevel >= 5) {
             damage *= 1 + .06f * xp;
@@ -145,6 +182,22 @@ public final class Hits {
         return damage;
     }
 
+    /** Whether somebody else was hit first in this moment. */
+    private static boolean beside(ServerPlayer p, LivingEntity t) {
+        long[] first = Blows.keep(p, "sweep", () -> new long[]{-1, 0});
+        long now = p.level().getGameTime();
+        if (first[0] == now) return first[1] != t.getId();
+        first[0] = now;
+        first[1] = t.getId();
+        return false;
+    }
+
+    /** What a hard front lets through of a blow from there. */
+    public static float front(DamageSource source, float plain) {
+        ItemStack s = source.getWeaponItem();
+        return s == null ? plain : 1 - (1 - plain) * (1 - .15f * mc(s, "breach"));
+    }
+
     public static void after(ServerPlayer p, LivingEntity t, ItemStack s, boolean shot) {
         if (busy || !s.isEnchanted() || !t.isAlive() || !due(t, "hit by " + p.getId(), 1)) return;
         int fire = on(s, "Fire Aspect");
@@ -152,6 +205,10 @@ public final class Hits {
         if (shot && on(s, "Flame") > 0) burn(p, t, s, 1, 5);
         poison(p, t, s);
         steal(p, s);
+        int push = mc(s, shot ? "punch" : "knockback");
+        if (push > 0 && (!Blows.huge(t, p) || due(t, "push", 60))) Blows.push(t, away(p, p.position(), t).scale(.4 * push).add(0, .1, 0));
+        if (t.getType().is(EntityTypeTags.SENSITIVE_TO_BANE_OF_ARTHROPODS) && mc(s, "bane_of_arthropods") > 0) slow(p, t, Math.min(3, mc(s, "bane_of_arthropods")));
+        if (mc(s, "channeling") > 0 && p.level().isThundering() && p.level().canSeeSky(t.blockPosition()) && due(p, "bolt", 20)) lightning(p, t.position(), Blows.power(s) * .5f);
         int frost = on(s, "Frost Spear");
         if (frost > 0) slow(p, t, frost);
         if (shot && on(s, "Freezing Shot") > 0) slow(p, t, 1);
@@ -281,6 +338,36 @@ public final class Hits {
         if (walls > 0) bounce(b, walls);
     }
 
+    /** Share of the usual time to draw a crossbow. */
+    public static float draw(ItemStack s) {
+        return 1 - .2f * mc(s, "quick_charge");
+    }
+
+    /** What only a crossbow can take. */
+    private static void bolts(ServerPlayer p, ItemStack s, Shot b) {
+        b.pierce += mc(s, "piercing");
+        if (mc(s, "multishot") == 0) return;
+        List<Shot> all = new ArrayList<>(List.of(b));
+        var hit = b.onHit;
+        for (int side : new int[]{-1, 1}) {
+            Shot c = copy(p, b, b.position());
+            c.pierce = b.pierce;
+            c.life = b.life;
+            c.onTick = b.onTick;
+            c.onEnd = b.onEnd;
+            // ponytail: gravity of a shot cannot be read, a crossbow's is this
+            c.gravity(on(s, "Straight Shot") > 0 ? 0 : .008f);
+            c.fly(b.getDeltaMovement().yRot((float) Math.toRadians(10 * side)));
+            all.add(c);
+            p.level().addFreshEntity(c);
+        }
+        // Whoever takes one of the three is safe from the others, or a big one close by would take three times the damage.
+        for (Shot x : all) x.onHit = (now, e) -> {
+            hit.accept(now, e);
+            all.forEach(o -> o.seen.add(e));
+        };
+    }
+
     private static Vec3 away(ServerPlayer p, Vec3 at, LivingEntity e) {
         Vec3 d = e.position().subtract(at).multiply(1, 0, 1);
         return d.lengthSqr() < .05 ? p.getLookAngle().multiply(1, 0, 1).normalize() : d.normalize();
@@ -370,15 +457,21 @@ public final class Hits {
         int bolt = on(s, "Lightning Slam");
         if (bolt > 0 && p.getRandom().nextFloat() < .25f * bolt && due(p, "bolt", 20)) lightning(p, at, power * .4f);
         if (w.type == Type.HAMMER) rocket(p, s);
+        int wind = mc(s, "wind_burst");
+        if (wind == 0 || p.fallDistance < 1.5f || p.onGround() || Blows.around(p, at, 3).isEmpty() || !due(p, "wind burst", 10)) return;
+        up(p, .8 + .3 * wind);
+    }
+
+    private static void up(ServerPlayer p, double speed) {
+        Blows.fling(p, new Vec3(0, speed, 0), true);
+        Blows.puff(p, p.position(), ParticleTypes.GUST_EMITTER_SMALL, 1, 0, 0);
+        Fx.sound(p.level(), p.position(), SoundEvents.WIND_CHARGE_BURST.value(), .8f, 1);
     }
 
     /** Only when one looks at the ground, or every slam would throw one off. */
     private static void rocket(ServerPlayer p, ItemStack s) {
         int level = on(s, "Rocket Slam");
-        if (level == 0 || p.getXRot() < 50 || !p.onGround()) return;
-        Blows.fling(p, new Vec3(0, .6 + .25 * level, 0), true);
-        Blows.puff(p, p.position(), ParticleTypes.GUST_EMITTER_SMALL, 1, 0, 0);
-        Fx.sound(p.level(), p.position(), SoundEvents.WIND_CHARGE_BURST.value(), .8f, 1);
+        if (level > 0 && p.getXRot() >= 50 && p.onGround()) up(p, .6 + .25 * level);
     }
 
     private static void wave(ServerPlayer p, Vec3 from, float damage) {
@@ -393,6 +486,21 @@ public final class Hits {
             }));
         });
         Fx.sound(p.level(), from, SoundEvents.MACE_SMASH_GROUND_HEAVY, 1, .7f);
+    }
+
+    // ---- armor
+
+    /** Protection against one kind of damage counts on our armor twice as much as our Protection, as in Minecraft: 2% for each level and piece. The game has added 8%. */
+    public static float protection(LivingEntity who, DamageSource source, float points) {
+        for (EquipmentSlot slot : ARMOR) {
+            ItemStack s = who.getItemBySlot(slot);
+            if (!(s.getItem() instanceof Armour.Piece)) continue;
+            int levels = source.is(DamageTypeTags.IS_EXPLOSION) ? mc(s, "blast_protection") : 0;
+            if (source.is(DamageTypeTags.IS_FIRE)) levels += mc(s, "fire_protection");
+            if (source.is(DamageTypeTags.IS_PROJECTILE)) levels += mc(s, "projectile_protection");
+            points -= 1.5f * levels;
+        }
+        return points;
     }
 
     // ---- ground and body

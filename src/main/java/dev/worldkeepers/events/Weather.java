@@ -45,7 +45,7 @@ public final class Weather extends Happening {
     record Kind(String ns, String name, String thing, int color, String what, String how, String line) {}
 
     static final List<Kind> KINDS = List.of(
-            new Kind("firstmark", "The Big Rainbow", "ninth_colour", 0xC8A0F0, "A huge rainbow stands in the sky, and drops of its paint lie on the ground.", "The wet patches of paint slow you down.",
+            new Kind("firstmark", "The Big Rainbow", "ninth_colour", 0xC8A0F0, "A huge rainbow drips paint onto the ground.", "The wet patches of paint slow you down.",
                     "What a rainbow! Go and pick up some of the paint."),
             new Kind("buried_sun", "Warm Snow", "warm_flake", 0xFFB04A, "Warm snow falls from the roof of the cave.", "Leave the red rings, big flakes come down there.",
                     "Warm snow! Catch one of the big flakes, they are useful."),
@@ -60,7 +60,7 @@ public final class Weather extends Happening {
             new Kind("seventh_expedition", "Silent Lightning", "quiet_glass", 0xD8F0A0, "Lightning strikes without a sound and leaves glass on the ground.", "Leave the sparks before the lightning strikes there.",
                     "You can't hear this lightning. Look for the sparks on the ground."),
             new Kind("false_heaven", "The Long Evening", "evening_bloom", 0xFF9A70, "The sun goes down in The Sky City, and evening flowers open.", "It is cold away from the lamps and slows you down.",
-                    "A real evening! We never have one. Pick a flower while it lasts."));
+                    "A real evening, at last! Pick a flower while it lasts."));
 
     static Kind of(String ns) {
         return KINDS.stream().filter(k -> k.ns.equals(ns)).findFirst().orElse(null);

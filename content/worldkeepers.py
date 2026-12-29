@@ -25,17 +25,17 @@ block('forge', 'Forge', 'metal', ['#4a4a5a'], shape='prop', hard=4, blast=1200, 
 block('arena_stone', 'Altar', 'stone', ['#8d8a94'], shape='prop', hard=-1, blast=3600000, light=7, drops=None, model=[
     B((2, 0, 2), (12, 2, 12), '#6c6974', 'stone'), B((4, 2, 4), (8, 11, 8), '#8d8a94', 'stone'), B((3, 13, 3), (10, 2, 10), '#a8a4b0', 'stone'), B((6, 5, 3.4), (4, 5, 1), '#ffd070', 'glow', True), B((7, 15, 7), (2, 1, 2), '#ffd070', 'glow', True)])
 block('dungeon_door', 'Locked Door', 'plate', ['#3a3630', '#6b5a3a', '#c9a24a'], hard=-1, drops=None, sound='metal', use='dungeon_door')
-block('mark_stone', 'Carved Stone', 'letters', ['#9a968c', '#5e5a52', '#bdb8ac'], shape='pillar', hard=4, blast=1200, light=5, text='A line of small knots, cut into the stone. Somebody measured from here.')
+block('mark_stone', 'Carved Stone', 'letters', ['#9a968c', '#5e5a52', '#bdb8ac'], shape='pillar', hard=4, blast=1200, light=5, text='Knots cut into the stone. Someone measured from here.')
 block('rope_ladder', 'Rope Ladder', 'planks', ['#b08a56', '#7a5a34', '#d8b87c'], shape='ladder', hard=.3, sound='wool', solid=False)
 
 # --- things in every pocket -------------------------------------------------------------------------------------------
-item('coin', 'Copper Mark', 'mark_star', ['#c8784a', '#5a2a1a'], 'A hundred of them are a Silver Mark. Shops and the capsule machine take them.')
+item('coin', 'Copper Mark', 'mark_star', ['#c8784a', '#5a2a1a'], '100 make a Silver Mark. Spend them in shops or at the capsule machine.')
 item('silver_mark', 'Silver Mark', 'mark_star', ['#cfd6de', '#4a5264'], 'Worth a hundred Copper Marks.')
 item('gold_mark', 'Gold Mark', 'mark_star', ['#f0c24a', '#8a5a14'], 'Worth a hundred Silver Marks.')
 item('chalk_stick', 'Stick of Chalk', 'shard', [CHALK, '#c8ccd4'], 'Good for arrows on tunnel walls.')
 item('spilled_ink', 'Spilled Ink', 'dust', [INK, '#15151f', '#5a5a78'], 'What a Draft leaves behind. It has not decided on a shape.')
 item('graphite', 'Graphite', 'shard', ['#5a5c66', '#33343c', '#8c8e9a'], 'Broken off something that wanted to be a line.')
-item('travel_map', 'Travel Map', 'map', ['#e8d9b0', '#8a6a42', RED], 'Right-click: opens the map. The yellow sign is where you have to go next.', kind='tool', use='map', stack=1)
+item('travel_map', 'Travel Map', 'map', ['#e8d9b0', '#8a6a42', RED], 'Right-click to open the map. The yellow sign shows where to go next.', kind='tool', use='map', stack=1)
 food('waybread', 'Waybread', 'bread', ['#c89858', '#8a6030', '#ecc88c'], 7, .8, lore='Flat, dense, and still good on Thursday.')
 food('long_table_stew', 'Long Table Stew', 'bowl', ['#a8602c', '#6a4a30', '#e0a050'], 10, .9, [('regeneration', 6, 0)], 'Whatever was left. It is always the best one.')
 food('honey_drop', 'Honey Drop', 'gem', ['#f0b030', '#b87818', '#ffe08a'], 2, .3, [('speed', 20, 0)], 'Kept in coat pockets, mostly for other people.')

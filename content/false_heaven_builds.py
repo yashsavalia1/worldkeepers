@@ -359,7 +359,7 @@ def ribbon_pole(g): g.box(1, 0, 1, 1, 3, 1, f'{M}_wall'); g.set(1, 4, 1, 'wind_r
 
 
 site('sky_town', 'Sky City Town', 0, 0, pad=20, id='town', icon='city', safe=True, known=True, hint='Safe. Everything you need stands around the square.')
-site('white_dome', 'The White Dome', 215, 0, pad=8, icon='boss', known=True, hint='The highest building of the city. Ring the Sky Bell at the altar.')
+site('white_dome', 'The White Dome', 215, 0, pad=8, icon='boss', known=True, hint='The tallest building in the city. Ring the Sky Bell at the altar.')
 site('fountain_home', 'The Wishing Fountain', 230, 118, pad=8, id='fountain', icon='drop', known=True, hint='A fountain as big as a lake. Harp Rays swim here.')
 spread('gardens', ['gardens_1', 'gardens_2'], zones=['garden_land'], pad=8)
 spread('fountain', ['fountain_wild'], zones=['garden_land'], pad=8)

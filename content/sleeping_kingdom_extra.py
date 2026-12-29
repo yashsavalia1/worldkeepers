@@ -1,6 +1,7 @@
 """The special weapons of this world. Owner: extras."""
 from wk import *  # noqa: F403
 from all_extra import extra
+from meats import dish, meat
 
 BUTTER, GREEN, LAV, ROSE = '#f3d98b', '#8db56a', '#b7a3cf', '#e3a79b'
 GOLD, BRASS = '#ffd76a', '#c9a24e'
@@ -12,3 +13,9 @@ extra('good_silver', ['#d9d6de', '#ffffff', LAV], 170, [B((-9, 2, -2), (18, 18, 
 extra('champions_pillow', ['#ffffff', LAV, ROSE], 160, [B((-6, 4, -4), (12, 26, 8), '#ffffff', 'cloth'), B((-7, 6, -3), (14, 22, 6), '#f7ecf6', 'stripes'), B((-5, 7, -5), (10, 20, 10), '#fffaf2', 'cloth'), B((-8, 2, -1), (3, 4, 2), LAV, 'cloth'), B((5, 2, -1), (3, 4, 2), LAV, 'cloth'), B((-8, 28, -1), (3, 4, 2), LAV, 'cloth'), B((5, 28, -1), (3, 4, 2), LAV, 'cloth'), B((-2, -8, -2), (4, 12, 4), ROSE, 'cloth'), B((-2, 14, -5.5), (4, 4, 1), GOLD, 'glow', glow=True)], 'sleeping_kingdom')
 extra('ruths_umbrella', ['#3a4a7c', '#c9a24e', '#ffe2a0'], 420, [B((-1, -14, -1), (2, 44, 2), '#6b5a4c', 'wood'), B((-1, -16, -1), (2, 2, 5), BRASS, 'metal'), B((-1, -16, 4), (2, 5, 2), BRASS, 'metal'), B((-10, 20, -10), (20, 2, 20), '#3a4a7c', 'cloth'), B((-8, 22, -8), (16, 3, 16), '#46568e', 'cloth'), B((-5, 25, -5), (10, 3, 10), '#5566a2', 'cloth'), B((-2, 28, -2), (4, 3, 4), '#7c8fd0', 'cloth'), B((-1, 31, -1), (2, 4, 2), BRASS, 'metal')] + [B((x, 17, z), (2, 3, 2), '#ffe2a0', 'glow', glow=True) for x, z in ((-10, -10), (8, -10), (-10, 8), (8, 8))], 'sleeping_kingdom')
 extra('three_four', ['#5a6068', '#ff9a5a', LAV], 140, [B((-1.5, -6, -1.5), (3, 9, 3), '#8a4a3a', 'cloth'), B((-4, 3, -2), (8, 2, 4), LAV, 'metal'), B((-2, 5, -1.5), (4, 12, 3), '#5a6068', 'metal'), B((-3, 15, -3), (6, 4, 7), '#6d7780', 'metal'), B((-2.5, 17, -8), (5, 3, 6), '#8f98a2', 'metal'), B((-1.5, 18, -11), (3, 2, 3), '#ff9a5a', 'glow', glow=True), B((-1, 7, -2), (2, 7, 1), '#ff9a5a', 'glow', glow=True)], 'sleeping_kingdom')
+
+# what the animal of this world gives: raw, cooked, a dish. Name, hunger, saturation, colors, picture. The dish: effect, its text, what goes into it
+meat('raw_eider', 'Raw Eider', 2, 0.3, ['#cf5a62', '#f0d8b0'], '.......cdddd..|.....cdeeeeddd|...cdeeeeedddd|..ceeeeeeddddc|.cdeeeeddddcc3|.deeeddddccc34|cdddddccc33344|cdddccc3344443|cccc3334444433|.333444444433.|.234444443332.|..2333333322..|....222222....')
+meat('roast_eider', 'Roast Eider', 6, 0.6, ['#a86048', '#c98238'], '.......cdddd..|.....cdebeeddc|...cdebeebdddc|..cebeebeebddb|.cdeebeeddbcb3|.debeedddbcb34|cdeedddbcb3434|cddddbcb344343|cbccbb34434433|.bb344344343..|.233443443332.|..2333333322..|....222222....', of='raw_eider')
+dish('lavender_eider', 'Lavender Eider', 10, 0.8, ['#a86048', '#c98238', '#9a7ad0', '#cfd3d8', '#6a9a52'], '.........D.E..|........DE.DE.|...ccd...DEDE.|..cdeddcd.DD..|.cdeedcdedcV..|.dedd3deed3V..|.ced34ced34cd3|.c334cd334cd34|..334.334.d334|.xxx33xW33xx33|xyyyyVyVWyyyyx|.wxxxxxxxxxxw.|..vwwwwwwwwv..|....vvvvvv....',
+     ('night_vision', 180, 0), 'See in the dark for 3 minutes.', ['roast_eider', 'lavender', 'minecraft:carrot'])

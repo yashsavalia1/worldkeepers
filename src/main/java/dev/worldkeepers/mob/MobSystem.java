@@ -139,7 +139,7 @@ public final class MobSystem {
     static Component kinder(ServerPlayer p) {
         boolean may = p.server.isSingleplayerOwner(p.getGameProfile()) || p.hasPermissions(2);
         String level = Difficulty.of(p.server) == Difficulty.CRUEL ? "Cruel" : "Merciless", how = "press J, then the cog wheel, then Difficulty.";
-        return Component.literal("This world is set to " + level + ", and most people lose here. " + (may ? "You can make it kinder at any time: " + how : "Whoever runs this world can make it kinder at any time: " + how)).withColor(0xF2C14E);
+        return Component.literal("This world is set to " + level + ", and most people lose here. " + (may ? "You can make it kinder at any time: " + how : "The owner of this world can change it: " + how)).withColor(0xF2C14E);
     }
 
     private static void register(MobDef d) {

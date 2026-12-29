@@ -152,6 +152,10 @@ final class Mind {
         if (by instanceof OwnableEntity o && o.getOwner() instanceof Player owner) by = owner;
         if (!(by instanceof LivingEntity e) || !valid(e) || mob.fight != null) return;
         String mood = mob.def().mood;
+        if (mood.equals("calm") && dev.worldkeepers.core.Content.str(mob.def().json, "gesture", "").equals("shell")) {
+            mob.state(State.HIDE, 60);
+            return;
+        }
         if (mood.equals("shy") || mood.equals("calm") || mob.has("flees") && mob.getHealth() < mob.getMaxHealth() * .4f) {
             flee(e, 120);
             return;
@@ -469,6 +473,19 @@ final class Mind {
         return null;
     }
 
+    /** Whether a peaceful hopper may jump there: not further away than RANGE from its home, and with a floor all along the jump and a step behind it. One block lower at most, from two it could not jump back, but down to its home by as many as a path may drop. */
+    private boolean lands(double dx, double dz, double far) {
+        if (mob.home != null) {
+            double x = mob.getX() - mob.home.getX() - .5, z = mob.getZ() - mob.home.getZ() - .5;
+            if (x * x + z * z > RANGE * RANGE && x * dx + z * dz > 0) return false;
+        }
+        int down = mob.home != null && mob.getY() > mob.home.getY() + 2 ? 4 : 2;
+        for (double r = .5; r < far + 1.2; r += .5) if (foot(mob.position().add(dx * r, 0, dz * r), down) == null) return false;
+        return true;
+    }
+
+    private static final double RANGE = 18;
+
     /** Once a second: whoever wants to move and does not tries another way. */
     private void progress() {
         boolean moved = mob.position().distanceToSqr(lastPos) > .15;
@@ -550,6 +567,9 @@ final class Mind {
             if (!mob.onGround() || rest > 0) return;
             rest = 3 + mob.getRandom().nextInt(5);
             double v = Math.min(.34 * speedModifier * ((WkMob) mob).def().speed, l * .2 + .05);
+            // A peaceful one never jumps over an edge: shorter, or not at all.
+            if (((WkMob) mob).def().mood.matches("calm|shy")) while (v > 0 && !((WkMob) mob).mind.lands(x / l, z / l, v * 9)) v -= .06;
+            if (v <= 0) return;
             mob.setDeltaMovement(x / l * v, wantedY > mob.getY() + .8 ? .56 : .42, z / l * v);
             mob.hasImpulse = true;
         }

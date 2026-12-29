@@ -29,9 +29,9 @@ public final class OldWorldScreen extends Screen {
         this.id = id;
         this.back = back;
         lines = new String[]{
-            "Worldkeepers has new worlds, items and quests now. They need a new world.",
+            "Worldkeepers has new worlds, items and quests. They need a new world.",
             "Your old world \"" + (name.isBlank() ? id : name) + "\" stays on the disk as it is.",
-            "You can open a copy of it. Things that no longer exist are missing there."};
+            "You can open a copy. Removed items will be missing."};
     }
 
     @Override
@@ -70,7 +70,7 @@ public final class OldWorldScreen extends Screen {
             }
             Worldkeepers.LOG.error("The copy of {} failed", id, e);
             percent = -1;
-            error = "The copy didn't work. Is the disk full? Your old world is unharmed.";
+            error = "Couldn't make the copy. Is the disk full? Your old world is safe.";
             rebuildWidgets();
         }, minecraft);
     }

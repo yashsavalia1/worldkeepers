@@ -199,7 +199,7 @@ public final class Firstmark {
         if (lot.isEmpty()) {
             Fx.popup(level, well.add(0, 3, 0), "THREE ENEMIES!", 0xF4EFE0, 1.6f);
             Fx.sound(level, well, Sounds.get("sfx.pencil"), 1.6f, .8f);
-            tell(p, "Beat the three practice enemies. When the ground changes color, step off it.");
+            tell(p, "Beat the 3 practice mobs. Step off ground that changes color.");
         }
         lot.add(m);
         level.sendParticles(ParticleTypes.CLOUD, m.getX(), m.getY() + 1, m.getZ(), 16, .4, .6, .4, .02);
@@ -223,7 +223,7 @@ public final class Firstmark {
         // Without the mod of the backpacks there is only a kind word.
         if (BuiltInRegistries.ITEM.containsKey(ResourceLocation.parse("travelersbackpack:standard")))
             Hooks.run(p, List.of("give:travelersbackpack:standard*1", "say:A backpack. Hold it and right-click to put it on. B opens it."));
-        else Hooks.run(p, List.of("give:minecraft:bundle*1", "say:A bundle. It keeps many small things in one place of your bag."));
+        else Hooks.run(p, List.of("give:minecraft:bundle*1", "say:A bundle. It holds many small items in one slot."));
         learned(p, "packed");
     }
 

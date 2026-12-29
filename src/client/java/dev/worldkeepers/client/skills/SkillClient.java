@@ -149,16 +149,16 @@ public final class SkillClient {
     /** Normal hit, heavy hit, the first technique with its key. */
     private static String manual(Tree.Clazz c) {
         String use = switch (c.weapons().getFirst()) {
-            case "sword" -> "A sword, in your hand.\nLeft click: three hits, the third is heavy.\nRight click: guard.";
-            case "bow" -> "A bow, in your hand.\nHold right click and let go: an arrow. A full draw hits hard.";
-            case "staff" -> "A staff, in your hand.\nLeft click: bolts.\nHold right click: the big one.";
-            case "daggers" -> "Daggers, in your hand.\nLeft click: fast cuts, more from behind.\nRight click: dash.";
-            case "hammer" -> "A hammer, in your hand.\nLeft click: slam.\nRight click: block, and the next slam hits harder.";
-            default -> "A catalyst, in your hand.\nLeft click: a wisp.\nRight click: call a helper.";
+            case "sword" -> "You have a sword.\nLeft-click: 3 hits, the third is heavy.\nRight-click: block.";
+            case "bow" -> "You have a bow.\nHold right-click to draw. A full draw hits hard.";
+            case "staff" -> "You have a staff.\nLeft-click: bolts.\nHold right-click: a big bolt.";
+            case "daggers" -> "You have daggers.\nLeft-click: fast hits, stronger from behind.\nRight-click: dash.";
+            case "hammer" -> "You have a hammer.\nLeft-click: slam.\nRight-click: block. The next slam hits harder.";
+            default -> "You have a catalyst.\nLeft-click: a wisp.\nRight-click: summon a helper.";
         };
         Tree.Node first = c.nodes().get(Keeper.local.getCompound("bar").getString("0"));
         String key = keyName(SLOTS[0]), plan = keyName(PLAN);
-        return use + (first != null ? "\n" + key + ": " + first.name() + ".\n" + plan + ": all techniques." : "\n" + plan + ": your techniques. The one you have works by itself.");
+        return use + (first != null ? "\n" + key + ": " + first.name() + ".\n" + plan + ": all techniques." : "\n" + plan + ": your techniques. The first one works by itself.");
     }
 
     private static void tick(Minecraft mc) {

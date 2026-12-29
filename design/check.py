@@ -14,7 +14,7 @@ def leads(w):
 def way_out(w, W):
     """What one makes in w to get on: [(block, how many)] and the keys or the seal."""
     return ([(f'{w}:gate_stone', 4)], [f'{w}:gate_seal']) if same(w) else (W['portals'][0]['blocks'], [p['light'][0] for p in W['portals']]) if W['portals'] else ([], [])
-# Strength of a set at level 1, by layer. Every level is an eighth more, level 5 is 1.6 times level 1. In its own world a set is 30% stronger.
+# Strength of a set at level 1, by layer. Every level is an eighth more, level 5 is 1.6 times level 1. HOME is its strength in its own world, half of that in later worlds and the others of its group.
 HOME, TOP = 1.3, 1.6
 # Dungeons are generated on a grid with cells of this many blocks. Usual and longest way to the next one of a kind, from notes/grid.py.
 CELL, NEAR, FAR = 224, 190, 460
@@ -277,7 +277,7 @@ class Run:
         if not 3 <= len(folk) <= 6: e(f'{len(folk)} people, three to six are asked for')
         for q in W['quests']:
             if q['by'] not in folk: e(f'quest {q["id"]}: nobody is called {q["by"]}')
-            if len(q['says'].split()) > 32: e(f'quest {q["id"]}: {len(q["says"].split())} words, say it in 32')
+            if len(q['says'].split()) > 24: e(f'quest {q["id"]}: {len(q["says"].split())} words, say it in 24, better 18 (docs/text-style.md)')
             for k in q['tasks']:
                 if len(k['text'].split()) > 16: e(f'quest {q["id"]}: a task with more than 16 words: {k["text"]}')
                 if not self.ok(k['done'], w): e(f'quest {q["id"]}: cannot be done: {k["text"]}')

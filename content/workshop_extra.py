@@ -1,6 +1,7 @@
 """The special weapons of this world. Owner: extras."""
 from wk import *  # noqa: F403
 from all_extra import extra
+from meats import dish, meat
 from workshop_builds import PINE, CHALK, BLUE, MOSS, IRON, FORGE, PAPER, LINE, INK, BRASS, COPPER, DARK, wire, TAG, EYES, nearly
 
 extra('tagalong', ['#44484f', '#8a8f96', FORGE], 170, [B((-1, -6, -1), (2, 16, 2), DARK, 'wood'), B((-1.5, 9, -1.5), (3, 3, 3), BRASS, 'metal'), *[B((-.8 + (i % 2) * .4, 12 + i * 2.4, -.8 + ((i + 1) % 2) * .4), (1.6, 2, 1.6), '#8a8f96', 'metal') for i in range(5)], B((-4, 24, -3), (8, 3, 6), '#33363b', 'metal'), B((-2.4, 27, -2), (4.8, 3, 4), '#33363b', 'metal'), B((-6, 30, -4), (14, 5, 8), '#44484f', 'metal'), B((8, 31, -2), (4, 3, 4), '#44484f', 'metal'), B((-6, 34.6, -4), (14, .6, 8), FORGE, 'glow', True), B((-1, 23, -3.4), (3, 4, .6), CHALK, 'letters')], 'workshop')
@@ -22,3 +23,9 @@ extra('glue_stick', [PINE, BRASS, '#ffcb56'], 220, [
     B((-2, 33, -2), (4, 1, 4), '#fff2ac', 'glow', True),
     *[B((x, 28-h, z), (1.4, h+2, 1.4), '#ffcb56', 'glow', True) for x, z, h in ((-2,-4,6), (3,1,4), (-4,-1,2))]
 ], 'workshop')
+
+# what the animal of this world gives: raw, cooked, a dish. Name, hunger, saturation, colors, picture. The dish: effect, its text, what goes into it
+meat('live_dough', 'Live Dough', 2, 0.3, ['#ecd9ac', '#4a3424'], '.....4444.....|...44555544...|..4455555543..|.445555555443.|.455555555443.|.455a5555a443.|4455a5555a4433|44555555554433|34455555544433|33444444444332|.333444433332.|..2333333322..|...33....33...|...22....22...')
+meat('warm_bun', 'Warm Bun', 6, 0.6, ['#cf8f40', '#f0dcae'], '.....444433...|...4445544333.|..44555444433.|.4455544443333|.4455444443332|44454444433332|44444444333332|34444433333322|33443333333322|dddeededdeddcd|.33333333332..|..2222222222..', of='live_dough')
+dish('stuffed_bun', 'Stuffed Bun', 9, 0.8, ['#cf8f40', '#f0dcae', '#5f9a3c', '#c8402f'], '.....444433...|...4445544333.|..44555444433.|.4455544443333|44454444433332|34444433333322|dedeededdedede|DECDEEDCDECDED|.xCDDCxxCDDCxy|wxxwxxywxxwxxw|dedeededdedede|.3333333333332|..33333333322.|...22222222...',
+     ('jump_boost', 120, 0), 'Jump higher for 2 minutes.', ['warm_bun', 'ladder_beans', 'farmersdelight:tomato'])

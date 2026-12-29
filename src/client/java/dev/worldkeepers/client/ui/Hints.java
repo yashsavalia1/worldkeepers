@@ -43,27 +43,27 @@ final class Hints {
     private Hints() {}
 
     static void init() {
-        add("talk", mc -> met() == 0 && near(mc, 6, e -> e instanceof WkNpc), "[%use] Talk to somebody. Gold sign: your quest. Blue sign: something new for you.");
-        add("now", mc -> played > 500 && UiClient.tracked() != null, "[%now] What now? Shows the next step and lights the way.");
-        add("danger", mc -> near(mc, 11, e -> e instanceof WkMob m && !(e instanceof WkNpc) && Content.str(m.json(), "mood", "hostile").equals("hostile")), "Coloured ground means: be somewhere else when it turns white.");
-        add("dodge", mc -> UiOptions.now.told.contains("danger") && near(mc, 9, e -> e instanceof WkMob m && !(e instanceof WkNpc) && Content.str(m.json(), "mood", "hostile").equals("hostile")), "[%dodge] Roll out of the way. Tapping A, S or D twice does it too.");
-        add("heavy", mc -> weapon(mc) != null && weapon(mc).type != Type.BOW && weapon(mc).type != Type.STAFF && CombatClient.step == 1, "[%attack] Every third hit in a row is the heavy one.");
-        add("parry", mc -> weapon(mc) != null && List.of(Type.SWORD, Type.HAMMER, Type.SHIELD).contains(weapon(mc).type) && mc.player.hurtTime > 0, "[%use] Guard at the very last moment. That is a parry, and it hurts them.");
-        add("charge", mc -> weapon(mc) != null && weapon(mc).type == Type.GREATSWORD, "[%use] Hold it to wind up. Let go when the bar is white.");
-        add("relic", mc -> weapon(mc) != null && weapon(mc).family instanceof Relic, "[%relic] A special weapon. This key uses its own skill, which no other weapon has.");
-        add("forge", mc -> block(mc, "worldkeepers:forge", 5), "[%use] The forge. Put in your weapon, a piece of armor or a tool, and its upgrade.");
-        add("grave", mc -> sinceDeath > 40 && sinceDeath < 1200, "Everything you carried lies in a grave where you fell. Walk back and click it.");
-        add("journal", mc -> played > 2400, "[%journal] The journal shows what to do next, what you need for it and where it is.");
-        add("map", mc -> Keeper.local.getCompound("ui_found").size() >= 2, "[%map] The map draws itself while you walk. A click on a place puts a beam of light there.");
-        add("techniques", mc -> Keeper.local.getCompound("bar").size() > 0, "[%skill1] [%skill2] [%skill3] [%skill4] Your skills. After using one you wait a moment until it works again.");
-        add("ability", mc -> !Keeper.local.getString("ability").isEmpty(), "[%ability] Your travel ability. It works in every world. Hold the key to choose another one.");
-        add("stone", mc -> has(mc, "firstmark:return_stone"), "The Return Stone brings you back to your last Waystation, or to town. Take it in your hand, hold [%use] and stand still.");
-        add("glider", mc -> ride().getInt("glider") > 0 && mc.player.fallDistance > 3, "[%jump] Press it in the air to open the glider.");
-        add("updraft", mc -> RideClient.mode().equals("glide"), "Warm air over fire and lava carries you up.");
+        add("talk", mc -> met() == 0 && near(mc, 6, e -> e instanceof WkNpc), "[%use] Talk. Gold sign: your quest. Blue sign: a new quest.");
+        add("now", mc -> played > 500 && UiClient.tracked() != null, "[%now] Show the next step.");
+        add("danger", mc -> near(mc, 11, e -> e instanceof WkMob m && !(e instanceof WkNpc) && Content.str(m.json(), "mood", "hostile").equals("hostile")), "Leave colored ground before it turns white.");
+        add("dodge", mc -> UiOptions.now.told.contains("danger") && near(mc, 9, e -> e instanceof WkMob m && !(e instanceof WkNpc) && Content.str(m.json(), "mood", "hostile").equals("hostile")), "[%dodge] Dodge. Or tap A, S or D twice.");
+        add("heavy", mc -> weapon(mc) != null && weapon(mc).type != Type.BOW && weapon(mc).type != Type.STAFF && CombatClient.step == 1, "[%attack] Every 3rd hit in a row is heavy.");
+        add("parry", mc -> weapon(mc) != null && List.of(Type.SWORD, Type.HAMMER, Type.SHIELD).contains(weapon(mc).type) && mc.player.hurtTime > 0, "[%use] Block just before a hit to parry.");
+        add("charge", mc -> weapon(mc) != null && weapon(mc).type == Type.GREATSWORD, "[%use] Hold to charge. Let go when the bar is white.");
+        add("relic", mc -> weapon(mc) != null && weapon(mc).family instanceof Relic, "[%relic] Use the skill of this special weapon.");
+        add("forge", mc -> block(mc, "worldkeepers:forge", 5), "[%use] Use the forge to upgrade weapons, armor and tools.");
+        add("grave", mc -> sinceDeath > 40 && sinceDeath < 1200, "Your items are in a grave where you died. Click it to get them back.");
+        add("journal", mc -> played > 2400, "[%journal] Open your journal to see your quests.");
+        add("map", mc -> Keeper.local.getCompound("ui_found").size() >= 2, "[%map] Open the map. Click a place to mark it.");
+        add("techniques", mc -> Keeper.local.getCompound("bar").size() > 0, "[%skill1] [%skill2] [%skill3] [%skill4] Use your skills.");
+        add("ability", mc -> !Keeper.local.getString("ability").isEmpty(), "[%ability] Use your travel ability. Hold to choose another one.");
+        add("stone", mc -> has(mc, "firstmark:return_stone"), "Hold the Return Stone, hold [%use] and stand still to go to your last Waystation.");
+        add("glider", mc -> ride().getInt("glider") > 0 && mc.player.fallDistance > 3, "[%jump] Open the glider in the air.");
+        add("updraft", mc -> RideClient.mode().equals("glide"), "Hot air over fire and lava lifts your glider.");
         add("hook", mc -> ride().getInt("hook") > 0 && mc.level.canSeeSky(mc.player.blockPosition()), "[%hook] Tap: pull yourself there. Hold: swing.");
-        add("mount", mc -> !ride().getCompound("mounts").isEmpty(), "[%mount] Calls your mount, and sends it home again.");
-        add("move", mc -> RideClient.mounted(), "[%jump] What your mount does best. [%sneak] gets you off.");
-        add("health", mc -> mc.player.getHealth() <= mc.player.getMaxHealth() * .35f && mc.player.getHealth() > 0, "You are nearly beaten. Step back and eat something.");
+        add("mount", mc -> !ride().getCompound("mounts").isEmpty(), "[%mount] Call your mount or send it home.");
+        add("move", mc -> RideClient.mounted(), "[%jump] Use your mount's ability. [%sneak] Get off.");
+        add("health", mc -> mc.player.getHealth() <= mc.player.getMaxHealth() * .35f && mc.player.getHealth() > 0, "Low health! Step back and eat something.");
     }
 
     private static void add(String id, Predicate<Minecraft> when, String text) {

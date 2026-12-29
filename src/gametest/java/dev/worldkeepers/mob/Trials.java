@@ -100,6 +100,18 @@ public final class Trials {
     }
 
     /** Every affix fights for a while, is killed and pays. */
+    /** A thief nobody catches in time is gone a moment later. */
+    public static void thief(GameTestHelper t, Runnable done) {
+        WkMob m = MobSystem.spawn(t.getLevel(), plain().id, t.absolutePos(new BlockPos(2, 1, 2)));
+        m.elite = Elite.only(m, Elite.Affix.LOADED);
+        m.elite.dress(true);
+        m.elite.open = 20 * 32 - 5;
+        t.runAfterDelay(40, () -> {
+            t.assertTrue(m.isRemoved(), "the thief is still here, state " + m.state());
+            done.run();
+        });
+    }
+
     public static void elites(GameTestHelper t, ServerPlayer p, Runnable done) {
         MobDef d = plain();
         Elite.Affix[] all = Elite.Affix.values();

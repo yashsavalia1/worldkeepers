@@ -48,7 +48,7 @@ public final class Net {
         } catch (VersionParsingException e) {
             return null;
         }
-        return "This server plays a newer Worldkeepers, version " + Pack.VERSION + ".\nYour game has " + (heard.contains(Worldkeepers.id("pack/" + theirs)) ? "version " + theirs : "version 0.2.4 or an older one") + ".\n\nUpdate Worldkeepers and come back.\nYour own worlds and your place here are kept.";
+        return "This server plays a newer Worldkeepers, version " + Pack.VERSION + ".\nYour game has " + (heard.contains(Worldkeepers.id("pack/" + theirs)) ? "version " + theirs : "version 0.2.4 or an older one") + ".\n\nUpdate Worldkeepers and join again.\nYour own worlds and your progress here are safe.";
     }
 
     public record Popup(Vec3 pos, String text, int color, float scale) implements CustomPacketPayload {

@@ -165,7 +165,7 @@ final class Museum {
             Fx.launch(p, new Vec3(d.x / far * .95, .35, d.z / far * .95));
             Fx.popup(level, p.position().add(0, 2.3, 0), "WHOOSH!", LIGHT);
             sound(level, p.position(), "sfx.blink", .8f);
-            tell(p, "The light throws you off. Stop it with the Stop Watch and run up.");
+            tell(p, "Use the Stop Watch to stop the light, then run up.");
         }
     }
 

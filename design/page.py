@@ -71,7 +71,7 @@ def uniques(w):
     out = []
     for x in rare.of(w):
         NAMED[x['id']] = x['name']; used.update(i for i, _ in x.get('wants', []) + x.get('r', {}).get('ins', []))
-        out.append({k: v for k, v in dict(id=x['id'], name=x['name'], was=x['was'], kind=x['kind'], type=SETNAME.get(x['kind'], x['kind']), text=x['does'], way=x['way'], where=x['where'], r=x.get('r'), wants=x.get('wants'), says=x.get('says')).items() if v})
+        out.append({k: v for k, v in dict(id=x['id'], name=x['name'], was=x['was'], kind=x['kind'], type=SETNAME.get(x['kind'], x['kind']), text=x['does'], way=x['way'], where=x['where'], r=x.get('r'), wants=x.get('wants'), says=x.get('says'), rarity=x['rarity'], clazz=x['class'].capitalize()).items() if v})
     return out
 def power(w):
     """Damage of the sword and protection of the armor at level 1 to 5, outside of the home world."""
@@ -180,6 +180,10 @@ def pieces(metal):
     return {w: [round(100 * v / sum(s.values())) for v in (s['mine'], s['dungeon'] + s['search'])] for w, s in a.items()}
 LOOT = dict(worlds={w: {d: [[[i, n] for i, n in p.items()] for p in ps] for d, ps in loot.spoils(run, w).items()} for w in plan.WORLDS}, share=pieces(True))
 data = dict(loot=LOOT, travel=dict(stops={w: dict(zip(('name', 'look', 'extra'), s)) for w, s in travel.STOPS.items()}, stones=travel.STONES, gliders=[[i, where] for i, where, _ in travel.GLIDERS], safe=travel.SAFE, hold=travel.HOLD, rest=travel.REST), coins=COINS, farm=FARM, storage=dict(first=storage.FIRST, wood=storage.WOOD, chests=[[f'{w}:{i}', n] for w, i, _, n in storage.CHESTS], steps=[[f'{w}:{i}', *size] for w, i, _, *size in storage.STEPS], toms=[dict(world=w, does=d, main=[f'toms_storage:{i}' for i in a], more=[f'toms_storage:{i}' for i in b]) for w, d, a, b in storage.TOMS]), enchant=dict(basic=[dict(name=b[0], on=enchants.on_text(b[1]), kinds=b[1], levels=b[2], gives=b[3], ours=len(b) > 4) for b in enchants.BASIC], worlds={w: enchants.of(w) for w in plan.WORLDS}, price=enchants.PRICE, apart=enchants.APART, shelves=enchants.SHELVES, town=enchants.TOWN, icons=ICONS, cut=[[enchants.NEO[i][0], why] for i, why in enchants.CUT.items()], kinds=NAME_OF), balance={n: balance.numbers(n) for n in ('today', 'after')}, home=C.HOME, near=C.NEAR, far=C.FAR, decided=html(text), classes=CLASSES, trunk=TRUNK, gates=gates, worlds=out, names={i: name(i) for i in used} | NAMED, colors={i: color(i) for i in used} | {i: color(i.split(':')[0] + ':set_weapon') for i in NAMED}, open=sorted(bad), exports=C.EXPORT)
+for i, n in data['names'].items():  # what only the content files know, like the meats
+    f = GEN.parent / f'assets/{i.split(":")[0]}/lang/en_us.json'
+    if i == n and f.exists(): data['names'][i] = json.loads(f.read_text()).get('item.' + i.replace(':', '.'), n)
+    if data['names'][i] == i: data['names'][i] = i.split(':')[-1].replace('_', ' ').title()
 to = Path(sys.argv[1]) if len(sys.argv) > 1 else C.HERE.parent / 'build/questmap/plan.json'
 dump = lambda v: json.dumps(v, ensure_ascii=False, separators=(',', ':'))
 to.write_text('{' + ',\n'.join(f'"{k}":' + ('[\n' + ',\n'.join(map(dump, v)) + '\n]' if k == 'worlds' else dump(v)) for k, v in data.items()) + '}\n')

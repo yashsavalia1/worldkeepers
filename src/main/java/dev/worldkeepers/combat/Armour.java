@@ -56,7 +56,7 @@ public final class Armour {
 
         /** All four pieces like this one. */
         double strength(ItemStack s) {
-            return world.isEmpty() ? FIRST : Balance.grown(Balance.armor(step), Sets.level(s), Sets.home(s));
+            return world.isEmpty() ? FIRST * Sets.share(s) : Sets.strength(s, Balance.armor(step));
         }
 
         @Override
@@ -68,6 +68,7 @@ public final class Armour {
         @Override
         public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> out, TooltipFlag flag) {
             out.add(Component.literal("All four pieces: " + Math.round(strength(stack)) + " armor").withStyle(ChatFormatting.GRAY));
+            Tips.here(out, "armor", stack);
             if (!world.isEmpty()) Tips.set(out, world, "armor", stack);
         }
     }
@@ -98,13 +99,19 @@ public final class Armour {
 
     /** Points of the plan, the four pieces added up. The game's own armor counts by its points: all of iron is a little weaker than what one begins with, netherite as strong as the set of world 2. */
     static double worn(Player p) {
-        double all = 0;
+        return worth(p)[0];
+    }
+
+    /** For the bar on the screen, on both sides: what the worn armor is worth here, and what it would be worth if none of it were old in this world. The first number is the one that stops hits. */
+    public static double[] worth(Player p) {
+        double here = 0, full = 0;
         for (int i = 0; i < 4; i++) {
             ItemStack s = p.getItemBySlot(SLOTS[i]);
-            if (s.getItem() instanceof Piece a) all += SHARE[i] * a.strength(s);
-            else if (s.getItem() instanceof ArmorItem a) all += foreign(a.getDefense(), a.getToughness());
+            double one = s.getItem() instanceof Piece a ? SHARE[i] * a.strength(s) : s.getItem() instanceof ArmorItem a ? foreign(a.getDefense(), a.getToughness()) : 0;
+            here += one;
+            full += one / Sets.share(s);
         }
-        return all;
+        return new double[]{here, full};
     }
 
     private static double foreign(float points, float toughness) {

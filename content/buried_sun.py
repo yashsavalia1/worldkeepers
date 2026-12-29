@@ -6,12 +6,14 @@ SOOT, EMBER, DAY, PALE, PIPE, RIME = '#1e1a1d', '#f26a1b', '#ffc24a', '#e9dfc9',
 SLAG, BRASS, COAL, HOT, WOOD, IRON = '#3a3134', '#c89a4a', '#2a2427', '#ff8a2a', '#b9a88a', '#5b5a62'
 
 # The river of light runs through the whole cave at height 99, where no road goes it is a deep bed with light in it.
+CROPS = [sc('minecraft:brown_mushroom', .2, 4), sc('farmersdelight:wild_beetroots', .2, 4), sc('farmersdelight:wild_onions', .2, 4)]  # what grows wild here, the same three as in FOOD of design/coins.py
+ASH_CROPS = [sc('minecraft:brown_mushroom', .2, 4), sc('farmersdelight:wild_beetroots', .6, 16), sc('farmersdelight:wild_onions', .6, 16)]  # ash holds no plant, they need one of the spots of other earth
 W = world('buried_sun', 'The Buried Sun', act=1, subtitle='A huge cave with a small sun for a lamp', tint=EMBER, arrival='city',
     gen=gen('cavern', base=112, amp=9, rough=.7, scale=110, roof=240, roof_amp=18, fluid='sunstream', level=99, stone='slagstone', deep='deepslate', edge=1400),
     sky=sky(day=True, time=6000, fog='#4a2d22', sky='#1e1a1d', light=.22, sun=False, fog_near=130, fog_far=440),
     zones=[
         zone('city', 'Stoke, the Warm City', ring(0, 120), top='ash', under='ash', amp=4, base=112, particles='ash', sound='wind',
-             scatter=[sc('ember_rock', .2), sc('light_lily', .3, 2), sc('cinder_grass', .8, 14, on='ash'), sc('waymark', .15), sc('icicle', .4, 2, y='roof'), sc('sootcap', .35, 4)],
+             scatter=[sc('ember_rock', .2), sc('light_lily', .3, 2), sc('cinder_grass', .8, 14, on='ash'), sc('waymark', .15), sc('icicle', .4, 2, y='roof'), sc('sootcap', .35, 4), *ASH_CROPS],
              spawns=[sp('soot_hen', 8, (2, 4)), sp('lantern_snail', 5, (1, 2))]),
         zone('slag_fields', 'The Slag Fields', around('mines', 'slag_fields'), top='scorched_slag', under='slagstone', amp=17, base=112, particles='flame', sound='lava',
              scatter=[sc('slag_pool', .3), sc('ember_rock', .2), sc('ember_crystal', .4, 2), sc('slag_heap', .5), sc('ember_spire', .4), sc('steam_vent', .35), sc('basalt_organ', .3), sc('old_cart', .12), sc('sootcap', .5, 5), sc('chain_stump', .12), sc('cinder_grass', .5, 8)],
@@ -20,11 +22,11 @@ W = world('buried_sun', 'The Buried Sun', act=1, subtitle='A huge cave with a sm
              scatter=[sc('quartz_rock', .35), sc('ice_spike', .5, 3), sc('icicle', .9, 5, y='roof'), sc('frozen_cart', .1), sc('buried_house', .12), sc('waymark', .15), sc('snow', .9, 40)],
              spawns=[sp('rime_crab', 14, (1, 3)), sp('dripper', 11, (1, 2))]),
         zone('light_river', 'The Light River', around('light_river'), top='pale_moss', under='ash', amp=7, base=102, particles='white_ash', sound='wind',
-             scatter=[sc('light_lily', .8, 3), sc('sunwort_wild', .4, 5), sc('lampwood_sprout', .8, 9), sc('lampwood_tree', .4, 2)],
-             spawns=[sp('light_ray', 10, (1, 4)), sp('lantern_snail', 5, (1, 2)), sp('soot_hen', 4, (1, 3))]),
+             scatter=[sc('light_lily', .8, 3), sc('sunwort_wild', .4, 5), sc('lampwood_sprout', .8, 9), sc('lampwood_tree', .4, 2), *CROPS],
+             spawns=[sp('light_ray', 10, (1, 4)), sp('lantern_snail', 5, (1, 2)), sp('soot_hen', 4, (2, 4))]),
         zone('pale_forest', 'The Pale Forest', None, top='pale_moss', under='ash', amp=9, base=112, particles='spore_blossom_air', sound='leaves',
-             scatter=[sc('lampwood_tree', 1, 5), sc('lampwood_giant', .35), sc('light_lily', .4, 2), sc('sunwort_wild', .9, 10), sc('lampwood_sprout', .9, 10), sc('lampwood_fallen', .3), sc('sootcap', .3, 4), sc('brown_mushroom', .4, 3)],
-             spawns=[sp('snuffer', 11, (1, 3)), sp('soot_hen', 7, (1, 3)), sp('lantern_snail', 10, (1, 3))]),
+             scatter=[sc('lampwood_tree', 1, 5), sc('lampwood_giant', .35), sc('light_lily', .4, 2), sc('sunwort_wild', .9, 10), sc('lampwood_sprout', .9, 10), sc('lampwood_fallen', .3), sc('sootcap', .3, 4), sc('brown_mushroom', .4, 3), *CROPS],
+             spawns=[sp('snuffer', 11, (1, 3)), sp('soot_hen', 7, (2, 4)), sp('lantern_snail', 10, (1, 3))]),
     ])
 
 # --- blocks -----------------------------------------------------------------------------------------------------------
@@ -81,7 +83,7 @@ item('sun_lantern', 'Sun Lantern', 'lamp', [BRASS, DAY, EMBER], 'Click it.', kin
 food('pipe_soup', 'Sunwort Soup', 'bowl', ['#e8b84a', '#5a3a30'], 8, .9)
 accessory('burnt_ear_cuff', 'Moth Earring', 'ring', ['#8a5a40', '#c4573a'], effect='buried_sun:cuff', text='Crouch, and enemies near you glow, even through walls.')
 accessory('kings_seal', "King's Ring", 'seal', [RIME, BRASS], effect='buried_sun:seal', slot='ring', text='Stand still and nothing pushes you. You take a quarter less.')
-accessory('night_bell', "Grandmother's Little Bell", 'bell', [BRASS, DAY], effect='buried_sun:bell', slot='amulet', text='Once a minute, when you are nearly down, enemies near you stand still for three seconds.')
+accessory('night_bell', "Grandmother's Little Bell", 'bell', [BRASS, DAY], effect='buried_sun:bell', slot='amulet', text='At low health, freezes nearby mobs for 3 seconds. Once a minute.')
 import buried_sun_gear  # noqa: E402,F401
 import buried_sun_extra  # noqa: E402,F401
 
@@ -126,7 +128,7 @@ mob('dripper', 'Dripper', hits=3, speed=1.1, voice='bell', gesture='shell', move
     body=[P('body', (0, 6, 0), [B((-4, 10, -4), (8, 6, 8), '#cfe8f2', 'glass'), B((-3, 3, -3), (6, 7, 6), RIME, 'glass'), B((-2, -2, -2), (4, 5, 4), '#86b4cc', 'glass'), B((-1, -5, -1), (2, 3, 2), '#ffffff', 'plain'), B((-2.5, 11, -4.4), (2, 2, 1), '#123a5a', 'eyes', True), B((.5, 11, -4.4), (2, 2, 1), '#123a5a', 'eyes', True)], role='body')]
          + [p for a, z in (('a', -2), ('b', 0), ('c', 2)) for p in pair('leg_' + a, 4, 18, z, [((0, 0, -.5), (6, 1, 1), '#6a9ab4', 'plain'), ((5, -16, -.5), (1, 17, 1), '#6a9ab4', 'plain')], 'leg', None, (0, z * 14, 0))],
     traits=['ambush', 'climbs', 'weak:fire'], attacks=[atk('leap', windup=18, cooldown=70, range=7, radius=2.5, power=1.1, tell='DRIP', color=RIME)],
-    drops=[('rime_shard', 1, 2, .9)], text='An icicle with legs. It hangs from the roof and jumps down. Fire hurts it more.')
+    drops=[('rime_shard', 1, 2, .9)], text='Drops from the ceiling. Weak to fire.')
 
 mob('bellows_toad', 'Bellows Toad', hits=5, speed=.7, move='hop', voice='growl', gesture='spit',
     body=[P('body', (0, 8, 2), [B((-10, -7, -8), (20, 13, 18), '#6a4a38', 'skin'), B((-8, 6, -4), (16, 3, 12), '#5a3c2e', 'spots')], role='body'),
@@ -134,7 +136,7 @@ mob('bellows_toad', 'Bellows Toad', hits=5, speed=.7, move='hop', voice='growl',
           P('jaw', (0, 12, -4), [B((-9, 0, -8), (18, 5, 10), '#6a4a38', 'skin'), B((-9, 0, -8.4), (18, 1, 1), '#2a1a16', 'plain'), B((-9, 5, -6), (5, 4, 5), '#8a6248', 'skin'), B((4, 5, -6), (5, 4, 5), '#8a6248', 'skin'), B((-8, 6, -6.5), (3, 2, 1), DAY, 'eyes', True), B((5, 6, -6.5), (3, 2, 1), DAY, 'eyes', True), B((-2, 2, -10), (4, 3, 3), BRASS, 'metal')], role='head')]
          + legs4(9, 5, 6, 5, '#5a3c2e', 'skin', '#4a3026'),
     traits=['weak:spit'], attacks=[atk('pull', windup=24, cooldown=90, range=9, radius=9, power=.2, tell='FFFFT', color='#c49a6a'), atk('push', windup=18, cooldown=80, range=5, radius=5, power=1, tell='HONK', color=EMBER)],
-    drops=[('leather', 1, 2, .7), ('slime_ball', 0, 2, .3)], text='It breathes in and pulls you close, then it blows you away. Hit it while it breathes in.')
+    drops=[('leather', 1, 2, .7), ('slime_ball', 0, 2, .3)], text='Pulls you in, then blows you away. Hit it while it pulls.')
 
 mob('stoker', 'Stoker', hits=6, speed=.8, voice='metal', gesture='throw', size=1.25,
     body=[P('body', (0, 12, 0), [B((-8, -4, -7), (16, 18, 14), '#5a4a48', 'rust'), B((-8.5, 0, -7.5), (17, 2, 15), BRASS, 'metal'), B((-8.5, 9, -7.5), (17, 2, 15), BRASS, 'metal'), B((-4, 3, -7.6), (8, 5, 1), EMBER, 'glow', True), B((-3, 3, -8), (1, 5, 1), SOOT, 'plain'), B((0, 3, -8), (1, 5, 1), SOOT, 'plain'), B((3, 3, -8), (1, 5, 1), SOOT, 'plain')], role='body'),
@@ -163,23 +165,23 @@ mob('gimbal', 'Gimbal', hits=5, speed=1.0, move='float', voice='bell', gesture='
     body=[P('core', (0, 14, 0), [B((-3, -3, -3), (6, 6, 6), DAY, 'glow', True), B((-2, 3, -2), (4, 3, 4), EMBER, 'glow', True), B((-2, -1, -3.4), (1, 2, 1), SOOT, 'plain'), B((1, -1, -3.4), (1, 2, 1), SOOT, 'plain')], role='bob')]
          + [P(f'ring{i}', (0, 14, 0), [B((-r, -r, -1), (2 * r, 2, 2), c, 'metal'), B((-r, r - 2, -1), (2 * r, 2, 2), c, 'metal'), B((-r, -r, -1), (2, 2 * r, 2), c, 'metal'), B((r - 2, -r, -1), (2, 2 * r, 2), c, 'metal')], rot=rot, role='spin') for i, (r, c, rot) in enumerate(((7, BRASS, (0, 0, 0)), (10, '#a87a3a', (90, 0, 0)), (13, '#e0b86a', (0, 90, 0))))],
     traits=['guards', 'weak:charge'], attacks=[atk('charge', windup=24, cooldown=80, range=12, speed=1.1, length=11, tell='WHIRR', color=DAY), atk('beam', windup=26, cooldown=140, range=14, length=13, sweep=40, ticks=30, power=.5, tell='TICK', color=EMBER)],
-    drops=[('copper_ingot', 1, 3, .7), ('gold_nugget', 0, 3, .4)], text='A flame in three brass rings. Hit it when the rings stand still.')
+    drops=[('copper_ingot', 1, 3, .7), ('gold_nugget', 0, 3, .4)], text='Hit it when its rings stand still.')
 
 mob('unlit', 'The Unlit', hits=6, speed=.9, voice='paper', gesture='throw', size=1.1,
     body=person('#e8e4d8', '#e8e4d8', '#efe9dc', '#dcd6c6', style='apron') + [P('lamp', (7, 8, -7), [B((-3, -6, -3), (6, 1, 6), '#2f5d8c', 'chalk'), B((-3, 0, -3), (6, 1, 6), '#2f5d8c', 'chalk'), B((-3, -5, -3), (1, 5, 1), '#2f5d8c', 'plain'), B((2, -5, -3), (1, 5, 1), '#2f5d8c', 'plain'), B((-3, -5, 2), (1, 5, 1), '#2f5d8c', 'plain'), B((2, -5, 2), (1, 5, 1), '#2f5d8c', 'plain')], role='sway')],
     traits=['blanks', 'invisible_far'], attacks=[atk('melee', windup=20, cooldown=50, range=2.8, tell='...', color='#2f5d8c'), atk('zone', windup=26, cooldown=130, range=9, radius=3, ticks=60, every=15, look='white_ash', power=.4, color='#efe9dc')],
-    drops=[('ink_sac', 1, 2, .8), ('minecraft:paper', 0, 2, .4)], text='A guard made of paper. You see it only when it is close.')
+    drops=[('ink_sac', 1, 2, .8), ('minecraft:paper', 0, 2, .4)], text='A paper guard. Only visible up close.')
 
 mob('slagback', 'Slagback', mood='neutral', hits=9, speed=.45, voice='growl', gesture='shell',
     body=[P('body', (0, 8, 0), [B((-9, -2, -10), (18, 5, 20), '#5a4a42', 'skin'), B((-11, 3, -12), (22, 6, 24), SLAG, 'stone'), B((-9, 9, -9), (18, 5, 18), '#2e272a', 'stone'), B((-5, 14, -5), (10, 3, 10), SLAG, 'stone'), B((-11.3, 5, -8), (22.6, 1, 16), EMBER, 'glow', True)], role='body'),
           P('head', (0, 9, -11), [B((-4, -3, -8), (8, 7, 9), '#6a564c', 'skin'), B((-3, -2, -10), (6, 3, 2), '#5a4a42', 'skin'), B((-4.4, 1, -6), (1, 2, 2), SOOT, 'eyes'), B((3.4, 1, -6), (1, 2, 2), SOOT, 'eyes')], role='head')] + legs4(8, 6, 8, 5, '#5a4a42', 'skin', '#3a302c'),
     traits=['front_armour'], attacks=[atk('slam', windup=30, cooldown=100, range=3, radius=3.5, rings=1, tell='HMPH')], drops=[('slag_shard', 3, 3, 1)],
-    text='A big calm turtle with a black shell. Its front is hard, hit it from behind.')
+    text='A big calm turtle. Hit it from behind.')
 
 mob('soot_hen', 'Soot Hen', mood='calm', hits=2, hurts='light', voice='bird', size=.9,
     body=[P('body', (0, 7, 0), [B((-5, -3, -5), (10, 9, 11), COAL, 'feathers'), B((-4, 6, -4), (8, 2, 8), '#3a3236', 'feathers')], role='body'), P('head', (0, 13, -4), [B((-2, 0, -3), (4, 5, 4), '#3a3236', 'feathers'), B((-1, 1, -5), (2, 2, 2), BRASS, 'plain'), B((-.5, 5, -2), (1, 2, 3), '#c4573a', 'plain'), B((-2.3, 3, -2), (1, 1, 1), DAY, 'eyes', True), B((1.3, 3, -2), (1, 1, 1), DAY, 'eyes', True)], role='head')]
          + pair('leg', 2, 4, 0, [((-.5, -4, -.5), (1, 4, 1), BRASS, 'plain'), ((-1.5, -4, -2), (3, 1, 3), BRASS, 'plain')], 'leg') + pair('wing', 5, 10, 0, [((0, -4, -3), (1, 6, 7), SOOT, 'feathers')], 'wing', 'body'),
-    drops=[('feather', 1, 2, .6), ('coal', 1, 1, .5)], text='It lays coal.')
+    drops=[('raw_soot_hen', 2, 3, 1), ('feather', 1, 2, .6), ('coal', 1, 1, .5)], text='It lays coal. Drops Raw Soot Hen.')
 
 mob('lantern_snail', 'Lantern Snail', mood='calm', hits=2, hurts='light', speed=.25, voice='bug', traits=['leaves:glow_lichen'],
     body=[P('body', (0, 0, 0), [B((-3, 0, -9), (6, 3, 18), '#a89a78', 'skin'), B((-2.5, 3, -9), (5, 3, 4), '#a89a78', 'skin')], role='body'), P('shell', (0, 3, 2), [B((-5, 0, -5), (10, 9, 10), BRASS, 'metal'), B((-4, 1, -5.4), (8, 7, 11), DAY, 'glow', True), B((-2, 9, -2), (4, 2, 4), '#4b3a26', 'metal')], role='sway')]
@@ -202,7 +204,7 @@ mob('lamplighter', 'Lamplighter', hits=6, speed=1.05, voice='wood', gesture='thr
     drops=[('coal', 1, 3, .6), ('stoke_lantern', 1, 1, .4)], text='It lights every lamp, and it thinks you are one.')
 
 # --- the three minibosses and the boss. What they drop stands in the plan ------------------------------------------------
-miniboss('old_grist', 'The Drill Machine', 'It still works', tip='Stand in front of a wall and step aside when it drives at you. The drill gets stuck. Hit it from behind.', hits=45, speed=.9, voice='metal', gesture='charge', size=1.7, arena=14, box=(3.4, 3.2),
+miniboss('old_grist', 'The Drill Machine', 'It still works', tip='Dodge its charge in front of a wall. The drill gets stuck. Hit it from behind.', hits=45, speed=.9, voice='metal', gesture='charge', size=1.7, arena=14, box=(3.4, 3.2),
     body=[P('body', (0, 6, 0), [B((-9, 0, -8), (18, 14, 26), '#6d5550', 'rust'), B((-10, 2, -6), (20, 2, 22), BRASS, 'metal'), B((-6, 14, 4), (12, 8, 12), '#4b3a3a', 'metal'), B((-7, 22, 3), (14, 2, 14), '#8a5a40', 'rust'), B((-4, 16, 3.6), (8, 4, 1), DAY, 'glow', True), B((-3, 14, -5), (6, 9, 6), '#3a3033', 'metal'), B((-2, 23, -4), (4, 1, 4), EMBER, 'glow', True)], role='body'),
           P('drill', (0, 13, -9), [B((-8, -8, -4), (16, 16, 5), '#8a7a6a', 'metal'), B((-6, -6, -9), (12, 12, 5), '#a89a8a', 'stripes'), B((-4, -4, -14), (8, 8, 5), '#8a7a6a', 'metal'), B((-2, -2, -19), (4, 4, 5), '#cfc4b4', 'metal'), B((-1, -1, -22), (2, 2, 3), '#ffffff', 'metal')], role='spin')]
          + [p for i, z in enumerate((-4, 5, 14)) for p in pair(f'wheel{i}', 9, 4, z, [((0, -4, -4), (3, 8, 8), '#3a3033', 'metal'), ((3, -1, -1), (1, 2, 2), BRASS, 'metal')], 'spin')],
@@ -212,7 +214,7 @@ miniboss('old_grist', 'The Drill Machine', 'It still works', tip='Stand in front
             phase(.5, [atk('charge', windup=25, cooldown=50, range=22, speed=1.8, length=22, power=1.3, tell='STAND CLEAR!', color=EMBER), atk('rain', windup=30, cooldown=120, range=16, count=9, radius=9, look='slagstone', power=.9, tell='MIND YOUR HEADS'), atk('melee', windup=20, cooldown=60, range=4, arc=80, tell='GRIND')], say='FASTER!')],
     text='Let it drill into the wall. Then go round the back.')
 
-miniboss('the_index', 'The Walking Bookshelf', 'Quiet, please', tip='Fire hurts it twice as much. Lines on the floor glow before it throws books: step out of them.', hits=45, speed=.8, voice='wood', gesture='shell', size=1.6, arena=15, box=(2.8, 4.4),
+miniboss('the_index', 'The Walking Bookshelf', 'Quiet, please', tip='Fire deals double damage. Step off the glowing lines before it throws books.', hits=45, speed=.8, voice='wood', gesture='shell', size=1.6, arena=15, box=(2.8, 4.4),
     body=[P('body', (0, 6, 0), [B((-13, 0, -7), (26, 34, 14), '#7a5a40', 'wood'), B((-14, 34, -8), (28, 3, 16), '#5a3c2e', 'wood'), B((-14, -2, -8), (28, 3, 16), '#5a3c2e', 'wood')], role='body')]
          + [P(f'drawer{i}', (x, y, -7), [B((-5.5, 0, -2 - i % 3 * 2), (11, 6, 3 + i % 3 * 2), '#a07a54', 'wood'), B((-1.5, 2, -3 - i % 3 * 2), (3, 2, 1), BRASS, 'metal'), B((-3, 4, -2.3 - i % 3 * 2), (6, 1.5, 1), PALE, 'letters')], 'body', role='bob') for i, (x, y) in enumerate(((-6.5, 9), (6.5, 9), (-6.5, 16), (6.5, 16), (-6.5, 30), (6.5, 30)))]
          + [P('face', (0, 28, -7), [B((-7, -4, -1.5), (5, 5, 2), PALE, 'eyes'), B((2, -4, -1.5), (5, 5, 2), PALE, 'eyes'), B((-6, -9, -1.5), (12, 2, 2), SOOT, 'plain')], 'body')] + legs4(10, 5, 4, 5, '#5a3c2e', 'wood')
@@ -223,7 +225,7 @@ miniboss('the_index', 'The Walking Bookshelf', 'Quiet, please', tip='Fire hurts 
             phase(.45, [atk('lines', windup=26, cooldown=70, range=16, count=5, length=16, width=2, power=1, tell='G TO Z', color=BRASS), atk('shoot', windup=16, cooldown=45, range=18, look='paper', count=11, spread=90, speed=1.2, power=.6, tell='SEE ALSO', color=PALE), atk('slam', windup=28, cooldown=100, range=6, radius=7, rings=2, power=1.1, tell='THUD')], say='YOUR BOOKS ARE LATE!')],
     text='A bookcase as high as a house. It throws books.')
 
-miniboss('king_upstairs', 'The Frozen King', 'He holds the door shut', tip='Hide behind a pillar when the wind howls. Then click your Sun Lantern next to him: he cannot move for a moment.', hits=75, speed=.85, voice='ghost', gesture='throw', size=1.5, box=(1.4, 3.2), arena=14,
+miniboss('king_upstairs', 'The Frozen King', 'He holds the door shut', tip='Hide behind a pillar when the wind howls. Click your Sun Lantern next to him to stun him.', hits=75, speed=.85, voice='ghost', gesture='throw', size=1.5, box=(1.4, 3.2), arena=14,
     body=person('#9fb8c8', '#e8f2f8', '#6a7a90', '#4a5668', style='armour', hair_style='beard')
          + [P('crown', (0, 32, 0), [B((-5, 0, -5), (10, 3, 10), BRASS, 'metal'), B((-5, 3, -5), (2, 3, 2), '#cfe8f2', 'glass'), B((3, 3, -5), (2, 3, 2), '#cfe8f2', 'glass'), B((-1, 3, -5), (2, 5, 2), RIME, 'glass'), B((-5, 3, 3), (2, 4, 2), RIME, 'glass'), B((3, 3, 3), (2, 4, 2), RIME, 'glass'), B((-1, 1, -5.5), (2, 2, 1), HOT, 'glow', True)], 'head'),
             P('shield', (-8, 14, -5), [B((-8, -14, -2), (15, 30, 3), '#7a8aa0', 'metal'), B((-9, -15, -1), (17, 4, 3), RIME, 'glass'), B((-9, 13, -1), (17, 4, 3), '#cfe8f2', 'glass'), B((-3, -2, -3), (5, 6, 1), DAY, 'metal'), B((-7, -20, -1), (3, 6, 2), '#dff2fa', 'glass'), B((2, -18, -1), (3, 5, 2), '#dff2fa', 'glass')], role='sway'),
@@ -235,7 +237,7 @@ miniboss('king_upstairs', 'The Frozen King', 'He holds the door shut', tip='Hide
             phase(.25, [atk('custom', windup=44, cooldown=80, range=60, hook='buried_sun:draught', power=.7, tell='WHEEEEE', color='#cfe8f2'), atk('melee', windup=20, cooldown=50, range=4, arc=130, power=1, tell='BACK', color=RIME), atk('charge', windup=32, cooldown=110, range=20, speed=1.5, length=18, power=1.2, tell='SHOVE', color=RIME)], say='COLDER!')],
     text='He froze, and he did not stop.')
 
-boss('sunkeeper', 'The Sunkeeper', 'She keeps all the heat', tip='The floor glows before it burns, so stand on the dark rings. Click your Sun Lantern next to her: she stops for a moment.', hits=150, speed=.9, voice='ghost', gesture='throw', size=1.7, box=(2, 5.6), arena=34, move='float',
+boss('sunkeeper', 'The Sunkeeper', 'She keeps all the heat', tip='Stand on the dark rings when the floor glows. Click your Sun Lantern next to her to stun her.', hits=150, speed=.9, voice='ghost', gesture='throw', size=1.7, box=(2, 5.6), arena=34, move='float',
     body=[P('body', (0, 20, 0), [B((-3, -16, -3), (6, 42, 6), '#fff0b8', 'glow', True)] + [B((-w, y, -w), (2 * w, 3, 2 * w), c, 'metal') for y, w, c in ((-18, 9, BRASS), (-13, 8, '#a87a3a'), (-8, 7, BRASS), (-3, 6, '#a87a3a'), (2, 6, BRASS), (7, 7, '#a87a3a'), (12, 8, BRASS), (17, 9, '#e0b86a'))], None, (12, 0, 0), 'body'),
           P('shawl', (0, 40, 0), [B((-11, -3, -7), (22, 5, 14), '#7a5a70', 'cloth'), B((-10, -14, 5), (20, 12, 2), '#7a5a70', 'cloth')], 'body', role='sway'),
           P('head', (0, 43, -6), [B((-5, 0, -5), (10, 10, 10), '#fff8dc', 'glow', True), B((-6, 8, -6), (12, 4, 12), '#e8e2d4', 'cloth'), B((-6, -1, -6), (12, 2, 12), BRASS, 'metal'), B((-6, 0, 3), (12, 9, 3), '#e8e2d4', 'cloth')], role='head'),

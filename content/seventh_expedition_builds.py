@@ -415,7 +415,7 @@ def trench_piece(g):
 # --- where things stand -------------------------------------------------------------------------------------------------
 site('camp', 'The White Flag Camp', 0, at=(0, 262), pad=8, icon='camp', safe=True, known=True, hint='Safe. Everything you need stands around the square.')
 site('machine_hall', 'The Machine Hall', 0, 0, pad=8, icon='boss', known=True, hint='The round iron hall with nine pipes. The altar stands inside.')
-site('army_camps', 'The Six Army Camps', 0, at=(0, 0), rise=0, pad=4, icon='camp', road=False, known=True, hint='Six camps around the machine. Each has a chest, and a scrap heap behind the tents.')
+site('army_camps', 'The Six Army Camps', 0, at=(0, 0), rise=0, pad=4, icon='camp', road=False, known=True, hint='6 camps, each with a chest and a scrap heap behind the tents.')
 site('no_mans_land', "No Man's Land", 400, 235, pad=12, icon='ruin', known=True, hint='Search the eight wrecked war machines.')
 site('army_farm', 'The Army Farm', 390, 140, pad=10, icon='village', known=True, hint='Long rows of Camp Wheat, and big frogs in the ditches.')
 site('flooded_trench', 'The Flooded Trench', 345, 105, pad=10, icon='ruin', known=True, hint='Good fishing. Iron crabs live here.')

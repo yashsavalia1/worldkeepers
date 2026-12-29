@@ -169,7 +169,7 @@ final class Raid extends Happening {
         t.putLongArray("ways", c.ways.stream().mapToLong(BlockPos::asLong).toArray());
         t.putLong("until", EventsSystem.clock(s) + 10 * EventsSystem.MINUTE);
         EventsSystem.say(s, "Raid", "Thieves are after nine sacks of food in " + Hunt.world(party.ns) + ", at " + c.at.getX() + " / " + c.at.getZ() + ". Go there and stop them. You get marks and " + Goods.metalName(party.ns)
-                + ". The way is in your journal (J). It starts when you get there. After ten minutes they are gone.", true);
+                + ". The way is in your journal (J). You have 10 minutes to get there.", true);
         return true;
     }
 

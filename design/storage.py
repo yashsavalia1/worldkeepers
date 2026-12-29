@@ -12,8 +12,8 @@ CHESTS = [('firstmark', 'steel_chest', 'firstmark_steel', 54), ('museum', 'brass
 # world, what one can do from then on, its parts, small things beside it
 TOMS = [
     ('firstmark', 'Search all your chests in one list. Take items out or put them away.', ['inventory_connector', 'storage_terminal'], ['trim', 'inventory_proxy', 'inventory_configurator', 'filing_cabinet', 'open_crate']),
-    ('museum', 'Craft on the screen using items from your chests. Connect chests in other rooms and let farms and machines store items automatically.', ['crafting_terminal', 'wireless_terminal', 'inventory_cable', 'inventory_cable_connector', 'inventory_interface', 'basic_inventory_hopper'], ['item_filter', 'polymorphic_item_filter', 'tag_item_filter', 'level_emitter']),
-    ('workshop', 'Access your storage from anywhere in any world. Beat the Iron Giant and use his Workshop Core. No beacon needed.', ['adv_wireless_terminal'], []),
+    ('museum', 'Craft with items in your chests. Connect other rooms, farms and machines to store items automatically.', ['crafting_terminal', 'wireless_terminal', 'inventory_cable', 'inventory_cable_connector', 'inventory_interface', 'basic_inventory_hopper'], ['item_filter', 'polymorphic_item_filter', 'tag_item_filter', 'level_emitter']),
+    ('workshop', 'Open your storage from anywhere, in any world. Needs the Workshop Core from the Iron Giant.', ['adv_wireless_terminal'], []),
 ]
 METAL = dict(firstmark='firstmark_steel', museum='brass_sheet', workshop='tack_sheet')
 CHAIN = dict(crafting_terminal='storage_terminal', wireless_terminal='storage_terminal', adv_wireless_terminal='wireless_terminal')

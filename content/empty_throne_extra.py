@@ -1,6 +1,7 @@
 """The special weapons of this world. Owner: extras."""
 from wk import *  # noqa: F403
 from all_extra import extra
+from meats import dish, meat
 
 GREEN, GILT, WINE, HEARTH, WARD, PAPER, BLUE, INK = '#2f5a46', '#b79a5b', '#6b2a3a', '#8d9299', '#1f2a44', '#efe9dc', '#2f5d8c', '#2b2a28'
 CHALK, SKIN, WAX, BRASS, GREY = '#f4f1e8', '#d8b095', '#ece0c0', '#c79a4a', '#9a9a9a'
@@ -11,3 +12,9 @@ extra('which_door', ['#c79a4a', '#7a3a2a', '#ffd98a'], 150, [B((-1, -5, -1), (2,
 extra('best_umbrella', [GREEN, '#5d3d25', GILT], 280, [B((-.8, -14, -.8), (1.6, 40, 1.6), '#5d3d25', 'wood'), B((-1, -17, -1), (5, 2, 2), '#7a5233', 'wood'), B((3, -16, -1), (2, 4, 2), '#7a5233', 'wood'), B((-3, 6, -3), (6, 6, 6), GREEN, 'cloth'), B((-2.4, 12, -2.4), (4.8, 8, 4.8), '#386a53', 'cloth'), B((-1.6, 20, -1.6), (3.2, 5, 3.2), GREEN, 'cloth'), B((-3.3, 6, -3.3), (6.6, 1, 6.6), GILT, 'metal'), B((-.5, 25, -.5), (1, 8, 1), GILT, 'metal')], 'empty_throne')
 extra('first_line', [CHALK, '#d9a23c', BLUE], 260, [B((-1.5, -10, -1.5), (3, 12, 3), '#d9a23c', 'stripes'), B((-1.7, -12, -1.7), (3.4, 2, 3.4), '#d88a8a', 'plain'), B((-6, 2, -1.5), (12, 2, 3), GILT, 'metal'), B((-2.5, 4, -.8), (5, 26, 1.6), CHALK, 'chalk'), B((2, 6, -.5), (2, 22, 1), BLUE, 'plain', glow=True), B((-1.5, 30, -.7), (3, 3, 1.4), CHALK, 'chalk'), B((-.5, 33, -.5), (1, 3, 1), BLUE, 'plain', glow=True)], 'empty_throne')
 extra('paper_dart', [PAPER, '#c6d5e2', '#b5402f'], 200, [B((-.5, -8, -1), (1, 18, 3), PAPER, 'letters'), B((-6, -8, -.3), (5.5, 9, .6), PAPER, 'letters'), B((.5, -8, -.3), (5.5, 9, .6), PAPER, 'letters'), B((-3.5, 1, -.3), (3, 5, .6), '#c6d5e2', 'paper'), B((.5, 1, -.3), (3, 5, .6), '#c6d5e2', 'paper'), B((-.5, 9, -.5), (1, 3, 1), '#b5402f', 'plain')], 'empty_throne')
+
+# what the animal of this world gives: raw, cooked, a dish. Name, hunger, saturation, colors, picture. The dish: effect, its text, what goes into it
+meat('raw_goose', 'Raw Goose', 3, 0.3, ['#eeb39c', '#f4ead2'], '.ee.......ee..|.fed.....def..|..d3.....3d...|...33...33....|..3443334443..|.344544444433.|34455544444433|34555444444332|34454444443332|34444444433332|.344444433332.|..3333333322..|....222222....')
+meat('roast_goose', 'Roast Goose', 8, 0.8, ['#c06a26', '#f4ead2'], '.ee.......ee..|.fed.....def..|..d3.....3d...|...33...32....|..3443334432..|.345543444332.|34555433443332|34554333433322|34443343333322|33433333333221|.333333332221.|..2222222221..|....111111....', of='raw_goose')
+dish('royal_roast', 'Royal Roast', 12, 0.9, ['#c06a26', '#f4ead2', '#5f9a3c', '#e2b23a', '#c8402f'], '..ee.....ee...|..fd.....df...|...3.....3....|..343...343...|.345433344432.|.455544443332.|34554443433332|34444433333322|33444333333322|.D333333332DE.|DEEDW222DEDWED|yyxDDxxxxDDxyy|xyyyxxxxxxyyyx|..vwwwwwwwwv..',
+     ('absorption', 180, 1), '4 golden hearts for 3 minutes.', ['roast_goose', 'dock_leaf', 'minecraft:potato'])

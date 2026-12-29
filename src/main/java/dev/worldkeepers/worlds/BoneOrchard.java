@@ -159,7 +159,7 @@ public final class BoneOrchard {
         for (int x = -1; x <= 1; x++) for (int i = 0; i < (wall ? WALL : LONG); i++) any |= Grown.of(p.server).put(p, wall ? feet.relative(d, 2).relative(side, x).above(i) : feet.below().relative(d, i + 1).relative(side, x));
         p.getCooldowns().addCooldown(stack.getItem(), any ? 12 : 6);
         sound(level, p.position(), any ? "sfx.hit_bone" : "sfx.deny", 1, .7f);
-        if (!any) tell(p, "No room for a bone here. Stand at the edge of a gap and look across.");
+        if (!any) tell(p, "No room for a bone bridge. Stand at a gap and look across.");
         else Hooks.signal(p, "used:" + id("bone_grower"));
         return true;
     }

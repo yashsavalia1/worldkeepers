@@ -368,7 +368,7 @@ public final class Ride {
                 Hooks.signal(p, "ride:dodge");
                 if (belt(p).getBoolean("rolled")) return;
                 belt(p).putBoolean("rolled", true);
-                p.sendSystemMessage(Component.literal("Marta Hask throws horseshoes at her apprentices. The ones who stay have learned to roll.").withColor(0xE8E4DA));
+                p.sendSystemMessage(Component.literal("Nice roll! Marta Hask teaches it by throwing horseshoes.").withColor(0xE8E4DA));
             }
             case "mode" -> {
                 switch (d.arg()) {
@@ -542,7 +542,7 @@ public final class Ride {
     static boolean call(ServerPlayer p, Rider r, Kind kind) {
         ServerLevel level = p.serverLevel();
         long left = r.rest - p.server.overworld().getGameTime();
-        String why = kind != Kind.WALKER && !owns(p, kind) ? "You have no animal to ride yet. Beat the last boss of a world."
+        String why = kind != Kind.WALKER && !owns(p, kind) ? "Beat the last boss of a world to get an animal to ride."
                 : left > 0 && left <= REST ? kind.title + " is resting. " + (left / 20 + 1) + " seconds."
                 : p.isPassenger() ? "You are sitting on something already."
                 : boss(level, p.position(), kind) ? "It hears you, and won't come near that thing." : null;

@@ -213,7 +213,7 @@ public final class TradesSystem {
         boolean first = Kept.of(p.server).waiting(p.getUUID()) == 0;
         String name = s.getHoverName().getString();
         Kept.of(p.server).owe(p.server, p.getUUID(), s, "");
-        if (first) p.sendSystemMessage(Component.literal("Your pockets are full. " + name + " is kept for you, and comes as soon as there is room.").withColor(0xF2C14E));
-        else tell(p, "Your pockets are full. That is kept for you as well.");
+        if (first) p.sendSystemMessage(Component.literal("Your inventory is full. " + name + " is kept until you have room.").withColor(0xF2C14E));
+        else tell(p, "Your inventory is full. This is kept too.");
     }
 }

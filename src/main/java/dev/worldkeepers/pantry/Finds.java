@@ -172,12 +172,12 @@ public final class Finds {
     private record Sample(String id, int n, int bosses, String good) {}
 
     private static final List<Sample> SAMPLES = List.of(
-            new Sample("bee_jar", 2, 1, "Good in a fight: throw it at enemies, and five bees sting them for you."),
-            new Sample("tea_for_two", 2, 1, "Good when you are hurt: drink it and it heals you, more with a friend or a pet near you."),
-            new Sample("treasure_map", 1, 1, "Good for loot: use it, walk to the X, dig there and open the chest."),
-            new Sample("scarecrow", 1, 3, "Good when there are too many: enemies hit it and not you, then it blows up."),
-            new Sample("pocket_cage", 2, 3, "Good for help: throw it at a small or weak enemy to catch it. Throw it again, and it fights for you for a minute."),
-            new Sample("merchant_bell", 1, 3, "Good for shopping: ring it, and Pell Quickly comes and sells you more things like the ones in the parcels."));
+            new Sample("bee_jar", 2, 1, "Throw it at mobs and 5 bees sting them."),
+            new Sample("tea_for_two", 2, 1, "Drink it to heal. It heals more with a friend or pet near you."),
+            new Sample("treasure_map", 1, 1, "Use it, walk to the X and dig up the treasure."),
+            new Sample("scarecrow", 1, 3, "Mobs attack it instead of you. Then it blows up."),
+            new Sample("pocket_cage", 2, 3, "Throw to catch a small or weak mob, throw again and it fights for you for 1 minute."),
+            new Sample("merchant_bell", 1, 3, "Ring it and Pell Quickly comes to sell you more things like the samples."));
 
     /** One kind at a time, in a quiet minute, never before the first boss. */
     public static void parcel(ServerPlayer p) {

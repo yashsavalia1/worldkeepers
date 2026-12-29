@@ -6,27 +6,28 @@ GREEN, GILT, WINE, HEARTH, WARD, PAPER, BLUE, INK = '#2f5a46', '#b79a5b', '#6b2a
 CHALK, SKIN, WAX, BRASS, GREY = '#f4f1e8', '#d8b095', '#ece0c0', '#c79a4a', '#9a9a9a'
 
 # Town, throne and garden in the middle. Around them the four kinds of land come again and again, each around the places that belong to it.
+CROPS = [sc('farmersdelight:wild_onions', .2, 4), sc('farmersdelight:wild_potatoes', .2, 4), sc('minecraft:pumpkin', .12)]  # what grows wild here, the same three as in FOOD of design/coins.py
 world('empty_throne', 'The Royal Palace', act=4, subtitle='A huge palace under the stars, and its throne is empty',
     gen=gen('hills', base=66, amp=10, rough=.3, scale=130, stone='ledger_brick', deep='ledger_brick', edge=1300),
     sky=sky(day=False, time=18000, fog='#2e2a4e', sky='#101634', haze='#e07a3c', aurora=('#ffb060', '#8a5ad0'), stars=True, light=.45, sun=False, fog_near=260, fog_far=900),
     arrival='gatehouse', tint='#2f5a46', zones=[
         zone('garden', 'The Palace Garden', ring(0, 185), 'night_lawn', 'letter_peat', amp=2, base=66, grass='#35654f', sound='night',
-             scatter=[sc('hedge_ball', .7, 2), sc('park_bench', .3), sc('park_lamp', .45), sc('patience_dock', .6, 3), sc('visitor_statue', .12), sc('queue_daisy', .8, 6), sc('short_grass', .9, 10)],
+             scatter=[sc('hedge_ball', .7, 2), sc('park_bench', .3), sc('park_lamp', .45), sc('patience_dock', .6, 3), sc('visitor_statue', .12), sc('queue_daisy', .8, 6), sc('short_grass', .9, 10), *CROPS],
              spawns=[sp('queue_goose', 7, (2, 5)), sp('footstool', 4, (1, 2)), sp('stair_sweep', 3, (1, 2))]),
         zone('cold_hills', 'The Cold Hills', around('court_sky'), 'heights_turf', 'letter_peat', amp=20, base=76, grass='#6f7f78', particles='snow', sound='wind',
              scatter=[sc('cold_hearthside', .35), sc('sunk_slab', .3), sc('broken_column', .3, 2), sc('bare_tree', .35), sc('chimney_alone', .16), sc('gold_rock', .25), sc('snow', .9, 24), sc('dead_bush', .3, 2)],
              spawns=[sp('kneeler', 4, 1), sp('stair_sweep', 5, (1, 2)), sp('candlecrab', 4, (1, 2))]),
         zone('dark_valley', 'The Dark Valley', around('dark_valley', 'court_night'), 'hollow_moss', 'letter_peat', amp=6, base=56, grass='#26415a', particles=('glow', .01), sound='night',
-             scatter=[sc('bed_on_the_lawn', .3), sc('night_willow', .5), sc('evening_poppy', .9, 6), sc('candle_ring', .25), sc('fern', .7, 4)],
+             scatter=[sc('bed_on_the_lawn', .3), sc('night_willow', .5), sc('evening_poppy', .9, 6), sc('candle_ring', .25), sc('fern', .7, 4), *CROPS],
              spawns=[sp('train', 8, (1, 2)), sp('candlecrab', 8, (1, 2)), sp('lamp_moth', 4, (2, 4))]),
         zone('paper_land', 'The Paper Land', around('paper_land'), 'margin_paper', 'margin_paper', stone='margin_paper', amp=16, base=70, grass='#efe9dc', particles='white_ash', sound='wind',
              scatter=[sc('chalk_tree', .5), sc('chalk_house', .06), sc('pencil_stub', .12), sc('paper_fold', .22), sc('ruby_rock', .3), sc('grid_post', .7, 2)],
              spawns=[sp('drawing_hand', 7, (1, 2)), sp('placeholder', 6, (1, 2))]),
         zone('old_roads', 'The Old Roads', around('court_roads', 'coach_house'), 'night_lawn', 'letter_peat', amp=12, base=68, grass='#3b6a52', sound='wind',
-             scatter=[sc('signpost', .4), sc('door_alone', .3), sc('bridge_nowhere', .14), sc('milestone', .4), sc('gold_rock', .2), sc('hedge_ball', .3, 2), sc('queue_daisy', .5, 4), sc('short_grass', .9, 8)],
+             scatter=[sc('signpost', .4), sc('door_alone', .3), sc('bridge_nowhere', .14), sc('milestone', .4), sc('gold_rock', .2), sc('hedge_ball', .3, 2), sc('queue_daisy', .5, 4), sc('short_grass', .9, 8), *CROPS],
              spawns=[sp('doorward', 5, 1), sp('errand', 6, (1, 2)), sp('train', 3, 1)]),
         zone('palace_hills', 'The Palace Hills', None, 'night_lawn', 'letter_peat', amp=18, base=68, grass='#35654f', sound='night',
-             scatter=[sc('gold_rock', .4), sc('hedge_ball', .4, 2), sc('park_lamp', .2), sc('broken_column', .2), sc('visitor_statue', .15), sc('queue_daisy', .6, 5), sc('short_grass', .9, 10), sc('bare_tree', .1)],
+             scatter=[sc('gold_rock', .4), sc('hedge_ball', .4, 2), sc('park_lamp', .2), sc('broken_column', .2), sc('visitor_statue', .15), sc('queue_daisy', .6, 5), sc('short_grass', .9, 10), sc('bare_tree', .1), *CROPS],
              spawns=[sp('stand_in', 5, (2, 3)), sp('stair_sweep', 4, (1, 2)), sp('queue_goose', 3, (2, 4)), sp('kneeler', 2, 1)]),
     ])
 
@@ -140,7 +141,7 @@ for out, n, *of in (('ledger_brick', 8, 'letter_peat*4', 'clay_ball*2'), ('green
 # --- creatures ------------------------------------------------------------------------------------------------------
 legs4 = lambda x, z, h, w, c, pat='wood': [P(f'leg{i}', (sx * x, h, sz * z), [B((-w / 2, -h, -w / 2), (w, h, w), c, pat)], role='leg') for i, (sx, sz) in enumerate(((1, 1), (-1, -1), (-1, 1), (1, -1)))]
 two = lambda x, h, w, d, c, pat='cloth': [P(n, (s * x, h, 0), [B((-w / 2, -h, -d / 2), (w, h, d), c, pat), B((-w / 2, -h, -d / 2 - 1.5), (w, 2, d + 1.5), INK, 'plain')], role='leg') for n, s in (('leg_l', -1), ('leg_r', 1))]
-mob('doorward', 'Walking Door', hits=5, hurts='normal', speed=.85, traits=['front_armour', 'guards'], voice='wood', gesture='shell', text='Nothing hurts it from the front. Walk around it and hit it from behind.',
+mob('doorward', 'Walking Door', hits=5, hurts='normal', speed=.85, traits=['front_armour', 'guards'], voice='wood', gesture='shell', text="Can't be hurt from the front. Hit it from behind.",
     body=[P('body', (0, 8, 0), [B((-10, 0, -2), (20, 34, 4), GREEN, 'wood'), B((-11, 34, -3), (22, 3, 6), GILT, 'metal'), B((-11, -1, -3), (1, 35, 6), GILT, 'metal'), B((10, -1, -3), (1, 35, 6), GILT, 'metal'),
           B((-7, 3, -2.6), (14, 11, 1), '#386a53', 'wood'), B((-7, 17, -2.6), (6, 13, 1), '#386a53', 'wood'), B((1, 17, -2.6), (6, 13, 1), '#386a53', 'wood'), B((-2, 24, -3), (4, 3, 1), '#fbfaf4', 'eyes')], role='body'),
           P('knocker', (0, 24, -3), [B((-2, -4, -1.5), (4, 4, 1.5), GILT, 'metal')], parent='body', role='jaw'),
@@ -162,7 +163,7 @@ mob('train', 'Empty Cloak', hits=4, hurts='normal', speed=1.2, traits=['invisibl
     body=[P('body', (0, 26, 0), [B((-6, -4, -3), (12, 9, 7), WINE, 'cloth'), B((-7, 3, -4), (14, 4, 9), '#fbfaf4', 'fur'), B((-2, 0, -4), (4, 3, 1), GILT, 'metal')], role='body'), P('hood', (0, 33, 0), [B((-5, 0, -4), (10, 10, 9), WINE, 'cloth'), B((-3.5, 1, -4.4), (7, 7, 1), '#1a0c10', 'plain')], role='head'),
           P('fold1', (0, 22, 1), [B((-8, -12, -2), (16, 13, 8), WINE, 'cloth')], role='sway'), P('fold2', (0, 11, 4), [B((-9, -11, -2), (18, 12, 10), '#7f3547', 'cloth')], role='sway'), P('hem1', (0, 3, 13), [B((-9, -3, 0), (18, 4, 14), WINE, 'cloth')], role='tail'), P('hem2', (0, 2, 26), [B((-10, -2, 0), (20, 3, 14), '#7f3547', 'cloth'), B((-10, -2, 14), (20, 3, 3), '#fbfaf4', 'fur')], parent='hem1', role='tail')],
     attacks=[atk('grab', windup=22, cooldown=110, range=5, ticks=34, tell='SWISH!', power=.6), atk('melee', windup=16, range=3, tell='WHIP!')], drops=[('livery_cloth', 1, 3, 1)])
-mob('candlecrab', 'Walking Chandelier', hits=5, hurts='normal', speed=1.1, move='climb', traits=['ambush', 'climbs', 'pack'], voice='metal', gesture='grab', text='A chandelier with eight legs. It hangs above you and jumps down, so look up. It drops Chandelier Wax.',
+mob('candlecrab', 'Walking Chandelier', hits=5, hurts='normal', speed=1.1, move='climb', traits=['ambush', 'climbs', 'pack'], voice='metal', gesture='grab', text='Jumps down from above, so look up. Drops Chandelier Wax.',
     body=[P('body', (0, 12, 0), [B((-8, 0, -8), (16, 3, 16), BRASS, 'metal'), B((-3, -3, -3), (6, 10, 6), '#8a7140', 'metal'), B((-1, 7, -1), (2, 6, 2), INK, 'metal'), B((-3, -2, -3.6), (2, 2, 1), '#ffd070', 'glow', glow=True), B((1, -2, -3.6), (2, 2, 1), '#ffd070', 'glow', glow=True)], role='body')]
          + [P(f'candle{i}', (x, 15, z), [B((-1.5, 0, -1.5), (3, 6, 3), WAX, 'plain'), B((-1, 6, -1), (2, 3, 2), '#ffb040', 'glow', glow=True)], parent='body', role='bob') for i, (x, z) in enumerate(((-7, -7), (7, -7), (-7, 7), (7, 7), (0, 8)))]
          + [P(f'leg{s}{i}', (s * 8, 13, z), [B((0 if s > 0 else -9, 0, -1), (9, 2, 2), BRASS, 'metal'), B((8 if s > 0 else -10, -13, -1), (2, 15, 2), BRASS, 'metal')], role='leg') for s in (-1, 1) for i, z in enumerate((-7, -2, 3, 8))],
@@ -178,8 +179,8 @@ mob('placeholder', 'Swapper', hits=4, hurts='light', speed=1.05, traits=['blanks
     attacks=[atk('custom', hook='swap', windup=16, cooldown=90, range=7, tell='YOU HERE!', pose='point', color=BLUE), atk('melee', windup=14, range=2.4, tell='SCRTCH!')])
 mob('footstool', 'Footstool', mood='calm', hits=2, hurts='light', speed=1.1, traits=['follows_player'], voice='small', text='It is friendly and walks behind you.', box=(.9, .6),
     body=[P('body', (0, 6, 0), [B((-7, 0, -6), (14, 3, 12), '#7a5233', 'wood'), B((-6.5, 3, -5.5), (13, 3, 11), WINE, 'cloth'), B((-1, 6, -1), (2, 1, 2), GILT, 'metal')], role='body'), P('tassel', (0, 9, 6), [B((-1, -4, 0), (2, 5, 1), GILT, 'cloth')], parent='body', role='tail')] + legs4(5, 4, 6, 3, '#5d3d25'))
-mob('queue_goose', 'Queue Goose', mood='neutral', hits=3, hurts='light', speed=1.0, traits=['follows_player', 'pack'], voice='bird', text='Go close and it walks behind you. It drops feathers.',
-    body=bird('#f2ecd8', '#c9c4b0', beak='#d98a3a'), attacks=[atk('melee', windup=16, range=2, tell='HONK!', power=.6)], drops=[('minecraft:feather', 1, 2, 1)])
+mob('queue_goose', 'Queue Goose', mood='calm', hits=3, hurts='light', speed=1.0, traits=['follows_player'], voice='bird', text='Go close and it walks behind you. Drops Raw Goose and feathers.',
+    body=bird('#f2ecd8', '#c9c4b0', beak='#d98a3a'), drops=[('raw_goose', 2, 3, 1), ('minecraft:feather', 1, 2, 1)])
 mob('lamp_moth', 'Lamp Moth', mood='shy', move='fly', hits=1, hurts='light', speed=.9, voice='small', text='It likes lamps and hurts nobody.', box=(.7, .5),
     body=[P('body', (0, 6, 0), [B((-1.5, -1.5, -5), (3, 3, 10), '#c9b48a', 'fur'), B((-1, 0, -6), (2, 2, 2), '#ffd070', 'glow', glow=True)], role='bob')] + [P(f'wing{s}', (s * 1.5, 7, 0), [B((0 if s > 0 else -11, 0, -6), (11, .5, 9), '#efe0c2', 'spots'), B((0 if s > 0 else -8, 0, 3), (8, .5, 6), '#d9bd77', 'spots')], parent='body', role='wing') for s in (-1, 1)], drops=[('glowstone_dust', 0, 1, .4)])
 mob('stair_sweep', 'Walking Broom', hits=5, hurts='normal', speed=1.05, traits=['pack'], voice='wood', gesture='charge', text='A broom in a green coat. It sweeps you away.',
@@ -195,7 +196,7 @@ mob('drawing_hand', 'Drawing Hand', hits=7, hurts='heavy', speed=.95, size=1.5, 
 FROST, ROCK, SLEEP, KEYS, BRUISE = '#bfe6f2', '#c98a4a', '#6f7fc8', '#c9ced6', '#e0a030'
 miniboss('understudy', 'The Great Puppet', 'It knows the attacks of all six rulers', hits=45, size=1.8, hurts='normal', arena=20, voice='wood', music='miniboss', body=PUPPET(GILT), text='A puppet as tall as a house, with a golden crown.',
     encore=[atk('blink', windup=14, cooldown=90, range=20, tell='SURPRISE!'), atk('rain', windup=26, cooldown=130, range=18, count=14, radius=12, look='green_baize', tell='CURTAIN!', color=GILT)],
-    tip='It shows you the attacks of all six rulers, one after the other. Step aside, then hit it.',
+    tip='Uses the attacks of all 6 rulers in turn. Dodge, then hit it.',
     phases=[phase(1, [atk('cone', windup=26, cooldown=70, range=9, angle=70, tell='FROST!', color=FROST, effect='slowness:3:1'), atk('rain', windup=32, cooldown=90, range=18, count=4, radius=8, look='cold_hearthstone', tell='STONES!'), atk('push', windup=20, cooldown=80, range=8, tell='WAVE!')]),
             phase(.6, [atk('dark', windup=26, cooldown=200, range=20, ticks=60, tell='LAMPS OUT!'), atk('blink', windup=20, cooldown=80, range=20, tell='ONE STEP!'), atk('charge', windup=24, cooldown=90, range=14, tell='HEAD FIRST!'), atk('melee', windup=16, range=4, arc=140, tell='CLACK!')]),
             phase(.25, [atk('slam', windup=24, cooldown=60, range=8, radius=6, rings=2, tell='ALL SIX!'), atk('cone', windup=20, cooldown=60, range=9, angle=80, tell='FROST!', color=FROST), atk('blink', windup=16, cooldown=70, range=20, tell='ONE STEP!')])])
@@ -205,7 +206,7 @@ miniboss('sedan', 'The Empty Coach', 'Nobody drives it', hits=45, size=2.3, hurt
     body=[P('body', (0, 7, 0), [B((-10, 0, -9), (20, 4, 18), INK, 'wood'), B((-9, 4, -8), (18, 14, 16), WINE, 'wood'), B((-10, 18, -9), (20, 3, 18), GILT, 'metal'), B((-6, 21, -5), (12, 2, 10), INK, 'wood'), B((-2, 23, -2), (4, 4, 4), '#e0b84a', 'metal'), B((-6, 8, -8.6), (12, 7, 1), '#b9cfe0', 'glass'), B((-9.6, 8, -4), (1, 7, 8), '#b9cfe0', 'glass'), B((8.6, 8, -4), (1, 7, 8), '#b9cfe0', 'glass'), B((-9, 2, -15), (18, 3, 7), '#5d3d25', 'wood'), B((-1, 2, -26), (2, 2, 12), '#5d3d25', 'wood')], role='body'),
           P('lamp_l', (-11, 20, -10), [B((-1.5, -4, -1.5), (3, 4, 3), '#ffd070', 'glow', glow=True)], parent='body', role='bob'), P('lamp_r', (11, 20, -10), [B((-1.5, -4, -1.5), (3, 4, 3), '#ffd070', 'glow', glow=True)], parent='body', role='bob'), wheel('wheel_a', -11, -9), wheel('wheel_b', 11, -9), wheel('wheel_c', -11, 9), wheel('wheel_d', 11, 9)],
     encore=[atk('charge', windup=20, cooldown=60, range=24, length=24, speed=2, tell='FULL SPEED!'), atk('lines', windup=26, cooldown=130, range=20, count=5, length=20, width=2, tell='ALL LANES!', color=WINE)],
-    tip='It drives at you in a straight line. Step aside, then hit it while it turns around.',
+    tip='Dodge its charge, then hit it while it turns around.',
     phases=[phase(1, [atk('charge', windup=28, cooldown=70, range=30, length=22, speed=1.5, tell='HERE I COME!'), atk('melee', windup=20, range=4, arc=150, tell='DOOR!')], traits=['stuck_after_charge']),
             phase(.5, [atk('charge', windup=22, cooldown=55, range=30, length=24, speed=1.8, tell='FASTER!'), atk('slam', windup=28, cooldown=110, range=8, radius=6, rings=2, tell='JUMP!'), atk('melee', windup=18, range=4, arc=150, tell='DOOR!')], traits=['stuck_after_charge'])])
 
@@ -213,7 +214,7 @@ miniboss('sedan', 'The Empty Coach', 'Nobody drives it', hits=45, size=2.3, hurt
 from empty_throne_builds import HANNE, EDMUND, RUTH, WALTER, ABEL, DINAH  # noqa: E402
 
 RULER = dict(hits=45, music='court', arena=30, voice='person')
-SKY_TIP = 'Step aside when she blows frost. He stamps so hard that he gets stuck in the floor: hit him then.'
+SKY_TIP = "Dodge the queen's frost. Hit the king when he stamps and gets stuck in the floor."
 miniboss('ruler_hanne', 'The Frost Queen', 'Queen of the Court of Sky', HANNE, hurts='heavy', speed=.85, pair='ruler_edmund', size=1.5, text='Where she walks, the fires go out.', tip=SKY_TIP, **RULER,
     encore=[atk('rain', windup=26, cooldown=120, range=22, count=18, radius=14, look='minecraft:packed_ice', tell='SLEET!', color=FROST)],
     phases=[phase(1, [atk('cone', windup=30, cooldown=90, range=13, angle=62, tell='FROST!', color=FROST, effect='slowness:3:1'), atk('zone', windup=26, cooldown=130, range=14, radius=4, ticks=100, look='snowflake', tell='SNOW!', color=FROST, power=.5), atk('melee', windup=20, range=3.4, arc=110, tell='COLD HANDS!', effect='slowness:2:0')]),
@@ -222,8 +223,8 @@ miniboss('ruler_edmund', 'The Stone King', 'King of the Court of Sky', EDMUND, h
     encore=[atk('slam', windup=30, cooldown=140, range=14, radius=14, rings=4, tell='EARTHQUAKE!', color=HEARTH)],
     phases=[phase(1, [atk('custom', hook='crack', windup=30, cooldown=130, range=20, tell='STAMP!', pose='slam', color=ROCK), atk('slam', windup=28, cooldown=100, range=6, radius=5, tell='BOOM!', color=ROCK), atk('melee', windup=20, range=3.2, tell='FIST!')]),
             phase(.55, [atk('custom', hook='crack', windup=26, cooldown=110, range=20, tell='STAMP!', pose='slam', color=ROCK), atk('custom', hook='stones', windup=36, cooldown=90, range=26, tell='FALLING STONES!', pose='point', color=ROCK), atk('slam', windup=26, cooldown=90, range=8, radius=6, rings=2, tell='BOOM!', color=ROCK)])])
-ROAD_TIP = 'Run to the chair that lights up. He sits down there: hit him. She shouts before every attack.'
-miniboss('ruler_abel', 'The Tired King', 'King of the Court of Roads', ABEL, hurts='normal', speed=1.1, pair='ruler_dinah', size=1.5, text='He has walked for three hundred years. He only wants to sit down.', tip=ROAD_TIP, **RULER,
+ROAD_TIP = 'Run to the glowing chair. Hit the king when he sits. The queen shouts before attacking.'
+miniboss('ruler_abel', 'The Tired King', 'King of the Court of Roads', ABEL, hurts='normal', speed=1.1, pair='ruler_dinah', size=1.5, text='Has walked for 300 years.', tip=ROAD_TIP, **RULER,
     encore=[atk('lines', windup=20, cooldown=90, range=24, count=10, length=24, width=1, tell='ALL ROADS!', color=KEYS)],
     phases=[phase(1, [atk('custom', hook='chair', windup=16, cooldown=240, range=60, tell='A CHAIR!', pose='point', color=BRASS), atk('blink', windup=20, cooldown=90, range=30, tell='ONE STEP!', color=KEYS), atk('melee', windup=16, range=3, arc=100, tell='KEYS!')]),
             phase(.5, [atk('custom', hook='chair', windup=16, cooldown=200, range=60, tell='A CHAIR!', pose='point', color=BRASS), atk('blink', windup=16, cooldown=80, range=30, tell='ONE STEP!', color=KEYS), atk('lines', windup=22, cooldown=90, range=20, count=3, length=20, tell='THIS WAY!', color=KEYS), atk('melee', windup=16, range=3, arc=110, tell='KEYS!')])])
@@ -231,12 +232,12 @@ miniboss('ruler_dinah', 'The Loud Queen', 'Queen of the Court of Roads', DINAH, 
     encore=[atk('leap', windup=18, cooldown=70, range=22, radius=6, tell='FROM THE ROOF!', color=BRUISE)],
     phases=[phase(1, [atk('shoot', windup=26, cooldown=110, range=18, look='visitor_chair', count=1, arc=True, tell='CATCH THIS CHAIR!', color=BRUISE, power=1.2), atk('leap', windup=26, cooldown=130, range=14, radius=4, tell='I JUMP!', color=BRUISE), atk('push', windup=22, cooldown=140, range=7, tell='GO AWAY!', color=BRUISE), atk('melee', windup=20, range=3.4, arc=150, tell='ELBOW!', color=BRUISE)]),
             phase(.5, [atk('custom', hook='door_punch', windup=24, cooldown=100, range=60, tell='OUT OF THE DOOR!', pose='swing', color=BRUISE), atk('rain', windup=30, cooldown=140, range=20, count=6, radius=10, look='waxed_parquet', tell='SHELVES!', color=BRUISE), atk('charge', windup=24, cooldown=120, range=16, tell='HEAD FIRST!', color=BRUISE), atk('leap', windup=24, cooldown=130, range=14, radius=4, tell='I JUMP!', color=BRUISE)])])
-NIGHT_TIP = 'When the lamps go out, run to one that still burns. Hit him when he stops reading to breathe.'
+NIGHT_TIP = 'When lamps go out, run to a lit one. Hit the king when he stops reading.'
 miniboss('ruler_ruth', 'The Sleep Queen', 'Queen of the Court of Night', RUTH, hurts='normal', speed=.75, pair='ruler_walter', size=1.4, text='She puts the lamps out, and then everybody sleeps.', tip=NIGHT_TIP, **RULER,
     encore=[atk('zone', windup=26, cooldown=130, range=18, radius=6, ticks=110, look='smoke', tell='LIE DOWN!', color=SLEEP)],
     phases=[phase(1, [atk('custom', hook='lamps_out', windup=34, cooldown=260, range=60, tell='LAMPS OUT!', pose='raise', color=SLEEP), atk('cone', windup=26, cooldown=80, range=11, angle=60, tell='SHHH!', color=SLEEP, effect='slowness:3:1'), atk('melee', windup=20, range=3, tell='BEDTIME!')]),
             phase(.55, [atk('custom', hook='lamps_out', windup=30, cooldown=230, range=60, tell='LAMPS OUT!', pose='raise', color=SLEEP), atk('custom', hook='tuck', windup=30, cooldown=110, range=40, tell='BLANKETS!', pose='raise', color='#e8e4d8'), atk('cone', windup=24, cooldown=70, range=11, angle=70, tell='SHHH!', color=SLEEP, effect='slowness:3:1')])])
-miniboss('ruler_walter', 'The Book King', 'King of the Court of Night', WALTER, hurts='normal', speed=.95, pair='ruler_ruth', size=1.5, text='He reads aloud all night. Only when he breathes in is he quiet.', tip=NIGHT_TIP, **RULER,
+miniboss('ruler_walter', 'The Book King', 'King of the Court of Night', WALTER, hurts='normal', speed=.95, pair='ruler_ruth', size=1.5, text='Reads aloud all night.', tip=NIGHT_TIP, **RULER,
     encore=[atk('shoot', windup=22, cooldown=100, range=26, count=11, spread=110, look='petition_heap', tell='CHAPTER TWO!', color=PAPER)],
     phases=[phase(1, [atk('beam', windup=26, cooldown=110, range=18, length=18, sweep=70, ticks=40, tell='HE READS!', color=PAPER, power=.6), atk('custom', hook='breathe', windup=10, cooldown=160, range=40, tell='(breathes in)', pose='raise', color='#7fa86f'), atk('shoot', windup=18, cooldown=60, range=18, look='paper', count=5, spread=36, tell='PAGES!', power=.7, color=PAPER)]),
             phase(.5, [atk('custom', hook='breathe', windup=10, cooldown=150, range=40, tell='(breathes in)', pose='raise', color='#7fa86f'), atk('beam', windup=24, cooldown=100, range=18, length=18, sweep=90, ticks=44, tell='HE READS!', color=PAPER, power=.6), atk('rain', windup=28, cooldown=110, range=22, count=9, radius=10, look='petition_heap', tell='BOOKS!', color=PAPER), atk('shoot', windup=14, cooldown=50, range=20, look='paper', count=8, spread=60, tell='PAGES!', power=.7, color=PAPER)])])
@@ -250,7 +251,7 @@ DRAFT = [P('body', (0, 22, 0), [B((-7, 0, -4), (14, 20, 8), CHALK, 'chalk'), B((
 SNAP = lambda wait: atk('custom', hook='chalk_wall', windup=26, cooldown=wait, range=30, tell='A LINE!', pose='swing', color=BLUE)
 boss('first_draft', 'The Chalk King', 'A drawing that came alive', DRAFT, hits=110, hurts='brutal', speed=1.0, size=1.8, arena=30, music='first_draft', voice='paper', start='That throne is MINE!', end='Rubbed ... out ...', text='Somebody drew a king, and the drawing came alive.',
     encore=[atk('lines', windup=22, cooldown=90, range=28, count=12, length=28, width=1, tell='GRID!', color=BLUE), atk('rain', windup=26, cooldown=120, range=26, count=20, radius=18, look='margin_paper', tell='PAPER!', color=CHALK)],
-    tip='He draws two old bosses to protect him. Beat both, then hit him while he draws the next two.',
+    tip='Beat the 2 old bosses he draws, then hit him while he draws the next 2.',
     phases=[phase(1, [SNAP(120), atk('melee', windup=22, cooldown=50, range=4, arc=120, tell='SCRATCH!', color=BLUE)]),
             phase(.66, [SNAP(110), atk('lines', windup=26, cooldown=110, range=20, count=3, length=18, tell='STRAIGHT LINES!', color=BLUE), atk('melee', windup=20, cooldown=50, range=4, arc=120, tell='SCRATCH!', color=BLUE)]),
             phase(.33, [SNAP(100), atk('rain', windup=30, cooldown=120, range=24, count=8, radius=11, look='chalk_line', tell='CHALK RAIN!', color=CHALK), atk('lines', windup=24, cooldown=100, range=20, count=4, length=18, tell='STRAIGHT LINES!', color=BLUE), atk('melee', windup=20, cooldown=50, range=4, arc=120, tell='SCRATCH!', color=BLUE)])])

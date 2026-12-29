@@ -1,6 +1,7 @@
 """The special weapons of this world. Owner: extras."""
 from wk import *  # noqa: F403
 from all_extra import extra
+from meats import dish, meat
 
 SOOT, EMBER, DAY, PALE, PIPE, RIME = '#1e1a1d', '#f26a1b', '#ffc24a', '#e9dfc9', '#4e8c7a', '#a9cfe0'
 SLAG, BRASS, COAL, HOT, WOOD, IRON = '#3a3134', '#c89a4a', '#2a2427', '#ff8a2a', '#b9a88a', '#5b5a62'
@@ -22,3 +23,9 @@ extra('icicle_knives', [PIPE, RIME, '#daffff'], 160, [
     B((-.4, 12, -.85), (.8, 5, .5), '#ffffff', 'glow', True),
     B((-1, 3.6, -1.9), (2, 2, .6), DAY, 'glow', True)
 ], 'buried_sun')
+
+# what the animal of this world gives: raw, cooked, a dish. Name, hunger, saturation, colors, picture. The dish: effect, its text, what goes into it
+meat('raw_soot_hen', 'Raw Soot Hen', 2, 0.3, ['#a58790', '#e0b04a'], '..333.........|.34443.33333..|.344433444443.|..34444555443.|..344445333443|..3444533334433|..3444433344433|..3444444444332|...344444443332|...33444433332.|....333333322..|.....22..322...|.....cd...cd..|....cd...cd...')
+meat('smoked_soot_hen', 'Smoked Soot Hen', 6, 0.6, ['#743a26', '#d8c8a8'], '..333.........|.34432.33332..|.344333444332.|..34444544332.|..344442222332|..3444221122332|..3434322233322|..3433333333221|...333323332221|...22333322221.|....222222211..|.....22..221...|.....cd...cd..|....cd...cd...', of='raw_soot_hen')
+dish('ember_skewer', 'Ember Skewer', 10, 0.8, ['#743a26', '#a8793f', '#efe6ec', '#c9a27a', '#f58a2a'], '............e.|..........33d.|.........34X3.|.........3443.|.......DD233..|......DEEDC...|......EEDD....|....xxxDD.....|...xyyxC......|...wxyw.......|.33wwx........|3X432.........|3443..........|.d3...........|dc............',
+     ('fire_resistance', 120, 0), 'No fire damage for 2 minutes.', ['smoked_soot_hen', 'farmersdelight:onion', 'brown_mushroom'])

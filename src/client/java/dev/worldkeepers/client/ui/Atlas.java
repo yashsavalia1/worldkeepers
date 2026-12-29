@@ -169,7 +169,7 @@ final class Atlas {
         if (s != null) for (JsonElement e : s.portals) {
             JsonArray a = e.getAsJsonArray();
             int x = a.get(1).getAsInt(), z = a.get(3).getAsInt();
-            out.add(new MapStore.Land("gate:" + ns + "@" + x + "," + z, "gate", 15, a.get(0).getAsString(), UiClient.side(ns, x), a.get(2).getAsInt(), z, false, true, List.of("Not lit yet. This is a good spot to build it. The journal shows how, on the page Portals.")));
+            out.add(new MapStore.Land("gate:" + ns + "@" + x + "," + z, "gate", 15, a.get(0).getAsString(), UiClient.side(ns, x), a.get(2).getAsInt(), z, false, true, List.of("Not lit yet. A good spot to build it. See Portals in your journal.")));
         }
         return out;
     }

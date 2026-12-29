@@ -49,13 +49,13 @@ public final class Ways {
     private static final Map<String, String[]> HOW = Map.ofEntries(
             how("craft", "minecraft:crafting_table", "craft it at a crafting table"), how("loose", "minecraft:crafting_table", "craft it at a crafting table"),
             how("smelt", "minecraft:furnace", "melt %s in a furnace"), how("blast", "minecraft:blast_furnace", "melt %s in a blast furnace"), how("smoke", "minecraft:smoker", "smoke %s in a smoker"),
-            how("cut", "farmersdelight:cutting_board", "put %s on a Cutting Board and right-click it with a knife"), how("cook", "farmersdelight:cooking_pot", "right-click a Cooking Pot over a fire, put everything in, wait and take it out on the right"),
-            how("mill", "create:millstone", "throw %s on top of a Millstone, wait, then right-click with an empty hand to take it out"), how("press", "create:mechanical_press", "lay %s on a Depot under a Mechanical Press, wait and take it back"), how("wash", "create:encased_fan", "throw %s into the wind of an Encased Fan that blows through water, wait and pick it up"),
-            how("compact", "create:basin", "throw everything into a Basin under a Mechanical Press, wait, then right-click the Basin with an empty hand"), how("mix", "create:mechanical_mixer", "throw everything into a Basin under a Mechanical Mixer, wait, then right-click the Basin with an empty hand"), how("saw", "create:mechanical_saw", "throw %s onto a Mechanical Saw that points up, and pick it up beside it"),
-            how("heat", "create:blaze_burner", "throw everything into a Basin between a burning Blaze Burner and a Mechanical Mixer, wait, then right-click the Basin with an empty hand"), how("superheat", "create:blaze_burner", "feed the Blaze Burner a Blaze Cake, throw everything into the Basin above it, wait, then right-click the Basin with an empty hand"),
-            how("bigcraft", "create:mechanical_crafter", "right-click the front of each Mechanical Crafter with one part. It falls out when all are in"), how("drain", "create:item_drain", "right-click an Item Drain with %s. A pipe takes the liquid out"), how("fill", "create:spout", "lay %s on a Depot under a full Spout, wait and take it back. A pipe fills the Spout"),
-            how("deploy", "create:deployer", "lay %s on a Depot under a Deployer and right-click its hand with the other part. Then take it off the Depot"), how("haunt", "sleeping_kingdom:dream_fire", "throw %s into the wind of a fan that blows through a Dream Fire, wait and pick it up"), how("crush", "create:crushing_wheel", "throw %s between two Crushing Wheels from above. It falls out below"),
-            how("polish", "", "hold %s in one hand and Red Sand Paper in the other, then hold right-click"), how("assembly", "", "send %s past a Deployer and a Mechanical Press, a few times"));
+            how("cut", "farmersdelight:cutting_board", "put %s on a Cutting Board and right-click with a knife"), how("cook", "farmersdelight:cooking_pot", "put everything in a Cooking Pot over a fire"),
+            how("mill", "create:millstone", "throw %s on a Millstone, wait, then right-click it with an empty hand"), how("press", "create:mechanical_press", "put %s on a Depot under a Mechanical Press"), how("wash", "create:encased_fan", "throw %s in front of an Encased Fan blowing through water"),
+            how("compact", "create:basin", "throw everything into a Basin under a Mechanical Press, wait, then right-click the Basin with an empty hand"), how("mix", "create:mechanical_mixer", "throw everything into a Basin under a Mechanical Mixer, wait, then right-click the Basin with an empty hand"), how("saw", "create:mechanical_saw", "throw %s onto a Mechanical Saw that points up"),
+            how("heat", "create:blaze_burner", "throw everything into a Basin between a lit Blaze Burner and a Mechanical Mixer, wait, then right-click the Basin with an empty hand"), how("superheat", "create:blaze_burner", "feed the Blaze Burner a Blaze Cake, throw everything into the Basin above it, wait, then right-click the Basin with an empty hand"),
+            how("bigcraft", "create:mechanical_crafter", "right-click each Mechanical Crafter with one part"), how("drain", "create:item_drain", "right-click an Item Drain with %s. A pipe takes the liquid out"), how("fill", "create:spout", "put %s on a Depot under a full Spout. A pipe fills the Spout"),
+            how("deploy", "create:deployer", "put %s on a Depot under a Deployer and right-click its hand with the other part"), how("haunt", "sleeping_kingdom:dream_fire", "throw %s in front of a fan blowing through a Dream Fire"), how("crush", "create:crushing_wheel", "throw %s between two Crushing Wheels from above"),
+            how("polish", "", "hold %s and Red Sand Paper, one in each hand, then hold right-click"), how("assembly", "", "send %s past a Deployer and a Mechanical Press a few times"));
 
     /** Where things come from that the plan takes for granted. */
     private static final Map<String, String> PLAIN = Map.ofEntries(
@@ -63,18 +63,18 @@ public final class Ways {
             Map.entry("minecraft:stone_bricks", "craft them from four stone"), Map.entry("minecraft:lapis_lazuli", "blue ore, mine it deep underground"), Map.entry("minecraft:gold_ingot", "melt gold ore in a furnace"),
             Map.entry("minecraft:diamond", "mine it deep in the Overworld"), Map.entry("minecraft:charcoal", "burn logs in a furnace"), Map.entry("minecraft:water_bucket", "fill a bucket with water"),
             Map.entry("minecraft:lava_bucket", "fill a bucket with lava"), Map.entry("minecraft:potato", "grow it, or find it in village fields"), Map.entry("minecraft:bone_meal", "craft it from bones"),
-            Map.entry("minecraft:brown_mushroom", "pick it in dark woods and caves"), Map.entry("minecraft:calcite", "white rock, mine it anywhere in the Clock Museum"), Map.entry("minecraft:campfire", "craft it from sticks, coal and logs"),
+            Map.entry("minecraft:brown_mushroom", "pick it in dark woods and caves"), Map.entry("minecraft:calcite", "mine it anywhere in the Clock Museum"), Map.entry("minecraft:campfire", "craft it from sticks, coal and logs"),
             Map.entry("minecraft:crafting_table", "craft it from four planks"), Map.entry("minecraft:dark_oak_log", "chop dark oak trees"), Map.entry("minecraft:dirt", "dig it up anywhere in the Overworld"),
             Map.entry("minecraft:feather", "from chickens and other birds"), Map.entry("minecraft:glass_bottle", "craft it from three glass"), Map.entry("minecraft:honey_bottle", "use a glass bottle on a full beehive"),
             Map.entry("minecraft:iron_bars", "craft them from six Iron Ingots"), Map.entry("minecraft:lantern", "craft it from a torch and Iron Nuggets"), Map.entry("minecraft:red_dye", "craft it from red flowers"),
-            Map.entry("minecraft:yellow_dye", "craft it from yellow flowers"), Map.entry("minecraft:sand", "dig it up at any beach in the Overworld"), Map.entry("minecraft:spruce_planks", "craft them from spruce logs"),
+            Map.entry("minecraft:yellow_dye", "craft it from yellow flowers"), Map.entry("minecraft:sand", "dig it up at beaches in the Overworld"), Map.entry("minecraft:spruce_planks", "craft them from spruce logs"),
             Map.entry("minecraft:leather", "from cows"), Map.entry("minecraft:torch", "craft it from a stick and coal"), Map.entry("minecraft:oak_planks", "craft them from oak logs"),
             Map.entry("create:andesite_alloy", "craft it from Andesite and Iron Nuggets"), Map.entry("create:andesite_casing", "use Andesite Alloy on a log without bark"), Map.entry("create:brass_casing", "use a Brass Ingot on a log without bark"),
             Map.entry("create:copper_casing", "use a Copper Ingot on a log without bark"), Map.entry("create:brass_hand", "craft it from Andesite Alloy and Brass Sheets"), Map.entry("create:cogwheel", "craft it from a Shaft and planks"),
             Map.entry("create:large_cogwheel", "craft it from a Shaft and two planks"), Map.entry("create:electron_tube", "craft it from Polished Rose Quartz and an Iron Sheet"), Map.entry("create:fluid_pipe", "craft it from Copper Sheets and a Copper Ingot"),
             Map.entry("create:honey", "drain Honey Bottles on an Item Drain"), Map.entry("create:iron_sheet", "put an Iron Ingot under a Mechanical Press"), Map.entry("create:shaft", "craft it from two Andesite Alloy"),
-            Map.entry("create:whisk", "craft it from Andesite Alloy and Iron Sheets"), Map.entry("farmersdelight:milk_bottle", "use a glass bottle on a cow"), Map.entry("farmersdelight:onion", "wild onions grow in the Overworld, plant them at home"),
-            Map.entry("farmersdelight:tomato", "wild tomatoes grow in the Overworld, plant them at home"), Map.entry("farmersdelight:pie_crust", "craft it from Wheat and a Milk Bottle"), Map.entry("farmersdelight:wheat_dough", "craft it from Wheat and a Water Bucket"));
+            Map.entry("create:whisk", "craft it from Andesite Alloy and Iron Sheets"), Map.entry("farmersdelight:milk_bottle", "use a glass bottle on a cow"), Map.entry("farmersdelight:onion", "from wild onions in the Overworld"),
+            Map.entry("farmersdelight:tomato", "from wild tomatoes in the Overworld"), Map.entry("farmersdelight:pie_crust", "craft it from Wheat and a Milk Bottle"), Map.entry("farmersdelight:wheat_dough", "craft it from Wheat and a Water Bucket"));
 
     /** Steps without a place that want something done. */
     private static final Map<String, String> DO = Map.of("trial", "Any enemies will do.", "did:potato_cannon", "Any enemies will do.", "did:ride", "Right-click with the whistle in your hand.", "use", "Right-click with it in your hand.",
@@ -120,10 +120,10 @@ public final class Ways {
             }
             case "storage" -> {
                 String line = switch (arg) {
-                    case "terminal" -> "Put an Inventory Connector against two touching chests. Put the Storage Terminal on the connector.";
-                    case "cable" -> "Put the cable end on a chest in another room. Run the cable back to your Inventory Connector.";
-                    case "hopper" -> "Put an Inventory Cable on your Inventory Connector, the hopper on the cable and a chest on the hopper. Then put something in that chest.";
-                    default -> "Hold the Advanced Wireless Terminal and right-click to open your list.";
+                    case "terminal" -> "Place an Inventory Connector next to two touching chests. Place the Storage Terminal on it.";
+                    case "cable" -> "Run Inventory Cable from your Inventory Connector to a chest in another room.";
+                    case "hopper" -> "Connect in a row: Inventory Connector, Inventory Cable, the hopper, a chest. Put something in the chest.";
+                    default -> "Use the Advanced Wireless Terminal.";
                 };
                 return new Way(null, "", "", line);
             }

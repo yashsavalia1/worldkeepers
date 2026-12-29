@@ -1,0 +1,44 @@
+{
+  "values": [
+    {
+      "id": "museum:pear_glazed_dodo",
+      "required": false
+    },
+    {
+      "id": "workshop:stuffed_bun",
+      "required": false
+    },
+    {
+      "id": "buried_sun:ember_skewer",
+      "required": false
+    },
+    {
+      "id": "last_migration:road_wrap",
+      "required": false
+    },
+    {
+      "id": "sleeping_kingdom:lavender_eider",
+      "required": false
+    },
+    {
+      "id": "bone_orchard:snail_stew",
+      "required": false
+    },
+    {
+      "id": "borrowed_moon:ray_and_potatoes",
+      "required": false
+    },
+    {
+      "id": "seventh_expedition:camp_skillet",
+      "required": false
+    },
+    {
+      "id": "false_heaven:sky_berry_lamb",
+      "required": false
+    },
+    {
+      "id": "empty_throne:royal_roast",
+      "required": false
+    }
+  ]
+}

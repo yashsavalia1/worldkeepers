@@ -83,7 +83,8 @@ public final class Boxes {
         plan.setDirty();
         BlockPos at = Collections.min(halves);
         if (!empty) return;
-        List<ItemStack> found = things(level::getBlockState, at, level.getSeed(), plan.ns, room(level, plan, at));
+        List<ItemStack> found = new ArrayList<>(things(level::getBlockState, at, level.getSeed(), plan.ns, room(level, plan, at)));
+        if (pile(level::getBlockState, at) < 3) found.add(dev.worldkeepers.dungeon.Finds.food(plan.ns, RandomSource.create(Rnd.mix(level.getSeed() ^ ~at.asLong()))));
         Container c = (Container) level.getBlockEntity(at);
         RandomSource random = RandomSource.create(level.getSeed() ^ at.asLong());
         for (ItemStack s : found) {

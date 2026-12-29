@@ -53,7 +53,7 @@ final class SetPage {
         }
         Paper.line(g, tools ? level + " of 3 upgrades" : level == 0 ? "You don't have it yet" : "Level " + level + " of " + most, px + most * 16 + 5, ty + 1, pw - most * 16 - 6, Paper.INK);
         ty += 17;
-        if (next.isEmpty()) ty = Pages.note(g, "check", tools ? "You have all of them. The tools keep their powers in every world." : "This is as good as it gets. The next world has a better set.", px, ty, pw, Paper.GREEN) + 3;
+        if (next.isEmpty()) ty = Pages.note(g, "check", tools ? "You have all of them. They work in every world." : "Highest level. The next world has a better set.", px, ty, pw, Paper.GREEN) + 3;
         else {
             ty = Pages.part(g, level == 0 && !tools ? "Make it" : tools ? "The next upgrade" : "For level " + (level + 1), px, ty, pw);
             boolean kit = tools || level > 0;

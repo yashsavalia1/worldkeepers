@@ -140,7 +140,7 @@ final class EmptyThroneExtra {
             Vec3 at = Vec3.atBottomCenterOf(chair);
             if (tick == 0) {
                 Fx.popup(l, at.add(0, 2, 0), "A CHAIR!", 0xFFD070, 1.6f);
-                players(l, m.position(), 40).forEach(p -> bar(p, "Run to the chair that lights up! The Tired King will sit down there.", 0xFFD070));
+                players(l, m.position(), 40).forEach(p -> bar(p, "Run to the glowing chair! The Tired King will sit down there.", 0xFFD070));
             }
             if (tick % 10 == 0) m.getNavigation().moveTo(at.x, at.y, at.z, 1.1);
             if (tick % 5 == 0) {

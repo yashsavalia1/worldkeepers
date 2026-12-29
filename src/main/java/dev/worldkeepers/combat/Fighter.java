@@ -138,6 +138,7 @@ final class Fighter {
             }
             lastLevel = player.level();
             lastPos = player.position();
+            Sets.look(player);
         }
         if (!player.isAlive() || player.isSpectator()) return;
         Vec3 pos = player.position();

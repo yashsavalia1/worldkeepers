@@ -21,7 +21,7 @@ NOT_SOLD = ('miniboss', 'boss')
 SHOPS = dict(
     firstmark=dict(marta='mc:raw_iron mc:raw_copper mc:coal signal_crystal', joan='rut_hide tallow black_feather old_gears glow_root', hettie='mc:wheat mc:sugar_cane rope_eel'),
     museum=dict(otto='brass_scrap cloudy_amber', winnie='late_thyme winter_pear early_herring', rob='paper_dust red_cord red_quill stopped_clock clock_spring velvet_drape dirty_lens gold_frame'),
-    workshop=dict(huff='tack_scrap create:raw_zinc graphite kiln_coal', bert='pine_heartwood ladder_beans', hal='tack_pike glue clay_lump broken_toy toy_motor old_paint'),
+    workshop=dict(spare='', huff='tack_scrap create:raw_zinc graphite kiln_coal', bert='pine_heartwood ladder_beans', hal='tack_pike glue clay_lump broken_toy toy_motor old_paint'),
     buried_sun=dict(ruth='raw_embersteel frost_quartz', marn='sunwort wick_eel boiler_carp', hob='slag_shard moth_dust rime_shard guard_armor brass_ring reading_lamp frozen_blade'),
     last_migration=dict(lina='dirty_wool raw_wheel_iron', dob='barley kneeroot_root road_eel', perrin='mc:leather old_coat burr_hook brass_corner hobnail shepherd_shears sheep_bell old_wheel bed_spring'),
     sleeping_kingdom=dict(barnaby='dream_thread dream_silver old_linen', augusta='lavender moth_dust eider_down', percy='pillow_puffer', mabel='black_horsehair cloth_knife loom_needle bed_spring red_velvet'),
@@ -46,19 +46,44 @@ AWAY = dict(  # things from another world that somebody in town sells as well, a
     bone_orchard=dict(teasel='mc:sugar_cane'), borrowed_moon=dict(corr='mc:sugar_cane last_migration:dirty_wool'), seventh_expedition=dict(olga='mc:sugar_cane'), false_heaven=dict(tuck='mc:sugar_cane', clement='bone_orchard:raw_giantiron'),
     empty_throne=dict(bess='mc:sugar_cane', marta='workshop:tack_scrap last_migration:dirty_wool bone_orchard:raw_giantiron'))
 
+# --- food: the cook of every town after the first sells hot meals, in every world others, and the seeds of what grows wild there. One chest in four has some of it on top. ---
+# What grows wild is the block in the scatter of content/<world>.py. It comes back by farming/Forage.java, also on land from before 0.4.5.
+MEAL = .75  # worth of a meal in units: what two or three ordinary enemies bring, as only CARRY percent of them have coins
+SEEDS = 4  # seeds at once, in every world at the price of world 1, so nobody carries them around to sell
+CROP = dict(  # wild block, seed, what one eats or cooks with
+    onion=('fd:wild_onions', 'fd:onion', 'fd:onion'), carrot=('fd:wild_carrots', 'mc:carrot', 'mc:carrot'), potato=('fd:wild_potatoes', 'mc:potato', 'mc:potato'), beetroot=('fd:wild_beetroots', 'mc:beetroot_seeds', 'mc:beetroot'),
+    cabbage=('fd:wild_cabbages', 'fd:cabbage_seeds', 'fd:cabbage'), tomato=('fd:wild_tomatoes', 'fd:tomato_seeds', 'fd:tomato'), berries=('mc:sweet_berry_bush', 'mc:sweet_berries', 'mc:sweet_berries'),
+    mushroom=('mc:brown_mushroom', 'mc:brown_mushroom', 'mc:brown_mushroom'), pumpkin=('mc:pumpkin', 'mc:pumpkin_seeds', 'fd:pumpkin_slice'), melon=('mc:melon', 'mc:melon_seeds', 'mc:melon_slice'))
+def food(cook, meals, own, grows, more=''):
+    """own: the cooked meat and the dish of this world, content/meats.py. more: sold as a seed as well, but does not grow wild there."""
+    c = [CROP[g] for g in grows.split()]; f = lambda l: [plan.full(i) for i in l]
+    meat, dish = own.split()
+    return dict(cook=cook, meals=f([dish, *(i if ':' in i else f'fd:{i}' for i in meals.split())]), wild=f(x[0] for x in c), seeds=f([*(x[1] for x in c), *more.split()]), goods=f([meat, *(x[2] for x in c), *more.split()]))
+FOOD = dict(
+    museum=food('winnie', 'onion_soup vegetable_soup mc:rabbit_stew egg_sandwich', 'museum:roast_dodo museum:pear_glazed_dodo', 'onion carrot beetroot'),
+    workshop=food('spare', 'bacon_and_eggs stuffed_potato bacon_sandwich', 'workshop:warm_bun workshop:stuffed_bun', 'potato tomato berries'),
+    buried_sun=food('marn', 'mushroom_rice chicken_soup fried_rice', 'buried_sun:smoked_soot_hen buried_sun:ember_skewer', 'mushroom beetroot onion', 'fd:rice'),
+    last_migration=food('dob', 'mutton_wrap roasted_mutton_chops beef_stew pasta_with_mutton_chop', 'last_migration:hurrybeast_steak last_migration:road_wrap', 'carrot cabbage onion', 'fd:rice'),
+    sleeping_kingdom=food('mabel', 'noodle_soup baked_cod_stew mc:beetroot_soup glow_berry_custard', 'sleeping_kingdom:roast_eider sleeping_kingdom:lavender_eider', 'carrot beetroot berries'),
+    bone_orchard=food('teasel', 'bone_broth pumpkin_soup stuffed_pumpkin honey_glazed_ham', 'bone_orchard:baked_snail bone_orchard:snail_stew', 'pumpkin cabbage onion'),
+    borrowed_moon=food('joss', 'steak_and_potatoes hamburger shepherds_pie', 'borrowed_moon:grilled_ray borrowed_moon:ray_and_potatoes', 'potato carrot melon'),
+    seventh_expedition=food('olga', 'barbecue_stick cabbage_rolls dumplings fish_stew', 'seventh_expedition:grilled_patchwork_chop seventh_expedition:camp_skillet', 'potato cabbage beetroot'),
+    false_heaven=food('tuck', 'pasta_with_meatballs ratatouille vegetable_noodles fruit_salad', 'false_heaven:roast_still_lamb false_heaven:sky_berry_lamb', 'tomato cabbage melon', 'fd:rice'),
+    empty_throne=food('bess', 'roast_chicken grilled_salmon squid_ink_pasta salmon_roll', 'empty_throne:roast_goose empty_throne:royal_roast', 'onion potato pumpkin'))
+
 # --- the gacha: one person in every world, the same red and white tent with the same big machine full of capsules ---
 LUCKY = dict(
-    firstmark=('Lucky Lou', 'The town square, beside the inn', 'Marks in, lever down, capsule out! Gold light means you walk away with something really big.'),
-    museum=('Lucky Lena', 'The Museum Hall, across from the tea cart', 'My brother Lou sent you? Then you know how it works. Marks in, lever down, be happy!'),
-    workshop=('Lucky Leo', 'The kitchen of the Workshop House', 'I filled the capsules myself. Then I forgot what\'s in them. That makes it fun for both of us!'),
-    buried_sun=('Lucky Lara', 'The market in the city', 'Warm hands bring luck! Hold them over the furnace first. It doesn\'t help, but it feels nice.'),
-    last_migration=('Lucky Len', 'The town square, at the top of the big stairs', 'Careful, the town\'s moving. If your capsule rolls away, run! It\'s still yours.'),
-    sleeping_kingdom=('Lucky Lily', 'Lull\'s village square', 'I dreamed about you! You pulled the lever and danced. I didn\'t see what you got.'),
+    firstmark=('Lucky Lou', 'The town square, beside the inn', 'Marks in, lever down, capsule out! Gold light means a really big prize.'),
+    museum=('Lucky Lena', 'The Museum Hall, across from the tea cart', 'My brother Lou sent you? Then you know how it works. Marks in, lever down!'),
+    workshop=('Lucky Leo', 'The kitchen of the Workshop House', "I filled the capsules myself, and then I forgot what's in them!"),
+    buried_sun=('Lucky Lara', 'The market in the city', 'Warm hands bring luck! Hold them over the furnace first.'),
+    last_migration=('Lucky Len', 'The town square, at the top of the big stairs', "Careful, the town's moving. If your capsule rolls away, run!"),
+    sleeping_kingdom=('Lucky Lily', 'Lull\'s village square', 'I dreamed about you! You pulled the lever and danced.'),
     bone_orchard=('Lucky Lars', 'The middle of Rib Village, beside the forge', 'Nothing bony in these capsules. Well. Almost nothing.'),
-    borrowed_moon=('Lucky Luna', 'The square in Yellow Town', 'Catch it quick! Capsules fly away as soon as they pop out up here.'),
-    seventh_expedition=('Lucky Lex', 'The White Flag Camp, next to the kitchen', 'All six armies stand in line at my machine. Nobody shoots here. Everybody wants a turn.'),
-    false_heaven=('Lucky Lola', 'The town square', 'See the gold light? No? Pull again, dear. It\'ll come. It always does.'),
-    empty_throne=('Lucky Louis', 'The Palace Gate, beside the kitchen', 'I\'m the oldest of eleven. We each have a machine. Mom\'s very proud.'),
+    borrowed_moon=('Lucky Luna', 'The square in Yellow Town', 'Capsules fly away up here, so catch yours quick!'),
+    seventh_expedition=('Lucky Lex', 'The White Flag Camp, next to the kitchen', 'No shooting here! All six armies want a turn at my machine.'),
+    false_heaven=('Lucky Lola', 'The town square', 'No gold light yet? Pull again, dear. It always comes.'),
+    empty_throne=('Lucky Louis', 'The Palace Gate, beside the kitchen', "I'm the oldest of eleven siblings. We each have a machine!"),
 )
 RARITY = [('Common', 60), ('Uncommon', 27), ('Rare', 10), ('Legendary', 3)]
 LIGHT = dict(Common='white', Uncommon='green', Rare='blue', Epic='purple', Legendary='gold')  # the light of the capsule, before it opens
@@ -105,6 +130,8 @@ def shop(w):
         for i in map(plan.full, things.split()): k = raws[i]['kind']; p = copper(WORTH[k] * PORTION[k], w); rows.append((i, PORTION[k], p, max(1, int(min(p, cheap.get(i.replace('minecraft:', 'mc:'), p) * PORTION[k]) * SELL))))
         for i, n in (x.split('*') for x in MORE.get(w, {}).get(who, '').split()): p = copper(WORTH['plant' if i.endswith('sapling') else 'common'] * int(n), w); rows.append((plan.full(i), int(n), p, max(1, int(p * SELL))))
         for i in map(plan.full, AWAY.get(w, {}).get(who, '').split()): v, k = home(i); p = copper(WORTH[k] * PORTION[k], v); rows.append((i, PORTION[k], p, max(1, int(p * SELL))))
+        if FOOD.get(w, {}).get('cook') == who:
+            p = copper(MEAL, w); q = copper(WORTH['common'] * SEEDS, 'firstmark'); rows += [(i, 1, p, max(1, int(p * SELL))) for i in FOOD[w]['meals']] + [(i, SEEDS, q, max(1, int(q * SELL))) for i in FOOD[w]['seeds']]
         if SMITH.get(w) == who: p = copper(WORTH['ore'] * PORTION['ore'], 'firstmark'); rows += [(plan.full(i), PORTION['ore'], p, int(p * SELL)) for i in BASICS]
         out.append((who, rows))
     return out
@@ -219,6 +246,12 @@ def check(run, export, rare):
         for x in rare.of(w):  # nobody trades away something that cannot be found again
             for i, _ in x.get('wants', []):
                 if run.kind.get(i) in (*NOT_SOLD, 'scavenge', 'loot'): e(f'{x["name"]}: nobody should give {i} away')
+    meals = [i for f in FOOD.values() for i in f['meals']]
+    if len(meals) != len(set(meals)): bad.append('food: two cooks sell the same meal, so it could be carried to where it is dear')
+    if len({frozenset(f['wild']) for f in FOOD.values()}) < len(FOOD): bad.append('food: the same three crops grow in two worlds')
+    for w in list(plan.WORLDS)[1:]:
+        f = FOOD.get(w)
+        if not f or f['cook'] not in SHOPS[w] or len(f['meals']) < 3 or len(f['seeds']) < 3: bad.append(f'{w}: food: a cook with a shop, three meals and three seeds are asked for')
     asks, pays = {}, resale()
     for w in plan.WORLDS:
         for who, rows in shop(w):

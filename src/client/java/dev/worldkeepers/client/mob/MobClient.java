@@ -71,6 +71,8 @@ public final class MobClient {
         // A sign above a head goes out of the way of what that person says.
         dev.worldkeepers.client.ui.UiClient.speaks = Speeches::speaks;
         dev.worldkeepers.client.world.Targets.init();
+        AnimalScenes.init();
+        AnimalScenes.init();
         scenes();
         showScenes();
     }

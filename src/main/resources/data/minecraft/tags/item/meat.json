@@ -1,0 +1,84 @@
+{
+  "values": [
+    {
+      "id": "museum:raw_dodo",
+      "required": false
+    },
+    {
+      "id": "museum:roast_dodo",
+      "required": false
+    },
+    {
+      "id": "workshop:live_dough",
+      "required": false
+    },
+    {
+      "id": "workshop:warm_bun",
+      "required": false
+    },
+    {
+      "id": "buried_sun:raw_soot_hen",
+      "required": false
+    },
+    {
+      "id": "buried_sun:smoked_soot_hen",
+      "required": false
+    },
+    {
+      "id": "last_migration:raw_hurrybeast",
+      "required": false
+    },
+    {
+      "id": "last_migration:hurrybeast_steak",
+      "required": false
+    },
+    {
+      "id": "sleeping_kingdom:raw_eider",
+      "required": false
+    },
+    {
+      "id": "sleeping_kingdom:roast_eider",
+      "required": false
+    },
+    {
+      "id": "bone_orchard:raw_snail",
+      "required": false
+    },
+    {
+      "id": "bone_orchard:baked_snail",
+      "required": false
+    },
+    {
+      "id": "borrowed_moon:raw_ray",
+      "required": false
+    },
+    {
+      "id": "borrowed_moon:grilled_ray",
+      "required": false
+    },
+    {
+      "id": "seventh_expedition:patchwork_chop",
+      "required": false
+    },
+    {
+      "id": "seventh_expedition:grilled_patchwork_chop",
+      "required": false
+    },
+    {
+      "id": "false_heaven:raw_still_lamb",
+      "required": false
+    },
+    {
+      "id": "false_heaven:roast_still_lamb",
+      "required": false
+    },
+    {
+      "id": "empty_throne:raw_goose",
+      "required": false
+    },
+    {
+      "id": "empty_throne:roast_goose",
+      "required": false
+    }
+  ]
+}

@@ -69,9 +69,9 @@ public enum Type {
     String from() {
         return switch (this) {
             case SCYTHE -> "Nethercote brings in the hay with these.";
-            case GAUNTLETS -> "The bakers of Firstmark take bread out with these. And people.";
-            case FLAIL -> "A bucket used to hang on it. The well keepers of the valley swing it when the water is low.";
-            case CANNON -> "The valley's farmers shout at crows with it. The crows have never got used to it.";
+            case GAUNTLETS -> "Firstmark's bakers use these as oven gloves.";
+            case FLAIL -> "A well bucket used to hang on it.";
+            case CANNON -> "The valley's farmers scare crows with it.";
             default -> "";
         };
     }
@@ -79,23 +79,23 @@ public enum Type {
     /** What the type itself does, for the tooltip. */
     String text() {
         return switch (this) {
-            case SWORD -> "Three-hit combo, the third is heavy. Right click guards, at the last moment it parries.";
-            case GREATSWORD -> "Slow and wide. Hold right click for an overhead blow.";
-            case BOW -> "Hold right click. A full draw is worth waiting for.";
-            case CROSSBOW -> "Hold right click to wind it. Flies flat and goes through two.";
-            case STAFF -> "Left click for bolts, the third goes through three. Hold right click for the big one.";
-            case SPELLBOOK -> "Left click throws three pages, the third time seven. Hold right click to write a circle.";
-            case DAGGERS -> "Fast. Hits from behind count more. Right click dashes.";
-            case THROWING -> "Left click throws one, right click three. Every third jumps on to the next two.";
-            case HAMMER -> "Slams. Right click blocks, and a blocked hit is stored for the next slam.";
+            case SWORD -> "Every 3rd hit is heavy. Right-click to block, just before a hit to parry.";
+            case GREATSWORD -> "Slow and wide. Hold right-click for an overhead blow.";
+            case BOW -> "Hold right-click to draw. Hits hardest when fully drawn.";
+            case CROSSBOW -> "Hold right-click to load. Bolts fly straight through 2 mobs.";
+            case STAFF -> "Left-click for bolts, every 3rd goes through 3 mobs. Hold right-click for a big one.";
+            case SPELLBOOK -> "Left-click throws 3 pages, every 3rd time 7. Hold right-click to cast a magic circle.";
+            case DAGGERS -> "Fast. Extra damage from behind. Right-click to dash.";
+            case THROWING -> "Left-click throws 1, right-click 3. Every 3rd throw bounces to 2 more mobs.";
+            case HAMMER -> "Right-click to block. Blocked hits make your next slam stronger.";
             case SPEAR -> "Longer than their arm. Right click lunges.";
-            case SHIELD -> "Right click blocks everything from the front. Left click bashes.";
-            case CATALYST -> "Left click sends a wisp that finds its own way. Right click calls a helper, and points it at a target. Sneak and right click sends it home.";
-            case SCYTHE -> "Wide cuts that drag them in, the third goes all the way round. The weaker they are, the deeper it cuts, and what it reaps heals you. Right click hauls in everybody ahead.";
-            case GAUNTLETS -> "Very fast. Every tenth hit in a row sends them flying. Right click grabs one, left click throws it at the others. What is too heavy to lift gets an uppercut.";
-            case FLAIL -> "Hold right click to whirl it around you, faster and faster. Let go and the head flies out, hooks a light enemy and brings it back. A heavy one, or a wall, brings you.";
-            case CANNON -> "Four shells. The kick throws you back: aim at the ground and jump. Right click loads one, and a second click right on the beat loads a hot one.";
-            case TOTEM -> "Left click lobs a lump that bursts. Right click places a helper that holds its ground. Two at a time.";
+            case SHIELD -> "Left-click to bash. Right-click to block everything from the front.";
+            case CATALYST -> "Left-click shoots a homing wisp. Right-click calls a helper, then picks its target. Sneak and right-click sends it home.";
+            case SCYTHE -> "Pulls mobs in, and every 3rd hit goes all around. More damage to wounded mobs, kills heal you. Right-click to pull in mobs ahead.";
+            case GAUNTLETS -> "Every 10th hit in a row launches the mob. Right-click grabs a mob, left-click throws it. Heavy mobs get an uppercut.";
+            case FLAIL -> "Hold right-click to spin it up, let go to throw it. It pulls light mobs to you, and you to heavy mobs or walls.";
+            case CANNON -> "4 shells. Jump and shoot at the ground to launch yourself. Right-click to load, again while the orange frame is lit for a stronger hot shell.";
+            case TOTEM -> "Left-click throws an exploding lump. Right-click places a helper that stays put, 2 at most.";
         };
     }
 }

@@ -20,6 +20,7 @@ import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.fabricmc.fabric.api.client.rendering.v1.WorldRenderEvents;
 import net.fabricmc.loader.api.FabricLoader;
+import dev.worldkeepers.story.Quests;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
@@ -224,9 +225,9 @@ public final class UiClient {
     /** GUI pixels the chat goes up, so that it lies on no other words. */
     public static int lift() {
         Minecraft mc = Minecraft.getInstance();
-        int low = low(mc), hearts = StoryClient.hearts(mc);
-        if (((ActionLine) mc.gui).worldkeepers$left() <= 0) return Math.max(low, hearts);
-        return low > 0 ? low + action * 10 + 6 : Math.max(hearts, 26 + action * 10);
+        int low = low(mc);
+        if (((ActionLine) mc.gui).worldkeepers$left() <= 0) return Math.max(low, mc.gameMode != null && mc.gameMode.canHurtPlayer() ? 11 : 0);
+        return low > 0 ? low + action * 10 + 6 : 26 + action * 10;
     }
 
     /** The sheet of whoever speaks, or the name of a boss. */
@@ -328,6 +329,11 @@ public final class UiClient {
     /** "What now?" without the key. */
     public static void next() {
         Next.show();
+    }
+
+    /** The player wants to follow no quest. */
+    static boolean unfollowed() {
+        return Content.str(StoryClient.state, "tracked", "").equals(Quests.NONE);
     }
 
     /** The quest the player follows, or null. */

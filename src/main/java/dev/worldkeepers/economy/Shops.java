@@ -177,7 +177,7 @@ public final class Shops {
         }
         o.addProperty("who", person);
         o.addProperty("name", known == null ? "" : Content.str(known, "name", ""));
-        o.addProperty("job", known == null ? "" : Content.str(known, "job", ""));
+        o.addProperty("job", known == null ? "" : org.apache.commons.lang3.StringUtils.capitalize(Content.str(known, "job", "")));
         JsonArray rows = new JsonArray();
         List<Offer> all = offers(person);
         for (int i = 0; i < all.size(); i++) {

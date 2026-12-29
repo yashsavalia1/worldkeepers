@@ -215,7 +215,7 @@ public final class SkillTests implements FabricGameTest {
         dev.worldkeepers.skills.Trials.NEED.forEach((ns, n) -> {
             String id = dev.worldkeepers.skills.Trials.quest(ns);
             var q = Content.objects(Design.world(ns), "quests").stream().filter(o -> id.equals(ns + ":" + Content.str(o, "id", ""))).findFirst().orElseThrow();
-            t.assertTrue(q.toString().toLowerCase().contains(words.get(n)), id + " asks for " + words.get(n));
+            t.assertTrue(q.toString().toLowerCase().matches(".*\\b(" + words.get(n) + "|" + n + ")\\b.*"), id + " asks for " + n);
         });
         ServerPlayer p = player(t, "guardian");
         SkillProbe.give(p, "basic", "stagger", "charge");

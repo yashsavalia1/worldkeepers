@@ -23,10 +23,10 @@ import java.util.*;
 /** Left the character, right the class as a construction plan, below what is ready at hand. */
 final class SkillScreen extends Screen {
     private static final Map<String, String> SOURCES = Map.of("level", "Levels", "dungeon", "Dungeons", "final", "Final bosses", "class", "Class trials");
-    private static final Map<String, String> HOW = Map.of("level", "Every level gives one point. You get experience for quests, for fights, for new places and for things you make for the first time.",
-            "dungeon", "Beat the boss of a dungeon. Every kind of dungeon gives one point, the first time.",
-            "final", "Beat the final boss of a world. Every world gives one point, the first time.",
-            "class", "Every world has one class trial, a small side quest. Each gives one point. The last one you finish gives " + (1 + Tree.ALL_TRIALS) + ".");
+    private static final Map<String, String> HOW = Map.of("level", "1 point per level. Get XP from quests, fights, new places and crafting something new.",
+            "dungeon", "1 point for the first boss of each kind of dungeon.",
+            "final", "1 point for the first win against each final boss.",
+            "class", "1 point for the class trial of each world. The last one gives " + (1 + Tree.ALL_TRIALS) + ".");
     private static final int LEFT = 124, TOP = 16, FOOT = 34, BIG = 20, CAN = 0xFF4F7A3A;
     private final Map<String, int[]> spots = new LinkedHashMap<>();
     /** The plan keeps its proportions on large screens: height of a branch, upper and right end. */
@@ -35,7 +35,7 @@ final class SkillScreen extends Screen {
     private Node hovered, dragged;
     private boolean moved, sure;
     /** Where the lines of the points stand: the first one and the way to the next. */
-    private int lines, step;
+    private int lines, step, arms;
     private Button reset;
 
     SkillScreen() {
@@ -193,7 +193,7 @@ final class SkillScreen extends Screen {
         g.vLine(LEFT, 2, height - FOOT, Paper.BLUE);
         g.hLine(2, width - 3, height - FOOT, Paper.BLUE);
         sheet(g, c);
-        if (c == null) Paper.text(g, "You have no class yet. Hit one of the targets in the yard of Marta, the smith. Then you can choose one.", LEFT + 30, height / 2 - 20, width - LEFT - 60, Paper.INK);
+        if (c == null) Paper.text(g, "No class yet. Hit a target in Marta's yard to choose one.", LEFT + 30, height / 2 - 20, width - LEFT - 60, Paper.INK);
         else plan(g, c);
         foot(g, c, mx, my);
     }
@@ -219,9 +219,14 @@ final class SkillScreen extends Screen {
         y += gap;
         if (c != null) {
             int mastery = (Tree.owns(k, "mastery1") ? 10 : 0) + (Tree.owns(k, "mastery2") ? 10 : 0) + (Tree.owns(k, "mastery3") ? 10 : 0);
-            row(g, y, String.join(", ", c.weapons()), 100 + mastery);
-            row(g, y += step, c.heavy(), Tree.owns(k, "mastery3") ? 100 + mastery : 70);
-            row(g, y += step, "other weapons", 70);
+            if (height >= 252) {
+                g.drawString(font, "Weapon damage", 8, y, Paper.FAINT, false);
+                y += step;
+            }
+            arms = y;
+            row(g, y, String.join(", ", c.weapons().stream().map(SkillScreen::called).toList()), 100 + mastery);
+            row(g, y += step, called(c.heavy()), Tree.owns(k, "mastery3") ? 100 + mastery : 70);
+            row(g, y += step, "Other weapons", 70);
             y += gap;
         }
         // Amulet, two rings, belt; below them three charms.
@@ -232,6 +237,11 @@ final class SkillScreen extends Screen {
             ResourceLocation id = i < worn.size() && !worn.get(i).isEmpty() ? ResourceLocation.tryParse(worn.get(i)) : null;
             if (id != null) g.renderItem(new ItemStack(BuiltInRegistries.ITEM.get(id)), bx + 2, by + 2);
         }
+    }
+
+    /** "greatsword" is what the code calls it. */
+    static String called(String type) {
+        return type.equals("throwing") ? "Throwing Knives" : Character.toUpperCase(type.charAt(0)) + type.substring(1);
     }
 
     private void count(GuiGraphics g, int y, String name, String n) {
@@ -364,8 +374,12 @@ final class SkillScreen extends Screen {
             int i = (my - lines) / step;
             String id = i < Tree.SOURCES.size() ? List.copyOf(Tree.SOURCES.keySet()).get(i) : "";
             int left = id.isEmpty() ? Tree.left(me()) : Tree.SOURCES.get(id) - Tree.points(me(), id);
-            note(g, mx, my, id.isEmpty() ? "Skill points" : SOURCES.get(id), id.isEmpty() ? "You start with " + Tree.START + " points. Levels, dungeons, final bosses and class trials give the others." : HOW.get(id),
+            note(g, mx, my, id.isEmpty() ? "Skill points" : SOURCES.get(id), id.isEmpty() ? "You start with " + Tree.START + " points. Get more from levels, dungeons, final bosses and class trials." : HOW.get(id),
                     left == 0 ? "You have them all." : left == 1 ? "1 point left to get." : left + " points left to get.", left == 0 ? 0xFF4F7A3A : Paper.BLUE);
+        } else if (c != null && mx < LEFT && my >= arms && my < arms + step * 3) {
+            boolean all = Tree.owns(me(), "mastery3");
+            note(g, mx, my, "Weapon damage", "How much damage you do with each weapon. Every Weapon Mastery adds 10% for the weapons of your class.",
+                    all ? "You have every Weapon Mastery." : "Weapon Mastery III adds the " + called(c.heavy()) + " to your class.", all ? 0xFF4F7A3A : Paper.BLUE);
         } else if (c != null) for (Tree.Mix m : c.mixes()) {
             int[] at = mix(c, m);
             if (Math.abs(mx - at[0]) < 7 && Math.abs(my - at[1]) < 7) note(g, mx, my, c.branch(m.a()).name() + " + " + c.branch(m.b()).name(), m.text(), Tree.mixed(me(), m) ? "At work." : "Needs the second technique of both.", Tree.mixed(me(), m) ? 0xFF4F7A3A : Paper.RED);

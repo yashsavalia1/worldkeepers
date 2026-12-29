@@ -392,14 +392,14 @@ public final class Hud {
         int room = Math.min(210, beside ? w / 2 - 75 - 26 : w - 40), x = 7, y = beside ? 7 : 36, ty = y + 9;
         float a = Mth.clamp(Math.min((Next.SHOW - Next.asked) / 6f, Next.asked / 14f), 0, 1);
         String name = q == null ? "Free" : Content.str(q, "name", "");
-        List<String> all = q == null ? List.of("You have no task. Look at the map (" + UiClient.MAP.getTranslatedKeyMessage().getString() + "), or talk to somebody with an ! above the head.") : Next.lines(q);
+        List<String> all = q == null ? List.of("You have no task. Look at the map (" + UiClient.MAP.getTranslatedKeyMessage().getString() + ") or find someone with an ! above their head.") : Next.lines(q);
         String where = q == null ? "" : Next.where(mc, UiClient.target()), more = q == null ? "" : "Press " + UiClient.NOW.getTranslatedKeyMessage().getString() + " again: the journal.";
         // Many things at once: the nearest at full length, the others by who and where, and what is left over is in the journal.
         List<String> steps = new ArrayList<>(all);
         List<Forge.Cost> missing = q == null ? List.of() : Pages.missing(parts(q, UiClient.openSteps(q)));
         if (!missing.isEmpty()) steps.set(0, steps.getFirst() + " Still missing: " + String.join(", ", missing.stream().map(c -> c.need() - Pages.have(c.item()) + " " + Pages.name(c.item())).toList()) + ".");
         // Wide enough to touch the hearts, it ends above them.
-        int space = h - (y - 7) - (x + room + 16 > w / 2 - 95 ? 102 : 60) - (where.isEmpty() ? 0 : Paper.height(where, room - 14) + 15);
+        int space = h - (y - 7) - 60 - (where.isEmpty() ? 0 : Paper.height(where, room - 14) + 15);
         if (q != null && deep(steps, room) > space) {
             List<JsonObject> open = UiClient.openSteps(q);
             for (int i = 1; i < steps.size(); i++) {

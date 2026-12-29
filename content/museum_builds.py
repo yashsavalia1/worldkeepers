@@ -472,7 +472,7 @@ def f(g): g.box(0, 1, 1, 0, 3, 1, 'stripped_oak_log'); g.box(6, 1, 1, 6, 3, 1, '
 # --- where it all stands. The dungeons, more wrecks and more yards stand on the grid, see museum_rooms.py ---
 site('rotunda', 'The Museum Hall', 0, 0, icon='dome', pad=14, safe=True, known=True)
 site('tea_garden', 'The Tea Garden', 125, 150, icon='cup', hint='A pond full of Herrings and a water wheel you may use.', safe=True, known=True)
-site('ferry', 'The Stranded Ferry', 165, 215, icon='boat', hint='A ship on its side in the grass. 4 Broken Clocks hang in its cabins.')
+site('ferry', 'The Stranded Ferry', 165, 215, icon='boat', hint='A stranded ship. 4 Broken Clocks hang in its cabins.')
 site('yards', 'The Storage Yards', 215, 95, icon='crate', hint='Stacks of crates. 8 hold a Broken Clock, and some have legs.')
 site('closed_wing', 'The Closed Wing', 420, 40, icon='skull', hint='The Museum Guard sleeps here. Put the Alarm Clock on the altar.')
 spread('ferry', ['ferry_wreck'], zones=['lawns', 'lawns_far']); spread('yards', ['yards_1', 'yards_2'], zones=['yards'])

@@ -95,13 +95,28 @@ public final class Relic extends Family {
             case 1 -> .50f;
             default -> effect.equals("empty_throne:paper_dart") ? 1.08f : .72f;
         };
-        return strength(s) * share;
+        return (float) (strength(s) * share * Sets.share(s));
     }
 
-    /** As strong as the first set of that world, never weaker than it was. */
+    /** As strong as the first set of that world, never weaker than it was. One from another world of the same group belongs to both from then on. */
     public static ItemStack forge(ItemStack s, String ns) {
-        if (s.getItem() instanceof Weapon w && w.family instanceof Relic r && Design.layer(ns) > Math.max(Design.layer(r.world), s.getOrDefault(CombatSystem.FORGED, 0))) s.set(CombatSystem.FORGED, Design.layer(ns));
+        if (!(s.getItem() instanceof Weapon w) || !(w.family instanceof Relic r)) return s;
+        int now = r.layer(s), to = Design.layer(ns);
+        if (to > now) s.set(CombatSystem.FORGED, to);
+        if (to > now || to == now && !ns.equals(r.world)) s.set(CombatSystem.FORGED_IN, ns);
         return s;
+    }
+
+    private int layer(ItemStack s) {
+        return Math.max(Design.layer(world), s.getOrDefault(CombatSystem.FORGED, 0));
+    }
+
+    /** What {@link Sets#old} asks: the world whose strength it has counts. */
+    boolean old(ItemStack s, String here) {
+        int its = layer(s), now = Design.layer(here);
+        if (now != its || here.equals(world)) return now > its;
+        // Before 0.4.5 nobody wrote down which world of a group it was, so all of them count.
+        return s.has(CombatSystem.FORGED_IN) ? !here.equals(s.get(CombatSystem.FORGED_IN)) : !s.has(CombatSystem.FORGED);
     }
 
     public static boolean owned(ServerPlayer p, String id) {
@@ -114,6 +129,7 @@ public final class Relic extends Family {
         out.add(Component.literal(extra.rarity() + " special weapon · " + extra.owner()).withStyle(x -> x.withColor(extra.color())));
         out.add(Component.literal("Use it for: " + extra.best()).withStyle(ChatFormatting.GRAY));
         out.add(Component.literal(kind.substring(0, 1).toUpperCase(Locale.ROOT) + kind.substring(1) + " · " + Math.round(damage(s) * w.type.power) + " damage").withStyle(ChatFormatting.GRAY));
+        Tips.here(out, "weapon", s);
         Tips.wrap(out, w.type.text(), 0xA8A8A8);
         Tips.wrap(out, text, bright);
         // The client puts the player's own key here.

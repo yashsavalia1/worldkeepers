@@ -147,7 +147,7 @@ final class WorldPage {
         String id = Content.str(p, "id", ""), name = Content.str(p, "name", ""), kind = Content.str(p, "kind", "");
         JsonObject news = news(ns, id);
         int count = Content.integer(news, "count", 0);
-        if (count > 0 && kind.equals("dungeon")) ty = Pages.note(g, "check", count == 1 ? "You have cleared one of them. There are more." : "You have cleared " + count + " of them. There are more.", px, ty, pw, Paper.GREEN);
+        if (count > 0 && kind.equals("dungeon")) ty = Pages.note(g, "check", count == 1 ? "You cleared one of them. There are more." : "You cleared " + count + " of them. There are more.", px, ty, pw, Paper.GREEN);
         if (!news.has("x")) return ty;
         int x = Content.integer(news, "x", 0), y = Content.integer(news, "y", 64), z = Content.integer(news, "z", 0);
         ty = Pages.note(g, "arrow", (kind.equals("dungeon") ? "The next one: " : "") + Next.where(Minecraft.getInstance(), new UiClient.Target(name, ns, UiClient.side(ns, x), y, z, false)), px, ty, pw, Paper.GOLD);

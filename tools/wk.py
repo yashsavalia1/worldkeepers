@@ -520,7 +520,7 @@ def npc(id, name, job='', look=[], at='mark', voice=1.0, idle=[], shop=[], talk=
     for s in seq(shop, 'shop'):
         if not isinstance(s, (tuple, list)) or len(s) != 2: err("shop entries are ('pay*4', 'get*1')")
     if at != 'mark' and not str(at).startswith('point:'): err("at must be 'mark' or 'point:<name>'")
-    d.update(job=txt(job, 'job'), at=at if at == 'mark' else Join(['point:', Ref(at[6:], 'point')]), voice=num(voice, 'voice', .3, 2.5), idle=txts(idle, 'idle'), shop=[[count(a, iref), count(b, iref)] for a, b in seq(shop, 'shop')], talk=talk)
+    job = txt(job, 'job').removeprefix('who '); d.update(job=job[:1].upper() + job[1:], at=at if at == 'mark' else Join(['point:', Ref(at[6:], 'point')]), voice=num(voice, 'voice', .3, 2.5), idle=txts(idle, 'idle'), shop=[[count(a, iref), count(b, iref)] for a, b in seq(shop, 'shop')], talk=talk)
     cur.data['npcs'].append(d); return id
 
 

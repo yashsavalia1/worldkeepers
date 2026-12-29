@@ -62,14 +62,14 @@ final class House {
 
     private static boolean unfold(ServerPlayer p, CompoundTag h) {
         ServerLevel level = p.serverLevel();
-        if (!level.dimensionType().bedWorks()) return no(p, "The bed has heard what happens to beds here. It stays in the pocket.");
+        if (!level.dimensionType().bedWorks()) return no(p, "Beds explode here, so your house stays in your pocket.");
         Direction look = p.getDirection(), front = look.getOpposite();
         BlockPos mid = p.blockPosition().relative(look, 5), o = null;
         for (int dy : new int[]{0, 1, -1, 2, -2}) if (fits(p, mid.offset(-3, dy, -3))) {
             o = mid.offset(-3, dy, -3);
             break;
         }
-        if (o == null) return no(p, "It needs seven by seven free steps in front of you, and something to stand on.");
+        if (o == null) return no(p, "The house needs 7x7 blocks of free ground in front of you.");
         if (h.contains("in")) {
             StructureTemplate in = new StructureTemplate();
             in.load(level.holderLookup(Registries.BLOCK), h.getCompound("in"));
@@ -112,7 +112,7 @@ final class House {
         BlockPos o = NbtUtils.readBlockPos(h, "pos").orElse(null);
         if (level == null || o == null) {
             h.putBoolean("out", false);
-            return no(p, "Your house is somewhere that no longer is. A new one is on its way.");
+            return no(p, "The place where your house stood is gone. Use this again for a new one.");
         }
         // A time, not a flag: a server that stops meanwhile would leave the flag for ever.
         if (h.getLong("busy") > level.getGameTime()) return no(p, "It is folding already. It only has to find the corners.");
@@ -156,7 +156,7 @@ final class House {
             for (String k : List.copyOf(h.getAllKeys())) h.remove(k);
             Temp.of(p.server).setDirty();
             p.getInventory().clearOrCountMatchingItems(x -> x.is(stack("pocket_house", 1).getItem()), 1, p.inventoryMenu.getCraftSlots());
-            return no(p, "Somebody took it apart, down to the last plank. The paper is empty.");
+            return no(p, "Someone took your house apart. There is nothing left to fold up.");
         }
         // Gone without that: a crash came between the paper and the ground. What was folded last still counts.
         Temp.of(p.server).setDirty();

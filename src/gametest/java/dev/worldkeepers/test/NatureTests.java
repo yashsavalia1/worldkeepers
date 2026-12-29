@@ -2,25 +2,37 @@ package dev.worldkeepers.test;
 
 import dev.worldkeepers.Worldkeepers;
 import dev.worldkeepers.core.Content;
+import dev.worldkeepers.mob.Difficulty;
 import dev.worldkeepers.mob.Dummy;
+import dev.worldkeepers.mob.Meat;
+import dev.worldkeepers.mob.MobDef;
+import dev.worldkeepers.mob.MobSystem;
 import dev.worldkeepers.mob.Spawner;
 import dev.worldkeepers.mob.WkMob;
 import dev.worldkeepers.world.WorldSystem;
+import net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerEntityEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.fabricmc.fabric.api.gametest.v1.FabricGameTest;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.registries.Registries;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.MobCategory;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.monster.Enemy;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.item.enchantment.Enchantments;
 import net.minecraft.world.level.GameRules;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
@@ -33,6 +45,238 @@ import java.util.concurrent.locks.LockSupport;
 /** What comes by itself around a player who stands near the town and one who walks through every zone. Needs real land: run nature1=Nature="WK_LAND=1 WK_PLAY=firstmark", with WK_DAY=1 a whole day and night and half a minute on Peaceful. */
 public final class NatureTests implements FabricGameTest {
     private static final Set<String> COMMON = Set.of("minecraft:spider", "minecraft:zombie", "minecraft:skeleton", "minecraft:creeper"), NIGHT = Set.of("firstmark:scarecrow", "firstmark:candlesnipe");
+
+    private static double ground(ServerLevel level, int x, int z, int near) {
+        if (!level.hasChunk(x >> 4, z >> 4)) return near;
+        int top = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z);
+        if (level.dimensionType().hasSkyLight()) return top > level.getMinBuildHeight() + 1 ? top : near;
+        for (int i = 0; i < 80; i++) {
+            BlockPos q = new BlockPos(x, near + (i % 2 == 0 ? i / 2 : -(i + 1) / 2), z);
+            if (level.getBlockState(q).getCollisionShape(level, q).isEmpty() && !level.getBlockState(q.below()).getCollisionShape(level, q.below()).isEmpty()) return q.getY();
+        }
+        return near;
+    }
+
+    /** What the owner's list says: who gives which meat, raw and cooked, and what it gave before. */
+    private record Food(String who, String raw, String cooked, String... rest) {}
+
+    private static final List<Food> FOOD = List.of(new Food("museum:dodo", "museum:raw_dodo", "museum:roast_dodo"), new Food("workshop:doughling", "workshop:live_dough", "workshop:warm_bun"),
+        new Food("buried_sun:soot_hen", "buried_sun:raw_soot_hen", "buried_sun:smoked_soot_hen", "minecraft:feather", "minecraft:coal"), new Food("last_migration:hurrybeast", "last_migration:raw_hurrybeast", "last_migration:hurrybeast_steak", "minecraft:leather"),
+        new Food("sleeping_kingdom:eider", "sleeping_kingdom:raw_eider", "sleeping_kingdom:roast_eider", "sleeping_kingdom:eider_down"), new Food("bone_orchard:gourd_snail", "bone_orchard:raw_snail", "bone_orchard:baked_snail"),
+        new Food("borrowed_moon:dust_ray", "borrowed_moon:raw_ray", "borrowed_moon:grilled_ray"), new Food("seventh_expedition:swatch_sheep", "seventh_expedition:patchwork_chop", "seventh_expedition:grilled_patchwork_chop", "seventh_expedition:swatch_wool"),
+        new Food("false_heaven:still_lamb", "false_heaven:raw_still_lamb", "false_heaven:roast_still_lamb", "false_heaven:stillwool"), new Food("empty_throne:queue_goose", "empty_throne:raw_goose", "empty_throne:roast_goose", "minecraft:feather"));
+
+    /** Every one of the ten: 2 to 3 pieces raw, as many cooked when it burned, up to 6 with Looting III, and all it dropped before. */
+    @GameTest(template = EMPTY_STRUCTURE, batch = "meat", timeoutTicks = 400)
+    public void meat(GameTestHelper t) {
+        ServerLevel level = t.getLevel();
+        ServerPlayer p = Dummy.join(level, "butcher");
+        Difficulty was = Difficulty.of(p.server);
+        Difficulty.set(p.server, Difficulty.FAIR);
+        BlockPos at = t.absolutePos(new BlockPos(2, 2, 2));
+        List<String> wrong = new ArrayList<>();
+        for (Food f : FOOD) {
+            MobDef d = MobDef.of(f.who);
+            if (!Meat.has(d) || !d.attacks.isEmpty()) wrong.add(f.who + " is no peaceful animal one can eat");
+            for (int way = 0; way < 3; way++) {
+                ItemStack hand = new ItemStack(Items.IRON_SWORD);
+                if (way == 2) hand.enchant(level.registryAccess().registryOrThrow(Registries.ENCHANTMENT).getHolderOrThrow(Enchantments.LOOTING), 3);
+                p.setItemInHand(InteractionHand.MAIN_HAND, hand);
+                String meat = way == 1 ? f.cooked : f.raw, other = way == 1 ? f.raw : f.cooked;
+                Map<String, Integer> all = new TreeMap<>();
+                int low = 99, high = 0;
+                double sum = 0;
+                for (int i = 0; i < 60; i++) {
+                    WkMob m = MobSystem.spawn(level, f.who, at);
+                    if (way == 1) m.setRemainingFireTicks(100);
+                    m.hurt(way == 0 && i % 2 == 0 ? m.damageSources().generic() : m.damageSources().playerAttack(p), 1e7f);
+                    if (m.isAlive()) wrong.add(f.who + " does not die");
+                    int n = 0;
+                    for (ItemEntity e : level.getEntitiesOfClass(ItemEntity.class, m.getBoundingBox().inflate(3))) {
+                        String id = e.getItem().getItem().toString();
+                        if (id.equals(meat)) n += e.getItem().getCount();
+                        if (id.equals(other) || id.matches("minecraft:(cooked_)?(beef|porkchop|chicken|mutton|rabbit)")) wrong.add(f.who + " drops " + e.getItem() + (way == 1 ? " though it burns" : ""));
+                        all.merge(id, e.getItem().getCount(), Integer::sum);
+                        e.discard();
+                    }
+                    m.discard();
+                    low = Math.min(low, n);
+                    high = Math.max(high, n);
+                    sum += n;
+                }
+                Worldkeepers.LOG.info("MEAT {} {}: {} to {}, {} on average, all {}", f.who, List.of("raw", "burning", "Looting III").get(way), low, high, Math.round(sum / 6) / 10., all);
+                if (low != 2 || (way < 2 ? high != 3 : high < 5 || high > 6)) wrong.add(f.who + " way " + way + ": " + low + " to " + high);
+                for (String old : f.rest) if (!all.containsKey(old)) wrong.add(f.who + " lost its " + old);
+            }
+        }
+        Difficulty.set(p.server, was);
+        WkMob snail = MobSystem.spawn(level, "bone_orchard:gourd_snail", at);
+        snail.hurt(snail.damageSources().playerAttack(p), .02f);
+        if (snail.state() != WkMob.State.HIDE) wrong.add("a snail that was hit is not in its shell, but " + snail.state());
+        t.runAfterDelay(80, () -> {
+            if (snail.state() != WkMob.State.NORMAL) wrong.add("the snail stays in its shell");
+            snail.discard();
+            p.server.getPlayerList().remove(p);
+            t.assertTrue(wrong.isEmpty(), wrong.size() + " wrong: " + wrong.stream().limit(8).toList());
+            t.succeed();
+        });
+    }
+
+    /** In every one of the ten worlds the empty land near the town fills up to the most and never beyond, on free ground only. Whoever was killed comes back after a while, whoever is chased is not lost and goes over no edge. */
+    @GameTest(template = EMPTY_STRUCTURE, batch = "herds", timeoutTicks = 10_000_000)
+    public void herds(GameTestHelper t) {
+        Herds h = new Herds(t.getLevel().getServer());
+        ServerEntityEvents.ENTITY_LOAD.register(h::born);
+        ServerLivingEntityEvents.AFTER_DEATH.register(h::died);
+        ServerTickEvents.END_SERVER_TICK.register(x -> h.tick());  // onEachTick makes a list entry for every tick up to the timeout
+        t.startSequence().thenWaitUntil(() -> t.assertTrue(h.p == null && h.left.isEmpty(), "still in " + h.ns)).thenExecute(() -> t.assertTrue(h.wrong.isEmpty(), h.wrong.size() + " wrong: " + h.wrong.stream().limit(8).toList())).thenSucceed();
+    }
+
+    private static final class Herds {
+        final MinecraftServer server;
+        /** WK_HERDS=workshop,workshop visits only these, each time on another side of the town. */
+        final Deque<String> left = new ArrayDeque<>(System.getenv("WK_HERDS") != null ? List.of(System.getenv("WK_HERDS").split(",")) : FOOD.stream().map(f -> f.who.substring(0, f.who.indexOf(':'))).toList());
+        final int visits = left.size();
+        final Set<String> wrong = new LinkedHashSet<>();
+        final Map<UUID, net.minecraft.world.phys.Vec3> born = new HashMap<>();
+        final Set<UUID> over = new HashSet<>();
+        String ns = "";
+        ServerLevel level;
+        ServerPlayer p;
+        BlockPos stand;
+        int time, full, killed, back, most, foes, held;
+
+        Herds(MinecraftServer server) {
+            this.server = server;
+        }
+
+        void enter() {
+            ns = left.poll();
+            level = Worldkeepers.level(server, ns) != null ? Worldkeepers.level(server, ns) : EmptyThroneTests.open(server, ns);
+            level.noSave = true;
+            server.getGameRules().getRule(GameRules.RULE_DOMOBSPAWNING).set(true, server);
+            for (ServerLevel l : server.getAllLevels()) {
+                l.getChunkSource().setViewDistance(l == level ? 9 : 2);
+                l.getChunkSource().setSimulationDistance(l == level ? 7 : 2);
+            }
+            BoundingBox town = WorldSystem.sites(server, ns).stream().filter(s -> Content.flag(s.json(), "safe", false)).findFirst().orElseThrow().box();
+            stand = null;
+            int turn = System.getenv("WK_HERDS") == null ? 0 : (visits - left.size() - 1) * 3;
+            for (int r = Math.max(town.getXSpan(), town.getZSpan()) / 2 + 40; stand == null; r += 16) for (int k = turn; k < turn + 16 && stand == null; k++) {
+                int x = town.getCenter().getX() + (int) (Math.cos(k * Math.PI / 8) * r), z = town.getCenter().getZ() + (int) (Math.sin(k * Math.PI / 8) * r);
+                BlockPos q = new BlockPos(x, level.getChunkSource().getGenerator().getBaseHeight(x, z, Heightmap.Types.OCEAN_FLOOR_WG, level, level.getChunkSource().randomState()), z);
+                var zone = WorldSystem.zone(level, q);
+                if (q.getY() > level.getMinBuildHeight() + 1 && zone != null && Content.objects(zone, "spawns").stream().anyMatch(s -> Meat.has(MobDef.of(Content.str(s, "mob", ""))))) stand = q;
+            }
+            born.clear();
+            p = Dummy.join(level, "herder");
+            p.teleportTo(level, stand.getX() + .5, stand.getY(), stand.getZ() + .5, 0, 0);
+            time = most = foes = held = 0;
+            full = killed = back = -1;
+            Worldkeepers.LOG.info("HERDS {} town {} player at {}, {} blocks from its middle", ns, town, stand.toShortString(), (int) Math.sqrt(stand.distSqr(town.getCenter().atY(stand.getY()))));
+        }
+
+        /** Where it really begins: herds come while the land around still loads, and soon walk. */
+        void born(Entity e, ServerLevel l) {
+            if (p == null || l != level || !(e instanceof WkMob m) || m.tickCount > 0 || m.requiresCustomPersistence() || !Meat.has(MobDef.of(m.contentId())) || born.putIfAbsent(m.getUUID(), m.position()) != null) return;
+            BlockPos at = m.blockPosition();
+            if (Spawner.safe(level, at) || WorldSystem.ours(level, at.below())) wrong.add(m.contentId() + " appeared in a place of people at " + at.toShortString());
+            if (m.distanceTo(p) < 16) wrong.add(m.contentId() + " appeared beside the player");
+        }
+
+        /** Nobody but the player kills one of them, and none falls off its island. */
+        void died(LivingEntity e, DamageSource source) {
+            if (p == null || e.level() != level || source.getEntity() == p || !born.containsKey(e.getUUID())) return;
+            String how = EntityType.getKey(e.getType()) + " died of " + source.getMsgId() + " by " + source.getEntity() + " at " + e.blockPosition().toShortString() + " after " + e.tickCount + " ticks, came at " + BlockPos.containing(born.get(e.getUUID())).toShortString();
+            Worldkeepers.LOG.info("HERDS {} LOST {}", ns, how);
+            wrong.add(how);
+        }
+
+        void tick() {
+            if (p == null) {
+                if (!left.isEmpty()) enter();
+                return;
+            }
+            p.setPos(stand.getX() + .5, ground(level, stand.getX(), stand.getZ(), stand.getY()), stand.getZ() + .5);
+            p.setHealth(p.getMaxHealth());
+            p.getFoodData().setFoodLevel(20);
+            level.getChunkSource().move(p);
+            for (int x = -6; x <= 6; x++) for (int z = -6; z <= 6; z++) if (!level.hasChunk(p.chunkPosition().x + x, p.chunkPosition().z + z)) {
+                held++;
+                LockSupport.parkNanos(3_000_000);
+                return;
+            }
+            time++;
+            List<WkMob> here = level.getEntitiesOfClass(WkMob.class, new net.minecraft.world.phys.AABB(stand).inflate(80, 400, 80), m -> m.isAlive() && Meat.has(MobDef.of(m.contentId())) && m.position().subtract(p.position()).horizontalDistance() <= 80);
+            most = Math.max(most, here.size());
+            // The geese at the palace pond are placed by the building.
+            int placed = (int) here.stream().filter(WkMob::requiresCustomPersistence).count();
+            if (here.size() > Math.max(Spawner.MEAT, placed)) wrong.add(here.size() + " in " + ns);
+            for (WkMob m : here) if (m.fallDistance > 5 && over.add(m.getUUID())) wrong.add(m.contentId() + " went over an edge at " + m.blockPosition().toShortString() + ", came at " + BlockPos.containing(born.getOrDefault(m.getUUID(), m.position())).toShortString());
+            if (time % 100 == 0) foes = Math.max(foes, level.getEntitiesOfClass(WkMob.class, p.getBoundingBox().inflate(100), m -> m.getType().getCategory() == MobCategory.MONSTER && !m.requiresCustomPersistence()).size());
+            if (full < 0) {
+                if (here.size() >= Spawner.MEAT - 1) full = time;
+                else if (time > 4000) {
+                    // Some sides of the Workshop are too steep for more than the one or two groups the owner asked for.
+                    if (ns.equals("workshop") && here.size() >= 4) full = time;
+                    else {
+                        wrong.add("only " + here.size() + " in " + ns + " after " + time + " ticks");
+                        leave();
+                    }
+                }
+                return;
+            }
+            int since = time - full;
+            boolean chase = ns.equals("workshop") || ns.equals("borrowed_moon"), kill = ns.equals("museum") || ns.equals("borrowed_moon");
+            if (since < 1200) {
+                if (chase && since % 40 == 0) here.forEach(m -> {
+                    m.invulnerableTime = 0;
+                    m.setHealth(m.getMaxHealth());
+                    // Magic pushes nobody: who goes over an edge now went by itself.
+                    if (!m.hurt(m.damageSources().source(net.minecraft.world.damagesource.DamageTypes.MAGIC, p), .02f)) wrong.add(m.contentId() + " cannot be hurt");
+                    if (m.getTarget() != null) wrong.add(m.contentId() + " attacks");
+                });
+                return;
+            }
+            if (chase && since == 2400) {
+                // Somebody who still walks home is no fault, somebody who is gone is one.
+                double far = 0, deep = 0;
+                for (var e : born.entrySet()) {
+                    if (!(level.getEntity(e.getKey()) instanceof WkMob m) || !m.isAlive()) {
+                        wrong.add("one of " + ns + " is lost");
+                        continue;
+                    }
+                    far = Math.max(far, m.position().subtract(e.getValue()).horizontalDistance());
+                    deep = Math.max(deep, Math.abs(m.getY() - e.getValue().y));
+                    if (m.position().subtract(e.getValue()).horizontalDistance() > 20) Worldkeepers.LOG.info("HERDS {} FAR {} came at {}, is at {}, path {}", ns, m.contentId(), BlockPos.containing(e.getValue()).toShortString(), m.blockPosition().toShortString(), m.getNavigation().getPath());
+                }
+                Worldkeepers.LOG.info("HERDS {} a minute after a minute of running: {} animals, at most {} blocks from where they came, {} higher or lower", ns, born.size(), Math.round(far), Math.round(deep));
+            }
+            if (since < (chase ? 2401 : 1200)) return;
+            if (!kill) {
+                leave();
+                return;
+            }
+            if (killed < 0) {
+                here.forEach(m -> m.hurt(m.damageSources().playerAttack(p), 1e7f));
+                killed = time;
+            } else if (time - killed < Spawner.REST - 40) {
+                if (here.size() > 1) wrong.add(here.size() + " in " + ns + " only " + (time - killed) + " ticks after all were killed");
+            } else if (here.size() >= Spawner.MEAT - 1) {
+                back = time - killed;
+                leave();
+            } else if (time - killed > Spawner.REST + 4000) {
+                wrong.add("only " + here.size() + " came back in " + ns);
+                leave();
+            }
+        }
+
+        void leave() {
+            Worldkeepers.LOG.info("HERDS {} full after {} ticks, {} came by themselves, most at once {}, back after {} ticks, {} that attack were near, waited {} ticks for land", ns, full, born.size(), most, back, foes, held);
+            server.getPlayerList().remove(p);
+            p = null;
+        }
+    }
 
     @GameTest(template = EMPTY_STRUCTURE, batch = "nature", timeoutTicks = 10_000_000)
     public void aDayAndANight(GameTestHelper t) {
@@ -133,14 +377,7 @@ public final class NatureTests implements FabricGameTest {
         BlockPos last;
 
         double ground(int x, int z, int near) {
-            if (!level.hasChunk(x >> 4, z >> 4)) return near;
-            int top = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z);
-            if (level.dimensionType().hasSkyLight()) return top > level.getMinBuildHeight() + 1 ? top : near;
-            for (int i = 0; i < 80; i++) {
-                BlockPos q = new BlockPos(x, near + (i % 2 == 0 ? i / 2 : -(i + 1) / 2), z);
-                if (level.getBlockState(q).getCollisionShape(level, q).isEmpty() && !level.getBlockState(q.below()).getCollisionShape(level, q.below()).isEmpty()) return q.getY();
-            }
-            return near;
+            return NatureTests.ground(level, x, z, near);
         }
 
         void put(int i) {

@@ -465,7 +465,7 @@ def piece_of_earth(g):
 
 
 site('town', 'Yellow Town', 0, 0, icon='town', hint='Safe. Forge, kitchen, mixer and your way home.', safe=True, known=True)
-site('tall_office', 'The Tall Office', 0, at=(0, -112), rise=0, pad=8, icon='boss', known=True, hint='The Moon Thief lives on the top floor. Put the Little Earth on the altar.')
-site('standing_sea_home', 'The Standing Sea', 250, 105, pad=12, icon='anchor', known=True, hint='A sea like a wall. Throw your fishing rod at it from the beach.', id='standing_sea')
+site('tall_office', 'The Tall Office', 0, at=(0, -112), rise=0, pad=8, icon='boss', known=True, hint='The Moon Thief is on the top floor. Put the Little Earth on the altar.')
+site('standing_sea_home', 'The Standing Sea', 250, 105, pad=12, icon='anchor', known=True, hint='A wall of sea. Cast your fishing rod at it from the beach.', id='standing_sea')
 site('ship_graveyard', 'The Ship Graveyard', 330, 128, pad=12, icon='boat', known=True, hint='Six broken ships. Each one has two loose plates.')
 spread('standing_sea', ['standing_sea_wild'], zones=['standing_sea'], pad=8); spread('ship_graveyard', ['ship_graveyard'], zones=['standing_sea'], pad=8); spread('lamp_street', ['lamp_street'], zones=['lamp_street'], pad=8); spread('crack', ['crack'], zones=['crack'], pad=8); spread('grey_fields', ['grey_fields'], zones=['grey_fields'], pad=8)

@@ -173,6 +173,15 @@ add('false_heaven', bell_metal_scrap=('raw', ['#a97b3c', '#e6dcc8', '#d2a35a']),
 add('empty_throne', candle_wax=('pebble', ['#ece0c0', '#e8963c', WHITE]), chalk_cord=('chalk', ['#d0e4f4', '#2f5d8c', WHITE]), puppet_glove=('glove', ['#fbfaf4', '#6b2a3a', '#e0b84a']), silver_tray=('dish', ['#c9ced6', '#8d9299', WHITE]), lamp_wick=('wick', ['#ece0c0', '#7a6ae8', '#e8e0ff']), seal_of_office=('core_crown', ['#d0a84c', '#fff0b8', '#7a2038']))
 
 # --- the two portals between the worlds
+# Things only the plan defines. Without a line here the picture is guessed from the name.
+add('workshop', beans_on_a_rung=('bowl', ['#a7cf62', '#e06a4a', '#d9b77e']))
+add('buried_sun', slag_shard=('shard', ['#c98a4a', '#5a3a30']), moth_dust=('dust', ['#d8cdb4', '#8a7a9a']), rime_shard=('shard', ['#bfe6f2', '#ffffff']), brass_ring=('ring', ['#cfa55a', '#ffe08a']), embersteel=('ingot', ['#b0694a', '#ffb060']))
+add('last_migration', kneeroot_root=('root', ['#c9b18a', '#8f7a55']), burr_hook=('hook', ['#7a5a3a', '#a07a50']), walking_stew=('bowl', ['#a8642f', '#d0a044', '#b98b4e']))
+add('bone_orchard', pea_soup=('bowl', ['#8ea84e', '#efe6cf']), medlar_jam=('jar', ['#7a2f22', '#c0683f']))
+add('borrowed_moon', bag_silk=('cloth', ['#dfe6ea', '#b4c4cf', WHITE]), fish_oil=('bottle', ['#d3b45a', '#8a6a2a', '#f1e2a0']), sewn_soil=('dust', ['#7a5638', '#5e4029', '#9a7a55']), staple_iron=('ingot', ['#5c6672', '#3d4550', '#93a0ae']))
+add('seventh_expedition', proofsteel=('ingot', ['#c3c8cc', '#e8762c']), canteen_soup=('bowl', ['#b8703a', '#4b4f55']))
+add('false_heaven', gold_thread=('thread', ['#f2c043', '#b07c1e', '#fff0b8']), street_bell=('bell', BELL), standing_rain=('bottle', ['#8fc4e8', WHITE, '#8fb8d2']), bell_metal=('ingot', BELL), marble_dust=('dust', ['#f3ecdd', '#d8cfbd', WHITE]))
+add('empty_throne', dock_leaf=('leaf', ['#5f8a5a', '#8a4a5a']), livery_cloth=('cloth', ['#6b2a3a', '#b79a5b']), loose_string=('thread', ['#d8cdb4', '#8a7140']), gilt_lead=('ingot', ['#b79a5b', '#8a7140', '#6f7178']))
 add('gate4', gate_socket=('keystone', ['#a09a92', '#d8b060', '#5ab4e8'], None), bones_key=('key_bone', ['#e6dcc3', '#ffffff', '#6a2a1c']), moon_key=('key_moon', ['#9aa8c0', '#fff6c8', '#28304a']), war_key=('key_war', ['#8d949a', '#ffb04a', '#5a1f18']))
 add('gate5', sky_key=('key_sky', ['#e7b84a', '#ffffff', '#4a8ac0']))
 

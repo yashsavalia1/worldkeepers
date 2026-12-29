@@ -160,6 +160,27 @@ public final class Play {
         return out;
     }
 
+    /** Whoever follows no quest is left alone until they pick one: not after a finished quest, not by the clock, not by the button for the stuck. */
+    public static void unfollowed(GameTestHelper t) {
+        ServerPlayer p = fresh(t);
+        Quests.second(p.server);
+        java.util.function.Supplier<String> now = () -> Keeper.of(p).tag().getString("tracked");
+        t.assertTrue(now.get().equals("firstmark:food"), "starts with " + now.get());
+        Quests.track(p, Quests.NONE);
+        t.assertTrue(now.get().equals(Quests.NONE), "still follows " + now.get());
+        Talks.open(p, "firstmark:bram", -1);
+        Talks.answer(p, 0);
+        is(t, p, "firstmark:food", "done");
+        Quests.second(p.server);
+        String help = String.join(" ", Rescue.stuck(p));
+        t.assertTrue(now.get().equals(Quests.NONE) && !help.isBlank(), "the game picked " + now.get() + ", help: " + help);
+        Quests.track(p, "firstmark:class");
+        t.assertTrue(now.get().equals("firstmark:class"), "can't follow again: " + now.get());
+        for (String s : List.of("worldkeepers:class_chosen", "firstmark:first_spell", "firstmark:first_win")) Hooks.signal(p, s);
+        t.assertTrue(now.get().equals("firstmark:forge"), "does not go on: " + now.get());
+        end(t);
+    }
+
     /** The inn, the class, the forge, for the first player and for one who comes later. */
     public static void beginning(GameTestHelper t) {
         ServerPlayer a = fresh(t);
@@ -502,7 +523,7 @@ public final class Play {
             dev.worldkeepers.mob.MobSystem.remove(p.server, id);
             t.assertTrue(Summons.text(p, step).equals(missing), ns + " gone");
             if (ns.equals("firstmark")) {
-                t.assertTrue(take.equals("Take the horn to the Giant's Rest and blow it."), take);
+                t.assertTrue(take.equals("Blow the horn at the Giant's Rest. Beat the Road Giant."), take);
                 t.assertTrue(dev.emi.trinkets.api.TrinketItem.equipItem(p, bag) && Summons.text(p, step).equals(take), "worn backpack");
             }
             tested++;

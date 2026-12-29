@@ -59,6 +59,10 @@ final class Next {
             mc.setScreen(JournalScreen.at("QUESTS", Content.str(StoryClient.state, "tracked", "")));
             return;
         }
+        if (UiClient.unfollowed()) {
+            mc.player.displayClientMessage(net.minecraft.network.chat.Component.literal("You aren't following a quest. Press " + UiClient.JOURNAL.getTranslatedKeyMessage().getString() + " to pick one."), true);
+            return;
+        }
         if (UiClient.tracked() == null) follow();
         quiet = 0;
         if (UiClient.tracked() == null) {
@@ -116,7 +120,7 @@ final class Next {
         boolean news = n > open;
         open = n;
         JsonObject now = UiClient.tracked();
-        if (!news || best == null || now != null && !Content.str(now, "cat", "").equals("main")) return;
+        if (!news || best == null || UiClient.unfollowed() || now != null && !Content.str(now, "cat", "").equals("main")) return;
         UiClient.Target t = now == null ? null : UiClient.questTarget(now);
         if (now != null && (t == null || t.ns().equals(here))) return;
         String id = Content.str(best, "id", "");

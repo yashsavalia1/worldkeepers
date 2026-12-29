@@ -182,6 +182,15 @@ public final class Finds {
         }
     }
 
+    /** In one chest of four, on top of the rest: a meal of this world's cook or some of what one cooks with, from FOOD in design/coins.py. Mostly nothing. */
+    public static ItemStack food(String ns, RandomSource random) {
+        JsonObject food = Content.obj(Content.obj(Design.section("coins"), "food"), ns);
+        boolean meal = random.nextBoolean();
+        List<String> of = Content.strings(food, meal ? "meals" : "goods");
+        if (of.isEmpty() || random.nextInt(4) > 0) return ItemStack.EMPTY;
+        return StorySystem.stack(of.get(random.nextInt(of.size())) + "*" + (meal ? 1 : 2 + random.nextInt(3)));
+    }
+
     private static List<ItemStack> things(ServerPlayer p, Spot s, Mark mark) {
         List<ItemStack> out = share(s, mark);
         String ns = s.place().substring(0, s.place().indexOf('/'));
@@ -196,6 +205,8 @@ public final class Finds {
             if (!all.isEmpty()) books.putBoolean("book:" + s.place(), true);
             out.addAll(all);
         }
+        ItemStack food = heap ? ItemStack.EMPTY : food(ns, p.getRandom());
+        if (!food.isEmpty()) out.add(food);
         if (mark.key().startsWith("extra:")) {
             ItemStack weapon = Extras.take(p, mark.key().substring(6));
             if (!weapon.isEmpty()) out.add(weapon);

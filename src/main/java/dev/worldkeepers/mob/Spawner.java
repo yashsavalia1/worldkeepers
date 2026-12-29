@@ -5,7 +5,10 @@ import dev.worldkeepers.Worldkeepers;
 import dev.worldkeepers.boss.Bosses;
 import dev.worldkeepers.core.Content;
 import dev.worldkeepers.world.WorldSystem;
+import net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.core.GlobalPos;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
@@ -31,12 +34,21 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
-/** In the first world every player in the open has our creatures of the zone around them, in a number of their own that no cave can fill. Worlds 2 to 11 have no caves and nobody else, there they come the way Minecraft's own do. */
+/** In the first world every player in the open has our creatures of the zone around them, in a number of their own that no cave can fill. Worlds 2 to 11 have no caves and nobody else, there they come the way Minecraft's own do, and only the animals with meat are kept around the players by herd(). */
 public final class Spawner {
     /** All of ours in a zone together, in the lists of the worlds where only they live. */
+    private static final double APART = 64;
     private static final int WEIGHT = 125;
     /** So many of the most common creature of a zone are around a player, the others by their weights, and never more than ALL together. */
     private static final int COMMON = 6, ALL = 24, AROUND = 80;
+
+    /** So many animals with meat are around a player, at least HERD blocks between two groups. One that died keeps its place for REST ticks. */
+    public static final int MEAT = 8, HERD = 24, REST = 2400;
+    private static final Map<GlobalPos, Long> GRAVES = new HashMap<>();
+
+    static {
+        ServerLivingEntityEvents.AFTER_DEATH.register(Meat::died);
+    }
 
     /** Whose turn it is while fill() lets the game place somebody. */
     private static WeightedRandomList<SpawnerData> turn;
@@ -50,6 +62,7 @@ public final class Spawner {
 
     static void reset() {
         LISTS.clear();
+        GRAVES.clear();
     }
 
     /** Those that attack share the room Minecraft has for monsters, the others that for bats. Animals keep theirs. */
@@ -65,15 +78,102 @@ public final class Spawner {
 
     private static final WeightedRandomList<SpawnerData> NOBODY = WeightedRandomList.create();
 
-    /** Ours in the first world take none of the room Minecraft has for its own. */
+    /** Ours in the first world take none of the room Minecraft has for its own, and the new animals with meat none of anybody's. */
     public static boolean apart(Mob m) {
-        return m instanceof WkMob && Worldkeepers.ns(m.level()).equals("firstmark");
+        return m instanceof WkMob w && (Meat.extra(w.def()) || Worldkeepers.ns(m.level()).equals("firstmark"));
     }
 
     /** Every second one group, 24 to 80 blocks away, as long as somebody of the zone is missing around the player. */
     static void tick(MinecraftServer server) {
-        for (ServerPlayer p : server.getPlayerList().getPlayers())
-            if ((server.getTickCount() + p.getId()) % 20 == 0 && !p.isSpectator() && Worldkeepers.ns(p.level()).equals("firstmark") && p.level().getGameRules().getBoolean(GameRules.RULE_DOMOBSPAWNING)) fill(p);
+        for (ServerPlayer p : server.getPlayerList().getPlayers()) {
+            if ((server.getTickCount() + p.getId()) % 20 != 0 || p.isSpectator() || !p.level().getGameRules().getBoolean(GameRules.RULE_DOMOBSPAWNING)) continue;
+            if (Worldkeepers.ns(p.level()).equals("firstmark")) fill(p);
+            else if (!Worldkeepers.ns(p.level()).isEmpty()) herd(p);
+        }
+    }
+
+    static void rest(ServerLevel level, BlockPos pos) {
+        GRAVES.put(GlobalPos.of(level.dimension(), pos), level.getGameTime() + REST);
+    }
+
+    private static boolean within(BlockPos a, BlockPos b, double r) {
+        return Mth.square(a.getX() - b.getX()) + Mth.square(a.getZ() - b.getZ()) <= r * r;
+    }
+
+    /** One group of animals with meat, 25 to 64 blocks away, as long as there is room for two around the player and nobody of them close to that place. */
+    static void herd(ServerPlayer p) {
+        ServerLevel level = p.serverLevel();
+        BlockPos me = p.blockPosition();
+        GRAVES.values().removeIf(until -> until <= level.getGameTime());
+        List<BlockPos> taken = new ArrayList<>();
+        GRAVES.keySet().stream().filter(g -> g.dimension() == level.dimension() && within(g.pos(), me, AROUND)).forEach(g -> taken.add(g.pos()));
+        for (WkMob m : level.getEntitiesOfClass(WkMob.class, new AABB(me).inflate(AROUND + 60, 500, AROUND + 60), m -> m.isAlive() && Meat.has(m.def()))) {
+            // One that has run away comes home again. Those that belong to a dungeon are nobody's food outside.
+            if (!within(m.blockPosition(), me, AROUND) && (m.home == null || !within(m.home, me, AROUND)) || !m.natural && dev.worldkeepers.world.Spread.at(level, m.blockPosition()) instanceof dev.worldkeepers.world.Spread.Spot spot && spot.dungeon()) continue;
+            // Nobody sees one of them vanish, what is that near stays.
+            m.setNoActionTime(0);
+            if (m.natural && m.home != null && m.getY() < m.home.getY() - 20) {
+                m.setDeltaMovement(0, 0, 0);
+                m.resetFallDistance();
+                m.teleportTo(m.home.getX() + .5, m.home.getY(), m.home.getZ() + .5);
+            }
+            taken.add(m.blockPosition());
+        }
+        int room = MEAT - taken.size();
+        if (room < 2) return;
+        BlockPos at = null;
+        // On steep islands most places are too narrow, so it looks at several.
+        for (int i = 0; i < 8 && at == null; i++) {
+            double a = level.random.nextDouble() * Math.PI * 2, r = 25 + level.random.nextDouble() * 39;
+            BlockPos q = meadow(level, Mth.floor(p.getX() + Math.cos(a) * r), me.getY(), Mth.floor(p.getZ() + Math.sin(a) * r));
+            if (q != null && taken.stream().noneMatch(b -> within(b, q, HERD))) at = q;
+        }
+        if (at == null) return;
+        List<SpawnerData> able = new ArrayList<>();
+        for (JsonObject s : ours(WorldSystem.zone(level, at), MobCategory.AMBIENT, level.isNight())) {
+            var g = Content.list(s, "group");
+            if (Meat.has(MobDef.of(Content.str(s, "mob", "")))) able.add(new SpawnerData(type(Content.str(s, "mob", "")), (int) Math.max(1, Content.num(s, "weight", 1)), g.size() == 2 ? g.get(0).getAsInt() : 2, g.size() == 2 ? g.get(1).getAsInt() : 2));
+        }
+        SpawnerData who = WeightedRandomList.create(able).getRandom(level.random).orElse(null);
+        if (who == null) return;
+        int n = Math.min(room, Mth.nextInt(level.random, who.minCount, who.maxCount));
+        for (int i = 0; i < 30 && n > 0; i++) {
+            BlockPos q = i == 0 ? at : meadow(level, at.getX() + level.random.nextInt(9) - 4, at.getY(), at.getZ() + level.random.nextInt(9) - 4);
+            WkMob m = q == null || Math.abs(q.getY() - at.getY()) > 3 ? null : MobSystem.create(level, EntityType.getKey(who.type).toString(), q);
+            if (m == null || !level.noCollision(m)) continue;
+            m.natural = true;
+            m.home = at;
+            level.addFreshEntity(m);
+            n--;
+        }
+    }
+
+    /** Free ground of the land itself: never a road, a roof, a room or water, nothing built next to it, and not the edge of an island. Null where there is none. */
+    public static @Nullable BlockPos meadow(ServerLevel level, int x, int near, int z) {
+        if (!level.hasChunk(x >> 4, z >> 4)) return null;
+        BlockPos at = new BlockPos(x, floor(level, x, near, z), z);
+        JsonObject zone = WorldSystem.zone(level, at);
+        if (zone == null || !level.isPositionEntityTicking(at) || safe(level, at)) return null;
+        // Roads and floors are made of something else than the land.
+        if (!BuiltInRegistries.BLOCK.getKey(level.getBlockState(at.below()).getBlock()).toString().equals(Content.str(zone, "top", "minecraft:grass_block").replaceFirst("\\[.*", ""))) return null;
+        if (WorldSystem.siteAt(level, dev.worldkeepers.world.Spread.awake(level, at), 4) != null || dev.worldkeepers.world.Spread.at(level, at) != null) return null;
+        for (Direction d : Direction.Plane.HORIZONTAL) {
+            BlockPos e = at.relative(d, 4);
+            if (!level.hasChunk(e.getX() >> 4, e.getZ() >> 4) || Math.abs(floor(level, e.getX(), at.getY(), e.getZ()) - at.getY()) > 3) return null;
+        }
+        return at;
+    }
+
+    /** The height of the land. Under a roof of rock that is the highest floor near a height. */
+    private static int floor(ServerLevel level, int x, int near, int z) {
+        if (level.dimensionType().hasSkyLight()) return level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z);
+        BlockPos.MutableBlockPos b = new BlockPos.MutableBlockPos(x, near + 20, z);
+        for (boolean free = false; b.getY() > near - 30; b.move(Direction.DOWN)) {
+            boolean air = level.getBlockState(b).getCollisionShape(level, b).isEmpty();
+            if (free && !air) return b.getY() + 1;
+            free = air;
+        }
+        return level.getMinBuildHeight();
     }
 
     static void fill(ServerPlayer p) {
@@ -137,7 +237,7 @@ public final class Spawner {
     }
 
     private static WeightedRandomList<SpawnerData> join(Key k, JsonObject zone) {
-        List<JsonObject> ours = ours(zone, k.kind, k.night);
+        List<JsonObject> ours = ours(zone, k.kind, k.night).stream().filter(s -> !Meat.has(MobDef.of(Content.str(s, "mob", "")))).toList();
         if (ours.isEmpty()) return k.theirs;
         double sum = ours.stream().mapToDouble(s -> Content.num(s, "weight", 1)).sum();
         List<SpawnerData> all = new ArrayList<>(k.theirs.unwrap());
@@ -162,14 +262,17 @@ public final class Spawner {
         return Worldkeepers.ns(level).equals("firstmark") && !Bosses.beaten(level.getServer(), "firstmark/giants_rest");
     }
 
-    /** One in twenty has a name. One in seventy has a sack. */
+    /** One in a hundred has a name, one in 350 a sack, and never two of them close together. */
     static void chance(WkMob m) {
         if (m.level() instanceof ServerLevel l && newcomers(l)) return;
         if (!m.def().kind.equals("mob") || !m.def().mood.equals("hostile") || m.minion || m.elite != null) return;
-        if (m.den.isEmpty() && m.getRandom().nextInt(70) == 0 && m.def().speed >= .8 && m.def().move.matches("walk|hop|climb|roll")) {
+        boolean sack = m.den.isEmpty() && m.getRandom().nextInt(350) == 0 && m.def().speed >= .8 && m.def().move.matches("walk|hop|climb|roll");
+        if (!sack && (m.getRandom().nextFloat() >= m.hard().elites || m.def().attacks.isEmpty())) return;
+        if (!m.level().getEntitiesOfClass(WkMob.class, m.getBoundingBox().inflate(APART), o -> o.elite != null).isEmpty()) return;
+        if (sack) {
             m.elite = Elite.only(m, Elite.Affix.LOADED);
             m.elite.dress(true);
-        } else if (m.getRandom().nextFloat() < m.hard().elites && !m.def().attacks.isEmpty()) m.elite();
+        } else m.elite();
     }
 
     /** Where nothing that attacks appears by itself: towns, lit lamps, dungeons (emptied ones stay empty) and the halls of final bosses. */

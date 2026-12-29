@@ -112,7 +112,7 @@ public final class Accessories {
             ItemStack stack = player.getItemInHand(hand);
             if (player instanceof ServerPlayer p) {
                 boolean worn = equip(p, hand == InteractionHand.MAIN_HAND ? p.getInventory().selected : Inventory.SLOT_OFFHAND, -1);
-                p.displayClientMessage(Component.literal(worn ? "You wear it now. You find it next to your picture in the inventory." : "You already wear one."), true);
+                p.displayClientMessage(Component.literal(worn ? "Equipped. Open your inventory to take it off." : "You already wear one."), true);
                 return worn ? InteractionResultHolder.success(p.getItemInHand(hand)) : InteractionResultHolder.fail(stack);
             }
             return InteractionResultHolder.consume(stack);

@@ -97,6 +97,29 @@ CUT = {
     'durability/curse_of_breaking': 'a curse, our gear does not break', 'durability/curse_of_enchant': 'a curse'}
 
 
+# Minecraft's own enchantments that are not in BASIC. Only from books at an Anvil, our Enchanting Table does not offer them.
+# which of the game's item groups our weapons and armor join. Not head_armor and its like: with those the Smithing Table would put trims on armor that cannot show them.
+ARMOR = ('helmet', 'chestplate', 'leggings', 'boots')
+GROUPS = {
+    'swords': ('sword', 'greatsword', 'daggers'), 'enchantable/sword': BLADE, 'enchantable/sharp_weapon': BLADE, 'enchantable/weapon': (*HEAVY, *MAGIC), 'enchantable/mace': HEAVY, 'enchantable/trident': ('spear',),
+    'enchantable/bow': SHOT, 'enchantable/crossbow': ('crossbow',), 'enchantable/head_armor': ('helmet',), 'enchantable/chest_armor': ('chestplate',), 'enchantable/leg_armor': ('leggings',), 'enchantable/foot_armor': ('boots',),
+    'enchantable/equippable': ARMOR, 'enchantable/vanishing': (*WEAPONS, *ARMOR, 'shield')}
+# on, where the effect comes from. "game": the game's own code reaches our gear. "Hits": enchanting/Hits.java does it with our numbers, because the game's code only runs in its own attacks and shots.
+# Not in here, so refused: Unbreaking and Mending (nothing of ours wears out), Infinity (our bows need no arrows), Loyalty and Riptide (our spear is not thrown).
+MINECRAFT = {
+    'smite': ((*BLADE, *HEAVY, *MAGIC), 'Hits: 10% more damage per level to UNDEAD'), 'bane_of_arthropods': ((*BLADE, *HEAVY, *MAGIC), 'Hits: 10% more damage per level to BUGS, slows them'), 'impaling': (('spear',), 'Hits: 10% more damage per level to SEA'),
+    'knockback': (BLADE, 'Hits: a push per level'), 'sweeping_edge': (BLADE, 'Hits: 10% more damage per level to everyone but the first one hit'), 'channeling': (('spear',), 'Hits: lightning for half a hit in a thunderstorm'),
+    'breach': (HEAVY, 'game: the armor of its own mobs. Hits: the hard front of ours'), 'wind_burst': (HEAVY, 'Hits: a hit while falling throws you up'), 'punch': (SHOT, 'Hits: a push per level'),
+    'piercing': (('crossbow',), 'Hits: goes through one more per level'), 'multishot': (('crossbow',), 'Hits: two more bolts, each target takes one of the three'), 'quick_charge': (('crossbow',), 'Hits: drawn 20% sooner per level'),
+    'blast_protection': (ARMOR, 'game, Hits: 2% per level and piece'), 'fire_protection': (ARMOR, 'game, Hits: 2% per level and piece'), 'projectile_protection': (ARMOR, 'game, Hits: 2% per level and piece, twice our Protection as in Minecraft'),
+    'thorns': (ARMOR, 'game: its own mobs. Hits: half a hit of your weapon back at ours'), 'respiration': (('helmet',), 'game'), 'aqua_affinity': (('helmet',), 'game'), 'swift_sneak': (('leggings',), 'game'),
+    'depth_strider': (('boots',), 'game'), 'frost_walker': (('boots',), 'game'), 'soul_speed': (('boots',), 'game'), 'binding_curse': (ARMOR, 'game'), 'vanishing_curse': ((*WEAPONS, *ARMOR, 'shield'), 'game')}
+# our mobs that Smite, Bane of Arthropods and Impaling mean: skeletons and ghosts, insects, what lives in the sea
+UNDEAD = ('bone_orchard:wrong_bone', 'bone_orchard:snapjaw', 'bone_orchard:skullet', 'bone_orchard:skull_choir', 'bone_orchard:ribwalker', 'bone_orchard:anniversary', 'bone_orchard:bone_copy', 'buried_sun:king_upstairs', 'night_shift:dust_cover', 'sleeping_kingdom:host', 'sleeping_kingdom:long_queue', 'sleeping_kingdom:crowd_apart')
+BUGS = ('bone_orchard:marrow_grub', 'bone_orchard:mite', 'bone_orchard:skull_bees', 'bone_orchard:toothache', 'bone_orchard:sexton', 'borrowed_moon:staple_beetle', 'buried_sun:snuffer', 'museum:label_moth', 'sleeping_kingdom:linen_moth', 'workshop:kiln_mite')
+SEA = ('borrowed_moon:slosh', 'borrowed_moon:lamplighter', 'borrowed_moon:fathom', 'false_heaven:fountain_carp', 'sleeping_kingdom:commodores_pike')
+
+
 def on_text(on):
     """'sword, greatsword, ...' in few words."""
     if set(WEAPONS) <= set(on): return 'Every weapon' + (' and the pickaxe' if 'pickaxe' in on else '')

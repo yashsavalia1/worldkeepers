@@ -1,6 +1,7 @@
 """The special weapons of this world. Owner: extras."""
 from wk import *  # noqa: F403
 from all_extra import extra
+from meats import dish, meat
 
 WHITE, BRICK, POWDER, SOOT, CAST, ORANGE = '#e9e4d4', '#a33b2e', '#8fb1c9', '#2b2a2d', '#9a9c94', '#e8762c'
 WOOL, STRAW, BRASS, WOOD, CHALK, IRON, PLANK = '#cfc6ae', '#d9b95a', '#d0a045', '#6e4f33', '#f3f0e6', '#5c6064', '#a47c4f'
@@ -12,3 +13,9 @@ extra('governor', ['#74787a', IRON, ORANGE], 300, [B((-1, -8, -1), (2, 26, 2), '
 extra('ibid', [POWDER, BRASS, WHITE], 200, [B((-8, 0, -2), (16, 20, 4), '#2b3f63', 'cloth'), B((-7, 1, -1), (15, 18, 2), WHITE, 'letters'), B((-8, 0, -3), (3, 20, 1), BRASS, 'metal'), B((-3, 6, -3), (8, 8, 1), BRASS, 'metal'), B((0, 8, -4), (2, 5, 1), '#ffe9a8', 'plain', glow=True), B((-1, 7, -4), (4, 1, 1), '#ffe9a8', 'plain', glow=True), B((3, 19, -1), (2, 5, 1), '#d9483b', 'cloth'), B((-5, 20, -1), (10, 4, 3), '#f4efe4', 'fur')], 'seventh_expedition')
 extra('twelfth_coat', ['#dfe4e8', BRICK, BRASS], 260, [B((-1, -6, -1), (2, 9, 2), SOOT, 'metal'), B((-5, 3, -2), (10, 2, 4), BRASS, 'metal'), B((-6, -5, -1), (2, 9, 2), BRASS, 'metal'), B((-1, 5, -1), (3, 20, 2), '#dfe4e8', 'metal'), B((0, 25, -1), (2, 4, 2), '#dfe4e8', 'metal'), B((-9, -8, -3), (7, 12, 5), BRICK, 'cloth'), B((-10, 1, -4), (9, 3, 7), BRASS, 'cloth'), B((-7, -6, -4), (1, 7, 1), '#f0cf7a', 'metal'), B((-4, -9, -1), (2, 4, 2), WHITE, 'cloth')], 'seventh_expedition')
 extra('seventh_chair', [PLANK, WOOD, '#d9483b'], 400, [B((-6, 0, -6), (12, 2, 12), PLANK, 'wood'), B((-5, 2, -5), (10, 1, 10), '#d9483b', 'cloth'), B((-6, -9, -6), (2, 9, 2), WOOD, 'wood'), B((4, -9, -6), (2, 9, 2), WOOD, 'wood'), B((-6, -9, 4), (2, 9, 2), WOOD, 'wood'), B((4, -9, 4), (2, 9, 2), WOOD, 'wood'), B((-6, 2, 4), (2, 14, 2), WOOD, 'wood'), B((4, 2, 4), (2, 14, 2), WOOD, 'wood'), B((-4, 11, 4), (8, 5, 2), PLANK, 'wood'), B((-1, 12, 3), (2, 3, 1), '#d9483b', 'plain')], 'seventh_expedition')
+
+# what the animal of this world gives: raw, cooked, a dish. Name, hunger, saturation, colors, picture. The dish: effect, its text, what goes into it
+meat('patchwork_chop', 'Patchwork Chop', 2, 0.3, ['#c43c3c', '#f0dcc6', '#e88a80'], '..........ee..|.........eefe.|..........dee.|.........33d..|........3CC3..|.....33DD443..|...DD44DD33C..|..3DD44CC33C..|.334CC33DD44..|.D344CC33DD4..|.DD33DD44CC3..|.3CC3DD44CC...|..CC33CC33....|...333CC......')
+meat('grilled_patchwork_chop', 'Grilled Patchwork Chop', 7, 0.8, ['#7c4630', '#f0dcc6', '#b5804e'], '..........ee..|.........eefe.|..........dee.|.........33d..|........3CC2..|.....33DD332..|...DD33DD22C..|..3DD33CC22C..|.233CC22DD33..|.D233CC22DD3..|.DD22DD33CC2..|.2CC2DD33CC...|..CC22CC22....|...222CC......', of='patchwork_chop')
+dish('camp_skillet', 'Camp Skillet', 12, 0.8, ['#7c4630', '#f0dcc6', '#e6c23f', '#4a4c54', '#d9ab4c'], '...........yx.|..........yx..|.........yx...|...xxxxxyx....|..xe33DEDxx...|.xe4432DEDvx..|.x34432EDWXvx.|.x33422DWXXvx.|.xDE22DEWXWvx.|.xDDEDEDDWvvx.|..xDEDDEDvvx..|...xxvvvvxx...|....wwwwww....',
+     ('strength', 60, 0), 'Hit harder for 1 minute.', ['grilled_patchwork_chop', 'waitwheat', 'minecraft:potato'])

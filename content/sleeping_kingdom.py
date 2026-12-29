@@ -9,14 +9,17 @@ AWAKE = dict(under='dirt', water='#3a6a9a'); DREAM = dict(under='dirt', water='#
 SKY_THINGS = [sc('low_cloud', .3), sc('star_on_string', .6), sc('pillow_rock', .35)]
 
 
+CROPS = [sc('farmersdelight:wild_carrots', .2, 4), sc('farmersdelight:wild_beetroots', .2, 4), sc('minecraft:sweet_berry_bush[age=3]', .2, 4)]  # what grows wild here, the same three as in FOOD of design/coins.py
+
+
 def land(id, name, dream, where, top, awake, asleep, grass, bright, foes, dreamt, particles='fireflies', **k):
     """One kind of land, awake and in the dream. The awake one has the name of the place it lies around."""
-    return [zone(id, name, where, top, grass=grass, scatter=awake, spawns=foes, particles=particles, **AWAKE, **k), zone(dream, name, where, 'sewn_lawn', grass=bright, scatter=asleep + SKY_THINGS, spawns=dreamt, **DREAM, **k)]
+    return [zone(id, name, where, top, grass=grass, scatter=awake + CROPS, spawns=foes, particles=particles, **AWAKE, **k), zone(dream, name, where, 'sewn_lawn', grass=bright, scatter=asleep + SKY_THINGS + CROPS, spawns=dreamt, **DREAM, **k)]
 
 
 ZONES = [
     *land('lavender_fields', 'The Lavender Fields', 'lavender_dream', around('lavender_fields'), 'seam_turf', [sc('lavender', 1, 34), sc('lavender', .9, 24), sc('seam_hedge_row', .4), sc('haystack', .2), sc('lone_bed', .15), sc('field_lamp', .5)], [sc('lavender', 1, 34), sc('lavender', .9, 24), sc('dream_poppy', .6, 8), sc('parasol_tree', .2)],
-          '#7a7fb8', '#c4b0ee', [sp('drape', 9, (2, 3)), sp('linen_moth', 9, (2, 3))], [sp('drape', 10, (2, 3))], 'mist', amp=8),
+          '#7a7fb8', '#c4b0ee', [sp('drape', 9, (2, 3)), sp('linen_moth', 9, (2, 3)), sp('eider', 5, (2, 4))], [sp('drape', 10, (2, 3)), sp('eider', 5, (2, 4))], 'mist', amp=8),
     *land('pine_wood', 'The Tall Pines', 'pine_dream', around('pine'), 'pine_litter', [sc('sheet_pine', .7, 2), sc('tall_pine', .8, 3), sc('nettle', .5, 5), sc('fern', .8, 8)], [sc('mast_pine', .7, 2), sc('floss_blue', .7, 2), sc('dream_poppy', .6, 8)],
           '#4d7a6c', '#6fd0b8', [sp('eider', 12, (3, 5)), sp('drape', 3, 1)], [sp('eider', 12, (3, 5)), sp('drape', 3, 1)], 'mist', amp=16),
     *land('hedge_land', 'The Hedge Gardens', 'hedge_dream', around('maze'), 'quilted_turf', [sc('seam_hedge_row', .9, 3), sc('old_oak', .4), sc('short_grass', .9, 14), sc('lone_bed', .3)], [sc('clipped_hedge', .8, 3), sc('floss_pink', .5), sc('pink_tulip', .7, 8), sc('oxeye_daisy', .7, 8)],
@@ -27,8 +30,8 @@ ZONES = [
           '#5f8a86', '#a8d870', [sp('folding_bed', 4, 1), sp('dust_bunny', 6, (1, 3)), sp('linen_moth', 3, 1)], [sp('alarm_clock', 7, (1, 2)), sp('drape', 3, 1)], amp=22, drama=.9),
     *land('pale_wood', 'The Pale Wood', 'pale_dream', around('shut_gate'), 'pine_litter', [sc('bare_giant', .8, 2), sc('under_a_sheet', .5), sc('nettle', .7, 6), sc('lone_bed', .5, 2)], [sc('floss_pink', .9, 3), sc('floss_gold', .3), sc('picnic', .3), sc('pink_tulip', .8, 10)],
           '#5a6e78', '#f0b0d0', [sp('folding_bed', 7, 1), sp('host', 5, 1), sp('yawn', 3, 1)], [sp('host', 8, (1, 2)), sp('mare', 2, 1)], 'mist', amp=12),
-    zone('counterpane_dream', 'The Meadows', patch(9), 'sewn_lawn', grass='#7fd08a', scatter=[*SKY_THINGS, sc('floss_pink', .4), sc('oxeye_daisy', .8, 8), sc('clipped_hedge', .3)], spawns=[sp('eider', 5, (2, 4)), sp('drape', 4, 1)], **DREAM),
-    zone('counterpane', 'The Meadows', None, 'quilted_turf', grass='#5f8a86', scatter=[sc('lone_bed', .3), sc('seam_hedge_row', .5), sc('old_oak', .3), sc('field_lamp', .4), sc('short_grass', .9, 14)], spawns=[sp('eider', 5, (2, 4)), sp('dust_bunny', 5, (1, 2)), sp('drape', 3, 1)], particles='fireflies', **AWAKE)]
+    zone('counterpane_dream', 'The Meadows', patch(9), 'sewn_lawn', grass='#7fd08a', scatter=[*SKY_THINGS, sc('floss_pink', .4), sc('oxeye_daisy', .8, 8), sc('clipped_hedge', .3), *CROPS], spawns=[sp('eider', 5, (2, 4)), sp('drape', 4, 1)], **DREAM),
+    zone('counterpane', 'The Meadows', None, 'quilted_turf', grass='#5f8a86', scatter=[sc('lone_bed', .3), sc('seam_hedge_row', .5), sc('old_oak', .3), sc('field_lamp', .4), sc('short_grass', .9, 14), *CROPS], spawns=[sp('eider', 5, (2, 4)), sp('dust_bunny', 5, (1, 2)), sp('drape', 3, 1)], particles='fireflies', **AWAKE)]
 
 world('sleeping_kingdom', 'The Dream Kingdom', act=1, subtitle='Every place is there twice: awake and in the dream', arrival='lull', tint=BUTTER,
       gen=gen('hills', base=72, amp=13, rough=.3, scale=130, fluid='water', level=56, stone='chalkstone', deep='chalkstone', edge=1250, mirror=8192),
@@ -144,13 +147,13 @@ def pair(name, x, y, z, boxes, role):
     return [P(name + '_r', (x, y, z), side(1), role=role), P(name + '_l', (-x, y, z), side(-1), role=role)]
 
 
-mob('host', 'Ghost', hits=5, speed=.95, voice='cloth', gesture='grab', text='Wants you to sit down and never leave. When a ring appears under you, step out of it.',
+mob('host', 'Ghost', hits=5, speed=.95, voice='cloth', gesture='grab', text='Step out of the ring that appears under you.',
     body=[P('body', (0, 18, 0), [B((-5, 0, -3), (10, 15, 6), '#a9b8d6', 'cloth'), B((-2, 1, -4), (4, 13, 1), '#f4f0e6', 'cloth'), B((-2, 12, -5), (4, 2, 1), '#5c6b94'), B((-5, -8, 2), (4, 8, 1), '#a9b8d6', 'cloth'), B((1, -8, 2), (4, 8, 1), '#a9b8d6', 'cloth')]),
           P('head', (0, 33, 0), [B((-4, 0, -4), (8, 10, 8), '#eef2ff'), B((-5, 7, -4), (10, 4, 9), '#c4cfe8', 'fur')], role='head'), *pair('leg', 2.5, 18, 0, [((-2, -18, -2), (4, 18, 4), '#8c9cc0', 'cloth')], 'leg'),
           P('tray_arm', (6, 30, 0), [B((0, -3, -11), (3, 4, 13), '#a9b8d6', 'cloth'), B((0, -3, -14), (3, 3, 3), '#f4f0e6')]), P('tray', (7, 31, -14), [B((-7, 0, -7), (14, 1, 14), '#d9d6de', 'metal'), B((-5, 1, -4), (4, 3, 4), '#ffffff'), B((1, 1, 0), (5, 5, 5), LAV, 'spots'), B((2, 6, 1), (3, 1, 3), '#c9a24e'), B((2, 1, -5), (3, 2, 3), BUTTER)], role='bob'),
           P('arm', (-6.5, 31, 0), [B((-1.5, -14, -2), (3, 14, 4), '#a9b8d6', 'cloth'), B((-1.5, -16, -2), (3, 2, 4), '#f4f0e6')], role='arm')],
     attacks=[atk('custom', hook='seat', windup=26, cooldown=110, range=7, power=.6, tell='SIT DOWN', color=LAV), atk('melee', windup=16, cooldown=36, range=3, tell='BOO')])
-mob('drape', 'Drape', hits=4, speed=1.05, move='float', voice='cloth', gesture='grab', drops=[('old_linen', 1, 2, 1)], traits=['ambush'], text='A walking bed sheet. It is there awake and in the dream. When it lifts its arms, step back.',
+mob('drape', 'Drape', hits=4, speed=1.05, move='float', voice='cloth', gesture='grab', drops=[('old_linen', 1, 2, 1)], traits=['ambush'], text="There when you're awake and in the dream. Step back when it lifts its arms.",
     body=[P('body', (0, 0, 0), [B((-5, 6, -5), (10, 20, 10), LINEN, 'cloth'), B((-7, 0, -6), (14, 8, 12), '#cfc9ba', 'cloth'), B((-4, 25, -4), (8, 3, 8), '#e4dfd2', 'cloth'), B((-3, 18, -6), (2, 4, 1), '#5c5850'), B((1, 18, -6), (2, 4, 1), '#5c5850')], role='sway'),
           *pair('arm', 5, 20, 0, [((0, -12, -3), (3, 13, 6), '#cfc9ba', 'cloth')], 'arm')],
     attacks=[atk('grab', windup=22, cooldown=100, range=4, tell='FLUMP', ticks=30, power=.7, effect='slowness:2:2'), atk('melee', windup=14, cooldown=34, range=2.6)])
@@ -158,15 +161,15 @@ mob('linen_moth', 'Linen Moth', hits=3, hurts='light', speed=1.15, move='fly', v
     body=[P('body', (0, 10, 0), [B((-3, -3, -5), (6, 6, 11), '#cfc6b4', 'fur'), B((-2, -2, 6), (4, 4, 5), '#a99e88', 'stripes')]), P('head', (0, 11, -5), [B((-3, -3, -4), (6, 5, 4), '#e0d8c6', 'fur'), B((-4, -1, -5), (2, 3, 2), LAMP, glow=True), B((2, -1, -5), (2, 3, 2), LAMP, glow=True), B((-3, 2, -6), (1, 5, 1), '#8f8470'), B((2, 2, -6), (1, 5, 1), '#8f8470')], role='head'),
           *pair('wing', 3, 12, 0, [((0, 0, -7), (15, 1, 9), '#b9ad98', 'cloth'), ((0, 0, 2), (10, 1, 7), '#a0937c', 'cloth'), ((9, 0.2, -5), (4, 1, 4), '#5c5140', 'spots')], 'wing')],
     attacks=[atk('charge', windup=16, cooldown=60, range=9, speed=1.0, length=9, tell='FFFT'), atk('melee', windup=14, cooldown=40, range=2)])
-mob('folding_bed', 'Folding Bed', hits=6, hurts='heavy', speed=.75, move='hop', voice='metal', gesture='shell', traits=['ambush', 'stuck_after_charge'], text='A bed that bites. A real bed has a dent in its pillow.',
+mob('folding_bed', 'Folding Bed', hits=6, hurts='normal', speed=.75, move='hop', voice='metal', gesture='shell', traits=['ambush', 'stuck_after_charge'], text='A bed that bites. Real beds have a dent in the pillow.',
     body=[P('body', (0, 6, 0), [B((-8, -2, 0), (16, 3, 16), '#4a4a55', 'metal'), B((-7, 1, 0), (14, 4, 15), '#f4f0e6', 'cloth'), B((-5, 5, 8), (10, 3, 6), '#ffffff', 'cloth'), B((-8, -2, 15), (16, 16, 2), '#4a4a55', 'metal'), B((-8, -6, 12), (2, 4, 2), '#4a4a55', 'metal'), B((6, -6, 12), (2, 4, 2), '#4a4a55', 'metal')]),
           P('jaw', (0, 6, 0), [B((-8, -2, -16), (16, 3, 16), '#4a4a55', 'metal'), B((-7, 1, -15), (14, 4, 15), '#56719f', 'cloth'), B((-8, -2, -17), (16, 9, 2), '#4a4a55', 'metal'), B((-8, -6, -14), (2, 4, 2), '#4a4a55', 'metal'), B((6, -6, -14), (2, 4, 2), '#4a4a55', 'metal')] + [B((x, 5, -13), (1, 3, 1), '#d9ad52', 'metal') for x in (-6, -3, 0, 3, 5)], role='jaw')],
     attacks=[atk('leap', windup=26, cooldown=80, range=8, radius=3, tell='SPROING'), atk('melee', windup=18, cooldown=44, range=3, tell='SNAP')])
-mob('mare', 'Mare', hits=6, hurts='heavy', speed=1.2, voice='horse', gesture='charge', size=1.15, drops=[('black_horsehair', 1, 2, 1)], text='A black horse. It is only there in the dream. When it disappears, hoof prints circle you. When they stop, run.',
+mob('mare', 'Mare', hits=6, hurts='heavy', speed=1.2, voice='horse', gesture='charge', size=1.15, drops=[('black_horsehair', 1, 2, 1)], text='Only in the dream. When it vanishes, hoof prints circle you. Run when they stop.',
     body=[P('body', (0, 20, 0), [B((-5, -5, -11), (10, 11, 22), '#17161d', 'fur'), B((-1, 6, -12), (2, 4, 12), '#2f2c3d', 'fur')]), P('neck', (0, 24, -10), [B((-3, -3, -5), (6, 14, 7), '#17161d', 'fur'), B((-1, 0, 2), (2, 13, 2), '#2f2c3d', 'fur')], role='head'),
           P('head', (0, 34, -12), [B((-3, -3, -9), (6, 6, 11), '#1f1d28', 'fur'), B((-4, 0, -4), (1, 2, 2), '#e8e6ff', glow=True), B((3, 0, -4), (1, 2, 2), '#e8e6ff', glow=True), B((-3, 3, 0), (2, 3, 1), '#17161d'), B((1, 3, 0), (2, 3, 1), '#17161d')], role='head'),
           P('tail', (0, 23, 11), [B((-1, -14, 0), (3, 15, 3), '#2f2c3d', 'fur')], role='tail')] + [P(f'leg_{n}', (x, 16, z), [B((-1.5, -7, -1.5), (3, 8, 3), '#17161d', 'fur'), B((-2, -8, -2.5), (4, 3, 4), '#2f2c3d'), B((-1, -13, 0), (2, 6, 2), '#17161d', 'fur'), B((-2, -13, -1), (4, 2, 4), '#2f2c3d'), B((-1.5, -16, -2), (3, 3, 4), '#0f0e14')], role='leg') for n, x, z in (('fr', 3, -8), ('fl', -3, -8), ('br', 3, 8), ('bl', -3, 8))],
-    attacks=[atk('custom', hook='cross', windup=20, cooldown=180, range=16, power=1.4, tell='clip clop', color='#8f8ad0'), atk('melee', windup=16, cooldown=40, range=3)])
+    attacks=[atk('custom', hook='cross', windup=20, cooldown=180, range=16, power=1.1, tell='clip clop', color='#8f8ad0'), atk('melee', windup=16, cooldown=40, range=3)])
 mob('yawn', 'Yawn', hits=3, hurts='light', speed=.7, move='float', voice='paper', text='It puts you to sleep. Look away when it breathes in.',
     body=[P('body', (0, 14, 0), [B((-6, 5, -2), (12, 3, 4), '#f4f0e6', 'chalk'), B((-6, -8, -2), (12, 3, 4), '#f4f0e6', 'chalk'), B((-8, -6, -2), (3, 12, 4), '#f4f0e6', 'chalk'), B((5, -6, -2), (3, 12, 4), '#f4f0e6', 'chalk'), B((-5, -5, 0), (10, 10, 1), '#14131a'), B((-3, 3, -1), (2, 2, 2), '#ffffff'), B((1, 3, -1), (2, 2, 2), '#ffffff')], role='bob'), P('jaw', (0, 9, 0), [B((-3, 0, -3), (6, 2, 3), ROSE)], role='jaw')],
     attacks=[atk('custom', hook='yawn', windup=34, cooldown=110, range=14, tell='haaaaAAAH', color='#f4f0e6', power=.3), atk('melee', windup=14, cooldown=40, range=2)])
@@ -182,7 +185,7 @@ mob('alarm_clock', 'Alarm Clock', hits=4, speed=1.35, voice='metal', gesture='ch
 mob('big_teddy', 'Giant Teddy', hits=9, hurts='heavy', speed=.8, voice='bear', gesture='grab', size=1.7, text='It wants a hug. Its hugs hurt.',
     body=[P('body', (0, 8, 0), [B((-7, -3, -5), (14, 15, 11), '#c08a4e', 'fur'), B((-5, -1, -6), (10, 10, 1), '#e8c890', 'fur'), B((-1, 4, -7), (2, 2, 1), '#8a4a3a', 'cloth')]), P('head', (0, 20, 0), [B((-6, 0, -5), (12, 11, 10), '#c08a4e', 'fur'), B((-3, 1, -8), (6, 5, 3), '#e8c890', 'fur'), B((-1, 4, -9), (2, 2, 1), '#14131a'), B((-4, 6, -6), (2, 2, 1), '#14131a'), B((2, 6, -6), (2, 2, 1), '#14131a'), B((-8, 9, -2), (4, 5, 3), '#c08a4e', 'fur'), B((4, 9, -2), (4, 5, 3), '#c08a4e', 'fur')], role='head'), *pair('arm', 7, 18, 0, [((0, -10, -3), (5, 12, 6), '#a87440', 'fur')], 'arm'), *pair('leg', 4, 6, 0, [((-3, -6, -4), (6, 7, 8), '#a87440', 'fur')], 'leg')],
     attacks=[atk('grab', windup=26, cooldown=110, range=4, ticks=36, power=1.1, tell='HUG', color='#ffb0c0'), atk('slam', windup=26, cooldown=80, range=5, radius=5, tell='SIT'), atk('melee', windup=18, cooldown=40, range=3.4)])
-mob('eider', 'Eider', mood='shy', hits=2, voice='duck', speed=.8, drops=[('eider_down', 1, 2, 1)], text='A fat duck. It drops Soft Feathers.',
+mob('eider', 'Eider', mood='shy', hits=2, voice='duck', speed=.8, drops=[('raw_eider', 2, 3, 1), ('eider_down', 1, 2, 1)], text='A fat duck. Drops Raw Eider and Soft Feathers.',
     body=[P('body', (0, 4, 0), [B((-5, 0, -7), (10, 8, 14), '#f4f0e6', 'feathers'), B((-4, 1, 6), (8, 5, 4), BLACK, 'feathers'), B((-4, -1, -5), (8, 2, 10), BLACK, 'feathers')]), P('head', (0, 11, -6), [B((-3, 0, -3), (6, 6, 6), '#f4f0e6', 'feathers'), B((-3, 5, -3), (6, 2, 6), BLACK, 'feathers'), B((-2, 1, -7), (4, 2, 4), '#a9a06a'), B((-4, 2, -2), (1, 2, 1), '#14131a'), B((3, 2, -2), (1, 2, 1), '#14131a')], role='head'),
           *pair('wing', 5, 11, -1, [((0, -6, -4), (1, 6, 10), '#e4dfd2', 'feathers')], 'wing'), *pair('leg', 2, 4, 0, [((-1, -4, -1), (2, 4, 2), '#8a8a4a'), ((-1, -4, -4), (3, 1, 4), '#8a8a4a')], 'leg')])
 mob('night_light', 'Night Lamp', move='float', speed=.8, hits=4, hurts='light', voice='glass', text='A lamp that shoots light. Keep moving.',
@@ -190,7 +193,7 @@ mob('night_light', 'Night Lamp', move='float', speed=.8, hits=4, hurts='light', 
     attacks=[atk('shoot', windup=22, cooldown=70, range=14, count=3, spread=24, look='nightlight', tell='BLINK', color='#fff2c0', power=.7), atk('melee', windup=16, cooldown=40, range=2.4)])
 
 # --- bosses. What they drop stands in the plan, their tricks are in worlds/SleepingKingdom.java -------------------------
-miniboss('commodores_pike', 'The Giant Pike', tip='It charges in a straight line. Step aside and hit it while it is stuck.', title='It ate the lunch, the hook and half of the rod', hurts='heavy', move='float', speed=1.2, voice='fish', arena=20, size=1.5, text='A pike as long as a barge.',
+miniboss('commodores_pike', 'The Giant Pike', tip='Dodge its charge, then hit it while it is stuck.', title='It ate the lunch, the hook and half of the rod', hurts='heavy', move='float', speed=1.2, voice='fish', arena=20, size=1.5, text='A pike as long as a barge.',
          body=[P('body', (0, 12, 0), [B((-6, -6, -18), (12, 13, 34), '#6b8a5f', 'scales'), B((-5, -7, -16), (10, 2, 30), '#d9cf98', 'scales'), B((-1, 7, 2), (2, 6, 12), '#8a5a3a', 'cloth')]),
                P('head', (0, 13, -18), [B((-5, -1, -16), (10, 7, 16), '#7a9a6c', 'scales'), B((-6, 3, -8), (1, 3, 3), BUTTER, glow=True), B((5, 3, -8), (1, 3, 3), BUTTER, glow=True)] + [B((x, -3, -15 + i * 3), (1, 2, 1), '#ffffff') for x in (-5, 4) for i in range(5)], role='head'),
                P('jaw', (0, 11, -18), [B((-4, -4, -14), (8, 4, 14), '#d9cf98', 'scales')], role='jaw'), P('tail', (0, 12, 16), [B((-4, -4, 0), (8, 8, 10), '#6b8a5f', 'scales'), B((-1, -10, 9), (2, 20, 10), '#8a5a3a', 'cloth')], role='tail'), *pair('wing', 6, 8, -6, [((0, -1, 0), (8, 1, 7), '#8a5a3a', 'cloth')], 'wing')],
@@ -198,7 +201,7 @@ miniboss('commodores_pike', 'The Giant Pike', tip='It charges in a straight line
      phases=[phase(1, [atk('charge', windup=26, cooldown=70, range=18, speed=1.4, length=16, tell='GLOOP'), atk('cone', windup=24, cooldown=80, range=9, angle=70, tell='SPLOSH', color='#7fb6d6')], traits=['stuck_after_charge']),
                  phase(.4, [atk('leap', windup=28, cooldown=70, range=14, radius=5, tell='JUMP'), atk('charge', windup=25, cooldown=55, range=18, speed=1.6, length=18, tell='GLOOP')], traits=['stuck_after_charge'])])
 
-miniboss('knocker_up', 'The Clock Keeper', tip='He hits his bell and rings of light run out. Jump over them, then hit him.', title='He wakes everybody up', hits=60, speed=.85, voice='wood', arena=17, size=2.0, box=(1.6, 6.8), start='Four o\'clock! Everybody up!', end='At last. I was so tired.', text='As thin as his ladder and as tall as a house.',
+miniboss('knocker_up', 'The Clock Keeper', tip='Jump over the rings of light from his bell, then hit him.', title='He wakes everybody up', hits=60, speed=.85, voice='wood', arena=17, size=2.0, box=(1.6, 6.8), start='Four o\'clock! Everybody up!', end='At last. I was so tired.', text='As thin as his ladder and as tall as a house.',
      body=[P('body', (0, 26, 0), [B((-5, 0, -3), (10, 20, 7), '#3a4a7c', 'cloth'), B((-6, -10, -4), (12, 12, 9), '#2f3b64', 'cloth'), B((-6, 15, -4), (12, 4, 9), '#c9a24e', 'cloth'), B((-3, 5, -4), (6, 6, 1), '#fffaf0', 'plain'), B((0, 8, -5), (1, 3, 1), '#14131a'), B((0, 8, -5), (2, 1, 1), '#14131a')]),
            P('head', (0, 46, 0), [B((-5, 0, -5), (10, 11, 10), '#4a4038', 'wood'), B((-4, 1, -6), (4, 4, 1), '#14131a', 'glass'), B((1, 1, -6), (4, 4, 1), '#ffd36a', glow=True), B((-4, 6, -6), (4, 4, 1), '#ffd36a', glow=True), B((1, 6, -6), (4, 4, 1), '#14131a', 'glass'), B((-6, 11, -7), (12, 3, 13), '#5c5140', 'cloth'), B((-5, 10, -9), (10, 1, 4), '#4a4132', 'cloth')], role='head'),
            *pair('leg', 3, 26, 0, [((-2, -26, -2), (4, 26, 4), '#23201d', 'cloth'), ((-2, -26, -5), (4, 3, 4), '#14131a')], 'leg'), P('arm_l', (-6, 42, 0), [B((-3, -22, -2), (3, 23, 4), '#3a4a7c', 'cloth'), B((-3, -25, -2), (3, 4, 4), '#cdbfb6', 'skin'), B((-6, -34, -5), (9, 9, 9), '#ffd76a', 'metal')], role='arm'),
@@ -219,7 +222,7 @@ def ghosts(apart):
     return out
 
 
-miniboss('long_queue', 'The Ghost Crowd', tip='They link arms and nothing hurts them. Step into the dream: there they stand apart, so hit them.', title='Nine ghosts who let nobody in', hits=60, speed=.8, voice='crowd', arena=20, box=(4.2, 2.0), start='Nobody comes in here!', end='Can we go home now?', text='Nine ghosts in one row.',
+miniboss('long_queue', 'The Ghost Crowd', tip="Can't be hurt while they link arms. Step into the dream and hit them there.", title='Nine ghosts who let nobody in', hits=60, speed=.8, voice='crowd', arena=20, box=(4.2, 2.0), start='Nobody comes in here!', end='Can we go home now?', text='Nine ghosts in one row.',
      body=[*ghosts(False), P('lantern', (-52, 22, 22), [B((-3, -8, -3), (6, 8, 6), '#ffd36a', glow=True), B((-4, 0, -4), (8, 2, 8), '#5a5148', 'metal'), B((-1, 2, -1), (2, 5, 2), '#5a5148', 'metal')], role='bob')],
      music='miniboss', encore=[atk('shoot', windup=24, cooldown=110, range=20, look='nightlight', count=12, spread=170, tell='CATCH', power=.6)],
      phases=[phase(1, [atk('custom', hook='link', windup=30, cooldown=240, range=30, tell='ARMS LINKED', color='#ffffff'), atk('custom', hook='shuffle', windup=34, cooldown=130, range=16, tell='STAMP STAMP', color='#c9c6cc'), atk('melee', windup=18, cooldown=40, range=5, arc=120), atk('lines', windup=28, cooldown=80, range=16, count=2, length=16, width=2, tell='PUSH', color='#ffd36a')]),
@@ -227,7 +230,7 @@ miniboss('long_queue', 'The Ghost Crowd', tip='They link arms and nothing hurts 
 mob('crowd_apart', 'The Ghost Crowd', mood='calm', move='still', hits=400, voice='crowd', size=1.0, box=(4.6, 2.2), text='In the dream they stand apart. Hit them.', body=ghosts(True))
 
 KING = [P('cap', (0, 31, 0), [B((-5, 0, -5), (10, 3, 10), '#c9a24e', 'metal'), B((-4, 3, -4), (8, 4, 8), '#3a4a7c', 'cloth'), B((2, 5, 1), (6, 3, 5), '#3a4a7c', 'cloth'), B((7, 2, 2), (3, 3, 3), '#f4f0e6', 'fur')], role='head')]
-boss('osbert', 'The Sleepless King', tip='Nothing hurts him while he is awake. When he yawns, step into the dream. He sleeps there for five seconds, so hit him.', title='He has not slept for two hundred years', hits=150, speed=.95, voice='person', arena=22, size=1.9, start='WHO MAKES ALL THAT NOISE?', end='Oh. That is soft ...', text='A very tired, very angry king in a dressing gown.',
+boss('osbert', 'The Sleepless King', tip="Can't be hurt while awake. When he yawns, step into the dream and hit him. He sleeps for 5 seconds.", title='He has not slept for two hundred years', hits=150, speed=.95, voice='person', arena=22, size=1.9, start='WHO MAKES ALL THAT NOISE?', end='Oh. That is soft ...', text='A very tired, very angry king in a dressing gown.',
      body=person('#e2b89a', '#cfc8bd', '#7a3b46', '#d8d2c4', style='robe', hair_style='beard', age='adult', extra=[*KING, P('snuffer', (8, 18, -5), [B((-1, -16, -1), (2, 34, 2), '#c9a24e', 'metal'), B((-2, 17, -5), (4, 4, 5), '#8a6a2a', 'metal')], role='sway')]),
      music='boss_sleeping_kingdom', encore=[atk('safe', windup=44, cooldown=260, range=24, gaps=3, radius=20, tell='LIGHTS OUT', color='#3a4a7c', power=1.1), atk('beam', windup=26, cooldown=130, range=14, length=15, sweep=200, ticks=34, tell='QUIET', color='#ffe2a0', power=.9)],
      phases=[phase(1, [atk('custom', hook='big_yawn', windup=40, cooldown=170, range=40, tell='HAAAAAH', color='#b7a3cf', power=.5), atk('melee', windup=20, cooldown=40, range=5, arc=160, tell='SWISH'), atk('cone', windup=28, cooldown=100, range=11, angle=60, tell='PILLOW', color='#f4f0e6', power=.8)]),

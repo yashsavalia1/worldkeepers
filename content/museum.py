@@ -66,7 +66,7 @@ item('red_quill', 'Red Quill', 'feather', [RED, '#f1d6cf'], 'It has written "too
 item('paper_dust', 'Paper Dust', 'dust', [LABEL, '#d8cfba'], 'Labels, once.')
 item('stopped_minute', 'Stopped Minute', 'jar', ['#e8f0ef', BRASS, '#9db9bd'], 'Sixty seconds. Nobody has used them.')
 item('eighty_eighth_helm', 'Helm of Exhibit 88', 'mask', ['#8f979c', INK], 'Empty. It has been empty the whole time.', kind='curio')
-item('stop_watch', 'Stop Watch', 'compass', [BRASS, LABEL, INK], 'Click it: enemies near you freeze for 3 seconds. It also stops the lighthouse light.', kind='tool', use='museum:stop_watch', stack=1)
+item('stop_watch', 'Stop Watch', 'compass', [BRASS, LABEL, INK], 'Freezes nearby mobs for 3 seconds. Also stops the lighthouse light.', kind='tool', use='museum:stop_watch', stack=1)
 
 food('late_thyme', 'Late Thyme', 'leaf', ['#5f7d55', '#b79ac8'], hunger=1, sat=.2)
 food('winter_pear', 'Winter Pear', 'fruit', ['#c9c46a', '#8a9a4a', '#6b4a2c'], hunger=4, sat=.6, effects=[('regeneration', 6, 0)])
@@ -100,7 +100,7 @@ def disc_face(r, c=LABEL): return [B((-r, -r + 1, -1), (2 * r, 2 * r - 2, 2), c,
 
 
 mob('second_hand', 'Clock Man', hits=4, speed=1.25, move='walk', voice='clock', gesture='bite', size=1.1, box=(.7, 2.6), traits=['invisible_far'],
-    text='A clock on two legs. It ticks. Hit it right on the tick.',
+    text='Ticks. Hit it right on the tick.',
     body=[P('body', (0, 20, 0), [B((-2, 0, -1.5), (4, 13, 3), INK, 'cloth'), B((-2.5, 11, -2), (5, 2, 4), BRASS, 'metal')], role='body'),
           P('head', (0, 38, 0), disc_face(5) + [B((-.5, 0, -1.6), (1, 4, 1), INK), B((-3, -.5, -1.6), (3, 1, 1), INK)], role='head'),
           leg('leg_l', 1.5, 0, 20, 1.6, INK), leg('leg_r', -1.5, 0, 20, 1.6, INK),
@@ -109,14 +109,14 @@ mob('second_hand', 'Clock Man', hits=4, speed=1.25, move='walk', voice='clock', 
     attacks=[atk('blink', windup=18, cooldown=50, range=14, tell='TICK', behind=False), atk('melee', windup=16, cooldown=34, range=3.6, arc=70, tell='TOCK'), atk('lines', windup=26, cooldown=130, range=12, count=1, length=12, width=2, power=1.3, tell='SIXTY!')],
     drops=[('clock_spring', 1, 1, .35)])
 mob('rope_adder', 'Rope Snake', hits=3, speed=.9, move='walk', voice='cloth', gesture='grab', box=(1.0, .8), traits=['ambush', 'back_weak'],
-    text='It hangs between two posts like a rope. Keep away from it, or it grabs you.',
+    text='Looks like a rope. Grabs you when you get close.',
     body=[P('body', (0, 6, 0), [B((-1.5, -2, -5), (3, 3, 10), ROPE, 'cloth')], role='body'),
           P('front', (0, 6, -5), [B((-1.5, -1, -8), (3, 3, 8), ROPE, 'cloth')], role='sway', rot=(20, 0, 0)), P('head', (0, 8, -13), [B((-2, 0, -3), (4, 3, 4), BRASS, 'metal'), B((-2, -2, -5), (4, 2, 2), BRASS, 'metal'), B((-1.7, 2, -3.2), (1, 1, 1), RED, glow=True), B((.7, 2, -3.2), (1, 1, 1), RED, glow=True)], parent='front', role='head'),
           P('back', (0, 6, 5), [B((-1.5, -1, 0), (3, 3, 8), ROPE, 'cloth')], role='tail', rot=(-20, 0, 0)), P('hook', (0, 6, 13), [B((-1, 0, 0), (2, 2, 4), BRASS, 'metal'), B((-1, 2, 2), (2, 3, 2), BRASS, 'metal')], parent='back')],
     attacks=[atk('grab', windup=20, cooldown=90, range=4, ticks=35, tell='SNAP!'), atk('melee', windup=16, cooldown=40, range=2.6)],
     drops=[('red_cord', 1, 2, .9)])
 mob('early_bird', 'Red Bird', hits=4, speed=1.1, move='fly', voice='bird', gesture='bite', size=1.2, box=(.9, 2.2),
-    text='The red mark on the ground is where it will land. Stand beside it and hit it.',
+    text='Lands on the red mark. Stand beside it, then hit the bird.',
     body=[P('body', (0, 20, 0), [B((-4, 0, -6), (8, 7, 13), '#f2efe6', 'feathers'), B((-3, 2, 7), (6, 4, 4), INK, 'feathers')], role='body'),
           P('neck', (0, 26, -5), [B((-1.5, 0, -1.5), (3, 11, 3), '#f2efe6', 'feathers')], role='sway', rot=(12, 0, 0)), P('head', (0, 37, -5), [B((-2.5, 0, -3), (5, 5, 5), '#f2efe6', 'feathers'), B((-1, 1, -15), (2, 2, 12), RED), B((-2.7, 3, -2), (.4, 1, 1), INK), B((2.3, 3, -2), (.4, 1, 1), INK)], parent='neck', role='head'),
           leg('leg_l', 2, 1, 20, 1.2, RED), leg('leg_r', -2, 1, 20, 1.2, RED),
@@ -125,7 +125,7 @@ mob('early_bird', 'Red Bird', hits=4, speed=1.1, move='fly', voice='bird', gestu
     drops=[('red_quill', 1, 2, .8), ('feather', 0, 2, .5)])
 CRATE_LEGS = [P(f'leg_{s}{i}', (x * 6, 6, z), [B((-1 if x > 0 else -6, -1, -1), (7, 2, 2), INK), B((5 if x > 0 else -7, -6, -1), (2, 6, 2), INK)], role='leg') for s, x in (('l', 1), ('r', -1)) for i, z in enumerate((-5, -2, 2, 5))]
 mob('not_yet', 'Walking Crate', hits=5, speed=1.3, voice='wood', gesture='bite', size=1.1, box=(1.0, 1.3), traits=['only_moves_unseen', 'knock'],
-    text='A closed crate as long as you look at it. Turn around quickly and hit it.',
+    text='Only moves when you look away. Turn around quickly and hit it.',
     body=[P('body', (0, 5, 0), [B((-8, 0, -8), (16, 11, 16), CRATE, 'wood'), B((-8.5, 0, -8.5), (2, 11, 2), CRATE2, 'wood'), B((6.5, 0, -8.5), (2, 11, 2), CRATE2, 'wood'), B((-4, 7, -7.9), (3, 2, .5), '#fff2a0', glow=True), B((1, 7, -7.9), (3, 2, .5), '#fff2a0', glow=True)], role='body'),
           P('lid', (0, 16, 8), [B((-8.5, 0, -16.5), (17, 3, 17), CRATE2, 'wood'), B((-3, 3, -11), (6, .5, 5), LABEL, 'letters')], role='jaw')] + CRATE_LEGS,
     attacks=[atk('leap', windup=18, cooldown=60, range=8, radius=2.5, tell='NOW!'), atk('melee', windup=15, cooldown=30, range=2.6)],
@@ -147,13 +147,20 @@ mob('picture_dog', 'Picture Dog', hits=4, mood='neutral', voice='dog', box=(.9, 
     body=[P('body', (0, 7, 0), [B((-1, 0, -7), (2, 6, 14), '#b06a3a', 'paper')], role='body'), P('head', (0, 11, -7), [B((-1, 0, -6), (2, 6, 7), '#b06a3a', 'paper'), B((-1.1, 3, -3), (2.2, 1, 1), INK), B((-1.1, 1, -7), (2.2, 2, 1.5), INK)], role='head'), leg('leg_l1', .1, -5, 7, 1.8, '#8a4f28', 'paper'), leg('leg_r1', -.1, 5, 7, 1.8, '#8a4f28', 'paper'), P('tail', (0, 12, 7), [B((-.8, 0, 0), (1.6, 2, 7), '#b06a3a', 'paper')], role='tail', rot=(30, 0, 0))],
     attacks=[atk('melee', windup=14, cooldown=40)])
 
+# The one to eat, as plain as Minecraft's own: 7 boxes and the pixels of the eyes, 16 pixels to a block.
+_G, _W, _Y, _E = '#868c9c', '#e6dcc6', '#d79c38', '#1c1a22'
+mob('dodo', 'Dodo', hits=2, hurts='light', mood='calm', speed=.8, voice='bird', box=(.7, 1.2), drops=[('museum:raw_dodo', 2, 3, 1)], text='A museum piece that came alive. Drops Raw Dodo.', body=[
+    P('waddle', (0, 9, 0), [B((-4, -5, -5), (8, 9, 11), _G), B((-5, -2, -2), (10, 4, 5), _W)], role='body'),
+    P('head', (0, 12, -4), [B((-2, 0, -3), (4, 7, 4), _G), B((-1.5, 2, -7), (3, 3, 4), _Y), B((-1.5, 0, -8), (3, 4, 2), _Y), B((1.05, 5, -3.05), (1, 1, 1), _E), B((-2.05, 5, -3.05), (1, 1, 1), _E)], role='head'),
+    *[P(f'leg_{a}', (s * 2, 4, 1), [B((-1, -4, -1), (2, 4, 2), _Y)], role='leg') for a, s in (('l', 1), ('r', -1))]])
+
 LAMP = '#fff0b8'
-miniboss('light_man', 'The Lighthouse Keeper', tip='His light turns in a circle and slows you. Jump over it, then hit him.', arena=22, hits=42, speed=.85, size=1.4, voice='metal', box=(1.2, 3.6), traits=['immune:fire'],
+miniboss('light_man', 'The Lighthouse Keeper', tip='Jump over his turning light, it slows you. Then hit him.', arena=22, hits=42, speed=.85, size=1.4, voice='metal', box=(1.2, 3.6), traits=['immune:fire'],
          body=person('#d9d2c2', INK, '#23425a', '#1b2f40', style='coat', hair_style='bald', extra=[P('lantern', (0, 25, 0), [B((-6, 0, -6), (12, 2, 12), INK, 'metal'), B((-5, 2, -5), (10, 9, 10), LAMP, 'glass', glow=True), B((-6, 11, -6), (12, 2, 12), INK, 'metal'), B((-3, 13, -3), (6, 3, 6), INK, 'metal')], role='head')]),
          phases=[phase(1.0, [atk('beam', windup=30, cooldown=140, range=22, length=20, sweep=360, ticks=90, tell='JUMP!', color=LAMP, effect='slowness:3:4'), atk('shoot', windup=18, cooldown=50, range=18, look='lantern', count=3, spread=24, speed=.8, arc=True), atk('melee', windup=18, cooldown=36, range=4)]),
                  phase(.5, [atk('beam', windup=26, cooldown=120, range=22, length=22, sweep=360, ticks=70, tell='JUMP!', color=LAMP, effect='slowness:3:4'), atk('shoot', windup=16, cooldown=44, range=18, look='lantern', count=5, spread=40, speed=.8, arc=True), atk('leap', windup=24, cooldown=100, range=12, radius=4, tell='HERE!')])],
          music='miniboss')
-miniboss('quarter_to', 'The Walking Clock', tip='Its front is armored. Roll past it and hit it in the back.', arena=13, hits=48, speed=.8, size=1.5, voice='clock', box=(2.4, 4.0), traits=['front_armour'],
+miniboss('quarter_to', 'The Walking Clock', tip='Armored in front. Roll past it and hit it in the back.', arena=13, hits=48, speed=.8, size=1.5, voice='clock', box=(2.4, 4.0), traits=['front_armour'],
          body=[P('case', (0, 14, 0), [B((-9, 0, -6), (18, 26, 12), '#5b3d22', 'wood'), B((-11, 24, -7), (22, 4, 14), '#6b4a2c', 'wood'), B((-6, 28, -5), (12, 4, 10), '#6b4a2c', 'wood')], role='body'),
                P('face', (0, 32, -7), disc_face(8) + [B((-.7, 0, -2), (1.4, 6, 1), INK)], parent=None), P('hand', (0, 32, -8.5), [B((-.7, 0, -.6), (1.4, 8, 1), RED)], role='spin'),
                P('pendulum', (0, 24, -6.5), [B((-.7, -14, -.5), (1.4, 14, 1), BRASS, 'metal'), B((-3, -18, -1), (6, 6, 2), BRASS, 'metal', glow=True)], role='sway'),
@@ -165,7 +172,7 @@ miniboss('quarter_to', 'The Walking Clock', tip='Its front is armored. Roll past
                  phase(.25, [atk('slam', windup=26, cooldown=56, range=9, radius=9, tell='BONG BONG BONG', rings=3), atk('charge', windup=20, cooldown=70, range=14, speed=1.5, length=16), atk('melee', windup=15, cooldown=24, range=4.5, arc=140)], traits=['stuck_after_charge'])],
          music='miniboss')
 STEEL = '#8f979c'
-miniboss('exhibit_88', 'The Old Knight', tip='His shield stops every hit. Wait until he swings, roll away, then hit him.', arena=28, hits=44, speed=1.0, size=1.25, voice='metal', box=(1.0, 2.7), traits=['front_armour', 'guards', 'opens'],
+miniboss('exhibit_88', 'The Old Knight', tip='His shield stops every hit. Roll away when he swings, then hit him.', arena=28, hits=44, speed=1.0, size=1.25, voice='metal', box=(1.0, 2.7), traits=['front_armour', 'guards', 'opens'],
          body=person('#141416', '#141416', STEEL, '#6d757a', style='armour', hair_style='bald', extra=[P('helm', (0, 24, 0), [B((-5, 0, -5), (10, 10, 10), STEEL, 'metal'), B((-4, 4, -5.4), (8, 2, .6), '#141416'), B((-1, 10, -4), (2, 4, 9), ROPE, 'feathers')], role='head'),
                                                                                                                 P('tag', (5, 18, -4), [B((0, -5, 0), (4, 5, .5), LABEL, 'letters')], role='sway')]),
          phases=[phase(1.0, [atk('melee', windup=20, cooldown=34, range=3.6, arc=120, tell='SWORD'), atk('charge', windup=24, cooldown=90, range=12, tell='LANCE'), atk('guard', windup=10, cooldown=140, range=8, ticks=40)]),
@@ -189,24 +196,26 @@ AP = (0.40, 0.25, 0.25)
 def eased(k, attacks): return [{**a, 'power': round(a['power'] * k, 2)} for a in attacks]
 HAND = atk('custom', hook='museum:hand', windup=30, cooldown=230, range=40, tell='JUMP!')
 HEAL = atk('custom', hook='museum:heal', windup=16, cooldown=420, range=40, tell='STOP HIM!')
-boss('attendant', 'The Museum Guard', tip='Jump over the clock hand that turns on the floor. When he glows he heals: use the Stop Watch.', body=ATTENDANT, hits=140, size=1.15, box=(1.5, 3.7), speed=.95, voice='metal', arena=24,
+boss('attendant', 'The Museum Guard', tip='Jump over the turning clock hand. When he glows, use the Stop Watch or he heals.', body=ATTENDANT, hits=140, size=1.15, box=(1.5, 3.7), speed=.95, voice='metal', arena=24,
      phases=[phase(1.0, eased(AP[0], [TOUCH, HAND, atk('charge', windup=26, cooldown=110, range=16, tell='OUT OF THE WAY')])),
              phase(.7, eased(AP[1], [TOUCH, HAND, HEAL, atk('lines', windup=32, cooldown=100, range=22, count=5, length=24, width=2, tell='LINE UP', color='#eef3f7')])),
              phase(.35, eased(AP[2], [TOUCH, HAND, HEAL, atk('slam', windup=30, cooldown=110, range=7, radius=7, rings=2, tell='CLOSED!')]))],
      music='boss_museum')
 
 # --- the land: patches that repeat for ever, so that every dungeon stands in its own kind ----------------------------------
+CROPS = [sc('farmersdelight:wild_onions', .2, 4), sc('farmersdelight:wild_carrots', .2, 4), sc('farmersdelight:wild_beetroots', .2, 4)]  # what grows wild here, the same three as in FOOD of design/coins.py
 LAWN = dict(amp=3, particles='white_ash',
-            scatter=[sc('buried_box', .3), sc('late_thyme_plant', .55, 7), sc('topiary_ball', .3, 2), sc('topiary_peacock', .08), sc('statue', .1), sc('bench', .14), sc('tulips', .2), sc('clock_post', .1), sc('oxeye_daisy', .3, 4), sc('short_grass', .7, 14)])
+            scatter=[sc('buried_box', .3), sc('late_thyme_plant', .55, 7), sc('topiary_ball', .3, 2), sc('topiary_peacock', .08), sc('statue', .1), sc('bench', .14), sc('tulips', .2), sc('clock_post', .1), sc('oxeye_daisy', .3, 4), sc('short_grass', .7, 14), *CROPS])
 QUIET = [sp('house_cat', 4, (1, 1)), sp('floor_snail', 3, (1, 2)), sp('tick', 4, (1, 3)), sp('picture_dog', 3, (1, 1))]
+DODOS = sp('dodo', 6, (2, 4))
 SNOW = dict(amp=8, grass='#b9c9c0', particles='snowflake',
             scatter=[sc('snow_pear', .5, 2), sc('snow', .9, 40), sc('frozen_statue', .12), sc('ice_block', .2), sc('bench', .08), sc('spruce_sapling', .3, 3)],
-            spawns=[sp('second_hand', 9, (1, 2)), sp('fire_drill', 6, (1, 1)), sp('house_cat', 2, (1, 1))])
+            spawns=[sp('second_hand', 9, (1, 2)), sp('fire_drill', 6, (1, 1)), sp('house_cat', 2, (1, 1)), DODOS])
 W = world('museum', 'The Clock Museum', act=0, subtitle='The things in the museum have come alive', tint=BRASS, arrival='rotunda',
           gen=gen('hills', base=70, amp=6, rough=.25, scale=150, stone='calcite', deep='stone', drama=.4),
           sky=sky(day=True, time=11300, clouds=True, fog='#e4dcc8', sky='#a9c6cf', fog_near=60, fog_far=360),
           zones=[
-              zone('lawns', 'The Foggy Lawns', ring(0, 120), 'clipped_lawn', 'flowerbed_soil', spawns=[sp('label_moth', 8, (1, 3)), *QUIET], **LAWN),
+              zone('lawns', 'The Foggy Lawns', ring(0, 120), 'clipped_lawn', 'flowerbed_soil', spawns=[sp('label_moth', 8, (1, 3)), *QUIET, DODOS], **LAWN),
               zone('winter', 'The Snow Field', sector(18, 62), 'snow_block', 'flowerbed_soil', **SNOW),
               zone('yards', 'The Storage Yards', around('stores', 'yards'), 'packing_straw', 'coarse_dirt', amp=4,
                    scatter=[sc('crates_small', .6, 2), sc('crates_tall', .25), sc('rope_posts', .2), sc('hay_block', .3, 3), sc('barrel', .25, 2), sc('dead_bush', .4, 5)],
@@ -215,7 +224,7 @@ W = world('museum', 'The Clock Museum', act=0, subtitle='The things in the museu
                    scatter=[sc('standing_kelp', .8, 14), sc('rowing_boat', .14), sc('coral_stand', .35, 2), sc('anchor', .08), sc('dead_brain_coral_fan', .4, 5), sc('shell_rock', .35, 2), sc('rope_posts', .12)],
                    spawns=[sp('early_bird', 9, (1, 2)), sp('rope_adder', 7, (1, 3)), sp('floor_snail', 3, (1, 2))]),
               zone('winter_far', 'The Snow Field', around('gallery_88'), 'snow_block', 'flowerbed_soil', **SNOW),
-              zone('lawns_far', 'The Foggy Lawns', None, 'clipped_lawn', 'flowerbed_soil', spawns=[sp('label_moth', 9, (2, 4)), *QUIET], **LAWN)])
+              zone('lawns_far', 'The Foggy Lawns', None, 'clipped_lawn', 'flowerbed_soil', spawns=[sp('label_moth', 9, (2, 4)), *QUIET, DODOS], **LAWN)])
 
 from museum_builds import *  # noqa: E402
 from museum_people import *  # noqa: E402

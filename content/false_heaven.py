@@ -13,25 +13,26 @@ GLOW, IRON, IRON2 = '#ffe9a8', '#5b5560', '#8a8494'
 LAND = gen('plateau', base=170, amp=11, rough=.35, scale=120, stone='everwell_limestone', deep='everwell_limestone')
 LAND.update(min_y=-64, height=448)  # the Bell Tower needs more sky than a plateau gets by itself
 FLOWERS = [sc('still_daisy', .8, 8), sc('everwell_rose', .3, 3), sc('white_tulip', .6, 5), sc('short_grass', 1, 16)]
+CROPS = [sc('farmersdelight:wild_tomatoes', .2, 4), sc('farmersdelight:wild_cabbages', .2, 4), sc('minecraft:melon', .12)]  # what grows wild here, the same three as in FOOD of design/coins.py
 world('false_heaven', 'The Sky City', act=3, subtitle='A white and gold city on clouds', tint=APR, gen=LAND, arrival='sky_town',
       sky=sky(time=1000, fog='#fbe6c8', sky='#a9cdea', light=.3, clouds=False, fog_near=150, fog_far=620),
       zones=[
           zone('town_lawns', 'The City Lawns', ring(0, 175), 'grass_block', 'dirt', grass='#a4cc80', amp=5,
-               scatter=[*FLOWERS, sc('blossom_tree', .4), sc('white_bench', .2), sc('white_boulder', .15), sc('bell_boulder', .35)], spawns=[sp('still_lamb', 12, (2, 4))]),
+               scatter=[*FLOWERS, sc('blossom_tree', .4), sc('white_bench', .2), sc('white_boulder', .15), sc('bell_boulder', .35), *CROPS], spawns=[sp('still_lamb', 12, (2, 4))]),
           zone('garden_land', 'The Garden Land', around('gardens', 'fountain', 'sewing_house'), 'grass_block', 'dirt', grass='#93c58a', amp=7, particles='cherry_leaves',
-               scatter=[*FLOWERS, sc('blossom_tree', .8, 3), sc('topiary_ball', .5, 2), sc('topiary_spiral', .4), sc('waitfruit_bush', .25, 2), sc('white_bench', .2), sc('birdbath', .2), sc('pink_petals', .8, 12)],
+               scatter=[*FLOWERS, sc('blossom_tree', .8, 3), sc('topiary_ball', .5, 2), sc('topiary_spiral', .4), sc('waitfruit_bush', .25, 2), sc('white_bench', .2), sc('birdbath', .2), sc('pink_petals', .8, 12), *CROPS],
                spawns=[sp('still_lamb', 12, (2, 4)), sp('topiary_lion', 6, (1, 1)), sp('gilder', 3, (1, 1))]),
           zone('party_lawns', 'The Party Lawns', around('banquet'), 'grass_block', 'dirt', grass='#a9cf7a', amp=5, particles='cherry_leaves',
                scatter=[*FLOWERS, sc('blossom_tree', .5, 2), sc('party_table', .35), sc('garland', .3), sc('topiary_ball', .4), sc('white_bench', .2)],
                spawns=[sp('banquet_hound', 9, (1, 3)), sp('banquet_guest', 6, (1, 2)), sp('still_lamb', 5, (2, 3))]),
           zone('gold_fields', 'The Golden Fields', around('vault'), 'grass_block', 'dirt', grass='#d9c66a', amp=9, particles='wax_off',
-               scatter=[sc('short_grass', 1, 22), sc('still_daisy', .5, 6), sc('gold_boulder', .4), sc('leaning_column', .4), sc('white_statue_tall', .2), sc('white_boulder', .3)],
+               scatter=[sc('short_grass', 1, 22), sc('still_daisy', .5, 6), sc('gold_boulder', .4), sc('leaning_column', .4), sc('white_statue_tall', .2), sc('white_boulder', .3), *CROPS],
                spawns=[sp('warder', 8, (1, 2)), sp('halo', 6, (1, 1)), sp('gilder', 5, (1, 1))]),
           zone('loose_acre', 'The Windy Cliffs', around('broken_stairs', 'bell_tower'), 'grass_block', 'everwell_limestone', grass='#c4cf9a', amp=22, sound='wind', particles='white_ash',
                scatter=[sc('floating_rock', .55), sc('leaning_column', .5), sc('white_boulder', .4), sc('still_daisy', .6, 5), sc('ribbon_pole', .4), sc('short_grass', 1, 8), sc('bell_boulder', .2)],
                spawns=[sp('chipped_cherub', 9, (1, 3)), sp('faller', 6, (1, 2)), sp('halo', 3, (1, 1))]),
           zone('lawns', 'The Sky Lawns', None, 'grass_block', 'dirt', grass='#a4cc80', amp=9,
-               scatter=[*FLOWERS, sc('blossom_tree', .35), sc('white_bench', .15), sc('white_boulder', .2), sc('leaning_column', .15), sc('bell_boulder', .2), sc('floating_rock', .15)],
+               scatter=[*FLOWERS, sc('blossom_tree', .35), sc('white_bench', .15), sc('white_boulder', .2), sc('leaning_column', .15), sc('bell_boulder', .2), sc('floating_rock', .15), *CROPS],
                spawns=[sp('still_lamb', 11, (2, 4)), sp('banquet_hound', 5, (1, 3)), sp('topiary_lion', 4, (1, 1)), sp('chipped_cherub', 5, (1, 2)), sp('gilder', 3, (1, 1))]),
       ])
 
@@ -123,7 +124,7 @@ mob('chipped_cherub', 'Chipped Cherub', hits=4, speed=1.05, move='fly', voice='s
     attacks=[atk('melee', windup=15, cooldown=30, range=2.6, tell='BONK!'), atk('shoot', windup=20, cooldown=90, range=14, look='marble_dust', speed=1.0, arc=True, tell='STONES!')],
     drops=[('stone_feather', 1, 2, 1)])
 
-mob('halo', 'Halo', hits=3, speed=1.15, move='roll', voice='glass', gesture='charge', box=(.8, 2.2), traits=['immune:arrows'], text='A ring of light. While it floats over another enemy, nothing hurts that one. Hit the ring first.',
+mob('halo', 'Halo', hits=3, speed=1.15, move='roll', voice='glass', gesture='charge', box=(.8, 2.2), traits=['immune:arrows'], text='Protects the mob it floats over. Kill it first.',
     body=[P('wheel', (0, 18, 0), [B((-2, round(sin(k * pi / 6) * 15) - 4, round(cos(k * pi / 6) * 15) - 4), (4, 8, 8), GLOW if k % 2 else '#fff6d8', 'glow', glow=True) for k in range(12)], role='spin')],
     attacks=[atk('charge', windup=20, cooldown=80, range=12, speed=1.3, length=14, tell='WHUMM!', color=GOLD), atk('custom', windup=10, cooldown=160, range=20, hook='settle', color=GOLD, pose='float')],
     drops=[('glowstone_dust', 1, 2, .8)])
@@ -134,18 +135,18 @@ def mender(skin=MAR, dress=LIL):
             P('body', (0, 25, 0), [B((-3, 0, -2), (6, 12, 4), dress, 'cloth'), B((-4, -3, -3), (8, 5, 6), dress, 'cloth'), B((-3, 10, -2.4), (6, 2, 5), '#ffffff', 'cloth')], role='body'),
             P('head', (0, 37, 0), [B((-3, 0, -3), (6, 7, 6), skin, 'face:old'), B((-3.4, 5, -2), (7, 3, 6), '#8a8494', 'fur'), B((-2, 7, 0), (4, 4, 4), '#8a8494', 'fur'), B((-5, 9, 1.5), (10, 1, 1), GOLD, 'metal')], role='head'),
             *pair('arm', 4, lambda s: [B((-1, -13, -1), (2, 13, 2), dress, 'cloth'), B((-.5, -22, -.5), (1, 10, 1), GOLD, 'glow', glow=True)], at=(36, 0), rot=(-50, 0, 8), role='arm')]
-mob('gold_mender', 'Gold Mender', hits=4, speed=.9, voice='stone', gesture='grab', box=(1.3, 2.7), text='A thin statue that sews. Her thread holds you fast: hit her and it snaps. She drops Golden Thread.', body=mender(),
+mob('gold_mender', 'Gold Mender', hits=4, speed=.9, voice='stone', gesture='grab', box=(1.3, 2.7), text='Her thread holds you. Hit her to snap it. Drops Golden Thread.', body=mender(),
     attacks=[atk('melee', windup=14, cooldown=34, range=3.2, arc=50, tell='SNIP!'), atk('custom', windup=26, cooldown=150, range=11, hook='sew', tell='HOLD STILL', color=GOLD)],
     drops=[('gold_thread', 1, 3, 1)])
 
-mob('faller', 'Faller', hits=6, hurts='heavy', speed=.75, move='float', voice='stone', box=(1.1, 1.4), text='A heavy statue that floats over your head and drops. Step out of the ring on the ground.',
+mob('faller', 'Faller', hits=6, hurts='heavy', speed=.75, move='float', voice='stone', box=(1.1, 1.4), text='Drops on you from above. Step out of the ring on the ground.',
     body=[P('body', (0, 14, 0), [B((-4, -4, -6), (8, 6, 13), MAR, 'stone'), B((-4.5, -4.5, 4), (9, 6, 6), MAR2, 'cloth')], rot=(-18, 0, 0), role='bob'),
           P('head', (0, 12, -7), [B((-4, -3, -7), (8, 8, 7), MAR, 'face:none'), B((-4.4, 3, -6), (9, 3, 8), MAR2, 'stone')], role='head'),
           *pair('arm', 5, lambda s: [B((-1.5, 0, -1.5), (3, 13, 3), MAR, 'stone')], at=(14, -4), rot=(-28, 0, -34), role='sway'),
           *pair('leg', 2, lambda s: [B((-2, 0, -2), (4, 13, 4), MAR, 'stone')], at=(14, 8), rot=(38, 0, -10), role='sway')],
     attacks=[atk('custom', windup=8, cooldown=90, range=12, hook='drop', tell='LOOK UP!', power=1.1)], drops=[('hanging_stone', 1, 1, .6)])
 
-mob('banquet_hound', 'Banquet Hound', hits=4, speed=1.35, voice='dog', gesture='bite', box=(.8, 1.1), traits=['pack'], text='A dog from the party. Throw food on the ground and it forgets you.',
+mob('banquet_hound', 'Banquet Hound', hits=4, speed=1.35, voice='dog', gesture='bite', box=(.8, 1.1), traits=['pack'], text='Throw food on the ground to distract it.',
     body=[P('body', (0, 12, 0), [B((-3, -3, -9), (6, 8, 9), '#c8bccb', 'fur'), B((-2, 0, 0), (4, 5, 10), '#c8bccb', 'fur')], role='body'),
           P('head', (0, 17, -9), [B((-2.5, -1, -5), (5, 5, 5), '#c8bccb', 'eyes'), B((-1.5, -1, -12), (3, 3, 7), '#b4a6b9', 'fur'), B((-1, 1, -13), (2, 2, 1), INK), B((-4, -5, -3), (8, 5, 5), '#ffffff', 'spots'), B((-3, 2, -1), (1, 5, 2), '#a596aa', 'fur'), B((2, 2, -1), (1, 5, 2), '#a596aa', 'fur')], role='head'),
           P('jaw', (0, 16, -14), [B((-1, -1, -6), (2, 1, 7), '#a596aa')], parent='head', role='jaw'),
@@ -153,18 +154,18 @@ mob('banquet_hound', 'Banquet Hound', hits=4, speed=1.35, voice='dog', gesture='
           *[P(f'leg_{n}', (x * 2, 12, z), [B((-1, -12, -1), (2, 12, 2), '#b4a6b9', 'fur')], role='leg') for n, x, z in (('a', 1, -7), ('b', -1, -7), ('c', 1, 8), ('d', -1, 8))]],
     attacks=[atk('melee', windup=14, cooldown=24, range=2.4, tell='SNAP!', pose='bite'), atk('leap', windup=18, cooldown=90, range=7, radius=2, tell='WOOF!')], drops=[('bone', 1, 2, .5)])
 
-mob('warder', 'Warder', hits=5, speed=.95, voice='person', gesture='charge', box=(.7, 2.1), text='A guard with a lantern. In the vault they shut the doors. Hit one hard enough and the lantern breaks: the doors open.',
+mob('warder', 'Warder', hits=5, speed=.95, voice='person', gesture='charge', box=(.7, 2.1), text='Shuts the vault doors. Hit it until its lantern breaks to open them.',
     body=person(skin='#2b2632', hair='#2b2632', top='#fbf7f0', legs=LIL, style='coat', hat=('hood', '#fbf7f0'), face='none', extra=[
         P('lantern', (7, 13, -4), [B((-3, -9, -3), (6, 7, 6), '#5b5560', 'metal'), B((-2, -8, -4), (4, 5, 1), GLOW, 'glow', glow=True), B((-1, -2, -1), (2, 2, 2), BRZ, 'metal')], role='sway')]),
     attacks=[atk('melee', windup=16, cooldown=36, range=2.8, tell='GO AWAY!'), atk('custom', windup=22, cooldown=300, range=16, hook='shut', tell='DOORS SHUT!', color=GOLD)],
     drops=[('iron_nugget', 2, 5, .7)])
 
-mob('still_lamb', 'Still Lamb', quad('#fbf7f0', '#e8d6c4', length=11, height=9, leg=5, head='goat', tail='#fbf7f0'), hits=2, mood='shy', speed=.8, voice='sheep', drops=[('stillwool', 1, 2, 1)], text='A white sheep. Use shears for Cloud Wool and it stays alive.')
+mob('still_lamb', 'Still Lamb', quad('#fbf7f0', '#e8d6c4', length=11, height=9, leg=5, head='goat', tail='#fbf7f0'), hits=2, mood='shy', speed=.8, voice='sheep', drops=[('raw_still_lamb', 2, 3, 1), ('stillwool', 1, 2, 1)], text='A white sheep. Drops Raw Still Lamb. Use shears for Cloud Wool and it stays alive.')
 mob('fountain_carp', 'Fountain Carp', fish('#e8a050', '#fbf0dc', length=16), hits=4, mood='neutral', move='swim', voice='water', attacks=[atk('melee', windup=14, cooldown=34, range=2.2, tell='CHOMP!', pose='bite')], drops=[('cod', 1, 2, 1)], text='A big old fish. It only bites when you hit it.')
 mob('banquet_guest', 'Banquet Guest', person(skin='#d8cdd8', hair=LIL2, top='#e9c7b8', legs=LIL, style='dress', hair_style='bun', face='sleepy', extra=[P('plate', (0, 14, -5), [B((-4, 0, -3), (8, 1, 6), '#ffffff', 'metal')], role='sway')]), hits=2, hurts='light', speed=.85, voice='person',
     attacks=[atk('melee', windup=16, cooldown=36, range=2.6, tell='MORE PIE!'), atk('shoot', windup=20, cooldown=110, range=12, look='flower_pot', speed=1, arc=True, tell='PLATE!')], drops=[('minecraft:bread', 1, 1, .3)], text='A guest who does not want to go home. They throw plates.')
 
-mob('topiary_lion', 'Topiary Lion', hits=6, hurts='heavy', speed=1.2, voice='beast', gesture='charge', box=(1.5, 1.7), traits=['ambush', 'weak:fire'], text='A lion made of hedge. It stands still until you come close. Fire hurts it more.',
+mob('topiary_lion', 'Topiary Lion', hits=6, hurts='heavy', speed=1.2, voice='beast', gesture='charge', box=(1.5, 1.7), traits=['ambush', 'weak:fire'], text='Stands still until you come close. Weak to fire.',
     body=[P('body', (0, 13, 0), [B((-6, -4, -10), (12, 11, 20), '#6f9f68', 'fur'), B((-5, 6, -8), (10, 2, 15), '#8fbf84', 'fur')], role='body'),
           P('mane', (0, 18, -10), [B((-9, -8, -4), (18, 17, 6), '#4f7f54', 'fur'), B((-7, 9, -3), (14, 2, 4), '#6f9f68', 'fur'), B((3, 3, -5), (3, 3, 2), '#f6c2b8', 'fur'), B((-7, -5, -5), (3, 3, 2), '#fffdf6', 'fur')], role='sway'),
           P('head', (0, 18, -13), [B((-5, -4, -6), (10, 9, 7), '#7fae78', 'face:angry'), B((-3, -4, -9), (6, 4, 4), '#8fbf84', 'fur')], role='head'), P('jaw', (0, 14, -14), [B((-3, -2, -7), (6, 2, 7), '#5f8f62', 'fur'), B((-2, 0, -7), (1, 2, 1), MAR), B((1, 0, -7), (1, 2, 1), MAR)], parent='head', role='jaw'),
@@ -173,7 +174,7 @@ mob('topiary_lion', 'Topiary Lion', hits=6, hurts='heavy', speed=1.2, voice='bea
     attacks=[atk('melee', windup=16, cooldown=34, range=3, arc=110, tell='SNAP!', pose='bite'), atk('leap', windup=20, cooldown=90, range=11, radius=3, tell='RUSTLE!'), atk('cone', windup=22, cooldown=150, range=7, angle=70, tell='ROAR!', color='#7fae78')],
     drops=[('stick', 1, 3, .7), ('clipped_hedge', 1, 3, .7)])
 
-mob('gilder', 'Gilder', hits=5, speed=.85, voice='person', gesture='throw', box=(.9, 2.1), traits=['flees'], text='Paints other enemies gold, and then they take less damage. Beat the one with the brush first.',
+mob('gilder', 'Gilder', hits=5, speed=.85, voice='person', gesture='throw', box=(.9, 2.1), traits=['flees'], text='Paints mobs gold so they take less damage. Kill it first.',
     body=person(skin='#8d8a8c', hair=GOLD, top='#e9dfc8', legs='#8d8a8c', style='apron', hat=('cap', GOLD), face='none', extra=[P('brush', (7, 12, -3), [B((-1, -14, -1), (2, 26, 2), '#a9825a', 'wood'), B((-4, -22, -2), (8, 8, 4), GOLD, 'fur')], rot=(-30, 0, 0), role='arm'), P('pot', (-8, 7, 0), [B((-3, -6, -3), (6, 6, 6), '#5b5560', 'metal'), B((-2.5, 0, -2.5), (5, 1, 5), GOLD, 'glow', glow=True)], role='sway')]),
     attacks=[atk('custom', windup=22, cooldown=130, range=14, hook='gild', tell='GOLD PAINT!', color=GOLD), atk('shoot', windup=18, cooldown=60, range=14, look='gold_nugget', count=3, spread=26, speed=1, tell='SPLAT!', color=GOLD), atk('melee', windup=16, cooldown=40, range=3, tell='SLAP!')],
     drops=[('gold_nugget', 2, 6, .9)])
@@ -207,7 +208,7 @@ miniboss('bellkeeper', 'The Bell Keeper', hits=60, hurts='heavy', speed=.85, siz
     phases=[phase(1, [atk('charge', windup=30, cooldown=90, range=20, length=24, speed=1.1, tell='SLIDE!', color=BRZ), atk('slam', windup=30, cooldown=110, range=7, radius=7, rings=1, power=.8, tell='BONG! JUMP!', color=BRZ3), atk('melee', windup=20, cooldown=46, range=4, arc=110, tell='SWING!')], traits=['stuck_after_charge']),
             phase(.667, [atk('charge', windup=28, cooldown=80, range=20, length=24, speed=1.2, tell='SLIDE!', color=BRZ), atk('custom', windup=20, cooldown=150, range=18, hook='bells', tell='BELLS! LOOK UP!', color=LIL), atk('slam', windup=28, cooldown=100, range=7, radius=7, rings=1, power=.8, tell='BONG! JUMP!', color=BRZ3), atk('melee', windup=18, cooldown=44, range=4, arc=110, tell='SWING!')], traits=['stuck_after_charge'], say='The floor breaks!'),
             phase(.334, [atk('charge', windup=26, cooldown=70, range=20, length=24, speed=1.3, tell='SLIDE!', color=BRZ), atk('custom', windup=20, cooldown=120, range=18, hook='bells', tell='BELLS! LOOK UP!', color=LIL), atk('slam', windup=26, cooldown=90, range=8, radius=8, rings=2, power=.8, tell='BONG BONG! JUMP!', color=BRZ3), atk('melee', windup=18, cooldown=40, range=4, arc=110, tell='SWING!')], traits=['stuck_after_charge'], say='The next floor breaks too!')],
-    start='"Nobody touches my bells! Who are you? Who am I?"', end='"My head is clear again. I am going home to Comfort. I have to be back up here tomorrow. The bells are my job."')
+    start='"Nobody touches my bells! Who are you? Who am I?"', end='"My head is clear again. I\'m going home to Comfort."')
 
 FRAME = [*pair('leg', 9, lambda s: [B((-2, -22, -2), (4, 22, 4), IRON, 'metal'), B((-2.6, -12, -2.6), (5.2, 3, 5.2), GOLD, 'metal'), B((-4, -22, -6), (8, 3, 11), IRON2, 'metal')], at=(22, 0), role='leg'),
          P('cage', (0, 22, 0), [B((-11, 0, -7), (22, 3, 14), IRON2, 'metal'), *[B((x, 3, z), (2, 34, 2), IRON, 'metal') for x in (-11, 9) for z in (-7, 5)], B((-11, 37, -7), (22, 3, 14), IRON2, 'metal'), B((-5, 40, -4), (10, 5, 8), BRZ, 'metal'), B((-11, 20, 5), (22, 2, 2), IRON, 'metal'), B((-2, 41, -6), (4, 3, 2), GLOW, 'glow', glow=True)], role='body'),

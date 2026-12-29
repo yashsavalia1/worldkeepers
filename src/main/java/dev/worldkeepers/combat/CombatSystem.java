@@ -71,8 +71,12 @@ public final class CombatSystem {
     public static final DataComponentType<Integer> LEVEL = component("level", Codec.INT, ByteBufCodecs.VAR_INT);
     /** A set piece in its own world. */
     public static final DataComponentType<Boolean> HOME = component("home", Codec.BOOL, ByteBufCodecs.BOOL);
+    /** From another world and only half as strong in this one, see {@link Sets#old}. */
+    public static final DataComponentType<Boolean> OLD = component("old", Codec.BOOL, ByteBufCodecs.BOOL);
     /** The layer of the world whose strength a special weapon has, when it is not its own. */
     public static final DataComponentType<Integer> FORGED = component("forged", Codec.INT, ByteBufCodecs.VAR_INT);
+    /** The world whose gacha gave a special weapon that strength. Those from before 0.4.5 do not know it. */
+    public static final DataComponentType<String> FORGED_IN = component("forged_in", Codec.STRING, ByteBufCodecs.STRING_UTF8);
     /** What is loaded in a cannon, oldest first: 1 a shell, 2 a hot one. */
     public static final DataComponentType<List<Integer>> SHELLS = component("shells", Codec.INT.listOf(), ByteBufCodecs.VAR_INT.apply(ByteBufCodecs.list()));
 
@@ -168,7 +172,7 @@ public final class CombatSystem {
     public static float damage(ItemStack stack) {
         if (!(stack.getItem() instanceof Weapon w)) return (float) Balance.weapon(0);
         if (w.family instanceof Relic r) return r.damage(stack);
-        return w.family instanceof SetFamily f ? (float) Balance.grown(Balance.weapon(f.home), Sets.level(stack), Sets.home(stack)) : FIRST;
+        return w.family instanceof SetFamily f ? (float) Sets.strength(stack, Balance.weapon(f.home)) : (float) (FIRST * Sets.share(stack));
     }
 
     /** Hurts without waiting for the target's protection after a hit. False if the target may not be hurt. */

@@ -200,7 +200,7 @@ public final class StorySystem {
         o.add("quests", Quests.journal(p));
         String tracked = Keeper.of(p).tag().getString("tracked");
         // A raid or a fair is over: back to the quests.
-        if (!tracked.isEmpty() && objects(o, "quests").stream().noneMatch(q -> str(q, "id", "").equals(tracked))) {
+        if (!tracked.isEmpty() && !tracked.equals(Quests.NONE) && objects(o, "quests").stream().noneMatch(q -> str(q, "id", "").equals(tracked))) {
             Keeper.of(p).tag().remove("tracked");
             Quests.follow(p);
         }

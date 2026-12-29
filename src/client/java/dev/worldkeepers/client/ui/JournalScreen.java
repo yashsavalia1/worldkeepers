@@ -5,6 +5,7 @@ import dev.worldkeepers.client.story.StoryClient;
 import dev.worldkeepers.client.trades.TradesPage;
 import dev.worldkeepers.client.ui.Pages.Row;
 import dev.worldkeepers.core.Content;
+import dev.worldkeepers.story.Quests;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.Button;
@@ -115,10 +116,15 @@ public final class JournalScreen extends Screen {
         left.place(x + 12, y + 34, list, h - 46);
         right.place(x + list + 24, y + 34, w - list - 36, h - 46);
         track = addRenderableWidget(Paper.button("Follow this", x + w - 98, y + h - 29, 84, 17, () -> {
-            StoryClient.track(chosen);
-            StoryClient.state.addProperty("tracked", chosen);
+            String id = followed() ? Quests.NONE : chosen;
+            StoryClient.track(id);
+            StoryClient.state.addProperty("tracked", id);
         }));
         fill();
+    }
+
+    private boolean followed() {
+        return Content.str(StoryClient.state, "tracked", "").equals(chosen);
     }
 
     private void open(Tab t, String id) {
@@ -157,7 +163,8 @@ public final class JournalScreen extends Screen {
     @Override
     public void render(GuiGraphics g, int mx, int my, float partial) {
         var quest = tab == Tab.QUESTS ? QuestPage.state(chosen) : null;
-        track.visible = quest != null && !QuestPage.done(quest) && !Content.str(StoryClient.state, "tracked", "").equals(chosen);
+        track.visible = quest != null && !QuestPage.done(quest);
+        track.setMessage(net.minecraft.network.chat.Component.literal(followed() ? "Stop following" : "Follow this"));
         super.render(g, mx, my, partial);
         list(g, mx, my);
         if (rows.isEmpty()) {

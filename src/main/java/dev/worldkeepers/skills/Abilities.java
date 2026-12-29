@@ -178,7 +178,7 @@ final class Abilities {
             if (i == 26) gap.clear();
         }
         if (gap.isEmpty() || gap.stream().anyMatch(c -> !level.mayInteract(p, c))) {
-            say(p, "Nothing here is half done. Try the edge of a gap, a field or an oven.");
+            say(p, "Nothing to finish here. Try the edge of a gap, a field or a furnace.");
             return false;
         }
         for (int i = 0; i < gap.size(); i++) {

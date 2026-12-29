@@ -108,6 +108,16 @@ public final class MobTests implements FabricGameTest {
         });
     }
 
+    @GameTest(template = EMPTY_STRUCTURE, batch = "thief")
+    public void thievesLeave(GameTestHelper t) {
+        ServerPlayer p = player(t, new BlockPos(5, 1, 5));
+        Trials.thief(t, () -> {
+            clear(p);
+            leave(p);
+            t.succeed();
+        });
+    }
+
     @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 2000, batch = "elites")
     public void elitesFightAndPay(GameTestHelper t) {
         ServerPlayer p = player(t, new BlockPos(5, 1, 5));

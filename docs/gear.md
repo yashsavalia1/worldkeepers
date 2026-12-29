@@ -7,7 +7,7 @@ Eleven sets, one for each world. The words and numbers stand in the plan (`desig
 - You craft every weapon and every armor piece of a set at the crafting table. There are 165 weapons and 44 armor pieces. Set pieces are never found, only made.
 - The first piece begins the set at level 1. Weapons and armor of a set have a level each, 1 to 5. The level belongs to you and the set: every weapon of the set you own has it, also one you craft later. The name shows it: "Steel Sword, Level 3".
 - At a forge one item makes the weapons or the armor of its world one level better. Only in order, and it costs that item and nothing else.
-- In its own world a set is 30% stronger. The tooltip says so while it is true.
+- A set has its full strength in its own world, and half of it in later worlds and in the others of its group (0.4.5). In earlier worlds nothing gets weaker. The tooltip says so. The rule stands in `combat/Sets.java`, the numbers in [balance-045.md](balance-045.md).
 - The power of the armor works with two pieces or more, that of the weapon while it is in your hand.
 - The forge also puts the upgrades on tools and the backpack and moves enchantments to a new set.
 

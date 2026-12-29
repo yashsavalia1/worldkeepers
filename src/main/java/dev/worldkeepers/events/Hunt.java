@@ -46,19 +46,19 @@ final class Hunt extends Happening {
     static final List<Beast> BEASTS = List.of(
             new Beast("firstmark", "rutback", "OVERSIZED", 0x4A3020, 0, 1.7, "When it roars, copper falls from the sky. Leave the marked circles.",
                     new String[]{"oak_fence,oak_fence,raw_copper_block", "stone_brick_wall,cobblestone,moss_block", "melon,pumpkin,events:sack"}, "hay_block,raw_copper_block,events:sack,melon,oak_fence"),
-            new Beast("buried_sun", "stoker", "CHILLY", 0x9AD0FF, 1, 1.35, "When it raises its arm, ice falls and slows you. Leave the marked circles.",
+            new Beast("buried_sun", "stoker", "CHILLY", 0x9AD0FF, 1, 1.35, "When it raises its arm, ice falls. Leave the marked circles.",
                     new String[]{"furnace,snow_block,snow_block", "lantern,lantern,blue_ice", "iron_block,ice,coal_block"}, "blue_ice,furnace,snow_block,coal_block,lantern"),
-            new Beast("last_migration", "trunk_crab", "ELSEWHERE", 0x6A4A2A, 2, 1.8, "When it spins, it pulls you in. Run away from it, or roll.",
+            new Beast("last_migration", "trunk_crab", "ELSEWHERE", 0x6A4A2A, 2, 1.8, "When it spins, it pulls you in. Run away or roll.",
                     new String[]{"oak_fence,barrel,hay_block", "barrel,red_wool,oak_planks", "barrel,honeycomb_block,oak_fence"}, "barrel,oak_fence,hay_block,honeycomb_block,oak_planks"),
-            new Beast("sleeping_kingdom", "big_teddy", "OVERSIZED", 0xE8D8F0, 3, 1.25, "When it raises its arms, three rings run over the floor. Jump over each one.",
+            new Beast("sleeping_kingdom", "big_teddy", "OVERSIZED", 0xE8D8F0, 3, 1.25, "When it raises its arms, jump over the 3 rings it sends out.",
                     new String[]{"white_wool,light_blue_wool,white_wool", "red_wool,yellow_wool,green_wool", "events:trophy_big_teddy,white_wool,brown_wool"}, "white_wool,light_blue_wool,pink_wool,brown_wool,yellow_wool"),
-            new Beast("bone_orchard", "pickbone", "LIGHT_FINGERED", 0x20202A, 4, 1.6, "When it spins, it hits everything in front of it. Get behind it.",
+            new Beast("bone_orchard", "pickbone", "LIGHT_FINGERED", 0x20202A, 4, 1.6, "When it spins, get behind it. It hits everything in front.",
                     new String[]{"gold_block,iron_block,glass", "hay_block,oak_fence,carved_pumpkin", "glass,iron_block,black_wool"}, "gold_block,iron_block,emerald_block,hay_block,black_wool"),
-            new Beast("borrowed_moon", "slosh", "OVERSIZED", 0x3A8AD0, 5, 1.8, "When it ducks, it throws you back. Don't stand with a drop behind you.",
+            new Beast("borrowed_moon", "slosh", "OVERSIZED", 0x3A8AD0, 5, 1.8, "When it ducks, it knocks you back. Don't stand near an edge.",
                     new String[]{"cauldron,quartz_block,blue_stained_glass", "oak_fence,oak_planks,blue_stained_glass", "oak_trapdoor,oak_fence,blue_stained_glass"}, "blue_stained_glass,oak_planks,barrel,quartz_block,prismarine"),
             new Beast("seventh_expedition", "tryhound", "ARGUMENTATIVE", 0xD8C040, 3, 1.8, "When it leans, lines appear on the floor. Stand between them.",
                     new String[]{"bone_block,brown_wool,bone_block", "hay_block,hay_block,oak_planks", "blue_wool,oak_fence,red_wool"}, "bone_block,red_wool,hay_block,barrel,oak_fence"),
-            new Beast("false_heaven", "topiary_lion", "STUBBORN", 0x4A9A3A, 6, 1.7, "When it spins, it shoots leaves to all sides. Step between them, or stand behind a block.",
+            new Beast("false_heaven", "topiary_lion", "STUBBORN", 0x4A9A3A, 6, 1.7, "When it spins, it shoots leaves. Step between them or hide behind a block.",
                     new String[]{"oak_leaves,azalea_leaves,moss_block", "iron_block,moss_block,oak_leaves", "quartz_block,quartz_block,oak_leaves"}, "oak_leaves,flowering_azalea_leaves,moss_block,quartz_block,azalea_leaves"));
 
     private static final int NODES = 5, MARKS = 3, DEN = 4;

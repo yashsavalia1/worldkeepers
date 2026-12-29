@@ -303,14 +303,14 @@ block('folding_forge', "Captain Hask's Folding Forge", 'metal', ['#4a4a5a'], sha
 block('long_pot', 'The Long Pot', 'metal', ['#8a4a2e'], shape='prop', hard=1, light=6, sound='metal', use='long_pot', text='', model=[
     B((-6, 3, 3), (28, 9, 10), '#a85a34', 'metal'), B((-7, 11, 2), (30, 2, 12), '#c87a48', 'metal'), B((-4.6, 11.6, 4), (25.2, 1.6, 8), '#e0a050', 'plain'), B((-9, 8, 6), (3, 2, 4), '#5a3a28', 'metal'), B((22, 8, 6), (3, 2, 4), '#5a3a28', 'metal'),
     B((-4, 0, 4), (2, 3, 2), '#5a3a28', 'metal'), B((18, 0, 4), (2, 3, 2), '#5a3a28', 'metal'), B((-4, 0, 10), (2, 3, 2), '#5a3a28', 'metal'), B((18, 0, 10), (2, 3, 2), '#5a3a28', 'metal'), B((1, 12.6, 5), (3, 1.4, 3), '#7ab04a', 'plain'), B((8, 12.6, 8), (4, 1.4, 3), '#c4573a', 'plain'), B((14, 12.4, 5), (3, 1.6, 4), '#f3dfae', 'plain'), B((10, 12, 5), (1.4, 10, 1.4), '#d8a45a', 'wood')])
-item('label', "Tolly's Label", 'label', ['#f3e6c4', '#c9a06a', '#a8483a'], 'Hold it, and in the other hand what it is for. Whatever wears one comes back when it is lost, once. Then the label is tired.', kind='tool', use='label', stack=16)
-item('twig', 'The Nosy Twig', 'twig', ['#9a6b3f', '#7fae4e', '#d8483c'], 'Show it one of something in your other hand. It wants to see the rest.', kind='tool', use='twig', stack=1)
+item('label', "Tolly's Label", 'label', ['#f3e6c4', '#c9a06a', '#a8483a'], 'Use with a weapon, tool or armor in your other hand. If you lose it, it comes back once.', kind='tool', use='label', stack=16)
+item('twig', 'The Nosy Twig', 'twig', ['#9a6b3f', '#7fae4e', '#d8483c'], 'Use with a block or item in your other hand to find the nearest one.', kind='tool', use='twig', stack=1)
 recipe('label', 4, 'minecraft:paper*2', 'string', 'red_dye')
 recipe('twig', 1, 'stick*3', 'string', 'sweet_berries')
 recipe('folding_forge', 1, 'anvil', 'campfire', 'leather*2')
 recipe('long_pot', 1, 'cauldron', 'bowl*3', 'copper_ingot*2')
 
-miniboss('lost_trunk', "Somebody's Trunk", 'Has been waiting to be opened', tip='Stand beside it, not in front of the lid. When it slams the lid, a ring runs over the floor: jump over it.', hits=34, hurts='normal', speed=1.1, move='hop', size=1.25, box=(1.7, 1.5), voice='wood', gesture='bite', arena=20, body=[
+miniboss('lost_trunk', "Somebody's Trunk", 'Has been waiting to be opened', tip='Stand beside it, not in front of the lid. Jump over the ring on the floor when it slams.', hits=34, hurts='normal', speed=1.1, move='hop', size=1.25, box=(1.7, 1.5), voice='wood', gesture='bite', arena=20, body=[
     P('body', (0, 2, 0), [B((-10, 0, -6), (20, 10, 12), '#7a4a2e', 'wood'), B((-10.5, 0, -6.5), (3, 10, 13), '#b08d4c', 'metal'), B((7.5, 0, -6.5), (3, 10, 13), '#b08d4c', 'metal'), B((-8, 8, -5), (16, 2, 10), '#f3ead2', 'letters'), B((-6, 9, -3), (4, 3, 4), '#c8505a', 'cloth'), B((2, 9, -1), (5, 3, 4), '#4a78a8', 'cloth')], role='body'),
     P('jaw', (0, 12, 6), [B((-10, 0, -12), (20, 6, 12), '#8a5a3a', 'wood'), B((-10.5, 0, -12.5), (3, 6.5, 13), '#b08d4c', 'metal'), B((7.5, 0, -12.5), (3, 6.5, 13), '#b08d4c', 'metal'), B((-2, -2, -13), (4, 5, 1.5), '#cf9b41', 'metal'), *[B((x, -2, -11.6), (2, 2, 1), '#fbf5e4', 'bone') for x in (-7, -4, 3, 6)], B((-6, 2, -12.4), (3, 3, 1), '#ffd24a', 'glow', True), B((3, 2, -12.4), (3, 3, 1), '#ffd24a', 'glow', True)], role='jaw'),
     P('tag', (10, 6, 0), [B((0, -4, -2), (1, 5, 4), '#f3e6c4', 'letters')], role='sway'), *[P(f'leg_{i}', (x, 3, z), [B((-1.5, -3, -1.5), (3, 3, 3), '#5a3a22', 'wood')], role='leg') for i, (x, z) in enumerate(((-8, -4), (8, -4), (-8, 4), (8, 4)))]],
@@ -341,28 +341,28 @@ def teacher(who, trade, steps, end):
 
 
 teacher('bram', 'cook', [
-    (['You look like somebody who eats. So you can cook.', 'Two dishes, any two. Most of it\'s right here.'], [],
-     ['Good. Now the secret of this house: always make one too many.', 'Somebody will come. From today you\'ll have one over, whatever you cook.']),
+    (['You like to eat? Then you can cook.', 'Cook any two dishes. Most ingredients are right here.'], [],
+     ["Good. Here's my secret: always make one too many.", 'From now on, you get one extra of every dish you cook.']),
     (['Cook something that swam this morning.', 'Any rod will do. The Square Pond is close.'], [],
-     ['My father ate standing up for forty years. The road watch still do.', 'Two bites, and you never stop walking.']),
-    (['Four different dishes. Not four pots of the same. I can count pots.'], [],
-     ['Now take a dish to somebody. A friend, a dog, or whoever is shouting at you.', 'Nobody fights with a full mouth. I have kept an inn for twenty years, I should know.']),
+     ['My father ate standing up for forty years.', 'Two bites, and you never stop walking.']),
+    (['Now cook four different dishes.'], [],
+     ['Now give your food to others: a friend, your dog, even a mob.', 'No one fights with a full mouth.']),
     (['Feed three. I don\'t care who.', 'One of them will surprise you.'], [],
-     ['There\'s always room for a second plate. It only has to be a different one.', 'The first goes on working while you eat it. Look at me. I\'m the proof.']),
-    (['Cook from three different worlds.', 'It\'s only a table when not everybody at it is from here.'], [],
-     ["This was my mother's pot. It's a long pot, for a long table.", 'Put in three dishes. Everybody gets something else out, and nobody goes without. She never told me how it does that.'])],
-    ['I\'ve set your place. Then I sat down next to it.', 'I don\'t do that often. Eat.'])
+     ["There's always room for a second dish, if it's a different one.", 'The first dish keeps working while you eat the second.']),
+    (['Cook from three different worlds.', 'A good table has something from everywhere.'], [],
+     ["This was my mother's Long Pot. Take it.", 'Put in three different dishes, and it fills six bowls for your friends.'])],
+    ["You know everything I know. I've set a place for you.", 'I don\'t do that often. Eat.'])
 teacher('tolly', 'finder', [
-    (['I draw maps, so I find things. You can learn it.', 'Look in two chests. A proper look, to the bottom.'], [],
-     ['Did you hear it? Things that are lost knock. Most people think it\'s the pipes.', 'Stand still and listen. When it goes faster you\'re warm. Then dig.']),
-    (['Dig up two things that knock.', 'Don\'t clean them. The dirt is part of it.'], [],
-     ['This is how you make the labels. You write who it belongs to, and then it knows.', 'If it gets lost it comes back. Once. After that the label is tired.']),
-    (['Water is a box without a lid. I want to know what\'s in it.', 'Catch three kinds. You can have my old rod.'], ['signal:rod'],
-     ['I found a twig that points. It isn\'t magic, it\'s just nosy.', 'Show it one of something and it wants to see the rest.']),
-    (['Let the twig look for three things. Different ones, or it gets bored.'], [],
-     ['Do you know what nobody ever does? Knock on the bottom.', 'Every chest has a second bottom. Mine has a label on it. It says "not the bottom".']),
-    (['I want something found from three different worlds.', 'You don\'t have to bring it. Just tell me where. I\'ll write the labels.'], [],
-     ['Some things are so lost that they don\'t knock any more. They thump.', 'There\'s one big one in every world. I only draw the maps. Take somebody who is good at hitting.'])],
+    (['I draw maps, so I find things. You can learn it.', 'First, open two chests out in the world.'], [],
+     ['Did you hear that? Buried treasure knocks.', "Stand still and listen. Faster knocking means you're closer. Then dig."]),
+    (['Dig up two things that knock.', "And don't clean them. The dirt is part of it."], [],
+     ['Here are some labels for your gear.', 'Lose something with a label, and it comes back. But only once.']),
+    (["I want to know what's in the water.", 'Catch three kinds of fish. Take my old rod.'], ['signal:rod'],
+     ['I found a twig that points at things.', 'Hold something in your other hand, and it points to the nearest one.']),
+    (['Use the twig to look for three different things.'], [],
+     ['Want to know a secret about chests?', 'Every chest has a false bottom, with something extra inside.']),
+    (['I want something found from three different worlds.', "You don't have to bring it here."], [],
+     ['If it thumps instead of knocking, something big is down there.', "There's one in every world. Bring a friend who can fight."])],
     ['You find more than I do now.', 'Come by when you need a map.'])
 
 
@@ -372,16 +372,16 @@ def step(trade, name, deed, need, text, gift=''):
     wk.cur.data['gear'].append(dict(kind='step', id=f'trades:{trade}_{n}', trade=trade, n=n, name=name, deed=deed, need=need, text=text, gift=wk.stacks(gift, 'gift') if gift else []))
 
 
-step('cook', 'One Too Many', 'Cook two dishes. The recipes are in the recipe book.', 2, 'Whenever you cook a dish, you get one more for free.')
+step('cook', 'One Too Many', 'Cook two dishes. The recipes are in the recipe book.', 2, 'You get 1 extra of every dish you cook.')
 step('cook', 'Eaten Standing', 'Cook a dish with fish in it.', 1, 'You eat much faster, and hardly slow down while you eat.')
-step('cook', 'Feed Them', 'Cook four different dishes.', 4, 'Right click somebody with a dish in your hand. A friend eats it at once, your animal heals and gets strong, and an enemy sits down to eat and stops fighting.')
-step('cook', 'Second Helping', 'Feed three different friends, tame animals or enemies: right click them with a dish.', 3, 'Two dishes with a long effect now work at the same time.')
-step('cook', 'The Long Pot', 'Cook dishes from three different worlds.', 3, 'You get the Long Pot. Put it down and right click it with three different dishes. You get six bowls, and each gives its eater a strong effect for four minutes.', 'long_pot')
-step('finder', 'It Knocks', 'Open two chests that you find in the world. Your own do not count.', 2, 'Buried treasure knocks. Stand outside, crouch and keep still. Faster knocking means you are closer. Then dig there.')
-step('finder', 'Labels', 'Dig up two buried things: crouch and keep still outside, follow the knocking, dig.', 2, 'You get four labels. Hold a label, put a weapon, tool or piece of armour in your other hand, and right click. If you ever lose it, it comes back to you once.', 'label*4')
-step('finder', 'The Nosy Twig', 'Catch three different kinds of fish: right click water with a fishing rod.', 3, 'You get a twig that finds things. Hold it, put a block or an item in your other hand, and right click. It points to the nearest one.', 'twig')
-step('finder', 'False Bottom', 'Let the twig look for three different things: hold it, one thing in your other hand, right click.', 3, 'Every chest you find in the world now gives you something extra, the first time you open it.')
-step('finder', 'It Thumps', 'Dig up buried things, or find false bottoms, in three different worlds.', 3, 'In every world one very big thing is buried. It thumps. Dig it up and beat it for a lot of loot. Bring good gear or a friend.')
+step('cook', 'Feed Them', 'Cook four different dishes.', 4, 'Right-click others with a dish. Friends eat it, pets heal and get stronger, mobs sit down and stop fighting.')
+step('cook', 'Second Helping', 'Feed 3 different friends, tame animals or mobs. Right-click them with a dish.', 3, 'Two dishes with a long effect now work at the same time.')
+step('cook', 'The Long Pot', 'Cook dishes from three different worlds.', 3, 'You get the Long Pot. Right-click it with 3 different dishes for 6 bowls, each with a strong effect for 4 minutes.', 'long_pot')
+step('finder', 'It Knocks', "Open 2 chests out in the world. Your own don't count.", 2, "Sneak and stand still outside. Buried treasure knocks faster when you're close. Dig there.")
+step('finder', 'Labels', 'Dig up 2 buried things. Sneak and stand still outside to hear them knock.', 2, 'You get 4 labels. Use one with a weapon, tool or armor in your other hand. If you lose it, it comes back once.', 'label*4')
+step('finder', 'The Nosy Twig', 'Catch 3 different kinds of fish. Use a fishing rod on water.', 3, 'You get a twig. Use it with a block or item in your other hand to find the nearest one.', 'twig')
+step('finder', 'False Bottom', 'Use the twig to find 3 different things. Hold each in your other hand.', 3, 'Chests in the world give you extra loot the first time you open them.')
+step('finder', 'It Thumps', 'Dig up buried things, or find false bottoms, in three different worlds.', 3, 'Every world has one very big buried thing. It thumps. Dig it up and beat it for lots of loot.')
 for d, w in zip(FISH_DISHES, [n for n in WATERS for _ in (0, 1)]): wk.cur.data['gear'].append(dict(kind='dish', id=f'trades:{d}', ns=w))
 # What lies buried in a world: what the plan lets one mine, find or hunt there without a special tool.
 for ns in bridge.plan()['order']:

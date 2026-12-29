@@ -126,7 +126,8 @@ public final class Rescue {
         }
         Quests.check(p.server);
         Quests.follow(p);
-        JsonObject json = get("quests", Keeper.of(p).tag().getString("tracked"));
+        String followed = Keeper.of(p).tag().getString("tracked"), next = followed.equals(Quests.NONE) ? Quests.next(p) : followed;
+        JsonObject json = next == null ? null : get("quests", next);
         if (json == null) return answer(p, "Nothing is open", said);
         Save.Quest q = Quests.get(p, json);
         List<JsonObject> left = q == null ? List.of() : Quests.left(json, q);
@@ -149,13 +150,13 @@ public final class Rescue {
             said.add("This way.");
         } else {
             ASKED.put(p.getUUID(), p.server.getTickCount());
-            said.add(way(p, at) + " Ask again within a minute and you are taken there.");
+            said.add(way(p, at) + " Ask again within a minute to be taken there.");
         }
         return answer(p, str(json, "name", id), said);
     }
 
     private static List<String> answer(ServerPlayer p, String title, List<String> said) {
-        if (said.isEmpty()) said.add("Nobody is waiting for you. Look at your map.");
+        if (said.isEmpty()) said.add("No one is waiting for you. Look at your map.");
         StorySystem.toast(p, "late", title, String.join(" ", said), List.of());
         return said;
     }
@@ -180,7 +181,7 @@ public final class Rescue {
         GlobalPos at = p.getLastDeathLocation().orElse(null);
         if (at == null) return "";
         boolean kept = p.level().getGameRules().getBoolean(GameRules.RULE_KEEPINVENTORY);
-        return (kept ? "You still have your things. This is where you fell: " : "What you carried lies where you fell. ") + way(p, at);
+        return (kept ? "You kept your items. The place where you died: " : "What you carried lies where you fell. ") + way(p, at);
     }
 
     /** Puts somebody back whose place is near, loaded and empty. */

@@ -220,6 +220,146 @@ public final class ForgeTests implements FabricGameTest {
         t.succeed();
     }
 
+    /** The worlds in order and their group. */
+    private static final Map<String, Integer> GROUP = new LinkedHashMap<>();
+    /** What 0.4.4 gave at level 1, by group: a good hit away and at home, all four pieces of armor away and at home. */
+    private static final double[][] BEFORE = {{6, 7.8, 10, 13}, {9, 11.7, 15, 19.5}, {14, 18.2, 23, 29.9}, {21, 27.3, 35, 45.5}, {32, 41.6, 53, 68.9}, {49, 63.7, 82, 106.6}, {74, 96.2, 124, 161.2}};
+
+    static {
+        String[] all = "firstmark museum workshop buried_sun last_migration sleeping_kingdom bone_orchard borrowed_moon seventh_expedition false_heaven empty_throne".split(" ");
+        for (int i = 0; i < all.length; i++) GROUP.put(all[i], new int[]{1, 2, 3, 4, 4, 4, 5, 5, 5, 6, 7}[i]);
+    }
+
+    /** What 0.4.4 gave, away or at home, and half of home in every later world and in the others of the group. */
+    private static double due(String ns, String here, double away, double home) {
+        return ns.equals(here) ? home : GROUP.getOrDefault(here, 0) >= GROUP.get(ns) ? home / 2 : away;
+    }
+
+    private static String tip(GameTestHelper t, ItemStack s) {
+        return String.join(" | ", s.getTooltipLines(Item.TooltipContext.of(t.getLevel()), null, net.minecraft.world.item.TooltipFlag.NORMAL).stream().map(net.minecraft.network.chat.Component::getString).toList());
+    }
+
+    /** Every weapon, piece of armor and special weapon in every world, and in the Nether and the Night Shift. */
+    @GameTest(template = EMPTY_STRUCTURE, batch = "forge", timeoutTicks = 200)
+    public void oldGearIsHalfAsStrong(GameTestHelper t) {
+        ServerPlayer p = CombatTests.player(t);
+        List<String> wrong = new ArrayList<>();
+        int n = 0;
+        List<String> places = new ArrayList<>(GROUP.keySet());
+        places.add("");
+        places.add("night_shift");
+        var foe = dev.worldkeepers.mob.MobSystem.spawn(t.getLevel(), "firstmark:candlesnipe", t.absolutePos(new net.minecraft.core.BlockPos(2, 1, 2)));
+        String[] parts = {"helmet", "chest", "legs", "boots"};
+        double[] share = {.15, .4, .3, .15};
+        for (String ns : GROUP.keySet()) for (String here : places) for (int level : new int[]{1, 5}) {
+            double grown = level == 1 ? 1 : 1.6;
+            double[] was = BEFORE[GROUP.get(ns) - 1];
+            String at = ns + " " + level + " in " + here + ": ";
+            boolean home = ns.equals(here), old = !home && GROUP.getOrDefault(here, 0) >= GROUP.get(ns);
+            p.getInventory().clearContent();
+            ItemStack weapon = new ItemStack(item(ns + ":set_weapon"));
+            weapon.set(CombatSystem.LEVEL, level);
+            p.getInventory().setItem(0, weapon);
+            for (int i = 0; i < 4; i++) {
+                ItemStack piece = new ItemStack(item(ns + ":set_" + parts[i]));
+                piece.set(CombatSystem.LEVEL, level);
+                p.getInventory().armor.set(3 - i, piece);
+            }
+            Probe.look(p, here);
+            double hit = CombatSystem.damage(weapon), want = due(ns, here, was[0], was[1]) * grown;
+            if (Math.abs(hit - want) > .01) wrong.add(at + "weapon " + hit + ", not " + want);
+            double armor = due(ns, here, was[2], was[3]) * grown, left = Armour.left(p, t.getLevel().damageSources().mobAttack(foe), 40), through = 40 * Math.min(1, 7.44 / armor);
+            if (Math.abs(left - through) > .01) wrong.add(at + "armor lets " + left + " of 40 through, not " + through);
+            double[] worth = Armour.worth(p);
+            if (Math.abs(worth[0] - armor) > .01 || Math.abs(worth[1] - (old ? 2 : 1) * armor) > .01) wrong.add(at + "the bar gets " + Arrays.toString(worth) + ", not " + armor);
+            String line = home ? "Full strength in this world" : old ? "Half damage here. Craft the weapon of this world." : "", other = home ? line : old ? "Half protection here. Craft the armor of this world." : "";
+            for (ItemStack s : List.of(weapon, p.getInventory().armor.get(2))) {
+                String shown = tip(t, s), says = s == weapon ? line : other;
+                if (!shown.contains(says) || says.isEmpty() && shown.matches(".*(Half (damage|protection) here|Full strength).*")) wrong.add(at + shown);
+            }
+            for (int i = 0; i < 4; i++) {
+                List<ItemStack> all = new ArrayList<>(p.getInventory().armor);
+                for (int k = 0; k < 4; k++) if (k != 3 - i) p.getInventory().armor.set(k, ItemStack.EMPTY);
+                double one = Armour.worth(p)[0];
+                if (Math.abs(one - share[i] * armor) > .01) wrong.add(at + parts[i] + " " + one + ", not " + share[i] * armor);
+                for (int k = 0; k < 4; k++) p.getInventory().armor.set(k, all.get(k));
+            }
+            n += 7;
+        }
+        // Special weapons have no bonus at home. A stronger one counts for the world that made it so.
+        for (Extras.Extra x : Extras.ALL.values()) for (String here : places) {
+            ItemStack s = new ItemStack(item(x.id()));
+            float before = CombatSystem.damage(s);
+            p.getInventory().setItem(0, s);
+            Probe.look(p, here);
+            if (Math.abs(CombatSystem.damage(s) - due(x.world(), here, before, before)) > .01) wrong.add(x.id() + " in " + here + ": " + CombatSystem.damage(s) + " of " + before);
+            n++;
+        }
+        String drill = "firstmark:right_of_way", door = "buried_sun:last_door";
+        ItemStack made = Relic.forge(new ItemStack(item(drill)), "last_migration"), won = Relic.forge(new ItemStack(item(door)), "last_migration"), before = new ItemStack(item(drill));
+        before.set(CombatSystem.FORGED, 4);
+        Object[][] forged = {{made, "last_migration", 1d}, {made, "buried_sun", .5}, {made, "false_heaven", .5}, {made, "firstmark", 1d}, {made, "", 1d}, {won, "last_migration", 1d}, {won, "buried_sun", 1d}, {won, "sleeping_kingdom", .5},
+                {before, "buried_sun", 1d}, {before, "last_migration", 1d}, {before, "bone_orchard", .5}};
+        for (Object[] row : forged) {
+            ItemStack s = (ItemStack) row[0];
+            p.getInventory().setItem(0, s);
+            Probe.look(p, "firstmark");
+            float whole = CombatSystem.damage(s);
+            Probe.look(p, (String) row[1]);
+            if (Math.abs(CombatSystem.damage(s) - whole * (double) row[2]) > .01) wrong.add(s + " made stronger, in " + row[1] + ": " + CombatSystem.damage(s) + " of " + whole);
+            if (tip(t, s).contains("Half damage here") != ((double) row[2] < 1)) wrong.add(s + " in " + row[1] + " says " + tip(t, s));
+            n++;
+        }
+        // What one begins with is from the Overworld.
+        ItemStack first = new ItemStack(item("worldkeepers:keeper_sword"));
+        p.getInventory().setItem(0, first);
+        for (String here : places) {
+            Probe.look(p, here);
+            if (CombatSystem.damage(first) != (GROUP.getOrDefault(here, 0) > 1 ? 2.5f : 5)) wrong.add("the first sword in " + here + ": " + CombatSystem.damage(first));
+        }
+        foe.discard();
+        CombatTests.leave(p);
+        System.out.println("OLD GEAR " + n + " looked at, wrong " + wrong.size());
+        t.assertTrue(wrong.isEmpty(), wrong.size() + " wrong: " + wrong.stream().limit(10).toList());
+        t.succeed();
+    }
+
+    /** What really lands on somebody: at home, in a later world, in one of the same group, in an earlier one, in the Night Shift. */
+    @GameTest(template = EMPTY_STRUCTURE, batch = "forge", timeoutTicks = 200)
+    public void everythingFromAnOldWeaponIsHalved(GameTestHelper t) {
+        ServerPlayer p = CombatTests.player(t);
+        p.setGameMode(net.minecraft.world.level.GameType.SURVIVAL);
+        List<String> wrong = new ArrayList<>();
+        // 0.4.4 at level 5, one good hit 43.68 at home and 33.6 away: a sword does .95 of it, a full bow 2.9, a pet and a totem half, the door 2.8 times its own 10.5, the slam of a Guardian 1.4.
+        double[] home = {41.5, 126.67, 21.84, 21.84, 29.4, 61.15}, away = {31.92, 97.44, 16.8, 16.8, 29.4, 47.04};
+        String[] names = {"swing", "bow", "pet", "totem", "special weapon", "skill"};
+        for (String here : List.of("buried_sun", "false_heaven", "last_migration", "museum", "night_shift")) {
+            double[] got = Arrays.copyOf(Probe.lands(t, p, "buried_sun", 5, "buried_sun:last_door", here), 6);
+            dev.worldkeepers.skills.SkillProbe.choose(p, "guardian");
+            dev.worldkeepers.skills.SkillProbe.give(p, "basic", "stagger");
+            ItemStack s = new ItemStack(item("buried_sun:set_hammer"));
+            s.set(CombatSystem.LEVEL, 5);
+            p.setItemInHand(InteractionHand.MAIN_HAND, s);
+            Probe.look(p, here);
+            var z = Probe.zombie(t, p, 1.8);
+            z.getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.ARMOR).setBaseValue(0);
+            if (!dev.worldkeepers.skills.SkillProbe.cast(p, "stagger", true)) wrong.add("no slam in " + here);
+            got[5] = 1000 - z.getHealth();
+            z.discard();
+            Keeper.of(p).tag().remove("class");
+            Keeper.of(p).tag().remove("tree");
+            dev.worldkeepers.skills.SkillProbe.refresh(p);
+            System.out.println("OLD GEAR lands in " + here + " " + Arrays.toString(got));
+            for (int i = 0; i < 6; i++) {
+                double want = due("buried_sun", here, away[i], home[i]);
+                if (Math.abs(got[i] - want) > want * .02) wrong.add(names[i] + " in " + here + ": " + got[i] + ", not " + want);
+            }
+        }
+        CombatTests.leave(p);
+        t.assertTrue(wrong.isEmpty(), wrong.toString());
+        t.succeed();
+    }
+
     /** Steel: every fifth hit is a strong one, from level 4 on every fourth. */
     @GameTest(template = EMPTY_STRUCTURE, batch = "forge")
     public void steelStrikes(GameTestHelper t) {

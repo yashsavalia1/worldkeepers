@@ -1,6 +1,7 @@
 """The special weapons of this world. Owner: extras."""
 from wk import *  # noqa: F403
 from all_extra import extra
+from meats import dish, meat
 
 MAR, MAR2, MAR3 = '#f3ecdd', '#e2d7c3', '#cbbda6'
 APR, SKYB, LIL, LIL2 = '#f6c99a', '#bfd7e6', '#a79bb5', '#7d7190'
@@ -26,3 +27,9 @@ extra('not_yet', [MAR, GOLD, '#8fd0f0'], 50, [
     B((4, 18, -1.5), (4, 3, 3), GOLD, 'metal'), B((4, -21, -1.5), (4, 3, 3), GOLD, 'metal'), B((7, -19, -.3), (.6, 38, .6), '#8fd0f0', 'glow', glow=True), B((-4, 3, -.8), (4, 2, 1.6), '#ffffff', 'feathers'), B((-7, 5, -.6), (6, 2, 1.2), '#ffffff', 'feathers'), B((-4, -5, -.8), (4, 2, 1.6), '#ffffff', 'feathers'), B((-7, -7, -.6), (6, 2, 1.2), '#ffffff', 'feathers')], 'false_heaven')
 extra('four_all', ['#fbf1dc', '#b8433a', GOLD], 260, [
     B((-3.5, -4, -3.5), (7, 9, 7), '#6b4a2c', 'wood'), B((-1.2, -10, 1), (2.4, 7, 2.4), '#6b4a2c', 'wood'), B((-4.5, 5, -4.5), (9, 12, 9), '#b8433a', 'metal'), B((-5, 8, -5), (10, 1.5, 10), GOLD, 'metal'), B((-5, 13, -5), (10, 1.5, 10), GOLD, 'metal'), B((-5.5, 17, -5.5), (11, 3, 11), GOLD, 'metal'), B((-3.5, 18.4, -3.5), (7, 3, 7), '#fbf1dc', 'cloth'), B((-3, 6, -10), (6, 6, 6), '#fbf1dc', 'cloth'), B((-3.4, 8.5, -10.4), (6.8, 1, 6.8), GOLD, 'metal'), B((4.5, 6, -1), (4, 2, 2), GOLD, 'metal'), B((7, 6, -1), (2, 5, 2), GOLD, 'metal')], 'false_heaven')
+
+# what the animal of this world gives: raw, cooked, a dish. Name, hunger, saturation, colors, picture. The dish: effect, its text, what goes into it
+meat('raw_still_lamb', 'Raw Still Lamb', 2, 0.3, ['#d9646a', '#f4efe4'], '..e..e..e..e..|..f..f..f..f..|..e..e..e..e..|..e..e..e..e..|.3d.3d.3d.3d..|.344344344343.|34454454454433|34554554554432|34444444444332|dd44dddd44dddc|.dddddddddddc.|..cccccccccc..')
+meat('roast_still_lamb', 'Roast Still Lamb', 7, 0.8, ['#9c5c34', '#f4efe4'], '..e..e..e..e..|..f..f..f..f..|..e..e..e..e..|..e..e..e..e..|.3d.3d.3d.3d..|.343343343342.|34434434434332|34534534533322|33433433433322|23323323323221|.222222222221.|..1111111111..', of='raw_still_lamb')
+dish('sky_berry_lamb', 'Sky Berry Lamb', 11, 0.8, ['#9c5c34', '#f4efe4', '#5a8ad8', '#cfd3d8', '#c8402f'], '..e..e..e.....|..f..f..f.....|..e..e..e.....|.3d.3d.3d..DE.|.343343343.DDC|34434434432.C.|345345345DE...|334334332DDCDE|233233DE2.CXDD|xxxxxxDDCxWXWx|xyDEyyyCyyyWyx|.wDDCxxxxxxxw.|..vwwwwwwwwv..|....vvvvvv....',
+     ('regeneration', 60, 0), 'Heals slowly for 1 minute.', ['roast_still_lamb', 'waitfruit', 'farmersdelight:tomato'])

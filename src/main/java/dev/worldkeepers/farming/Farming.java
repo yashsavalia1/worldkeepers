@@ -5,6 +5,7 @@ import dev.worldkeepers.Worldkeepers;
 import dev.worldkeepers.core.Content;
 import dev.worldkeepers.core.Design;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.fabricmc.fabric.api.event.player.UseBlockCallback;
 import net.fabricmc.fabric.api.registry.TillableBlockRegistry;
 import net.fabricmc.loader.api.FabricLoader;
@@ -46,6 +47,7 @@ public final class Farming {
             if (level instanceof ServerLevel l) for (ItemStack d : pumpkin(l, pos, p.getItemInHand(hand), p)) Block.popResource(l, pos, d);
             return InteractionResult.SUCCESS;
         });
+        ServerTickEvents.END_SERVER_TICK.register(Forage::tick);
         if (TOOLS) {
             Tools.init();
             ServerLifecycleEvents.SERVER_STARTING.register(s -> machines());

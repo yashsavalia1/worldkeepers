@@ -150,9 +150,11 @@ public final class Quests {
         book(p, json).quests.put(id, new Save.Quest());
         Save.of(p.server).setDirty();
         ahead(p, json);
-        JsonObject now = Content.get("quests", Keeper.of(p).tag().getString("tracked"));
+        String tracked = Keeper.of(p).tag().getString("tracked");
+        JsonObject now = Content.get("quests", tracked);
         Save.Quest old = get(p, now);
-        if (old == null || old.done || main(json) && !main(now)) track(p, id);
+        if (tracked.equals(NONE)) StorySystem.dirty();
+        else if (old == null || old.done || main(json) && !main(now)) track(p, id);
         StorySystem.toast(p, "start", str(json, "name", id), "", rewards(p, json));
         check(p.server);
     }
@@ -166,8 +168,11 @@ public final class Quests {
         reward(p, strings(json, "before"));
     }
 
+    /** Stands in place of a quest for somebody who wants to follow none. It stays until they pick one again. */
+    public static final String NONE = "none";
+
     public static void track(ServerPlayer p, String id) {
-        if (!follows(p, id)) return;
+        if (!id.equals(NONE) && !follows(p, id)) return;
         Keeper.of(p).tag().putString("tracked", id);
         StorySystem.dirty();
     }
@@ -185,7 +190,7 @@ public final class Quests {
 
     /** The light goes on to what comes next when the old one is done or gone: main before side, this world before others. */
     static void follow(ServerPlayer p) {
-        String now = Keeper.of(p).tag().getString("tracked"), next = next(p);
+        String now = Keeper.of(p).tag().getString("tracked"), next = now.equals(NONE) ? null : next(p);
         if (next != null && !follows(p, now)) track(p, next);
     }
 

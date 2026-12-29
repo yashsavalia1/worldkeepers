@@ -1,7 +1,7 @@
 from plan import *
 world('museum', 2, 2, 'The Clock Museum', was='The Museum of Tomorrow',
-      look='A huge round museum on foggy lawns, a sea floor without water, a snow field and storage yards.',
-      problem='The things in the museum have come alive. The Museum Guard keeps the last part for the next portal.',
+      look='A huge round museum, foggy lawns, a dry sea, snow and storage yards.',
+      problem='The things in the museum have come alive. The Museum Guard has the last portal part.',
       boss='The Museum Guard', guide='Winnie, the tea lady')
 
 # Plain names of the creatures: label_moth Label Moth, rope_adder Rope Snake, early_bird Red Bird, not_yet Walking Crate,
@@ -10,15 +10,15 @@ world('museum', 2, 2, 'The Clock Museum', was='The Museum of Tomorrow',
 # --- places, from outside to inside ---
 place('rotunda', 'The Museum Hall', 'town', 0, [], 'Safe. You arrive here. The forge and kitchen are under the big glass dome.', was='The Rotunda')
 place('tea_garden', 'The Tea Garden', 'small', 0, [], 'Safe. A pond full of Herrings and a water wheel you can use.', was="Winnie's Tea Garden")
-place('lawns', 'The Foggy Lawns', 'small', 1, ['label_moth'], 'Thyme grows here. Look for Dirty Brass in buried crates. One corner always sticks out of the grass.', was='The Lawns')
-place('ferry', 'The Stranded Ferry', 'small', 1, ['label_moth'], 'A ship on its side in the grass. Climb through the tilted cabins: 4 Broken Clocks hang there. The chests hold gold and potatoes.', was='The Ferry on the Grass')
-place('yards', 'The Storage Yards', 'small', 1, ['rope_adder', 'not_yet'], 'Stacks of crates to climb and open. 8 hold a Broken Clock, and some have legs. The Storehouse stands in the middle.', was='The Packing Yards')
+place('lawns', 'The Foggy Lawns', 'small', 1, ['label_moth'], 'Thyme grows here. Crates with Dirty Brass stick out of the grass.', was='The Lawns')
+place('ferry', 'The Stranded Ferry', 'small', 1, ['label_moth'], 'A wrecked ship. 4 Broken Clocks hang in the tilted cabins. Chests hold gold and potatoes.', was='The Ferry on the Grass')
+place('yards', 'The Storage Yards', 'small', 1, ['rope_adder', 'not_yet'], 'Climb the crates. 8 stacks have a Broken Clock on top. The Storehouse is in the middle.', was='The Packing Yards')
 place('dry_sea', 'The Dry Sea', 'small', 1, ['early_bird', 'rope_adder'], 'A dry sea floor. Look for orange Cloudy Amber in the gray rocks.', was='The Dry Sea')
-place('snow_field', 'The Snow Field', 'small', 2, ['second_hand', 'fire_drill'], 'Pear trees grow in the snow. Cross the field to reach the Shuttered Gallery and the Closed Wing.', was='The Winter That Will Not Come')
-place('stores', 'The Storehouse', 'dungeon', 1, ['not_yet', 'second_hand', 'label_moth'], 'A dark hall full of crates and old clocks. Climb the shelves to the chests. The Walking Clock waits at the back.', boss='The Walking Clock', trick='Its front is armored. Roll past it and hit it in the back.', was='The Stores, Quarter To')
-place('lighthouse', 'The Drowned Lighthouse', 'dungeon', 3, ['rope_adder', 'early_bird'], 'It stands in the Dry Sea. Its light throws you off the stairs. Stop it with the Stop Watch and run up.', need='stop_watch', boss='The Lighthouse Keeper', trick='His light sweeps in a circle and slows you down. Jump over it, then hit him.', was='The Light Man')
-place('gallery_88', 'The Shuttered Gallery', 'dungeon', 3, ['second_hand', 'fire_drill', 'label_moth'], 'Steel shutters seal it off in the Snow Field. Inside are long rooms with pictures, armor and good chests.', need='gallery_key', boss='The Old Knight', trick='His shield stops every hit. Wait until he swings, roll away, then hit him.', was='Exhibit 88')
-place('closed_wing', 'The Closed Wing', 'boss', 5, ['second_hand'], 'Another round hall past the snow. The floor is a giant clock with an altar in the middle.', need='alarm_clock', boss='The Museum Guard', trick='Jump over the spinning clock hand on the floor. He heals when he glows. Use the Stop Watch.', was='The Attendant')
+place('snow_field', 'The Snow Field', 'small', 2, ['second_hand', 'fire_drill'], 'Has pear trees. Cross the snow to reach the Shuttered Gallery and Closed Wing.', was='The Winter That Will Not Come')
+place('stores', 'The Storehouse', 'dungeon', 1, ['not_yet', 'second_hand', 'label_moth'], 'Climb the shelves to the chests. The Walking Clock waits at the back.', boss='The Walking Clock', trick='Its front is armored. Roll past it and hit it in the back.', was='The Stores, Quarter To')
+place('lighthouse', 'The Drowned Lighthouse', 'dungeon', 3, ['rope_adder', 'early_bird'], 'In the Dry Sea. Stop the light with the Stop Watch, then run upstairs.', need='stop_watch', boss='The Lighthouse Keeper', trick='His light sweeps in a circle and slows you down. Jump over it, then hit him.', was='The Light Man')
+place('gallery_88', 'The Shuttered Gallery', 'dungeon', 3, ['second_hand', 'fire_drill', 'label_moth'], 'Behind steel shutters in the Snow Field. Long rooms with pictures and good chests.', need='gallery_key', boss='The Old Knight', trick='His shield stops every hit. Wait until he swings, roll away, then hit him.', was='Exhibit 88')
+place('closed_wing', 'The Closed Wing', 'boss', 5, ['second_hand'], 'A round hall past the snow. The altar stands on a giant clock.', need='alarm_clock', boss='The Museum Guard', trick='Jump over the spinning clock hand on the floor. He heals when he glows. Use the Stop Watch.', was='The Attendant')
 
 # --- what you gather ---
 raw('brass_scrap', 'Dirty Brass', 'ore', 'Break the buried crates in the Foggy Lawns. Walking Crates drop some too.', where='lawns', new=True)
@@ -27,26 +27,26 @@ raw('late_thyme', 'Thyme', 'crop', 'A purple herb on the Foggy Lawns. You can pl
 raw('winter_pear', 'Winter Pear', 'plant', 'Pick it from the trees in the Snow Field.', where='snow_field')
 raw('early_herring', 'Herring', 'fish', 'Fish in the pond at the Tea Garden. Any rod will do.', where='tea_garden')
 raw('paper_dust', 'Paper Scraps', 'drop', 'From Label Moths, the paper moths on the Foggy Lawns.', where='lawns')
-raw('red_cord', 'Red Rope', 'drop', 'From Rope Snakes. They hang between two posts in the Storage Yards and the Dry Sea.', where='yards')
+raw('red_cord', 'Red Rope', 'drop', 'From Rope Snakes, hanging between posts in the Storage Yards and the Dry Sea.', where='yards')
 raw('red_quill', 'Red Feather', 'drop', 'From Red Birds, the big birds in the Dry Sea.', where='dry_sea')
-raw('stopped_clock', 'Broken Clock', 'scavenge', 'Open the crates in the Storage Yards. 8 hold one. 4 more hang in the wreck of the Stranded Ferry. They tick softly.', where='yards')
+raw('stopped_clock', 'Broken Clock', 'scavenge', 'Hold right-click on the clocks on top of the crates in the Storage Yards. 4 more hang in the Stranded Ferry.', where='yards')
 raw('clock_spring', 'Clock Spring', 'loot', 'In the chests of the Storehouse. Clock Men drop one now and then.', where='stores')
 raw('velvet_drape', 'Red Curtain', 'loot', 'Rolled up in the chests of the Storehouse. Thick and heavy.', where='stores')
 raw('big_clock_hand', 'Big Clock Hand', 'miniboss', 'The Walking Clock drops 6, twice what you need.', where='stores', new=True)
 raw('dirty_lens', 'Dirty Lens', 'loot', 'In the chests of the Drowned Lighthouse.', where='lighthouse', new=True)
 raw('keepers_keys', "The Keeper's Keys", 'miniboss', 'The Lighthouse Keeper drops them.', where='lighthouse', new=True)
 raw('gold_frame', 'Gold Frame', 'loot', 'In the chests of the Shuttered Gallery.', where='gallery_88', new=True)
-raw('eighty_eighth_helm', "Knight's Helmet", 'miniboss', 'The Old Knight drops 4, twice what you need. They ring like bells.', where='gallery_88')
-raw('stopped_minute', 'Clock Core', 'boss', 'The Museum Guard drops 4. Keep one. You\'ll need it at the very end. Call him again for more.', where='closed_wing')
+raw('eighty_eighth_helm', "Knight's Helmet", 'miniboss', 'The Old Knight drops 4, twice what you need.', where='gallery_88')
+raw('stopped_minute', 'Clock Core', 'boss', 'The Museum Guard drops 4. Keep one for the last world, the Royal Palace.', where='closed_wing')
 
 # --- first steps ---
-item('world_map', 'Museum Map', 'Right-click once. The paper disappears. Press M to reopen. It draws the land and shows every dungeon, the boss and the portal.', type='gear', new=True)
+item('world_map', 'Museum Map', 'Right-click it once, then press M to open the map.', type='gear', new=True)
 craft('world_map', ' S /SCS/ S ', S='paper_dust', C='mc:charcoal')
 item('afterbrass', 'Clock Brass', 'The metal of this world. For machines, your set and the portal.')
 make('smelt', 'afterbrass', 'brass_scrap', note='Works at once, but one for one. Washing first gives double.')
 
 # --- the first machine: the press ---
-machine('press', 'create:mechanical_press', 'Turn it with a water wheel. Lay things on a Depot below it, wait, then take them back.')
+machine('press', 'create:mechanical_press', 'Turn it with a water wheel. Put things on a Depot below it.')
 craft('create:mechanical_press', ' S / C /BTB', S='create:shaft', C='create:andesite_casing', B='afterbrass', T='firstmark:firstmark_steel', note='Create, nearly the usual recipe')
 item('brass_sheet', 'Clock Brass Sheet', 'Flat brass for your set, for clocks and for the fan.', new=True)
 make('press', 'brass_sheet', 'afterbrass')
@@ -58,7 +58,7 @@ item('clock_oil', 'Clock Oil', 'Pressed out of Thyme. Makes clocks and weapons r
 make('press', 'clock_oil', 'late_thyme')
 
 # --- the second machine, built with the first: the fan ---
-machine('wash', 'create:encased_fan', 'Blows air through water. Throw things into the wind to wash them, then pick them up. Dirty Brass gives double.')
+machine('wash', 'create:encased_fan', 'Blows air through water. Throw things into the wind to wash them.')
 craft('create:encased_fan', ' S / C /BBB', S='create:shaft', C='create:andesite_casing', B='brass_sheet', note='Create, with our sheets instead of the propeller')
 item('clean_brass', 'Clean Brass', 'Smelt it to get Clock Brass.', new=True)
 make('wash', 'clean_brass*2', 'brass_scrap')
@@ -74,7 +74,7 @@ make('wash', 'clean_lens', 'dirty_lens')
 gearset('Clock', weapon='It ticks once a second. Hit on the tick to slow the enemy for two seconds.',
         armor='You take half the damage from each hit three seconds later. Time to heal.',
         home='It ticks in sync with the Clock Men, so you can hear when to hit them.', was='Paradox and House Uniform')
-item('set_weapon', 'Clock Weapon', 'Your class weapon in brass, with gears inside: sword, bow, staff, daggers, hammer or catalyst.', type='gear', new=True)
+item('set_weapon', 'Clock Weapon', 'Your class weapon in brass, with gears inside.', type='gear', new=True)
 craft('set_weapon', ' B /GBG/ R ', B='brass_sheet', G='clock_gear', R='red_cord', note='This is the sword. Every other weapon of the set has its own recipe.')
 item('set_helmet', 'Clock Helmet', 'Part of the Clock Set.', type='gear', new=True)
 craft('set_helmet', 'BFB', B='brass_sheet', F='red_quill')
@@ -84,14 +84,14 @@ item('set_legs', 'Clock Leggings', 'Part of the Clock Set.', type='gear', new=Tr
 craft('set_legs', 'BRB/F F', B='brass_sheet', F='red_quill', R='red_cord')
 item('set_boots', 'Clock Boots', 'Part of the Clock Set.', type='gear', new=True)
 craft('set_boots', 'R R/B B', B='brass_sheet', R='red_cord')
-item('tools_kit_1', 'Brass Tool Upgrade', 'Use it at a forge with a pickaxe, axe, shovel or hoe. One for each tool. Any will do, stone is enough.', new=True)
+item('tools_kit_1', 'Brass Tool Upgrade', 'Use it at a forge, one for each tool. Stone tools work too.', new=True)
 craft('tools_kit_1', 'BBB/ R ', B='brass_sheet', R='red_cord')
 upgrade('tools', 1, 'tools_kit_1', 'Your pickaxe can mine Cloudy Amber.')
 item('visitors_pin', 'Visitor Badge', 'Wear it to dodge each enemy\'s first hit.', type='gear')
 craft('visitors_pin', 'FP/BC', F='red_quill', P='paper_dust', B='brass_sheet', C='firstmark:signal_crystal')
 
 # --- after the Storehouse: the watch that opens the lighthouse ---
-item('stop_watch', 'Stop Watch', 'Click it: enemies near you freeze for 3 seconds. It also stops the lighthouse light.', type='gear', new=True)
+item('stop_watch', 'Stop Watch', 'Freezes nearby mobs for 3 seconds. Stops the lighthouse light.', type='gear', new=True)
 craft('stop_watch', ' H /BAB/ S ', H='big_clock_hand', B='brass_sheet', A='amber_glass', S='clock_spring')
 item('tide:golden_fishing_rod', 'Golden Fishing Rod', 'You catch rare fish more often than with the Iron Fishing Rod.', type='gear')
 craft('tide:golden_fishing_rod', ' G /RFR/ S ', G='mc:gold_ingot', R='red_cord', F='tide:iron_fishing_rod', S='clock_spring', note='Tide, built from the rod of world 1')
@@ -114,7 +114,7 @@ item('fish_glue', 'Fish Glue', 'Cooked from Herrings. For Hard Paper and for the
 make('cook', 'fish_glue*2', 'early_herring*2')
 item('glued_paper', 'Glued Paper', 'Wet and soft. Press it to get Hard Paper.', new=True)
 loose('glued_paper*2', 'paper_dust*3', 'fish_glue*1')
-item('hard_paper', 'Hard Paper', 'Glue and the Press make it as hard as wood. For your armor.', new=True)
+item('hard_paper', 'Hard Paper', 'As hard as wood. For your armor.', new=True)
 make('press', 'hard_paper', 'glued_paper')
 item('armor_up_2', 'Clock Armor Level 2', 'Use it at a forge, one for each piece of Clock Armor.', new=True)
 craft('armor_up_2', 'F F/CRC/ F ', F='red_quill', C='velvet_drape', R='red_cord')
@@ -131,23 +131,23 @@ item('gallery_key', 'Gallery Key', 'Opens the Shuttered Gallery. The shutters sh
 craft('gallery_key', 'KA/ S', K='keepers_keys', A='sea_amber', S='steel_sheet')
 
 # --- level 5: weapon with a hand of the Walking Clock, armor with a helmet of the Old Knight. Maxed out before the final boss ---
-item('weapon_up_5', 'Clock Weapon Level 5', 'Use it at a forge with your Clock Weapon. This is the last level.', new=True)
+item('weapon_up_5', 'Clock Weapon Level 5', 'Use it at a forge with your Clock Weapon.', new=True)
 craft('weapon_up_5', 'ALA/LHL/ASA', A='sea_amber', L='clean_lens', H='big_clock_hand', S='clock_spring')
 upgrade('weapon', 5, 'weapon_up_5', 'Every twelfth hit stops the enemy for two seconds. It only slows bosses.')
-item('armor_up_5', 'Clock Armor Level 5', 'Use it at a forge, one for each piece of Clock Armor. This is the last level.', new=True)
+item('armor_up_5', 'Clock Armor Level 5', 'Use it at a forge, one for each piece of Clock Armor.', new=True)
 craft('armor_up_5', 'PGP/GHG/PCP', P='hard_paper', G='gold_frame', H='eighty_eighth_helm', C='velvet_drape')
-upgrade('armor', 5, 'armor_up_5', 'Once a minute, when you are nearly beaten, all enemies around you freeze for three seconds.')
+upgrade('armor', 5, 'armor_up_5', 'At low health, all mobs around you freeze for 3 seconds. Once a minute.')
 
 # --- better tools ---
-item('tools_kit_2', 'Spring Tool Upgrade', 'Use it at a forge with a pickaxe, axe, shovel or hoe. One for each tool.', new=True)
+item('tools_kit_2', 'Spring Tool Upgrade', 'Use it at a forge, one for each tool.', new=True)
 craft('tools_kit_2', 'ASA/ G ', A='sea_amber', S='clock_spring', G='clock_gear')
 upgrade('tools', 2, 'tools_kit_2', 'You mine a whole vein of ore at once. Only ore, never plain stone.')
-item('tools_kit_3', 'Lamp Tool Upgrade', 'Use it at a forge with a pickaxe, axe, shovel or hoe. One for each tool.', new=True)
+item('tools_kit_3', 'Lamp Tool Upgrade', 'Use it at a forge, one for each tool.', new=True)
 craft('tools_kit_3', 'CLC/ G ', C='firstmark:signal_crystal', L='clean_lens', G='clock_gear')
 upgrade('tools', 3, 'tools_kit_3', 'Every fourth ore you mine drops again after one second.')
 
 # --- worn on the hands, from the gallery ---
-item('white_gloves', 'White Gloves', 'Wear them to cap damage from each hit at a third of your health.', type='gear')
+item('white_gloves', 'White Gloves', 'No hit takes more than a third of your health.', type='gear')
 craft('white_gloves', 'W W/LGL', W='mc:white_wool', L='mc:leather', G='gold_frame')
 
 # --- the alarm clock that calls the boss ---
@@ -157,7 +157,7 @@ item('clock_works', 'Clock Works', 'Second part of the Alarm Clock. Storehouse c
 craft('clock_works', 'GSG/O O/GSG', G='clock_gear', S='clock_spring', O='clock_oil')
 item('clock_face', 'Clock Face', 'Third part of the Alarm Clock. Fishing, amber and lighthouse chests.', new=True)
 craft('clock_face', ' L /GHG/ A ', L='clean_lens', G='fish_glue', H='big_clock_hand', A='amber_glass')
-item('alarm_clock', 'Alarm Clock', 'Put it on the altar in the Closed Wing. It rings and the Museum Guard comes.', type='summon', new=True)
+item('alarm_clock', 'Alarm Clock', 'Calls the Museum Guard at the altar in the Closed Wing.', type='summon', new=True)
 craft('alarm_clock', ' K /WFC/A A', K='eighty_eighth_helm', W='clock_works', F='clock_face', C='clock_case', A='sea_amber')
 
 # --- the portal ---
@@ -175,10 +175,10 @@ item('backpack_up_2', 'Clock Brass Backpack Upgrade', 'Put it on your backpack a
 craft('backpack_up_2', 'B B/RLR/B B', B='brass_sheet', R='red_cord', L='mc:leather')
 
 # --- more storage, see storage.py ---
-item('brass_chest', 'Clock Brass Chest', 'Has 81 slots. Put two side by side for a double chest with 162 slots.', type='storage', new=True)
+item('brass_chest', 'Clock Brass Chest', '81 slots. Two side by side make a double chest.', type='storage', new=True)
 craft('brass_chest', 'PBP/BCB/PBP', P='mc:oak_planks', B='brass_sheet', C='firstmark:steel_chest')
 T = "Tom's Simple Storage, usual recipe"; O = "Tom's Simple Storage, with our brass"
-item('toms:crafting_terminal', 'Crafting Terminal', 'The same screen with a crafting table in it. It takes what it needs out of your chests.', type='storage')
+item('toms:crafting_terminal', 'Crafting Terminal', 'A Storage Terminal that can craft with items from your chests.', type='storage')
 craft('toms:crafting_terminal', 'BCB/GTG/B B', B='brass_sheet', C='mc:crafting_table', G='clock_gear', T='toms:storage_terminal', note=O)
 item('toms:wireless_terminal', 'Wireless Terminal', 'Look at your terminal and right-click: it opens from up to 16 blocks away.', type='storage')
 craft('toms:wireless_terminal', ' A /BTB/ L ', A='sea_amber', B='brass_sheet', T='toms:storage_terminal', L='clean_lens', note=O)
@@ -200,9 +200,9 @@ item('toms:level_emitter', 'Level Emitter', 'Gives a redstone signal when you ha
 craft('toms:level_emitter', ' L /PKP/ G ', L='mc:redstone_torch', P='mc:oak_planks', K='toms:inventory_cable', G='clock_gear', note=O)
 
 # --- the farm, one step better, see farming.py ---
-item('brass_watering_can', 'Clock Brass Watering Can', 'Hold right-click to speed up growth over 5 by 5 blocks. Holds more water than the steel one.', type='farm', new=True)
+item('brass_watering_can', 'Clock Brass Watering Can', 'Speeds up growth over 5 by 5 blocks. Holds more water.', type='farm', new=True)
 craft('brass_watering_can', 'B  /BCB/ O ', B='brass_sheet', C='firstmark:steel_watering_can', O='clock_oil')
-item('brass_sprinkler', 'Clock Brass Sprinkler', 'Put it next to water. It waters 11 by 11 blocks by itself.', type='farm', new=True)
+item('brass_sprinkler', 'Clock Brass Sprinkler', 'Waters 11 by 11 blocks. Put it next to water.', type='farm', new=True)
 craft('brass_sprinkler', ' G /BCB/ O ', G='create:cogwheel', B='brass_sheet', C='firstmark:steel_sprinkler', O='clock_oil')
 item('brass_tiller', 'Clock Brass Tiller', 'One click tills 5 by 5 blocks.', type='farm', new=True)
 craft('brass_tiller', 'BBB/ C ', B='brass_sheet', C='farm:iron_tiller')
@@ -210,9 +210,9 @@ item('brass_sickle', 'Clock Brass Sickle', 'One click harvests and replants 5 by
 craft('brass_sickle', ' BB/  B/ C ', B='brass_sheet', C='farm:iron_sickle')
 item('brass_harvester', 'Clock Brass Crop Harvester', 'Harvests 13 by 13 blocks all by itself. Put a chest next to it.', type='farm', new=True)
 craft('brass_harvester', 'BSB/GCG/BOB', B='brass_sheet', S='brass_sickle', G='create:cogwheel', C='farm:iron_harvester', O='clock_oil')
-item('farm:rich_fertilizer', 'Rich Fertilizer', 'Use it on a field. For five harvests, crops grow three times as fast and give double the yield.', type='farm')
+item('farm:rich_fertilizer', 'Rich Fertilizer', 'Crops grow 3 times as fast and yield double for 5 harvests.', type='farm')
 loose('farm:rich_fertilizer*4', 'farm:fertilizer*4', 'early_herring*1', note="TONI's Farming Expansion, with a fish instead of something from the Nether")
-item('farm:grow_lamp', 'Grow Lamp', 'Hang it over a field to speed up growth in a 7 by 7 area day and night.', type='farm')
+item('farm:grow_lamp', 'Grow Lamp', 'Speeds up growth over 7 by 7 blocks below it.', type='farm')
 craft('farm:grow_lamp', 'III/GLG', I='mc:iron_ingot', G='mc:glass', L='firstmark:signal_crystal', note="TONI's Farming Expansion, with our crystal instead of something from the Nether")
 item('farm:farmers_loupe', "Farmer's Loupe", 'Click a crop to see how much it\'s grown.', type='farm')
 craft('farm:farmers_loupe', ' N /NGN/S  ', N='mc:gold_nugget', G='amber_glass', S='mc:stick', note="TONI's Farming Expansion, with Sea Glass")
@@ -224,46 +224,46 @@ person('otto', 'Otto', 'the clockmaker', 'The forge in the Museum Hall', was='Se
 person('rob', 'Rob', 'the storeman', 'The gate of the Storage Yards', was='The Night Porter')
 person('lew', 'Lew', 'the ferryman', 'The Stranded Ferry', was='Lew Garrick')
 
-quest('map', 'Welcome to the Museum', 'winnie', 'A visitor, how lovely! Have some soup, dear. This place is huge, so make a map before you get lost.',
-      [('Get Paper Scraps from Label Moths. Craft the Museum Map and right-click it.', 'world_map')], 20, 'A bowl of Pear Soup and Charcoal for the map, before you start')
-quest('press', 'Press It Flat', 'dora', 'All my brass is full of dents. Build a Press and fit it between the shafts by the water wheel. It will press the brass flat.',
-      [('Dig up Dirty Brass on the lawns and smelt it to Clock Brass.', 'afterbrass'), ('Build a Mechanical Press and make Clock Brass Sheets.', 'create:mechanical_press brass_sheet')], 30, 'A Shaft, an Andesite Casing and a Depot, before you start')
-quest('wash', 'Wash It Clean', 'dora', 'Ugh, look at that dirt! Blow air through water and it comes off by itself. You even get twice as much brass.',
+quest('map', 'Welcome to the Museum', 'winnie', 'A visitor, how lovely! Have some soup, dear. Then make a map before you get lost.',
+      [('Get Paper Scraps from Label Moths. Craft and use the Museum Map.', 'world_map')], 20, 'Pear Soup and Charcoal for the map, before you start')
+quest('press', 'Press It Flat', 'dora', 'All our brass is full of dents. Build a Press between the shafts by the water wheel to flatten it.',
+      [('Dig up Dirty Brass on the lawns and smelt it.', 'afterbrass'), ('Build a Mechanical Press and make Clock Brass Sheets.', 'create:mechanical_press brass_sheet')], 30, 'A Shaft, an Andesite Casing and a Depot, before you start')
+quest('wash', 'Wash It Clean', 'dora', "Ugh, so much dirt! Blow air through water to wash it off. You'll get twice the brass.",
       [('Build an Encased Fan from your new sheets.', 'create:encased_fan'), ('Wash Dirty Brass with it.', 'clean_brass')], 30, 'A Shaft, an Andesite Casing and a Water Bucket, before you start')
-quest('set', 'It Ticks', 'otto', 'Tick, tock! Hit on the tick to slow your enemy down. My weapons need gears from old clocks. Search the Storage Yards and the ferry wreck.',
-      [('Search the Storage Yards for Broken Clocks. The Rope Snakes there drop Red Rope.', 'stopped_clock red_cord'), ('Take the clocks apart and craft the Clock Weapon of your class.', 'clock_gear weapon1'), ('Craft all four pieces of the Clock Armor with Red Feathers from the Dry Sea.', 'red_quill armor1'), ('Put on the Brass Tool Upgrade at the forge. Mine Cloudy Amber in the Dry Sea.', 'tools1 cloudy_amber')], 40)
-quest('stores', 'The Walking Clock', 'rob', 'One of the big clocks got up and walked off. Now it sits in my Storehouse and chases everybody out. My lunch is in there!',
-      [('Beat the Walking Clock in the Storehouse.', 'beat:stores')], 60, '1 skill point for your first time in this dungeon', points=1)
-quest('watch', 'The Stop Watch', 'otto', 'Three big hands from one clock! We can use one to make a watch that stops everyone. Keep the other two. Use the springs and curtains for your set.',
-      [('Wash Cloudy Amber with your Fan and craft the Stop Watch.', 'sea_amber stop_watch'), ('Upgrade your weapon and armor to level 3 at the forge. The glue comes from Herrings.', 'weapon2 weapon3 armor2 armor3'), ('Put the Spring Tool Upgrade on your tools at the forge.', 'tools2')], 50)
-quest('lighthouse', 'Stop That Light', 'lew', 'That light threw my ship onto the grass. It throws people down the stairs, too. Stop it with your watch and run!',
-      [('Climb the Drowned Lighthouse and beat the Lighthouse Keeper.', 'beat:lighthouse')], 65, '1 skill point for your first time in this dungeon', points=1)
-quest('gallery', 'Behind the Shutters', 'dora', 'The gallery is locked, and an old knight chases me away. Imagine the dust! Wash the lenses from the lighthouse first. Otto wants them for your weapon.',
-      [('Bring your weapon to level 4 at the forge with Clean Lenses.', 'weapon4'), ("Craft the Gallery Key from the Keeper's Keys.", 'gallery_key'), ('Beat the Old Knight in the Shuttered Gallery.', 'beat:gallery_88')], 65, '1 skill point for your first time in this dungeon', points=1)
-quest('maxed', 'Ready for the Guard', 'otto', 'A clock hand for your weapon and a helmet for your armor. That\'s the best I can do. Then all that\'s left is the Museum Guard.',
-      [('Bring your armor to level 5 at the forge with Gold Frames from the gallery.', 'armor4 armor5'), ('Bring your weapon to level 5 at the forge.', 'weapon5'), ('Put the Lamp Tool Upgrade on your tools at the forge.', 'tools3')], 45)
-quest('alarm', 'A Very Loud Alarm Clock', 'otto', 'The Museum Guard has what you need for the portal, but he sleeps like a stone. The spare helmet makes a wonderful bell.',
-      [('Craft the Clock Case, the Clock Works and the Clock Face.', 'clock_case clock_works clock_face'), ("Put them together with the Knight's Helmet to make the Alarm Clock.", 'alarm_clock')], 45)
-quest('guard', 'Wake the Guard', 'winnie', 'He\'s grumpy when he wakes up, dear. Take your Stop Watch. When he glows, he heals, so stop him right then.',
-      [('Put the Alarm Clock on the altar in the Closed Wing.', 'beat:closed_wing')], 95, '1 skill point and 4 Clock Cores: 3 for the portal and 1 to keep', points=1)
-quest('portal', 'No Ship Needed', 'lew', 'My ship will never sail again. But a portal doesn\'t need water! Build one shaped like a clock and wave when you go through.',
+quest('set', 'It Ticks', 'otto', 'Tick, tock! My weapons need gears from old clocks. Look in the Storage Yards and the ferry wreck.',
+      [('Hold right-click on Broken Clocks in the Storage Yards. Rope Snakes there drop Red Rope.', 'stopped_clock red_cord'), ('Take the clocks apart and craft the Clock Weapon of your class.', 'clock_gear weapon1'), ('Get Red Feathers in the Dry Sea. Craft the full Clock Armor.', 'red_quill armor1'), ('Put the Brass Tool Upgrade on your pickaxe. Mine Cloudy Amber in the Dry Sea.', 'tools1 cloudy_amber')], 40)
+quest('stores', 'The Walking Clock', 'rob', 'A big clock walked into my Storehouse and chases everyone out. My lunch is in there!',
+      [('Beat the Walking Clock in the Storehouse.', 'beat:stores')], 60, '1 skill point', points=1)
+quest('watch', 'The Stop Watch', 'otto', "One of the Walking Clock's hands makes a watch that stops everyone! Keep the rest for later.",
+      [('Wash Cloudy Amber with your Fan and craft the Stop Watch.', 'sea_amber stop_watch'), ('Upgrade your weapon and armor to level 3.', 'weapon2 weapon3 armor2 armor3'), ('Put the Spring Tool Upgrade on your tools.', 'tools2')], 50)
+quest('lighthouse', 'Stop That Light', 'lew', 'That lighthouse beam threw my ship onto the grass! Stop it with your Stop Watch, then run up.',
+      [('Climb the Drowned Lighthouse and beat the Lighthouse Keeper.', 'beat:lighthouse')], 65, '1 skill point', points=1)
+quest('gallery', 'Behind the Shutters', 'dora', 'An old knight keeps me out of the gallery. Imagine the dust! Upgrade your weapon before fighting him.',
+      [('Upgrade your weapon to level 4 with Clean Lenses.', 'weapon4'), ("Craft the Gallery Key from the Keeper's Keys.", 'gallery_key'), ('Beat the Old Knight in the Shuttered Gallery.', 'beat:gallery_88')], 65, '1 skill point', points=1)
+quest('maxed', 'Ready for the Guard', 'otto', "A clock hand for your weapon, a helmet for your armor. Then you're ready for the Museum Guard!",
+      [('Upgrade your armor to level 5 with Gold Frames from the gallery.', 'armor4 armor5'), ('Upgrade your weapon to level 5.', 'weapon5'), ('Put the Lamp Tool Upgrade on your tools.', 'tools3')], 45)
+quest('alarm', 'A Very Loud Alarm Clock', 'otto', "The Museum Guard has your portal part, but he's asleep. A Knight's Helmet makes a great alarm bell!",
+      [('Craft the Clock Case, the Clock Works and the Clock Face.', 'clock_case clock_works clock_face'), ("Craft the Alarm Clock with a Knight's Helmet.", 'alarm_clock')], 45)
+quest('guard', 'Wake the Guard', 'winnie', 'The Guard wakes up grumpy, dear. When he glows, he heals. Stop him with your Stop Watch!',
+      [('Put the Alarm Clock on the altar in the Closed Wing. Beat the Museum Guard.', 'beat:closed_wing')], 95, '1 skill point and 4 Clock Cores. Keep one.', points=1)
+quest('portal', 'No Ship Needed', 'lew', 'My ship will never sail again, but a portal needs no water! Build one shaped like a clock.',
       [('Build the round frame from Portal Marble and four Portal Clocks.', 'portal_stone portal_lamp'), ('Open the Workshop Portal with the Workshop Key.', 'portal_key')], 35)
 
-quest('storage', 'Four Thousand Crates', 'rob', 'I count every crate in the Storage Yards by hand. Can we connect the other room and put things away automatically?',
+quest('storage', 'Four Thousand Crates', 'rob', 'I count every crate by hand. Can we connect the rooms and put things away automatically?',
       [('Craft a Crafting Terminal. Put it on your Inventory Connector.', 'toms:crafting_terminal'),
        ('Run Inventory Cables from your connector to an Inventory Cable Connector on another chest.', 'toms:inventory_cable toms:inventory_cable_connector'),
        ('Stack an Inventory Cable, a Basic Inventory Hopper and a chest. Put something in the chest.', 'toms:basic_inventory_hopper')],
-      20, 'A Wireless Terminal, two Clock Brass Chests and a free pull on the Weapon Banner', kind='side')
-quest('trial', 'Crate Practice', 'rob', 'My crates grew legs and started running around. Practice on them. They won\'t feel a thing, and I\'ll teach you something.',
+      20, 'A Wireless Terminal, 2 Clock Brass Chests and a free pull on the Weapon Banner', kind='side')
+quest('trial', 'Crate Practice', 'rob', "My crates grew legs and ran off! Practice on them and I'll teach you something.",
       [('Beat ten Walking Crates in the Storage Yards with your second skill.', '')], 25, '1 skill point', kind='class', points=1)
-quest('soup', "Winnie's Pear Soup", 'winnie', 'Pears from the snow, Thyme from the lawn. After one bowl nothing slows you down, not even that awful light.',
+quest('soup', "Winnie's Pear Soup", 'winnie', 'Pears from the snow, Thyme from the lawn. One bowl of my soup and nothing slows you down!',
       [('Pick a Winter Pear in the Snow Field and Thyme on the lawns.', 'winter_pear late_thyme'), ('Make Pear Soup.', 'wednesday_soup')], 20, 'Three more bowls of Pear Soup and Thyme to plant at home', kind='side')
-quest('fish', 'Fishing Without a Sea', 'lew', 'A ferryman without fish is a sad man. The sea is gone, but Winnie has a pond in her garden.',
-      [('Craft the Golden Fishing Rod.', 'tide:golden_fishing_rod'), ('Catch three Herrings in the pond at the Tea Garden.', 'early_herring')], 20, 'Four Fish Glue for Hard Paper and the Clock Face, and ten Bait', kind='side')
-quest('moths', 'Moths in the Museum', 'dora', 'Those paper moths eat every sign in the building. Chase them off and you\'ll get a badge like the other visitors.',
+quest('fish', 'Fishing Without a Sea', 'lew', 'A ferryman needs fish! The sea is gone, but Winnie has a pond in her garden.',
+      [('Craft the Golden Fishing Rod.', 'tide:golden_fishing_rod'), ('Catch three Herrings in the pond at the Tea Garden.', 'early_herring')], 20, '4 Fish Glue and 10 Bait', kind='side')
+quest('moths', 'Moths in the Museum', 'dora', 'Those paper moths eat all our signs! Get rid of some and make yourself a Visitor Badge.',
       [('Beat five Label Moths on the Foggy Lawns.', ''), ('Craft the Visitor Badge.', 'visitors_pin')], 20, 'White Wool and Leather for a pair of White Gloves', kind='side')
 
-tip('Put your Press between the shafts in the Museum Hall. Put your Fan on the far end.')
-tip('The lighthouse beam spins all day. You can see it from the Foggy Lawns.')
-tip('Closed doors show a picture of what opens them: the Stop Watch at the lighthouse, the Gallery Key at the gallery.')
-tip('Until you bring the Alarm Clock, a faint outline of it appears on the altar.')
+tip('In the Museum Hall, put the Press between the shafts and the Fan at the far end.')
+tip('You can see the lighthouse beam from the Foggy Lawns.')
+tip('Closed doors show a picture of what opens them.')
+tip('The boss altar shows an outline of the Alarm Clock it needs.')

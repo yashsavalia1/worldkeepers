@@ -638,7 +638,7 @@ public final class MapScreen extends Screen {
             Paper.icon(g, r.icon, sx, ry, 12, r.tint);
             Paper.line(g, r.name, sx + 15, ry + 2, SIDE - 24, r.color);
         }
-        if (rows.isEmpty()) Paper.text(g, travels() ? "No other lamp is lit yet. Light the dark ones with a torch." : "Nothing yet. Walk, and it draws itself.", sx, list.y + 2, SIDE - 10, Paper.FAINT);
+        if (rows.isEmpty()) Paper.text(g, travels() ? "No other lamp is lit yet. Light more with a torch." : "Nothing yet. Walk, and it draws itself.", sx, list.y + 2, SIDE - 10, Paper.FAINT);
         list.end(g);
         int ly = height - 104;
         g.fill(sx, ly - 5, sx + SIDE - 4, ly - 4, 0x602F5D8C);

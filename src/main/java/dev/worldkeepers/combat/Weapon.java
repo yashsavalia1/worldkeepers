@@ -39,7 +39,7 @@ public final class Weapon extends Item {
     /** What makes a set swing faster also draws a bow faster. */
     public int fullDraw(Player player) {
         var quick = player.getAttribute(Attributes.ATTACK_SPEED).getModifier(Fighter.BOOST);
-        return Math.round((type == Type.CROSSBOW ? 28 : 20) / (1 + (quick == null ? 0 : (float) quick.amount())));
+        return Math.round((type == Type.CROSSBOW ? 28 * dev.worldkeepers.enchanting.Hits.draw(player.getMainHandItem()) : 20) / (1 + (quick == null ? 0 : (float) quick.amount())));
     }
 
     @Override
@@ -112,6 +112,7 @@ public final class Weapon extends Item {
             return;
         }
         out.add(Component.literal(Math.round(CombatSystem.damage(stack) * type.power) + " damage").withStyle(ChatFormatting.GRAY));
+        Tips.here(out, "weapon", stack);
         Tips.wrap(out, type.text(), 0xA8A8A8);
         if (family instanceof SetFamily set) Tips.set(out, set.ns, "weapon", stack);
         else Tips.wrap(out, type.from(), 0x9A94A8);

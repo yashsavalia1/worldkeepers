@@ -24,11 +24,11 @@ public final class WelcomeScreen extends Screen {
     @Override
     protected void init() {
         lines = new String[]{
-            "The land around Firstmark is turning into blank paper. Find out why, and stop it.",
-            "Your goal: follow the story through ten other worlds. Beat their bosses. What they drop makes your weapon and armour better.",
-            "The box on the left always says what to do next. A light shows you where.",
+            "The land around Firstmark is turning into blank paper. Find out why.",
+            "Travel through 10 more worlds and beat their bosses. Their drops upgrade your weapon and armor.",
+            "The box on the left shows your next step. A light shows where.",
             "Lost? Press " + key(UiClient.NOW) + ". Map: " + key(UiClient.MAP) + ". Journal: " + key(UiClient.JOURNAL) + ".",
-            "First: go to the big inn on the square and right-click Bram."};
+            "First, find Bram in the big inn on the square and right-click him."};
         w = Math.min(300, width - 12);
         h = 24 + 26;
         for (String s : lines) h += Paper.height(s, w - 24) + 5;

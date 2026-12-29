@@ -126,10 +126,10 @@ public final class UiSystem {
         if (!decides(p) || !undecided(p.server) && Difficulty.of(p.server) == d) return;
         Difficulty.set(p.server, d);
         String line = switch (d) {
-            case GENTLE -> "The worlds lean on you lightly now. Somebody has put corks on the sharp things.";
-            case FAIR -> "The worlds lean on you like on everybody now. They warn you first.";
-            case CRUEL -> "The worlds lean hard now. The soup is on the left.";
-            case MERCILESS -> "The worlds lean with their whole weight now. It was nice knowing you.";
+            case GENTLE -> "Difficulty set to Gentle.";
+            case FAIR -> "Difficulty set to Fair.";
+            case CRUEL -> "Difficulty set to Cruel.";
+            case MERCILESS -> "Difficulty set to Merciless. Good luck.";
         };
         for (ServerPlayer o : p.server.getPlayerList().getPlayers()) o.sendSystemMessage(Component.literal(o == p ? line : p.getGameProfile().getName() + " decided. " + line).withColor(d == Difficulty.MERCILESS ? 0xFF7A66 : 0xF2C14E));
     }

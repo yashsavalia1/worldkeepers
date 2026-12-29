@@ -13,7 +13,6 @@ import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.item.ItemStack;
 
 import java.util.List;
-import java.util.Locale;
 
 /** The six classes side by side, each with its first weapon. Below them what the chosen one can do. */
 final class ClassScreen extends Screen {
@@ -91,8 +90,8 @@ final class ClassScreen extends Screen {
         Tree.Clazz c = picked == null && over >= 0 ? all.get(over) : picked;
         int ty = y + TOP + tall + 6, room = w - 2 * PAD - 136;
         if (c != null) details(g, c, ty);
-        else Paper.text(g, "You can hold every weapon. Your class makes one kind of weapon yours, and gives you techniques for it. You can change it here whenever you like, and get all your points back.", x + PAD, ty, w - 2 * PAD, Paper.INK);
-        String free = (c == null ? "" : "Later also: " + c.heavy().toLowerCase(Locale.ROOT) + ". ") + "Changing is free.";
+        else Paper.text(g, "You can use every weapon. Your class has skills for one kind. Changing it is free.", x + PAD, ty, w - 2 * PAD, Paper.INK);
+        String free = (c == null ? "" : "Later also: " + SkillScreen.called(c.heavy()) + ". ") + "Changing is free.";
         Paper.text(g, free, x + PAD, y + h - 15 - Paper.height(free, room) / 2, room, Paper.FAINT);
     }
 

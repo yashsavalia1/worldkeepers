@@ -2,6 +2,24 @@
 
 All releases so far are early versions. 0.2.0 first appeared as 2.0.0.
 
+## 0.4.5
+
+**Everyone needs 0.4.5**, the server too. Your world goes on, and you keep everything you own.
+
+- **Every world wants its own gear.** Weapons do half damage and armor gives half protection outside their own world. At home they are as strong as before, and in worlds you come back to nothing gets weaker. The tooltip tells you.
+- **New health and armor bars.** They show numbers, golden health, poison, and what your armor loses in another world. A hit makes them flash like Minecraft's hearts. An animal you ride has its own bar, and your hunger stays visible.
+- **Food in every world.** 30 new foods: every world after the Overworld has its own meat and a dish. Wild crops grow there, and one person in every town sells hot meals and seeds, like Winnie in the Museum.
+- **Four new animals.** The Dodo in the Museum, the Doughling in the Workshop, the Gourd Snail in the Giant's Bones and the Dust Ray on the Moon. Six others drop their own meat now.
+- **The anvil works with all gear.** Combine two of the same weapon, armor piece or tool, and put on any fitting enchanted book, Minecraft's own included. When it refuses something, it says why.
+- **Far fewer boss mobs.** The glowing mobs with a name are five times rarer and never come in pairs. Each one drops trinkets more often.
+- **Shorter texts.** Quests, dialogue, tutorials and tooltips get to the point.
+- **Stop following a quest.** The journal (J) has a button for it. The box at the top left stays away until you follow a quest again.
+- The skill tree explains your weapon damage.
+- Fixed: 26 items had the wrong icon since 0.4.0. Pea Soup, Medlar Jam, War Steel and Puppet String were shown as gems.
+- Fixed: a treasure thief could get stuck and repeat its line forever.
+- Fixed: Grandmother's Little Bell works once a minute, as its text says.
+- Broken Clocks and other things you search for: the texts say how. Hold right-click on them.
+
 ## 0.4.4
 
 **Everyone needs 0.4.4**, the server too. Your world goes on, and you keep everything you own.

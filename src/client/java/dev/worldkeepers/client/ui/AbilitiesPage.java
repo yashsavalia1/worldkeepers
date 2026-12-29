@@ -44,9 +44,9 @@ public final class AbilitiesPage {
     public static String use(String place) {
         String jump = key(Minecraft.getInstance().options.keyJump), hook = key(RideClient.HOOK);
         boolean toggle = UiOptions.now.toggle;
-        return place.equals("glider") ? "Jump, then press " + jump + " again in the air. You glide instead of falling."
-                : toggle ? "Press " + hook + " twice quickly to pull yourself to a wall or tree, or a small enemy to you. Press once to swing, and again to let go."
-                : "Tap " + hook + " to pull yourself to a wall or tree, or a small enemy to you. Hold " + hook + " to swing.";
+        return place.equals("glider") ? "Jump, then press " + jump + " again in the air to glide."
+                : toggle ? "Press " + hook + " twice to pull yourself to a wall or tree, or pull a small mob. Press once to swing or let go."
+                : "Tap " + hook + " to pull yourself to a wall or tree, or pull a small mob. Hold " + hook + " to swing.";
     }
 
     /** How to get what belongs in the place. */
@@ -54,10 +54,10 @@ public final class AbilitiesPage {
         return !place.equals("glider") ? "Craft the Grappling Hook in the Workshop."
                 : switch (level) {
             case 0 -> "Craft the Paper Glider in the Overworld.";
-            case 1 -> "Better: the Silk Glider. You craft it in the Buried Sun, the Walking Town or the Dream Kingdom.";
-            case 2 -> "Better: the Storm Glider. You craft it in the Giant's Bones, on the Moon or on the Battlefield.";
-            case 3 -> "Better: the Sky Wings. You craft them in the Sky City.";
-            default -> "Look up and you climb. There is nothing better.";
+            case 1 -> "Better: the Silk Glider, from the Buried Sun, the Walking Town or the Dream Kingdom.";
+            case 2 -> "Better: the Storm Glider, from the Giant's Bones, the Moon or the Battlefield.";
+            case 3 -> "Better: the Sky Wings, from the Sky City.";
+            default -> "Look up to climb. This is the best one.";
         };
     }
 
@@ -68,7 +68,7 @@ public final class AbilitiesPage {
         CompoundTag k = Keeper.local, ride = k.getCompound("ride");
         String jump = key(mc.options.keyJump);
 
-        out.add(new Entry("dodge", "", "Moving", "Dodge roll", "minecraft:leather_boots", key(RideClient.DODGE), "Rolls out of the way. For a moment nothing can hurt you.", true, ""));
+        out.add(new Entry("dodge", "", "Moving", "Dodge roll", "minecraft:leather_boots", key(RideClient.DODGE), "Rolls out of the way. Nothing can hurt you for a moment.", true, ""));
         int glider = ride.getInt("glider");
         out.add(gear("glider", "glider" + (glider > 1 ? glider : ""), glider, jump));
         out.add(gear("hook", "hook", ride.getInt("hook"), key(RideClient.HOOK)));
@@ -78,21 +78,21 @@ public final class AbilitiesPage {
         for (int i = 0; i < 4; i++) {
             Tree.Node n = c == null ? null : c.nodes().get(k.getCompound("bar").getString("" + i));
             String slot = key("Technique " + (i + 1)), head = i == 0 ? "Fighting" : null;
-            out.add(n != null ? new Entry("tech" + i, "technique", head, n.name(), n.icon(), slot, n.text(), true, "Press " + plan + " to learn more or to change what is on this key.")
+            out.add(n != null ? new Entry("tech" + i, "technique", head, n.name(), n.icon(), slot, n.text(), true, "Press " + plan + " to learn more or put another technique on this key.")
                     : new Entry("tech" + i, "", head, "Technique " + (i + 1), "", slot, "A strong move of your class.", false, c == null ? "Choose a class first." : "Press " + plan + ", learn a technique and put it on this key."));
         }
         ItemStack held = mc.player.getMainHandItem();
         String relic = key(CombatClient.RELIC);
         out.add(held.getItem() instanceof Weapon w && w.family instanceof Relic r
                 ? new Entry("relic", "", null, r.skill, id(held), relic, r.text, true, "This is the special weapon in your hand.")
-                : new Entry("relic", "", null, "Special weapon skill", "", relic, "What only this one weapon can do.", false, "Hold a special weapon in your hand. Bosses, chests, quests and people have them."));
+                : new Entry("relic", "", null, "Special weapon skill", "", relic, "What only this one weapon can do.", false, "Hold a special weapon. Get them from bosses, chests and quests."));
 
         String whistle = key(RideClient.MOUNT), now = ride.getString("mount");
         for (Kind m : Kind.KEPT) {
             boolean has = ride.getCompound("mounts").getBoolean(m.id), seen = has || Pages.visited(m.world);
             out.add(new Entry("mount:" + m.id, "mount:" + m.id, m == Kind.KEPT.getFirst() ? "Animals to ride" : null, seen ? m.title : "Not seen yet", has ? "minecraft:saddle" : "", whistle,
-                    has ? "Press " + whistle + " and it comes. Press again to send it home. Hold " + whistle + " to choose " + (m.id.equals(now) ? "another. " : "it. ") + m.move : "An animal to ride.", has,
-                    has ? "" : seen ? "Beat " + Bosses.last(m.world).name().replaceFirst("^The ", "the ") + " in " + UiClient.worldName(m.world).replaceFirst("^The ", "the ") + " for the first time." : "Beat the final boss of a world you haven't seen yet."));
+                    has ? "Press " + whistle + " to call it or send it home. Hold " + whistle + " to choose " + (m.id.equals(now) ? "another. " : "it. ") + m.move : "An animal to ride.", has,
+                    has ? "" : seen ? "Beat " + Bosses.last(m.world).name().replaceFirst("^The ", "the ") + " in " + UiClient.worldName(m.world).replaceFirst("^The ", "the ") + " for the first time." : "Beat the final boss of a new world."));
         }
 
         String use = key("Travel ability (hold to choose)"), chosen = k.getString("ability");
@@ -101,13 +101,13 @@ public final class AbilitiesPage {
             boolean has = k.getCompound("flags").getBoolean("ability_" + a.id()), seen = has || Pages.visited(a.world());
             out.add(new Entry("ability:" + a.id(), "ability:" + a.id(), first ? "Learned in the worlds" : null, seen ? a.name() : "Not seen yet", has ? "minecraft:" + a.icon() : "", use,
                     has ? a.text() + (a.id().equals(chosen) ? " Press " + use + " to use it." : " Hold " + use + " to choose it, then press " + use + " to use it.") : seen ? a.text() : "Every world teaches one ability.", has,
-                    has ? "" : seen ? "Do your class trial in " + UiClient.worldName(a.world()).replaceFirst("^The ", "the ") + ". It is a side quest there." : "Do the class trial of a world you haven't seen yet."));
+                    has ? "" : seen ? "Do your class trial in " + UiClient.worldName(a.world()).replaceFirst("^The ", "the ") + ". It is a side quest there." : "Do the class trial of a new world."));
             first = false;
         }
 
         ItemStack belt = Accessories.stacks(mc.player).get(List.of(Accessories.PLACES).indexOf("belt"));
         boolean worn = belt.getItem() instanceof Accessories.Worn;
-        out.add(new Entry("belt", "", "On your belt", worn ? belt.getHoverName().getString() : "Belt", worn ? id(belt) : "", "", worn ? "Works by itself while you wear it. Point at it in your inventory to read what it does." : "Works by itself while you wear it.", worn, worn ? "" : slot("belt")));
+        out.add(new Entry("belt", "", "On your belt", worn ? belt.getHoverName().getString() : "Belt", worn ? id(belt) : "", "", worn ? "Always works while you wear it. Hover over it in your inventory for details." : "Works by itself while you wear it.", worn, worn ? "" : slot("belt")));
         return out;
     }
 
@@ -120,7 +120,7 @@ public final class AbilitiesPage {
     public static String slot(String place) {
         return switch (place) {
             case "glider", "hook" -> how(place, 0);
-            case "ring", "amulet", "belt", "charm" -> "Strong enemies with a name carry them, and some lie in chests. Right click one to wear it.";
+            case "ring", "amulet", "belt", "charm" -> "From named mobs and chests. Right-click to wear.";
             default -> "";
         };
     }

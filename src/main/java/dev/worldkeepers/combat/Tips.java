@@ -24,10 +24,15 @@ public final class Tips {
         if (!line.isEmpty()) out.add(Component.literal(line.toString()).withStyle(s -> s.withColor(color)));
     }
 
+    /** Whether it is worth less in this world. */
+    static void here(List<Component> out, String track, ItemStack s) {
+        if (Sets.home(s)) out.add(Component.literal("Full strength in this world").withStyle(ChatFormatting.GREEN));
+        else if (Sets.old(s)) out.add(Component.literal(track.equals("weapon") ? "Half damage here. Craft the weapon of this world." : "Half protection here. Craft the armor of this world.").withStyle(ChatFormatting.RED));
+    }
+
     /** All it can do, and in grey what comes next. */
     static void set(List<Component> out, String ns, String track, ItemStack s) {
         int level = Sets.level(s);
-        if (Sets.home(s)) out.add(Component.literal("30% stronger here, in its own world").withStyle(ChatFormatting.GREEN));
         if (track.equals("armor")) out.add(Component.literal("With two pieces or more:").withStyle(ChatFormatting.GRAY));
         for (int i = 1; i <= level; i++) {
             if (i == 2 && track.equals("armor")) out.add(Component.literal("With all four pieces at the level:").withStyle(ChatFormatting.GRAY));

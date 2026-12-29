@@ -370,7 +370,7 @@ def yonder_rest(g):
     for x, z in rng.integers(4, 74, (90, 2)): x = int(x * 2.3); g.get(x, 2, z + NORTH) in ('dusk_grass', None) and g.soft(x, 3, z + NORTH, 'short_grass')
 
 
-site('yonder', 'The Walking Town', 0, 0, pad=6, icon='tower', hint='As tall as a hill and full of lamps. Forge, kitchen and beds are up on the deck.', safe=True, known=True)
+site('yonder', 'The Walking Town', 0, 0, pad=6, icon='tower', hint='Forge, kitchen and beds are up on the deck.', safe=True, known=True)
 site('yonder_rest', 'The Quarry Stop', 430, 118, pad=14, icon='camp', hint='The town walks here when you beat the Giant Sheepdog.', id='yonder_shelf', safe=True)
 site('yonder_rest', 'The Lake Stop', 430, 242, pad=14, icon='camp', hint='The town walks here when you beat the Giant Worm.', id='yonder_lake', safe=True)
 
@@ -436,7 +436,7 @@ def bide(g):
     x, y, z = street(4); g.arch(round(x), GY + 1, 140, 5, 6, 'road_slate', 'south', 2); g.box(round(x) - 2, GY, 134, round(x) + 2, GY, 144, pave); g.box(round(x) - 2, GY + 1, 134, round(x) + 2, GY + 5, 143, 'air'); g.box(round(x) + 8, GY, 134, round(x) + 18, GY, 144, GROUND); g.box(round(x) + 8, GY + 1, 134, round(x) + 18, GY + 16, 144, 'air'); g.mark('waystation', round(x) + 13, GY + 1, 139)
 
 
-site('bide', 'The Sunken Town', 560, 0, pad=14, icon='skull', hint='A round town in a hole. The Giant Walker comes when the Bait House stands on the altar at the bottom.')
+site('bide', 'The Sunken Town', 560, 0, pad=14, icon='skull', hint='Put the Bait House on the altar at the bottom to call the Giant Walker.')
 
 
 # --- Heel Lake: one open dungeon. A road runs round the water, and on the road runs a house --------------------------------

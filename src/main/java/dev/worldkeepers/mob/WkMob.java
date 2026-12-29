@@ -535,7 +535,7 @@ public class WkMob extends PathfinderMob {
         double damage = def().damage * power * growth * might() * (has("pack") && mind.friends() >= 2 ? 1.2 : 1);
         if (t instanceof Player && t.getHealth() >= t.getMaxHealth() * .95f) damage = Math.min(damage, t.getMaxHealth() * .9);
         boolean blocking = t.isBlocking();
-        DamageSource source = direct == null ? damageSources().mobAttack(this) : damageSources().mobProjectile(direct, this);
+        DamageSource source = direct != null ? damageSources().mobProjectile(direct, this) : atk != null && atk.kind.equals("boom") ? damageSources().explosion(this, this) : damageSources().mobAttack(this);
         float before = t.getHealth() + t.getAbsorptionAmount();
         blow = atk != null ? atk : striker.now();
         if (damage > 0 && !t.hurt(source, (float) damage)) {
@@ -692,7 +692,7 @@ public class WkMob extends PathfinderMob {
         double side = at == null ? 0 : at.subtract(position()).multiply(1, 0, 1).normalize().dot(Vec3.directionFromRotation(0, yBodyRot));
         boolean armoured = (has("front_armour") || has("knock")) && !source.is(DamageTypeTags.BYPASSES_ARMOR) || s == State.GUARD;
         if (armoured && !helpless && side > .3) {
-            amount *= .15f;
+            amount *= dev.worldkeepers.enchanting.Hits.front(source, .15f);
             clank(level, "CLANK!");
         }
         if (has("back_weak") && side < -.35) {

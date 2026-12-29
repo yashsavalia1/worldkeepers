@@ -1,0 +1,20 @@
+{
+  "values": [
+    {
+      "id": "museum:roast_dodo",
+      "required": false
+    },
+    {
+      "id": "buried_sun:smoked_soot_hen",
+      "required": false
+    },
+    {
+      "id": "sleeping_kingdom:roast_eider",
+      "required": false
+    },
+    {
+      "id": "empty_throne:roast_goose",
+      "required": false
+    }
+  ]
+}

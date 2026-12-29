@@ -4,7 +4,7 @@ from wk import *
 RED, CREAM, GOLD, TEAL, WOOD, IRON, PINK = '#c8403a', '#f2e6c8', '#e8b84a', '#3f9a92', '#8a6238', '#7d8894', '#f0a0b8'
 
 # --- what is paid with and what is eaten ------------------------------------------------------------------------------
-item('fair_ticket', 'Fair Ticket', 'fair_ticket', ['#e8b84a', RED, CREAM], 'Win them in the games of the fair. Mam Tarbuck there swaps them for prizes.', kind='curio', stack=16)
+item('fair_ticket', 'Fair Ticket', 'fair_ticket', ['#e8b84a', RED, CREAM], "Win these in the fair's games. Trade them with Mam Tarbuck there for prizes.", kind='curio', stack=16)
 food('candy_floss', 'Candy Floss', 'candy_floss', [PINK, WOOD], hunger=2, sat=.2, effects=[('speed', 30, 0)], lore='Sweet. You run faster for 30 seconds.')
 food('toffee_turnip', 'Toffee Turnip', 'toffee_turnip', ['#c87a30', '#6d9048', '#c890c0'], hunger=6, sat=.6, effects=[('absorption', 60, 0)], lore='Filling, and gives you extra hearts for a minute.')
 food('hot_nuts', 'Hot Nuts in Paper', 'hot_nuts', ['#8a5a3a', CREAM], hunger=4, sat=.7, effects=[('fire_resistance', 60, 0)], lore='Fire does not hurt you for a minute.')
@@ -41,46 +41,46 @@ def how(game, *text): return node('how', text=list(text), ask=[opt('I want to pl
 
 keeper('tarbuck', 'Mam Tarbuck', 'who runs the fair', person('#c98a62', '#c8c4b8', '#8a2f4a', '#3a3048', style='dress', hat='tall', hair_style='bun', age='old'), .85,
     ['Four games, two marks each!', 'Bring me your tickets, I have prizes.', 'Mind the ropes.'],
-    ['Welcome to the fair! There are four games, and each costs two marks.', 'If you win, you get three tickets. Bring them to me and I give you prizes for them.'],
+    ['Welcome to the fair! There are four games, 2 marks each.', 'Win a game and you get 3 tickets. Bring them to me for prizes.'],
     [('Show me the prizes.', ['shop'], None), ('Which games are there?', [], 'fair'), ('Could the fair move on?', [], 'away'), BYE],
-    extra=[node('fair', text=['Shoot the ducks, ring the bell, find the bean, throw at the hats.', 'Right click the person at the stall to play.'], ask=[opt('Good to know.')]),
+    extra=[node('fair', text=['Shoot the ducks, ring the bell, find the bean, throw at the hats.', 'Right-click the person at a stall to play.'], ask=[opt('Good to know.')]),
            node('away', text=['Then the whole fair leaves, for everybody.', 'It comes back another day. Are you sure?'], ask=[opt('Yes. Please move on.', do=['signal:events:fair_no']), opt('No. Stay.')])],
     shop=[('fair_ticket*6', 'paper_lantern*4'), ('fair_ticket*6', 'sparkler*8'), ('fair_ticket*9', 'tin_duck*1'), ('fair_ticket*12', 'balloon*6'), ('fair_ticket*18', 'carousel_horse*1'), ('fair_ticket*6', 'coin*3'), ('fair_ticket*4', 'firstmark:firstmark_steel*2')])
 
 keeper('wendel', 'Wendel', 'with the tin ducks', person('#e6b898', '#c4573a', '#3f9a92', '#4a3a30', style='apron', hat='cap'), 1.1,
     ['Shoot the ducks, not the hen!', 'Ten corks, two marks.'],
-    ['Shoot the tin ducks. You have ten corks and need seven points.', 'The little gold duck counts for three.'],
-    [play('gallery'), HOW, BYE], extra=[how('gallery', 'The cork takes a moment to fly, so aim a little ahead of the duck.', 'Don\'t hit the hen, she costs you two points.')])
+    ['Shoot the tin ducks. Get 7 points with 10 corks.', 'The little gold duck counts for three.'],
+    [play('gallery'), HOW, BYE], extra=[how('gallery', 'Corks take a moment to fly. Aim a little ahead of the duck.', "Don't hit the hen, or you lose 2 points.")])
 
 keeper('dorrit', 'Dorrit', 'with the strength bell', person('#a8704a', '#2a2018', '#c8403a', '#4a4a5a', style='coat', hair_style='bun'), .75,
     ['Who is strong enough to ring the bell?', 'Wait for the gold, then swing!'],
-    ['You have three swings. Ring the bell twice and you win.'],
-    [play('bell'), HOW, BYE], extra=[how('bell', 'A mark runs up and down. Swing when it\'s in the gold part.', 'It gets faster with each swing.')])
+    ['Ring the bell twice in 3 swings to win.'],
+    [play('bell'), HOW, BYE], extra=[how('bell', "A mark moves up and down. Swing when it's in the gold part.", 'It gets faster with each swing.')])
 
 keeper('fenn', 'Fenn', 'with the three teapots', person('#8a5a3e', '#17171c', '#6a4a8a', '#3a3a48', style='robe', hat='hood'), 1.0,
     ['Where is the bean?', 'Watch the pots closely.'],
-    ['There\'s a bean under one of three teapots. Find it three times and you win.'],
+    ["There's a bean under one of 3 teapots. Find it 3 times to win."],
     [play('pots'), HOW, BYE], extra=[how('pots', 'Watch the pots move, then point at the one with the bean.', 'Sometimes two pots only pretend to change places.')])
 
 keeper('abe', 'Little Abe', 'with the hats', person('#e0a884', '#d8c07a', '#e8b84a', '#56719f', hat='straw', age='child'), 1.5,
     ['Knock my hats off!', 'Look at the flag, it shows the wind.'],
-    ['Knock off three hats with five balls and you win.', 'Look at the flag, it shows you the wind.'],
-    [play('hats'), HOW, BYE], extra=[how('hats', 'Point where you want to throw, hold, and let go.', 'The wind pushes the ball. It\'s different every time.')])
+    ['Knock off 3 hats with 5 balls to win.', 'The flag shows the wind.'],
+    [play('hats'), HOW, BYE], extra=[how('hats', 'Aim, hold, and let go to throw.', 'The wind pushes the ball. It\'s different every time.')])
 
 def guest(id, name, job, look, voice, *says):
     npc(f'visit_{id}', name, job, look=look, voice=voice, idle=list(says), talk=[node(text=list(says), ask=[opt('Have fun.')])])
 
 
 guest('olive', 'Olive', 'a visitor', person('#d9a07a', '#7a3a24', '#e8b84a', '#5a4636', style='dress', hair_style='bun'), 1.15, 'The toffee turnips are very good.', 'Mrs Nutt sells them, over there.')
-guest('barnaby', 'Barney Stubbs', 'a visitor', person('#c98a62', '#4a3020', '#3f7a5a', '#3a3a48', style='coat', hat='cap', hair_style='beard'), .8, 'I tried the bell nine times.', 'Dorrit says I have to wait for the gold.')
-guest('tuppy', 'Tuppy', 'a visitor', person('#e6b898', '#c4573a', '#c8403a', '#56719f', age='child'), 1.7, 'I want a balloon!', 'Or the duck. You get the duck when you win at the ducks.')
+guest('barnaby', 'Barney Stubbs', 'a visitor', person('#c98a62', '#4a3020', '#3f7a5a', '#3a3a48', style='coat', hat='cap', hair_style='beard'), .8, 'I tried the bell nine times.', 'Dorrit says I have to wait for the gold part.')
+guest('tuppy', 'Tuppy', 'a visitor', person('#e6b898', '#c4573a', '#c8403a', '#56719f', age='child'), 1.7, 'I want a balloon!', 'Or a Tin Duck! You get one for winning at the ducks.')
 guest('moss', 'Linnie', 'a visitor', person('#e6b898', '#c4573a', '#6a4a8a', '#4a4a5a', style='dress', age='child', hair_style='long'), 1.5, 'I never find the bean.', 'Some of the pots only pretend to move.')
 guest('alder', 'Grandad Hob', 'a visitor', person('#d8a888', '#d8d4c8', '#7a5a3a', '#4a4038', style='coat', hat='straw', age='old', hair_style='beard'), .75, 'I\'ve been to this fair forty times.', 'It never stays longer than half an hour.')
-guest('hesper', 'Hesper', 'a visitor', person('#8a5a3e', '#17171c', '#f0a0b8', '#6a3a5a', style='dress', hair_style='long'), 1.2, 'I love the music here.', 'You can buy a small organ from Mrs Nutt.')
+guest('hesper', 'Hesper', 'a visitor', person('#8a5a3e', '#17171c', '#f0a0b8', '#6a3a5a', style='dress', hair_style='long'), 1.2, 'I love the music here.', 'Mrs Nutt sells a small organ.')
 guest('quill', 'Mr Peverell', 'a visitor', person('#e0b89a', '#6a6a6a', '#2f3f5a', '#2a2a32', style='uniform', hat='tall'), .95, 'I counted a hundred and six lamps.', 'Mam Tarbuck gives you such lamps for tickets.')
-guest('odd', 'Nan Threadgold', 'who mends the tents', person('#b87a52', '#e0dcd0', '#5a7a8a', '#4a3a4a', style='apron', age='old', hair_style='bun'), 1.05, 'I sewed all these flags.', 'If you win all four games in one visit, everybody will hear about it.')
+guest('odd', 'Nan Threadgold', 'who mends the tents', person('#b87a52', '#e0dcd0', '#5a7a8a', '#4a3a4a', style='apron', age='old', hair_style='bun'), 1.05, 'I sewed all these flags.', 'Win all 4 games in one visit and everyone hears about it.')
 
 npc('nutt', 'Mrs Nutt', 'who sells sweets and toys', look=person('#d8a888', '#6a5a4a', '#6d9048', '#7a4a2a', style='apron', hat='brim', hair_style='bun', age='old'), voice=1.2,
     idle=['Toffee turnips! Hot nuts!', 'Nobody else sells these things.', 'A balloon for the way home?'],
     shop=[('coin*2', 'candy_floss*2'), ('coin*3', 'toffee_turnip*2'), ('coin*3', 'hot_nuts*3'), ('coin*4', 'balloon*3'), ('coin*3', 'throw_ball*4'), ('coin*3', 'sparkler*3'), ('coin*24', 'stall_bell*1'), ('coin*16', 'music_box*1'), ('coin*5', 'paper_lantern*2')],
-    talk=[node(text=['I sell sweets, balloons, bells and small fireworks.', 'You find these things only here at the fair.'], ask=[opt('Show me your things.', do=['shop']), opt('Another time.')])])
+    talk=[node(text=['I sell sweets, balloons, bells and small fireworks.', 'You only get them here at the fair.'], ask=[opt('Show me your things.', do=['shop']), opt('Another time.')])])

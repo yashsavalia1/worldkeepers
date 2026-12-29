@@ -129,16 +129,16 @@ THANKS = {
 }
 IDLE = {
     'firstmark': dict(bram='Eat first, then fight.', marta='If it\'s too dull, bring it to the forge.', tolly='Every lit lamp is a place you can travel to.', joan='All quiet at the gate.', hettie='Water them every day and they grow.'),
-    'museum': dict(winnie='A cup of tea helps with everything.', dora='Mind the wet floor.', otto='Tick, tock. All as it should be.', rob='I keep an eye on the yards.', lew='A ferry without a sea. At least it\'s dry.'),
-    'workshop': dict(spare='I AM FINE. ALL PARTS TURN.', huff='Puff. The fire is hot.', bert='No birds today. I do my job.', hal='The crane is ready when you are.', margie='Don\'t touch it, it\'s still wet.'),
-    'buried_sun': dict(oda='Come closer, it\'s warm here.', ruth='Hot metal first, then talk.', marn='The pot is never empty.', tam='Quiet, please. People are reading.', wim='I\'m the oldest one here. I have time.', hob='Take a light if you go down.'),
-    'last_migration': dict(rolf='The town never stays long. Look at your map.', gerda='Hold on, we may walk any minute.', lina='If it has wheels, I can fix it.', dob='Bread first. Then the road.', wen='A good Walker finds the way alone.', perrin='Is this your suitcase? No? Pity.'),
-    'sleeping_kingdom': dict(mabel='All is well on both sides.', barnaby='Good cloth needs time.', tibby='I can see everything from up here.', augusta='Smell that? Lavender.', percy='Psst. They are biting.'),
-    'bone_orchard': dict(vetch='Good soil makes good armor.', quin='Bone, iron and a big hammer. That\'s all I need.', barney='My pumpkins are bigger than my barn.', teasel='Try this! No, wait. Not yet.', tansy='Careful, it\'s glass.'),
-    'borrowed_moon': dict(pim='I can jump over my own house!', corr='Mind the hammer. It flies far up here.', ster='The sea stands still, but the fish don\'t.', joss='Potatoes grow in anything.', ines='Office hours are from nine to nine.'),
-    'seventh_expedition': dict(tib='Nobody fights under the white flag.', greta='Broken? Good. I can use it.', olga='Soup is ready.', pike='Boom, boom, boom!', sandy='I see all six camps from up there.', nibbs='Stand up straight!'),
-    'false_heaven': dict(patience='Don\'t stand so close to the edge.', clement='Listen to how it rings.', tuck='Fresh bread! Fresh from the cloud.', comfort='It\'s good to have him back.', verity='Again! And faster.', loft='One day I\'ll catch the big one.'),
-    'empty_throne': dict(bess='There\'s always something in the pot.', marta='A forge is a forge. Even in a palace.', tolly='I got lost only twice today.', nora='In my day we had only one king.', phyllis='Ten lamps, and one of me.', basil='I paint the hedge green. Nobody notices.'),
+    'museum': dict(winnie='Hot soup, dear? I sell seeds too.', dora='Mind the wet floor.', otto='Tick, tock. All as it should be.', rob='I keep an eye on the yards.', lew='A ferry without a sea. At least it\'s dry.'),
+    'workshop': dict(spare='I COOK. I SELL FOOD AND SEEDS.', huff='Puff. The fire is hot.', bert='No birds today. I do my job.', hal='The crane is ready when you are.', margie='Don\'t touch it, it\'s still wet.'),
+    'buried_sun': dict(oda='Come closer, it\'s warm here.', ruth='Hot metal first, then talk.', marn='The pot is never empty. I sell seeds too.', tam='Quiet, please. People are reading.', wim='I\'m the oldest one here. I have time.', hob='Take a light if you go down.'),
+    'last_migration': dict(rolf='The town never stays long. Look at your map.', gerda='Hold on, we may walk any minute.', lina='If it has wheels, I can fix it.', dob='Hot food for the road. I sell seeds too.', wen='A good Walker finds the way alone.', perrin='Is this your suitcase? No? Pity.'),
+    'sleeping_kingdom': dict(mabel='Long night? I sell hot food and seeds.', barnaby='Good cloth needs time.', tibby='I can see everything from up here.', augusta='Smell that? Lavender.', percy='Psst. They are biting.'),
+    'bone_orchard': dict(vetch='Good soil makes good armor.', quin='Bone, iron and a big hammer. That\'s all I need.', barney='My pumpkins are bigger than my barn.', teasel='Try my pumpkin soup! I sell seeds too.', tansy='Careful, it\'s glass.'),
+    'borrowed_moon': dict(pim='I can jump over my own house!', corr='Mind the hammer. It flies far up here.', ster='The sea stands still, but the fish don\'t.', joss='Potatoes grow in anything. I sell food and seeds.', ines='Office hours are from nine to nine.'),
+    'seventh_expedition': dict(tib='Nobody fights under the white flag.', greta='Broken? Good. I can use it.', olga='Food is ready. I sell seeds too.', pike='Boom, boom, boom!', sandy='I see all six camps from up there.', nibbs='Stand up straight!'),
+    'false_heaven': dict(patience='Don\'t stand so close to the edge.', clement='Listen to how it rings.', tuck='Fresh from the oven! I sell seeds too.', comfort='It\'s good to have him back.', verity='Again! And faster.', loft='One day I\'ll catch the big one.'),
+    'empty_throne': dict(bess='Roast chicken? I sell seeds too.', marta='A forge is a forge. Even in a palace.', tolly='I got lost only twice today.', nora='In my day we had only one king.', phyllis='Ten lamps, and one of me.', basil='I paint the hedge green. Nobody notices.'),
 }
 FIGURE = {('empty_throne', 'marta'): ('firstmark', 'marta')}  # nobody in the world has this figure yet, so it is copied
 

@@ -19,10 +19,10 @@ import java.util.Locale;
 /** Four sheets on the table. Opens once per save for whoever runs it, and from the settings at any time. */
 public class DifficultyScreen extends Screen {
     enum Pick {
-        GENTLE("Gentle", "heart", "For the story. The worlds lean lightly, and most people win every fight.", Paper.GREEN),
-        FAIR("Fair", "sword", "Real fights with fair warnings. Most people win most bosses.", Paper.BLUE),
-        CRUEL("Cruel", "skull", "For people who know the worlds. Most people lose more bosses than they win.", 0xFFB56A1E),
-        MERCILESS("Merciless", "crown", "Most people lose most bosses here, good players too. Not for a first journey.", Paper.RED);
+        GENTLE("Gentle", "heart", "For the story. Most fights are easy.", Paper.GREEN),
+        FAIR("Fair", "sword", "The normal way to play. Most players beat most bosses.", Paper.BLUE),
+        CRUEL("Cruel", "skull", "For experienced players. Most lose more boss fights than they win.", 0xFFB56A1E),
+        MERCILESS("Merciless", "crown", "Very hard, even for good players. Not for a first game.", Paper.RED);
 
         final String label, icon, text;
         final int color;
@@ -104,9 +104,9 @@ public class DifficultyScreen extends Screen {
     @Override
     public void render(GuiGraphics g, int mx, int my, float partial) {
         super.render(g, mx, my, partial);
-        String title = "How hard may the worlds lean?";
+        String title = "Choose a difficulty";
         Paper.letters(g, title, (width - Paper.lettersWidth(title, 16)) / 2, y - 40, 16, Paper.WHITE);
-        String line = may ? first ? "You can change your mind at any time, in the journal under the wheel." : "It changes at once, for everybody here." : "The one who runs this world decides. You can look.";
+        String line = may ? first ? "You can change it any time: press J, then the cog wheel, then Difficulty." : "It changes at once, for everybody here." : "Only the owner of this world can change it.";
         g.drawString(font, line, (width - font.width(line)) / 2, y - 18, 0xFFC9D6E2, false);
         over = -1;
         for (int i = 0; i < 4; i++) {
@@ -137,7 +137,7 @@ public class DifficultyScreen extends Screen {
     /** What it means in numbers, for the sheet that is meant right now. */
     private void sums(GuiGraphics g) {
         Difficulty d = Difficulty.valueOf(Pick.values()[over >= 0 ? over : chosen].name());
-        String line = "Creatures hit " + percent(d.damage) + ", last " + percent(d.health) + ". Finds " + percent(d.loot) + ". Bosses strike twice " + percent(d.chain) + ".";
+        String line = "Mob damage " + percent(d.damage) + "   Mob health " + percent(d.health) + "   Loot " + percent(d.loot) + "   Boss combos " + percent(d.chain);
         g.drawString(font, line, (width - font.width(line)) / 2, y + h + 10, 0xFFF2DFA8, false);
     }
 

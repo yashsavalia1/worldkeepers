@@ -1,6 +1,7 @@
 """The special weapons of this world. Owner: extras."""
 from wk import *  # noqa: F403
 from all_extra import extra
+from meats import dish, meat
 
 OCHRE, RED, DUSK, SLATE, LAMP, BONE = '#b98b4e', '#a8442f', '#7c8a4a', '#4a5a6a', '#f2c14e', '#ede6d3'
 WOOD, WOOD2, STRAP = '#8a6a42', '#64492c', '#5a3b28'
@@ -12,3 +13,9 @@ extra('fourth_wheel', [WOOD, '#6a6f78', LAMP], 200, [*[B((-9, 2, -1.4), (18, 3, 
 extra('one_lamp_too_many', ['#23262e', LAMP, BONE], 240, [B((-1, -10, -1), (2, 34, 2), '#23262e', 'wood'), B((-1, 22, -1), (10, 2, 2), '#23262e', 'wood'), B((8, 18, -.6), (1.4, 5, 1.4), '#3b414d', 'metal'), B((5.6, 9, -3), (6, 8, 6), LAMP, 'glow', True), B((5, 17, -3.6), (7.2, 1.6, 7.2), WOOD2, 'metal'), B((5, 8, -3.6), (7.2, 1.4, 7.2), WOOD2, 'metal'), B((-3, 19, -2.6), (6, 5, 5), '#2b2f38', 'skin'), *[B((-3 + i * 2, 17, -2.8), (1, 2.4, 1), BONE, 'bone') for i in range(3)], B((-2.4, 21.4, -3), (1.6, 1.6, 1), '#c9d6d8', 'eyes')], 'last_migration')
 extra('loose_ends', ['#9aa0aa', RED, '#6a6f78'], 170, [B((-2.6, -9, -1), (2, 7, 2), RED, 'cloth'), B((1.4, -9, -1), (2, 7, 2), RED, 'cloth'), B((-2.6, -10, -1), (6, 2, 2), RED, 'cloth'), B((-2.6, -3, -1), (6, 2, 2), RED, 'cloth'), B((-2, -1, -1.4), (4.4, 3, 3), '#d0a044', 'metal'), B((-1.8, 2, -.7), (4, 12, 1.4), '#9aa0aa', 'metal'), B((-1.2, 14, -.7), (3, 6, 1.4), '#c4cad2', 'metal'), B((-.4, 20, -.6), (1.6, 4, 1.2), '#e4e8ee', 'metal'), B((1.8, 3, -.4), (.8, 14, .8), '#f4f6fa', 'metal')], 'last_migration')
 extra('follow_me', ['#d0a044', RED, '#e6ddc6'], 260, [B((-1, -10, -1), (2, 24, 2), WOOD, 'wood'), B((-1.6, -4, -1.6), (3.2, 5, 3.2), RED, 'cloth'), B((-3, 13, -3), (6, 3, 6), RED, 'cloth'), B((-5, 16, -5), (10, 5, 10), '#d0a044', 'metal'), B((-6, 20, -6), (12, 6, 12), '#c2913a', 'metal'), B((-7.4, 25, -7.4), (15, 3, 15), '#e0b455', 'metal'), B((-1.6, 27, -1.6), (3.2, 4, 3.2), '#8f6a24', 'metal'), B((-12, 20, -1.4), (6, 2.4, 3), '#b8a47c', 'bone'), B((6, 20, -1.4), (6, 2.4, 3), '#b8a47c', 'bone'), B((-13, 21, -1.4), (3, 6, 3), '#b8a47c', 'bone'), B((10, 21, -1.4), (3, 6, 3), '#b8a47c', 'bone')], 'last_migration')
+
+# what the animal of this world gives: raw, cooked, a dish. Name, hunger, saturation, colors, picture. The dish: effect, its text, what goes into it
+meat('raw_hurrybeast', 'Raw Hurrybeast', 3, 0.3, ['#c2383c', '#f0dcc6'], '..eeeeeeeeee..|.eddddddddddde.|ed3deeeeeed33de|ed33eeeeee333de|d34333ee333433d|d34433ee334443d|d34443ee344433d|d33443ee344333d|.d3433ee33433d.|.d3333ee33333d.|..d333dd3333d..|...d33333333d..|....dddddddd...')
+meat('hurrybeast_steak', 'Hurrybeast Steak', 8, 0.8, ['#7c4630', '#c9a06a', '#efe2c8'], '..dddddddddd..|.dccccccccccd..|dc3CEEEEEEC33cd|dc31DEEEED133cd|c33313EE313333c|c13331EE331333c|c31333EE333133c|c33133EE133313c|.c3313EE31333c.|.c1333EE33133c.|..c133CC3331c..|...c33133313c..|....cccccccc...', of='raw_hurrybeast')
+dish('road_wrap', 'Road Wrap', 11, 0.8, ['#e2c08a', '#6aa03f', '#7c4630', '#e6c23f'], '..........444.|........445543|......44555443|....4455254433|...44525544432|..445554444332|.cd4554434432.|cdBCd45443332.|dBCxBd4443322.|dCxBCcd43322..|cBCBxCd3322...|.dxCBcd22.....|..cddcc.......|...ccc........',
+     ('speed', 120, 0), 'Run faster for 2 minutes.', ['hurrybeast_steak', 'last_migration:barley', 'farmersdelight:cabbage'])
